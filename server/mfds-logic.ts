@@ -111,8 +111,9 @@ export async function searchMfdsPills(criteria: {
     color?: string;
     shape?: string;
     form?: string;
+    imprint_alternatives?: string[];
 }): Promise<MfdsResult> {
-    const { imprint_front, imprint_back, color, shape, form } = criteria;
+    const { imprint_front, imprint_back, color, shape, form, imprint_alternatives } = criteria;
 
     // 면 전체 + 공백 토큰별 코드 — 비전이 한 면에 "UU CFX" 를 붙여 내면 통째 코드("UUCFX")만으론 못 찾는다(11-28)
     const faceCodes = (face?: string) => {
@@ -150,11 +151,13 @@ export async function searchMfdsPills(criteria: {
         return { match_type: 'imprint_only', results: sorted.map(toMfdsDrug) };
     }
 
-    // 2단계: 각인만 일치 (색상/모양 무관)
+    // 2단계: 각인만 일치 (색상/모양 무관). 헷갈리는 글자 대안(0/O 등)은 여기서만 더한다 — 같은 쿼리라 지연 없음,
+    // 1단계 exact 에는 넣지 않는다(대안으로 맞은 행을 카드로 확정하지 않게)
+    const altCodes = (imprint_alternatives ?? []).flatMap(faceCodes);
     const imprintOnly = rows('2단계(각인만)', await supabase
         .from('mfds_pills')
         .select(select)
-        .overlaps('mark_codes', uniqueCodes)
+        .overlaps('mark_codes', [...new Set([...uniqueCodes, ...altCodes])])
         .limit(20));
 
     if (imprintOnly.length > 0) {

@@ -15,6 +15,7 @@ import { paperTool } from "../paper-tool";
 import { arxivTool } from "../arxiv-tool";
 import { cardHasResults, pinCardToProse } from "../card-tool-output";
 import { SystemMessage, HumanMessage, AIMessage } from "@langchain/core/messages";
+import { pillNeedsRetake, pillRetakeMessage, pillUnverifiedFace } from "./pill-vision-normalize";
 import { pillNoMatchMessage, pillLookupErrorMessage, extractPillMatchType, pillCandidateTableMessage, pillWebCandidateMessage, shouldTryPillWebFallback, buildPillWebQuery } from "./pill-messages";
 import { isTimeoutError, isAuthError, markRateLimitKey } from "./retry";
 import type { RetryReason } from "../turn-log";
@@ -185,6 +186,11 @@ export const runLangChainPath = async (args: {
 
             let directPillLookupDone = false;
             if (state.intent === "drug_id" && state.pillData && lastMsg._getType() !== "tool") {
+                // 각인을 못 읽었고 사진도 나쁘면 색상·모양 후보 대신 재촬영 — 검색을 건너뛰어 지연도 준다(P1-3)
+                if (pillNeedsRetake(state.pillData)) {
+                    console.log('[LangGraph] Pill retake requested:', state.pillData.image_quality, state.pillData.front_status, state.pillData.back_status);
+                    return { messages: [new AIMessage(pillRetakeMessage)] };
+                }
                 console.log('[LangGraph] Direct identify_pill lookup from vision data');
                 const pillLookupResult = await identifyPillTool.invoke({
                     imprint_front: state.pillData.imprint_front ?? "",
@@ -192,6 +198,7 @@ export const runLangChainPath = async (args: {
                     color: state.pillData.color ?? "",
                     shape: state.pillData.shape ?? "",
                     form: state.pillData.form ?? "",
+                    imprint_alternatives: state.pillData.imprint_alternatives ?? [],
                 });
                 const pillLookupText = (() => {
                     if (typeof pillLookupResult === 'string') return pillLookupResult;
@@ -299,6 +306,11 @@ export const runLangChainPath = async (args: {
                     ? '- Candidates come from [PROVIDED_WEB_DATA] (imprint match, with links) first, then the database result as color/shape reference only.'
                     : '- Use the database result above as the only source for the pill candidate list.';
                 finalInstruction += `\n\n[IDENTIFY_PILL_DATABASE_RESULT]\n${pillLookupText}\n\n[DRUG_ID_RESPONSE_RULES]\n- Do NOT include or reproduce the raw vision extraction JSON.\n${candidateSourceRule}\n- Generate a json:drug card ONLY when match_type is exact.`;
+                const unverifiedFace = pillMatchType === 'exact' ? pillUnverifiedFace(state.pillData) : null;
+                if (unverifiedFace) {
+                    // 카드 판정표(P1-4): 한 면만 확인한 단일 후보는 카드를 내되 확인 못 한 면을 밝힌다
+                    finalInstruction += `\n- After the card, add one Korean line: "${unverifiedFace} 각인은 사진으로 확인하지 못했습니다 — ${unverifiedFace}도 확인해 주세요."`;
+                }
             }
 
             let allTools: any[] = [];

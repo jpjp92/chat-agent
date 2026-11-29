@@ -3,6 +3,7 @@ import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { getNextApiKey, getRoleApiKey, markKeyRateLimited, markKeyDailyExhausted, isDailyQuotaError, API_KEYS } from "../../config";
 import { ROLE_MODEL, roleGenConfig } from "../../models";
 import { HumanMessage } from "@langchain/core/messages";
+import { normalizePillVision } from "./pill-vision-normalize";
 
 /**
  * Vision 노드
@@ -34,6 +35,10 @@ Return ONLY a JSON object in this exact format, no other text:
   "color": "one of: 하양, 노랑, 주황, 분홍, 빨강, 갈색, 연두, 초록, 청록, 파랑, 남색, 보라, 회색, 검정",
   "shape": "one of: 원형, 타원형, 장방형, 삼각형, 사각형, 마름모형, 오각형, 육각형, 팔각형, 기타 (a capsule is 장방형)",
   "form": "one of: 정제, 경질캡슐, 연질캡슐, 기타 — a two-piece hard shell is 경질캡슐; a single seamless soft gel is 연질캡슐",
+  "front_status": "readable|logo|no_imprint|unreadable|not_photographed — not_photographed when that face is not visible in the photo",
+  "back_status": "readable|logo|no_imprint|unreadable|not_photographed",
+  "imprint_alternatives": ["up to 3 other readings of uncertain characters (0/O, 1/I/L, 8/B, 5/S, 2/Z, 6/G), whole imprint each; [] if none"],
+  "image_quality": "good|partial|poor — poor when blur, glare or distance makes the imprint unreadable",
   "confidence": "high|medium|low"
 }`;
 
@@ -94,7 +99,7 @@ Return ONLY a JSON object in this exact format, no other text:
 
             if (jsonMatch) {
                 try {
-                    const pillInfo = JSON.parse(jsonMatch[0]);
+                    const pillInfo = normalizePillVision(JSON.parse(jsonMatch[0]));
                     console.log('[LangGraph] Vision Node extracted:', pillInfo);
 
                     const contextUpdate = `[VISION EXTRACTION SUCCESS]

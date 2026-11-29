@@ -82,10 +82,10 @@ const formatPharm = (result: { match_type: string; filteredResults: any[] }): st
 };
 
 export const identifyPillTool = tool(
-    async ({ imprint_front, imprint_back, color, shape, form }) => {
+    async ({ imprint_front, imprint_back, color, shape, form, imprint_alternatives }) => {
         // 1순위: MFDS 식약처 DB (Supabase mfds_pills 테이블)
         try {
-            const mfds = await searchMfdsPills({ imprint_front, imprint_back, color, shape, form });
+            const mfds = await searchMfdsPills({ imprint_front, imprint_back, color, shape, form, imprint_alternatives });
 
             // 각인을 읽었는데 MFDS 가 각인으로 못 찾고 색상·모양(similar)만 냈으면 약학정보원 각인 검색을 먼저 본다.
             // 전엔 MFDS 0건일 때만 불러, 색상·모양 단계가 거의 항상 뭔가를 내는 탓에 약학정보원이 사실상 안 돌았다(G10).
@@ -142,6 +142,7 @@ export const identifyPillTool = tool(
             color: z.string().optional().describe("The main color of the pill (e.g. 하양, 노랑, 주황, 분홍, 초록, 파랑, 갈색)."),
             shape: z.string().optional().describe("The shape of the pill (e.g. 원형, 타원형, 장방형, 육각형, 기타)."),
             form: z.string().optional().describe("Dosage form: 정제, 경질캡슐, 연질캡슐, 기타. Empty if unknown."),
+            imprint_alternatives: z.array(z.string()).optional().describe("Other readings of uncertain imprint characters (e.g. 0/O). Optional."),
         }),
     }
 );
