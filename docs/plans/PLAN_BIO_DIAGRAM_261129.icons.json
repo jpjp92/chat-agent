@@ -1,0 +1,612 @@
+{
+ "checked": "2026-11-29",
+ "note": "후보 목록 — 버킷 업로드 전 아이콘별 페이지에서 라이선스 재확인",
+ "items": [
+  {
+   "id": "cervus-elaphus",
+   "ko": "사슴(붉은사슴)",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": null,
+   "page": "https://www.phylopic.org/images/61e74aaf-60f0-40a9-b9d4-44bef0b5b9f9",
+   "svg": "https://images.phylopic.org/images/61e74aaf-60f0-40a9-b9d4-44bef0b5b9f9/vector.svg",
+   "name_en": "red deer",
+   "aliases": [
+    "사슴",
+    "붉은사슴",
+    "deer",
+    "elk"
+   ],
+   "sci_name": "Cervus elaphus"
+  },
+  {
+   "id": "nasonia-vitripennis",
+   "ko": "기생말벌",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": null,
+   "page": "https://www.phylopic.org/images/adb40f3f-5a09-4ed5-a004-e16f14e958ac",
+   "svg": "https://images.phylopic.org/images/adb40f3f-5a09-4ed5-a004-e16f14e958ac/vector.svg",
+   "name_en": "parasitoid wasp",
+   "aliases": [
+    "말벌",
+    "기생말벌",
+    "기생벌",
+    "wasp",
+    "nasonia"
+   ],
+   "sci_name": "Nasonia vitripennis"
+  },
+  {
+   "id": "drosophila-melanogaster",
+   "ko": "초파리",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Kamil S. Jaron",
+   "page": "https://www.phylopic.org/images/b5160ba3-ad86-4123-92a7-1c55122f4a6c",
+   "svg": "https://images.phylopic.org/images/b5160ba3-ad86-4123-92a7-1c55122f4a6c/vector.svg",
+   "name_en": "fruit fly",
+   "aliases": [
+    "초파리",
+    "fruit fly",
+    "drosophila"
+   ],
+   "sci_name": "Drosophila melanogaster"
+  },
+  {
+   "id": "pisum-sativum",
+   "ko": "완두",
+   "kind": "plant",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Warren Siegrist",
+   "page": "https://www.phylopic.org/images/e9f1ec77-7dea-45a8-9bdb-87f9c9444287",
+   "svg": "https://images.phylopic.org/images/e9f1ec77-7dea-45a8-9bdb-87f9c9444287/vector.svg",
+   "name_en": "pea",
+   "aliases": [
+    "완두",
+    "완두콩",
+    "pea",
+    "멘델"
+   ],
+   "sci_name": "Pisum sativum"
+  },
+  {
+   "id": "homo-sapiens",
+   "ko": "사람",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": null,
+   "page": "https://www.phylopic.org/images/f46f28c7-b3da-485e-9af0-9839b63138e0",
+   "svg": "https://images.phylopic.org/images/f46f28c7-b3da-485e-9af0-9839b63138e0/vector.svg",
+   "name_en": "human",
+   "aliases": [
+    "사람",
+    "인간",
+    "human"
+   ],
+   "sci_name": "Homo sapiens"
+  },
+  {
+   "id": "mus-musculus",
+   "ko": "생쥐",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Matthew Schmitz",
+   "page": "https://www.phylopic.org/images/11ccace5-9ad4-409b-97fe-9320058280c7",
+   "svg": "https://images.phylopic.org/images/11ccace5-9ad4-409b-97fe-9320058280c7/vector.svg",
+   "name_en": "house mouse",
+   "aliases": [
+    "생쥐",
+    "쥐",
+    "mouse"
+   ],
+   "sci_name": "Mus musculus"
+  },
+  {
+   "id": "biston-betularia",
+   "ko": "회색가지나방",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Jamie Whitehouse",
+   "page": "https://www.phylopic.org/images/29aa4ca2-21d3-457a-bdef-976862b0dce3",
+   "svg": "https://images.phylopic.org/images/29aa4ca2-21d3-457a-bdef-976862b0dce3/vector.svg",
+   "name_en": "peppered moth",
+   "aliases": [
+    "회색가지나방",
+    "나방",
+    "peppered moth",
+    "moth"
+   ],
+   "sci_name": "Biston betularia"
+  },
+  {
+   "id": "apis-mellifera",
+   "ko": "꿀벌",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Lubna Maherally",
+   "page": "https://www.phylopic.org/images/f551f54e-1e17-4b0e-985c-74d34a53cb63",
+   "svg": "https://images.phylopic.org/images/f551f54e-1e17-4b0e-985c-74d34a53cb63/vector.svg",
+   "name_en": "honey bee",
+   "aliases": [
+    "꿀벌",
+    "벌",
+    "bee"
+   ],
+   "sci_name": "Apis mellifera"
+  },
+  {
+   "id": "formica",
+   "ko": "개미",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "PDM-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "Encyclopædia Britannica",
+   "page": "https://www.phylopic.org/images/efecbd35-8143-40a7-9163-ea3120caa15b",
+   "svg": "https://images.phylopic.org/images/efecbd35-8143-40a7-9163-ea3120caa15b/vector.svg",
+   "name_en": "ant",
+   "aliases": [
+    "개미",
+    "ant"
+   ],
+   "sci_name": "Formica"
+  },
+  {
+   "id": "canis-lupus",
+   "ko": "늑대",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Jeff Haight",
+   "page": "https://www.phylopic.org/images/f787cef9-1801-4387-8f6c-4234b5c8d72a",
+   "svg": "https://images.phylopic.org/images/f787cef9-1801-4387-8f6c-4234b5c8d72a/vector.svg",
+   "name_en": "wolf",
+   "aliases": [
+    "늑대",
+    "wolf"
+   ],
+   "sci_name": "Canis lupus"
+  },
+  {
+   "id": "oryctolagus-cuniculus",
+   "ko": "토끼",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Ferran Sayol",
+   "page": "https://www.phylopic.org/images/ad7d2a9d-ef0d-46f2-895d-7c67bb8e6355",
+   "svg": "https://images.phylopic.org/images/ad7d2a9d-ef0d-46f2-895d-7c67bb8e6355/vector.svg",
+   "name_en": "rabbit",
+   "aliases": [
+    "토끼",
+    "rabbit"
+   ],
+   "sci_name": "Oryctolagus cuniculus"
+  },
+  {
+   "id": "panthera-leo",
+   "ko": "사자",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Margot Michaud",
+   "page": "https://www.phylopic.org/images/76a5e7ce-53fa-46ae-af9e-fabd8b863dcf",
+   "svg": "https://images.phylopic.org/images/76a5e7ce-53fa-46ae-af9e-fabd8b863dcf/vector.svg",
+   "name_en": "lion",
+   "aliases": [
+    "사자",
+    "lion"
+   ],
+   "sci_name": "Panthera leo"
+  },
+  {
+   "id": "rana",
+   "ko": "개구리",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Chuanixn Yu",
+   "page": "https://www.phylopic.org/images/77f50b2e-9679-4ded-9faf-ff77d490c40a",
+   "svg": "https://images.phylopic.org/images/77f50b2e-9679-4ded-9faf-ff77d490c40a/vector.svg",
+   "name_en": "frog",
+   "aliases": [
+    "개구리",
+    "frog"
+   ],
+   "sci_name": "Rana"
+  },
+  {
+   "id": "oncorhynchus-mykiss",
+   "ko": "송어",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Margot Michaud",
+   "page": "https://www.phylopic.org/images/1df5b970-3302-4e5b-8df1-a3d9fb5744d3",
+   "svg": "https://images.phylopic.org/images/1df5b970-3302-4e5b-8df1-a3d9fb5744d3/vector.svg",
+   "name_en": "rainbow trout",
+   "aliases": [
+    "송어",
+    "물고기",
+    "fish",
+    "trout"
+   ],
+   "sci_name": "Oncorhynchus mykiss"
+  },
+  {
+   "id": "quercus",
+   "ko": "참나무",
+   "kind": "plant",
+   "source": "phylopic",
+   "license": "PDM-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+   "author": "Guillermo Molina-Padilla (Photograph)",
+   "page": "https://www.phylopic.org/images/f5a7c022-e420-4515-8997-ef8ee59984f6",
+   "svg": "https://images.phylopic.org/images/f5a7c022-e420-4515-8997-ef8ee59984f6/vector.svg",
+   "name_en": "oak",
+   "aliases": [
+    "참나무",
+    "나무",
+    "oak",
+    "tree"
+   ],
+   "sci_name": "Quercus"
+  },
+  {
+   "id": "escherichia-coli",
+   "ko": "대장균",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Arcadia Science",
+   "page": "https://www.phylopic.org/images/27d35deb-98bb-4833-8121-8750f35cd09b",
+   "svg": "https://images.phylopic.org/images/27d35deb-98bb-4833-8121-8750f35cd09b/vector.svg",
+   "name_en": "E. coli",
+   "aliases": [
+    "대장균",
+    "e. coli",
+    "세균"
+   ],
+   "sci_name": "Escherichia coli"
+  },
+  {
+   "id": "saccharomyces-cerevisiae",
+   "ko": "효모",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Arcadia Science",
+   "page": "https://www.phylopic.org/images/bfe69629-5eaf-4260-a021-176ed3f23eeb",
+   "svg": "https://images.phylopic.org/images/bfe69629-5eaf-4260-a021-176ed3f23eeb/vector.svg",
+   "name_en": "yeast",
+   "aliases": [
+    "효모",
+    "yeast"
+   ],
+   "sci_name": "Saccharomyces cerevisiae"
+  },
+  {
+   "id": "caenorhabditis-elegans",
+   "ko": "예쁜꼬마선충",
+   "kind": "organism",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Caleb M. Gordon",
+   "page": "https://www.phylopic.org/images/ea106315-b0c6-4ab8-a5a8-2671ee06c88d",
+   "svg": "https://images.phylopic.org/images/ea106315-b0c6-4ab8-a5a8-2671ee06c88d/vector.svg",
+   "name_en": "C. elegans",
+   "aliases": [
+    "예쁜꼬마선충",
+    "선충",
+    "nematode"
+   ],
+   "sci_name": "Caenorhabditis elegans"
+  },
+  {
+   "id": "arabidopsis-thaliana",
+   "ko": "애기장대",
+   "kind": "plant",
+   "source": "phylopic",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Arcadia Science",
+   "page": "https://www.phylopic.org/images/61096828-3b7c-4dcb-9a67-c4ac51c9c590",
+   "svg": "https://images.phylopic.org/images/61096828-3b7c-4dcb-9a67-c4ac51c9c590/vector.svg",
+   "name_en": "thale cress",
+   "aliases": [
+    "애기장대",
+    "arabidopsis"
+   ],
+   "sci_name": "Arabidopsis thaliana"
+  },
+  {
+   "id": "redbloodcell",
+   "ko": "적혈구",
+   "kind": "cell",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "EwaOz",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Cell_types/EwaOz/redbloodcell.svg",
+   "name_en": "red blood cell",
+   "aliases": [
+    "적혈구",
+    "rbc",
+    "red blood cell"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "simple-cell1",
+   "ko": "세포(일반)",
+   "kind": "cell",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Marnie-Maddock",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Cell_types/Marnie-Maddock/simple_cell1.svg",
+   "name_en": "cell",
+   "aliases": [
+    "세포",
+    "cell"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "1cell-pn4-zygote",
+   "ko": "수정란",
+   "kind": "cell",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Xi-Chen",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Cell_types/Xi-Chen/1cell_pn4_zygote.svg",
+   "name_en": "zygote",
+   "aliases": [
+    "수정란",
+    "접합자",
+    "zygote"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "mii-oocyte",
+   "ko": "난자",
+   "kind": "cell",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Xi-Chen",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Cell_types/Xi-Chen/MII_Oocyte.svg",
+   "name_en": "oocyte",
+   "aliases": [
+    "난자",
+    "난모세포",
+    "egg",
+    "oocyte"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "sperm",
+   "ko": "정자",
+   "kind": "cell",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Xi-Chen",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Cell_types/Xi-Chen/sperm.svg",
+   "name_en": "sperm",
+   "aliases": [
+    "정자",
+    "sperm"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "dna-symbolic-extending",
+   "ko": "DNA",
+   "kind": "molecule",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "David-Eccles--gringer-",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Genetics/David-Eccles--gringer-/DNA_symbolic_extending.svg",
+   "name_en": "DNA",
+   "aliases": [
+    "dna",
+    "디엔에이",
+    "유전자"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "pyramidal-neuron",
+   "ko": "뉴런",
+   "kind": "cell",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Fabian-Mikulasch",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Human_physiology/Fabian-Mikulasch/Pyramidal_Neuron.svg",
+   "name_en": "neuron",
+   "aliases": [
+    "뉴런",
+    "신경세포",
+    "neuron"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "average-prokaryote-cell--unlabled",
+   "ko": "원핵세포",
+   "kind": "cell",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Mariana RuizVillareal",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Intracellular_components/Mariana_RuizVillareal/Average_prokaryote_cell-_unlabled.svg",
+   "name_en": "prokaryotic cell",
+   "aliases": [
+    "원핵세포",
+    "prokaryote"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "mitochondria",
+   "ko": "미토콘드리아",
+   "kind": "molecule",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "jaiganesh",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Intracellular_components/jaiganesh/mitochondria.svg",
+   "name_en": "mitochondrion",
+   "aliases": [
+    "미토콘드리아",
+    "mitochondria"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "ribosome",
+   "ko": "리보솜",
+   "kind": "molecule",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "jaiganesh",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Intracellular_components/jaiganesh/ribosome.svg",
+   "name_en": "ribosome",
+   "aliases": [
+    "리보솜",
+    "ribosome"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "phage",
+   "ko": "박테리오파지",
+   "kind": "molecule",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "James-Lloyd",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Microbiology/James-Lloyd/Phage.svg",
+   "name_en": "bacteriophage",
+   "aliases": [
+    "박테리오파지",
+    "파지",
+    "phage"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "generic-bacterium",
+   "ko": "세균",
+   "kind": "cell",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Pauline Franz",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Microbiology/Pauline_Franz/generic-bacterium.svg",
+   "name_en": "bacterium",
+   "aliases": [
+    "세균",
+    "박테리아",
+    "bacterium"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "dicotseedling",
+   "ko": "쌍떡잎 새싹",
+   "kind": "plant",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Gina-Vong",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Plants_Algae/Gina-Vong/DicotSeedling.svg",
+   "name_en": "dicot seedling",
+   "aliases": [
+    "새싹",
+    "쌍떡잎",
+    "seedling"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "leaf",
+   "ko": "잎",
+   "kind": "plant",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Gina-Vong",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Plants_Algae/Gina-Vong/Leaf.svg",
+   "name_en": "leaf",
+   "aliases": [
+    "잎",
+    "leaf"
+   ],
+   "sci_name": null
+  },
+  {
+   "id": "virus-sketch",
+   "ko": "바이러스",
+   "kind": "molecule",
+   "source": "bioicons",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "author": "Marcel Tisch",
+   "page": "https://bioicons.com",
+   "svg": "https://raw.githubusercontent.com/duerrsimon/bioicons/main/static/icons/cc-0/Viruses/Marcel_Tisch/virus-sketch.svg",
+   "name_en": "virus",
+   "aliases": [
+    "바이러스",
+    "virus"
+   ],
+   "sci_name": null
+  }
+ ]
+}
