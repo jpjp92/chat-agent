@@ -19,14 +19,31 @@ const prepareVisionImage = async (data: string, mimeType: string): Promise<strin
             const url = new URL(data);
             const storageHost = new URL(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://invalid.local").hostname;
             if (url.protocol !== "https:" || url.hostname !== storageHost) return null;
-            const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(3_000) });
-            const type = res.headers.get("content-type") ?? "";
-            const len = Number(res.headers.get("content-length") ?? 0);
-            if (!res.ok || !type.startsWith("image/") || len > MAX_VISION_IMAGE_BYTES) return null;
-            buf = Buffer.from(await res.arrayBuffer());
-            if (buf.length > MAX_VISION_IMAGE_BYTES) return null;
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 3_000);
+            try {
+                const res = await fetch(url, { redirect: "error", signal: ctrl.signal });
+                const type = res.headers.get("content-type") ?? "";
+                if (!res.ok || !type.startsWith("image/") || !res.body) return null;
+                // 크기 상한은 읽으면서 센다 — Content-Length 는 없거나 거짓일 수 있다
+                const chunks: Uint8Array[] = [];
+                let total = 0;
+                const reader = res.body.getReader();
+                for (;;) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    total += value.byteLength;
+                    if (total > MAX_VISION_IMAGE_BYTES) { ctrl.abort(); return null; }
+                    chunks.push(value);
+                }
+                buf = Buffer.concat(chunks);
+            } finally {
+                clearTimeout(timer);
+            }
         } else {
-            buf = Buffer.from(data.includes(",") ? data.split(",")[1] : data, "base64");
+            const b64 = data.includes(",") ? data.split(",")[1] : data;
+            if (b64.length * 0.75 > MAX_VISION_IMAGE_BYTES) return null;
+            buf = Buffer.from(b64, "base64");
         }
         const r = await cropPillRegion(buf);
         console.log('[LangGraph] Vision crop:', r.cropped ? 'cropped' : 'original', r.reason, `${Date.now() - t0}ms`);

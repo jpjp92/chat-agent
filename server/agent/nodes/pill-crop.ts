@@ -15,7 +15,8 @@ type PillCropResult = { data: Buffer; mimeType: string; cropped: boolean; reason
 export async function cropPillRegion(input: Buffer): Promise<PillCropResult> {
     const original = (reason: string): PillCropResult => ({ data: input, mimeType: '', cropped: false, reason });
     // EXIF 회전을 먼저 반영해야 좌표가 맞는다(폰 사진은 대부분 회전 태그가 있다)
-    const base = sharp(input, { failOn: 'none' }).rotate();
+    // 픽셀 상한 — 작은 파일이 거대한 이미지로 풀리는 경우(압축 폭탄)를 디코딩 전에 거부한다. 폰 사진은 ~12~50MP
+    const base = sharp(input, { failOn: 'none', limitInputPixels: 60_000_000 }).rotate();
     const meta = await base.metadata();
     const W0 = meta.autoOrient?.width ?? meta.width, H0 = meta.autoOrient?.height ?? meta.height;
     if (!W0 || !H0) return original('no-size');
