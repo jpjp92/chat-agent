@@ -60,7 +60,7 @@ export async function searchPill(criteria: { imprint_front: string, imprint_back
 
         // 나머지 토큰(다른 면·로고 오독)은 뒷면 조건으로만 — 정렬 가산점용, exact 판정에선 그대로 엄격
         const others = imprintTokens(imprint_front, imprint_back).slice(1).join(' ');
-        return filterResults(Array.from(allResultsMap.values()), { imprint_front: key, imprint_back: others, color, shape, form });
+        return filterResults(Array.from(allResultsMap.values()), { imprint_front: key, imprint_back: others, color, shape, form, readFaces: [imprint_front, imprint_back ?? ''] });
     } catch (error) {
         console.error('[Pill Logic] Search failed:', error);
         throw error;
@@ -218,8 +218,29 @@ function stripHtml(html: string) {
         .replace(/&gt;/g, '>');
 }
 
-function filterResults(results: any[], criteria: { imprint_front: string, imprint_back?: string, color?: string, shape?: string, form?: string }) {
-    const { imprint_front, imprint_back, color, shape, form } = criteria;
+/**
+ * 읽은 면이 후보의 서로 다른 면과 각각 글자 그대로 같은지(못 읽은 면은 확인 안 함 — 카드 뒤 "뒷면 확인" 안내가 붙는다).
+ * 로고를 읽었으면 확정하지 않는다.
+ */
+function sameFaceLayout(r: any, readFaces: [string, string]): boolean {
+    const n = (v: string) => String(v ?? '').replace(/마크|분할선/g, '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+    const read = readFaces.map(n).filter(Boolean);
+    const cand = [r.front_imprint, r.back_imprint].map(n);
+    const used = new Set<number>();
+    for (const f of read) {
+        const i = cand.findIndex((c, k) => c === f && !used.has(k));
+        if (i < 0) return false;
+        used.add(i);
+    }
+    // 로고를 읽었으면 카드로 확정하지 않는다 — 로고 모양은 비교할 수 없어 "마크 151" 끼리는 색 하나로만 갈리는데,
+    // 비전 색 판독이 흔들린다(분홍 베시케어를 하양으로 읽어 하양 `마크 151` 다른 약이 카드로 나감, 11-29 §13).
+    // 로고 이미지가 붙은 후보 표로 사용자가 비교한다(G13).
+    if (readFaces.some(f => /마크/.test(f ?? ''))) return false;
+    return true;
+}
+
+function filterResults(results: any[], criteria: { imprint_front: string, imprint_back?: string, color?: string, shape?: string, form?: string, readFaces?: [string, string] }) {
+    const { imprint_front, imprint_back, color, shape, form, readFaces } = criteria;
     const normalize = (s: string) => {
         if (!s) return '';
         const lower = s.toLowerCase();
@@ -264,7 +285,13 @@ function filterResults(results: any[], criteria: { imprint_front: string, imprin
         return frontMatch && backMatch && colorMatch && shapeMatch;
     });
     // exact 는 1건일 때만 — "포함" 검색 뒤엔 같은 각인·색·모양 품목이 여럿일 수 있다(CFX 주황 캡슐: 위더스·동구·바이넥스…). 여럿이면 후보 표로.
-    if (exactMatches.length === 1) return { match_type: 'exact', filteredResults: exactMatches };
+    // 그리고 읽은 면 구성까지 같을 때만 — 검색 키는 가장 긴 토큰 하나라 "ID 20"(한 면)이 앞 ID/뒤 20 인 다른 약과
+    // 같아 보였고, "마크 151" 이 로고 없는 151 약과 같아 보여 틀린 카드가 나갔다(11-29 검색 평가 §13).
+    // 모양: 후보 거르기는 원형·타원형·장방형을 한 무리로 보지만, 카드 확정엔 원형 ↔ 길쭉함(타원·장방)은 가른다.
+    // 타원형·장방형끼리는 비전이 자주 바꿔 읽어 같은 것으로 본다(11-29: 타원형 아토젯을 장방형으로 읽음).
+    const round = (v: string) => /(^|[^타])원형/.test(v) && !/타원형|장방형/.test(v);
+    const shapeStrict = (r: any) => !shape || shape === '기타' || round(String(r.shape ?? '')) === round(shape);
+    if (exactMatches.length === 1 && (!readFaces || sameFaceLayout(exactMatches[0], readFaces)) && shapeStrict(exactMatches[0])) return { match_type: 'exact', filteredResults: exactMatches };
     if (exactMatches.length > 1) return { match_type: 'imprint_only', filteredResults: exactMatches.slice(0, 5) };
 
     // 1단계-b: 각인 완전 일치 — 색상/모양 불일치 허용

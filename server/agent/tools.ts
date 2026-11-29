@@ -90,7 +90,8 @@ export const identifyPillTool = tool(
             // 각인을 읽었는데 MFDS 가 각인으로 못 찾고 색상·모양(similar)만 냈으면 약학정보원 각인 검색을 먼저 본다.
             // 전엔 MFDS 0건일 때만 불러, 색상·모양 단계가 거의 항상 뭔가를 내는 탓에 약학정보원이 사실상 안 돌았다(G10).
             const readImprint = [imprint_front, imprint_back].some(v => /[a-z0-9]/i.test(v ?? ''));
-            if (mfds.match_type === 'similar' && readImprint) {
+            // MFDS 가 각인 후보를 냈어도 가장 긴 각인 토큰과 맞는 행이 없으면(짧은 토큰으로만 겹침) 약학정보원을 먼저 본다(11-29 §15)
+            if (readImprint && (mfds.match_type === 'similar' || (mfds.match_type === 'imprint_only' && mfds.weak))) {
                 try {
                     const pharm = await searchPill({ imprint_front, imprint_back, color, shape, form });
                     if (pharm.match_type === 'exact' || pharm.match_type === 'imprint_only') {

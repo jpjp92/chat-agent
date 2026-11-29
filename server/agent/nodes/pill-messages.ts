@@ -80,8 +80,8 @@ const parsePillCandidates = (toolText: string) => {
  *
  * `similar` 은 각인을 쓰지 않은 결과(색상+모양만)다. `imprint_only` 와 같은 문장("추출한 각인을 바탕으로
  * 검색한 후보")을 쓰면 표는 사실을 말하는데 문장이 그걸 부정한다.
- * 각인 텍스트(`mark_code_front_anal`)를 가진 행은 약 8.7% 뿐이라(상류 MFDS API 의 한계)
- * **약 91% 의 질의가 `similar` 로 떨어진다** — 예외가 아니라 기본 경로다 → DEV_260818
+ * 예전엔 각인 코드가 있는 행이 8.7% 뿐이라 대부분이 `similar` 로 떨어졌다(DEV_260818). 동기화가 각인 글자(PRINT_FRONT/BACK)를
+ * 버리던 탓이었고, 11-29 재동기화로 ~97% 가 됐다(DEV_261129 §16) — 지금 `similar` 는 주로 판독이 틀린 경우다.
  */
 export const pillCandidateTableMessage = (pillData: any, matchType: string, toolText: string): string => {
     const candidates = parsePillCandidates(toolText);
@@ -105,11 +105,12 @@ export const pillCandidateTableMessage = (pillData: any, matchType: string, tool
                 `아래는 **${formatColorShapeOnly(pillData)}만으로** 추린 참고 후보입니다 — **각인이 다를 수 있습니다.**`,
             ].join('\n');
 
-    // 왜 각인이 안 쓰였는지 밝힌다 — 밝히지 않으면 "각인을 무시했다"로 읽힌다
+    // 각인이 안 쓰였을 때 다음 행동을 알린다. 식약처 DB 는 이제 ~97% 품목에 각인 코드가 있어(11-29 재동기화,
+    // DEV_261129 §16) 여기까지 오면 판독이 틀렸을 가능성이 크다 — 예전 "8.7% 만 제공" 안내는 사실이 아니게 됐다.
     // 문장 끝의 "약사 또는 의사에게 확인하세요"와 붙으므로 여기서 그 말을 반복하지 않는다
-    const coverageNote = matchType === 'imprint_only'
+    const coverageNote = matchType === 'imprint_only' || !imprint
         ? ''
-        : ' (식약처 DB는 약 8.7%의 품목에만 각인 텍스트를 제공합니다.)';
+        : ' (각인을 잘못 읽었을 수 있으니, 각인을 직접 알려주시면 다시 찾아볼게요.)';
 
     // 이 칸은 **후보 약품이 식약처 DB 에 등록한 각인**이지, 사진에서 읽은 각인이 아니다 —
     // 바로 위 문장이 사용자의 각인을 말하므로 `식별표시` 라고만 쓰면 "그 각인이 없다"로 읽힌다.
@@ -190,8 +191,8 @@ export const pillWebCandidateMessage = (
 /**
  * ─── 웹 폴백 ──────────────────────────────────────────────────────────────
  *
- * 식약처 낱알식별 API 는 각인 텍스트를 일부 품목(~8.7%)에만 준다. 그래서 각인을 정확히 읽어도
- * DB 에 없으면 색상·모양 후보만 내놓게 되는데, 그건 질문에 답한 게 아니다.
+ * 각인을 읽었는데 두 DB 에 없으면 색상·모양 후보만 내놓게 되는데, 그건 질문에 답한 게 아니다.
+ * (예전 "식약처는 각인을 8.7% 만 준다"는 우리 동기화가 각인 글자를 버린 탓이었다 — 11-29 재동기화, DEV_261129 §16.)
  * 웹(약학정보원·드러그인포 등)은 각인으로 색인돼 있으므로, 이 폴백은 그 필드에 한해 더 나은
  * 소스로 가는 것이다.
  *

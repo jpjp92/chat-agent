@@ -80,10 +80,18 @@ const normalizeImprint = s =>
  * "dHP,dP,d-P,cHP" → ['DHP','DP','CHP']  (정규화 + 중복 제거)
  * 앞면 + 뒷면 합산 배열 반환
  */
-function buildMarkCodes(frontAnal, backAnal) {
+function buildMarkCodes(frontAnal, backAnal, printFront, printBack) {
     const parse = str =>
         (str || '').split(',').map(s => normalizeImprint(s.trim())).filter(Boolean);
-    const all = [...parse(frontAnal), ...parse(backAnal)];
+    // PRINT_FRONT/BACK(실제 각인 글자) — "K분할선50", "마크 PGN 150". 면 전체 + 분할선·마크·공백으로 나눈 토큰.
+    // 전엔 MARK_CODE_*_ANAL(로고 분석값)만 써서 90% 행의 mark_codes 가 비어 있었다(2026-11-29, DEV_261129 §16).
+    const printCodes = str => {
+        const s = (str || '').trim();
+        if (!s || s === '-') return [];
+        const tokens = s.replace(/(십자)?분할선|마크/g, ' ').split(/[\s,/|·()]+/).map(normalizeImprint).filter(Boolean);
+        return [normalizeImprint(s.replace(/(십자)?분할선|마크/g, '')), ...tokens].filter(Boolean);
+    };
+    const all = [...parse(frontAnal), ...parse(backAnal), ...printCodes(printFront), ...printCodes(printBack)];
     return [...new Set(all)];
 }
 
@@ -120,7 +128,7 @@ function toRow(item) {
         form_code_name:        item.FORM_CODE_NAME || null,
         mark_code_front_anal:  item.MARK_CODE_FRONT_ANAL || null,
         mark_code_back_anal:   item.MARK_CODE_BACK_ANAL  || null,
-        mark_codes:            buildMarkCodes(item.MARK_CODE_FRONT_ANAL, item.MARK_CODE_BACK_ANAL),
+        mark_codes:            buildMarkCodes(item.MARK_CODE_FRONT_ANAL, item.MARK_CODE_BACK_ANAL, item.PRINT_FRONT, item.PRINT_BACK),
         item_image:            item.ITEM_IMAGE  || null,
         mark_code_front_img:   item.MARK_CODE_FRONT_IMG || null,
         mark_code_back_img:    item.MARK_CODE_BACK_IMG  || null,
@@ -145,9 +153,9 @@ async function main() {
     if (isDryRun) {
         console.log('\n[DRY RUN] 1페이지 파싱 결과:');
         const { items } = await fetchPage(1);
-        items.slice(0, 3).forEach(item => {
+        items.slice(0, 8).forEach(item => {
             const row = toRow(item);
-            console.log(`  ${row.item_name} | mark_codes: [${row.mark_codes.join(', ')}] | ${row.color_class1} / ${row.drug_shape}`);
+            console.log(`  ${row.item_name} | 각인 ${item.PRINT_FRONT ?? '-'} / ${item.PRINT_BACK ?? '-'} → mark_codes: [${row.mark_codes.join(', ')}] | ${row.color_class1} / ${row.drug_shape}`);
         });
         return;
     }

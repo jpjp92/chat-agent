@@ -1,6 +1,6 @@
 import 'server-only';
 import { supabase } from './supabase';
-import { matchesEachFace } from './pill-face-match';
+import { faceMatchesCodes } from './pill-face-match';
 
 const MFDS_DETAIL_URL = (itemSeq: string) =>
     `https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=${itemSeq}`;
@@ -73,6 +73,8 @@ function normalizeShape(shape: string): string[] {
 interface MfdsResult {
     match_type: 'exact' | 'imprint_only' | 'similar' | 'none';
     results: MfdsDrug[];
+    /** imprint_only 인데 가장 긴 각인 토큰을 가진 행이 없다 — 짧은 토큰으로만 겹친 후보 */
+    weak?: boolean;
 }
 
 interface MfdsDrug {
@@ -123,13 +125,31 @@ export async function searchMfdsPills(criteria: {
     };
     const frontCodes = faceCodes(imprint_front);
     const backCodes = faceCodes(imprint_back);
-    const uniqueCodes = [...new Set([...frontCodes, ...backCodes])];
+    // 검색(overlaps)엔 1글자·두 자리 이하 숫자 코드를 쓰지 않는다 — `1`·`20`·`25`·`50` 이 수많은 약과 겹쳐
+    // 엉뚱한 후보 20개로 자리를 채웠다(11-29 검색 평가: "GIL 1"·"K 50"·"Q25" 등 판독이 맞아도 놓침).
+    // 그런 코드뿐이면(각인이 "20" 하나) 그대로 쓴다.
+    const isWeakCode = (c: string) => c.length < 2 || /^\d{1,2}$/.test(c);
+    const allCodes = [...new Set([...frontCodes, ...backCodes])];
+    const uniqueCodes = allCodes.some(c => !isWeakCode(c)) ? allCodes.filter(c => !isWeakCode(c)) : allCodes;
+    // 가장 긴 토큰의 코드 — 이걸 가진 행을 앞으로 정렬하고, 하나도 없으면 "약한 일치"로 보고 호출부가 약학정보원을 먼저 본다
+    const longest = `${imprint_front ?? ''} ${imprint_back ?? ''}`.replace(/마크|분할선/g, ' ').split(/[\s/|,·]+/)
+        .map(t => t.replace(/[^a-z0-9]/gi, '')).filter(Boolean).sort((a, b) => b.length - a.length)[0] ?? '';
+    const keyCodes = longest ? buildSearchCodes(longest) : [];
+    const hasKey = (r: any) => keyCodes.some(c => (r.mark_codes ?? []).includes(c));
 
     const colorList  = normalizeColor(color || '');
     const shapeList  = normalizeShape(shape || '');
 
     const select = 'item_seq, item_name, entp_name, mark_codes, color_class1, drug_shape, form_code_name, chart, item_image';
 
+    // 읽은 토큰을 더 많이 가진 행 > 가장 긴 토큰 > 색 일치 > 코드 수 적음.
+    // 동기화 보강 뒤 같은 각인을 쓰는 제네릭이 많이 걸려(PGN·ZD4522·151) 가장 긴 토큰만으론 정답이 밀렸다(DEV_261129 §16)
+    const readTokens = [...new Set(`${imprint_front ?? ''} ${imprint_back ?? ''}`.replace(/(십자)?분할선|마크/g, ' ').split(/[\s/|,·]+/)
+        .map(t => t.replace(/[^a-z0-9]/gi, '').toUpperCase()).filter(Boolean))];
+    const score = (r: any) => {
+        const codes = new Set((r.mark_codes ?? []).map((c: string) => c.toUpperCase()));
+        return readTokens.filter(t => codes.has(t)).length * 100 + (hasKey(r) ? 10 : 0) + (colorList.includes(r.color_class1) ? 5 : 0);
+    };
     // 1단계: 각인 + 색상 + 모양 완전 일치
     // exact는 결과가 정확히 1개일 때만 — 복수 후보는 imprint_only로 반환해 사용자가 선택
     const exact = rows('1단계(각인+색상+모양)', await supabase
@@ -138,17 +158,20 @@ export async function searchMfdsPills(criteria: {
         .overlaps('mark_codes', uniqueCodes)
         .in('color_class1', colorList)
         .in('drug_shape', shapeList)
-        .limit(20));
+        .limit(50));
 
     // exact 는 읽은 면의 각인이 **각각** 행에 있을 때만(면별 대조). 한쪽만 맞으면 후보 표로.
-    const faceMatched = exact.filter(r => matchesEachFace(r.mark_codes, frontCodes, backCodes));
-    if (faceMatched.length === 1) {
+    // 판정엔 면 전체 코드만, 1글자 코드는 빼고 — 토큰 코드로 보면 "5 N" 이 코드 `N` 하나로 칼브록정 exact 가 됐다(11-29 §13)
+    const faceMatched = exact.filter(r => faceMatchesCodes(r.mark_codes, imprint_front, buildSearchCodes) && faceMatchesCodes(r.mark_codes, imprint_back, buildSearchCodes));
+    // 로고(마크)를 읽었으면 확정하지 않는다 — 로고는 DB 코드로 비교할 수 없다(pill-logic sameFaceLayout 과 같은 이유)
+    const logoRead = /마크/.test(`${imprint_front ?? ''} ${imprint_back ?? ''}`);
+    if (faceMatched.length === 1 && !logoRead) {
         return { match_type: 'exact', results: faceMatched.map(toMfdsDrug) };
     }
     if (exact.length > 0) {
         const rest = exact.filter(r => !faceMatched.includes(r));
-        const sorted = [...sortByRelevance(faceMatched, uniqueCodes), ...sortByRelevance(rest, uniqueCodes)];
-        return { match_type: 'imprint_only', results: sorted.map(toMfdsDrug) };
+        const sorted = [...sortByRelevance(faceMatched, uniqueCodes).sort((a, b) => score(b) - score(a)), ...sortByRelevance(rest, uniqueCodes).sort((a, b) => score(b) - score(a))];
+        return { match_type: 'imprint_only', results: sorted.slice(0, 20).map(toMfdsDrug), weak: !exact.some(hasKey) };
     }
 
     // 2단계: 각인만 일치 (색상/모양 무관). 헷갈리는 글자 대안(0/O 등)은 여기서만 더한다 — 같은 쿼리라 지연 없음,
@@ -158,11 +181,11 @@ export async function searchMfdsPills(criteria: {
         .from('mfds_pills')
         .select(select)
         .overlaps('mark_codes', [...new Set([...uniqueCodes, ...altCodes])])
-        .limit(20));
+        .limit(50)); // 같은 각인 제네릭이 많아 20 이면 정답이 잘린다 — 정렬은 받은 뒤 서버에서
 
     if (imprintOnly.length > 0) {
-        const sorted = sortByRelevance(imprintOnly, uniqueCodes);
-        return { match_type: 'imprint_only', results: sorted.map(toMfdsDrug) };
+        const sorted = sortByRelevance(imprintOnly, uniqueCodes).sort((a, b) => score(b) - score(a));
+        return { match_type: 'imprint_only', results: sorted.slice(0, 20).map(toMfdsDrug), weak: !imprintOnly.some(hasKey) };
     }
 
     // 3단계: 색상 + 모양만 일치 (각인 무관 — 이미지로만 저장된 약품 대응)
