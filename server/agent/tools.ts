@@ -81,6 +81,22 @@ const formatPharm = (result: { match_type: string; filteredResults: any[] }): st
     return out;
 };
 
+/**
+ * 식약처 각인 원문을 사람이 읽는 꼴로 — "K분할선50"/"분할선" → "앞 K|50 · 뒤 (분할선)".
+ * 원문이 없으면 빈 문자열(호출부가 검색용 코드 목록으로 대신 쓴다). DEV_261129 §18
+ */
+const printedImprint = (front: string | null, back: string | null): string => {
+    const face = (v: string | null) => {
+        const t = (v ?? '').trim();
+        if (!t || t === '-') return '';
+        const shown = t.replace(/십자분할선/g, '+').replace(/분할선/g, '|').replace(/\s+/g, ' ').trim();
+        return /[a-z0-9가-힣]/i.test(shown.replace(/마크/g, '')) || /마크/.test(shown) ? shown : '(분할선)';
+    };
+    const f = face(front), b = face(back);
+    if (!f && !b) return '';
+    return [f && `앞 ${f}`, b && `뒤 ${b}`].filter(Boolean).join(' · ');
+};
+
 export const identifyPillTool = tool(
     async ({ imprint_front, imprint_back, color, shape, form, imprint_alternatives }) => {
         // 1순위: MFDS 식약처 DB (Supabase mfds_pills 테이블)
@@ -108,7 +124,7 @@ export const identifyPillTool = tool(
                     out += `Candidate ${i + 1}:\n`;
                     out += `- Name: ${r.item_name}\n`;
                     out += `- Company: ${plainCompany(r.entp_name)}\n`;
-                    out += `- Imprint: ${r.mark_codes.join(', ')}\n`;
+                    out += `- Imprint: ${printedImprint(r.print_front, r.print_back) || r.mark_codes.join(', ')}\n`;
                     out += `- Color: ${r.color_class1 ?? '-'}\n`;
                     out += `- Shape: ${r.drug_shape ?? '-'}\n`;
                     out += `- Form: ${r.form_code_name ?? '-'}\n`;

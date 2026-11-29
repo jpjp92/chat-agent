@@ -119,9 +119,18 @@ export const pillCandidateTableMessage = (pillData: any, matchType: string, tool
     // 다른 주장이라 단정하지 않는다 → DEV_260818
     // 같은 문자 각인(CFX)을 여러 제조사가 쓰면 로고가 결정적이다 — 로고 이미지와 알약 사진을 표에 붙여 사용자가 비교하게 한다(G13).
     // 추가 요청 없음: 약학정보원 목록 행·MFDS 행에 이미 있는 주소다.
+    // MFDS 행의 각인은 검색용 코드 목록이라("SJA1, SJ, A1") 다른 코드에 포함되는 짧은 코드는 표시에서 뺀다 → "SJA1".
+    // 칸 이름은 "이 약의 각인" — 사진에서 읽은 각인으로 오해하지 않게(DEV_260818), "DB 등록"은 사용자에게 뜻이 없다(11-29)
+    const tidyCodes = (v: string) => {
+        if (!v.includes(',')) return v;
+        const codes = v.split(',').map(x => x.trim()).filter(Boolean);
+        return codes.filter(c => !codes.some(o => o !== c && o.length > c.length && o.toUpperCase().includes(c.toUpperCase()))).join(', ');
+    };
     const imprintCell = (c: typeof candidates[number]) => {
         if (!c.imprint) return '정보 없음';
-        return c.mark ? `![마크](${c.mark}) ${c.imprint.replace(/^마크\s*/, '')}` : c.imprint;
+        // 분할선 표기 `|` 는 표 칸 구분자라 이스케이프 — 안 하면 "뒤 M|I" 가 칸을 하나 더 만든다(11-29 앱 확인)
+        const text = tidyCodes(c.imprint).replace(/\|/g, '\\|');
+        return c.mark ? `![마크](${c.mark}) ${text.replace(/^마크\s*/, '')}` : text;
     };
     const showPhotos = candidates.some(c => c.image);
     const rows = candidates.map(candidate => [
@@ -135,7 +144,7 @@ export const pillCandidateTableMessage = (pillData: any, matchType: string, tool
     ]);
 
     const table = [
-        `|${showPhotos ? ' 사진 |' : ''} 제품명 | 제조사 | DB 등록 각인 | 색상 | 모양 | 링크 |`,
+        `|${showPhotos ? ' 사진 |' : ''} 제품명 | 제조사 | 이 약의 각인 | 색상 | 모양 | 링크 |`,
         `|${showPhotos ? '---|' : ''}---|---|---|---|---|---|`,
         ...rows.map(row => `| ${row.join(' | ')} |`),
     ].join('\n');

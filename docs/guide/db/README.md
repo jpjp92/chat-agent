@@ -22,7 +22,7 @@ Supabase → SQL Editor 에 **전문을 붙여넣고 Run**. 순서를 지킬 것
 | 2 | `auth-mvp-storage-buckets.sql` | `chat-imgs` · `chat-videos` · `chat-docs` | 공개 버킷 |
 | 3 | `storage-user-prefix-rls.sql` | Storage RLS (`uid/` prefix 강제) | 🔴 **코드 배포보다 먼저** — 순서를 바꾸면 업로드가 전부 거부된다 |
 | 4 | `url-cache.sql` | URL 본문 캐시 | RLS 켜고 **정책 없음**(service_role 전용, 공유 캐시) |
-| 5 | `mfds-pills.sql` | 약품 낱알식별 테이블 | RLS 동일. 각인 GIN 인덱스가 핵심 |
+| 5 | `mfds-pills.sql` | 약품 낱알식별 테이블 | RLS 동일. 각인 GIN 인덱스가 핵심. 끝의 `alter … add column print_front/print_back`(2026-11-29)은 기존 DB 에도 실행 후 재동기화 |
 | 6 | `node docs/guide/db/sync-mfds-pills.mjs` | 약품 데이터 적재 (~25,000행) | 아래 참조 |
 | 7 | `tts-quota.sql` | `/api/speech` 회원 일일 한도 + 게스트 차단 | 🔴 **코드 배포보다 먼저** — 없으면 `/api/speech` 가 500(fail-closed). 비용이 오디오 길이에 비례해 **호출 수가 아니라 글자 수**로 센다 |
 | 8 | `session-activity.sql` | 메시지 저장 시 세션 `updated_at` 갱신 트리거 + 기존 데이터 1회 보정 | 사이드바 "마지막 대화 순". 여러 번 실행해도 안전 |

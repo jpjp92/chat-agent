@@ -109,10 +109,19 @@ else if (emptyRow.includes('Color:') || emptyRow.includes('Shape:') || emptyRow.
 
 // "각인 없음"과 "정보 없음"은 다른 주장이다 — 우리는 전자를 알 수 없다.
 //   실측: 25,345행 중 23,121행이 각인 텍스트·이미지 둘 다 없어 무각인/미등록 구분 불가.
-if (empty.includes('| DB 등록 각인 |')) { pass++; console.log("✅ 표기  칸 이름이 '후보의 DB 각인' 임을 밝힌다"); }
+if (empty.includes('| 이 약의 각인 |')) { pass++; console.log("✅ 표기  칸 이름이 '후보 약의 각인' 임을 밝힌다"); }
 else { fail++; console.log("❌ 표기  '식별표시' 로는 사진에서 읽은 각인과 구분되지 않는다"); }
 if (!emptyRow.split('|')[3].includes('-') || emptyRow.split('|')[3].trim() === '정보 없음') { pass++; console.log("✅ 표기  빈 각인을 '각인 없음' 으로 단정하지 않는다"); }
 else { fail++; console.log("❌ 표기  '-' 는 '이 약은 각인이 없다' 로 읽힌다"); }
+
+// 검색용 코드 목록은 포함되는 짧은 코드를 빼고 보여 준다 — "SJA1, SJ, A1" 은 사용자에게 뜻이 없다(11-29)
+{
+    const tidy = pillCandidateTableMessage(OG37, 'imprint_only', toolText('SJA1, SJ, A1')).split('\n').find(l => l.includes('알메텍정')) ?? '';
+    const multi = pillCandidateTableMessage(OG37, 'imprint_only', toolText('A1, MI, M, I')).split('\n').find(l => l.includes('알메텍정')) ?? '';
+    const printed = pillCandidateTableMessage(OG37, 'imprint_only', toolText('앞 K|50 · 뒤 (분할선)')).split('\n').find(l => l.includes('알메텍정')) ?? '';
+    if (tidy.includes('| SJA1 |') && multi.includes('| A1, MI |') && printed.includes('앞 K\\|50 · 뒤 (분할선)') && printed.split(/(?<!\\)\|/).length === tidy.split(/(?<!\\)\|/).length) { pass++; console.log('✅ 표기  포함되는 짧은 코드는 뺀다(SJA1 · A1, MI), 원문 각인은 그대로 · 분할선 `|` 은 칸을 쪼개지 않게 이스케이프'); }
+    else { fail++; console.log('❌ 표기  검색용 코드가 그대로 나온다:', tidy, multi); }
+}
 
 // 색상·모양은 **빈 각인 뒤에도** 정상이어야 한다 — 삼킴이 나면 여기부터 어긋난다
 if (emptyRow.includes('| 하양 |') && emptyRow.includes('| 장방형 |')) { pass++; console.log('✅ 파싱  빈 각인 뒤 색상·모양이 밀리지 않는다'); }

@@ -128,6 +128,9 @@ function toRow(item) {
         form_code_name:        item.FORM_CODE_NAME || null,
         mark_code_front_anal:  item.MARK_CODE_FRONT_ANAL || null,
         mark_code_back_anal:   item.MARK_CODE_BACK_ANAL  || null,
+        // 표시용 원문 — 열이 없는 DB 에선 upsert 가 실패한다: mfds-pills.sql 끝의 alter 를 먼저 실행(2026-11-29)
+        print_front:           item.PRINT_FRONT && item.PRINT_FRONT !== '-' ? item.PRINT_FRONT : null,
+        print_back:            item.PRINT_BACK  && item.PRINT_BACK  !== '-' ? item.PRINT_BACK  : null,
         mark_codes:            buildMarkCodes(item.MARK_CODE_FRONT_ANAL, item.MARK_CODE_BACK_ANAL, item.PRINT_FRONT, item.PRINT_BACK),
         item_image:            item.ITEM_IMAGE  || null,
         mark_code_front_img:   item.MARK_CODE_FRONT_IMG || null,

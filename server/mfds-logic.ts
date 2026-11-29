@@ -82,6 +82,9 @@ interface MfdsDrug {
     item_name: string;
     entp_name: string;
     mark_codes: string[];
+    /** 각인 원문(표시용) — "K분할선50". 검색은 mark_codes */
+    print_front: string | null;
+    print_back: string | null;
     color_class1: string | null;
     drug_shape: string | null;
     form_code_name: string | null;
@@ -140,7 +143,7 @@ export async function searchMfdsPills(criteria: {
     const colorList  = normalizeColor(color || '');
     const shapeList  = normalizeShape(shape || '');
 
-    const select = 'item_seq, item_name, entp_name, mark_codes, color_class1, drug_shape, form_code_name, chart, item_image';
+    const select = 'item_seq, item_name, entp_name, mark_codes, print_front, print_back, color_class1, drug_shape, form_code_name, chart, item_image';
 
     // 읽은 토큰을 더 많이 가진 행 > 가장 긴 토큰 > 색 일치 > 코드 수 적음.
     // 동기화 보강 뒤 같은 각인을 쓰는 제네릭이 많이 걸려(PGN·ZD4522·151) 가장 긴 토큰만으론 정답이 밀렸다(DEV_261129 §16)
@@ -227,6 +230,8 @@ function toMfdsDrug(row: any): MfdsDrug {
         item_name:     row.item_name,
         entp_name:     row.entp_name,
         mark_codes:    row.mark_codes ?? [],
+        print_front:   row.print_front ?? null,
+        print_back:    row.print_back ?? null,
         color_class1:  row.color_class1,
         drug_shape:    row.drug_shape,
         form_code_name: row.form_code_name,

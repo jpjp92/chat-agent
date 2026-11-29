@@ -14,10 +14,10 @@
 | 0. 알약 자르기 | `server/agent/nodes/pill-crop.ts` | 알약이 작게 찍혔고(폭 1/3 이하) 후보 영역이 하나일 때만 그 부분을 잘라 보냄. 애매하면 원본. 첨부 URL 은 Supabase Storage https 만 서버가 받음(SSRF 방지) | 0.1~0.25s |
 | 1. 판독 | `server/agent/nodes/vision.ts` | **gemini-3.5-flash-lite 고정**(사용자 선택 모델과 무관). 각인 앞/뒤·색·모양·제형 + 면별 상태·글자 대안·사진 품질 | ~1.5~2s |
 | 1b. 정규화 | `pill-vision-normalize.ts` | 미촬영 면 검색 제외, 각인 못 읽음 + 나쁜 사진 → 재촬영 안내(검색 생략) | 0 |
-| 2. 식약처 DB | `server/mfds-logic.ts` | Supabase `mfds_pills`(동기화 `docs/guide/db/sync-mfds-pills.mjs` — 각인 글자 `PRINT_FRONT/BACK` + 로고 분석값으로 `mark_codes`, 빈 행 ~3%) 1단계 각인+색+모양 → 2단계 각인만(대안 글자 포함) → 3단계 색·모양(제형 필터). 검색 코드에서 1글자·두 자리 이하 숫자 제외, 가장 긴 토큰을 가진 행 우선 — 없으면 `weak` | 쿼리 1~3회 |
+| 2. 식약처 DB | `server/mfds-logic.ts` | Supabase `mfds_pills`(동기화 `docs/guide/db/sync-mfds-pills.mjs` — 각인 글자 `PRINT_FRONT/BACK` + 로고 분석값으로 `mark_codes`(검색용, 빈 행 ~3%), 원문은 `print_front/print_back` 열(표시용, 25,198행)) 1단계 각인+색+모양 → 2단계 각인만(대안 글자 포함) → 3단계 색·모양(제형 필터). 검색 코드에서 1글자·두 자리 이하 숫자 제외, 가장 긴 토큰을 가진 행 우선 — 없으면 `weak` | 쿼리 1~3회 |
 | 3. 약학정보원 | `server/pill-logic.ts` | 각인 "포함" 검색(4s 상한, 페이지 병렬) + "시작" 검색 병렬. MFDS 가 색·모양만 냈거나 각인 후보가 `weak` 일 때 먼저 봄 | ≤4s |
 | 4. 웹 폴백 | `server/agent/pill-web-search.ts` | 두 DB 0건 + 각인 있음일 때만 사용자 모델 검색(5개 약 정보 도메인) | 그 경우만 8~15s |
-| 5. 표시 | `server/agent/nodes/pill-messages.ts` | 후보 표(사진·로고 이미지·출처 링크), `exact` 만 카드 | 0 |
+| 5. 표시 | `server/agent/nodes/pill-messages.ts`, `tools.ts` | 후보 표(사진·로고 이미지·출처 링크), `exact` 만 카드. 각인 칸 이름 **"이 약의 각인"**(사진에서 읽은 각인과 구분), 식약처 후보는 원문 `print_front/back` 을 `앞 K\|50 · 뒤 (분할선)` 꼴로(분할선 `\|`·십자 `+`, 표 안에선 `\|` 이스케이프), 원문 없는 행만 코드 목록(포함되는 짧은 코드 제외) | 0 |
 
 ### 확정(`exact`) 조건 — 틀린 카드 방지
 - 후보가 **정확히 1건**.

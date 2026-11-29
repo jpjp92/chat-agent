@@ -34,7 +34,9 @@ create table if not exists public.mfds_pills (
   form_code_name       text,              -- 제형 (필름코팅정, 캡슐 …)
   mark_code_front_anal text,              -- 앞면 각인 텍스트 (쉼표 구분 변형 포함)
   mark_code_back_anal  text,              -- 뒷면 각인 텍스트
-  mark_codes           text[],            -- 정규화된 각인 변형 배열 (GIN 인덱스용)
+  print_front          text,              -- 앞면 각인 원문 (API PRINT_FRONT, 예: "K분할선50") — 화면 표시용
+  print_back           text,              -- 뒷면 각인 원문 (API PRINT_BACK)
+  mark_codes           text[],            -- 정규화된 각인 변형 배열 (GIN 인덱스용) — 각인 원문·로고 분석값 둘 다에서
   item_image           text,              -- 약품 이미지 URL
   mark_code_front_img  text,              -- 앞면 각인 이미지 URL
   mark_code_back_img   text,              -- 뒷면 각인 이미지 URL
@@ -65,3 +67,9 @@ alter table public.mfds_pills enable row level security;
 -- select count(*) from public.mfds_pills;                                  -- 적재 후 수만 건
 -- select count(*) from public.mfds_pills where mark_codes is not null;     -- 각인 인덱스 대상
 -- select max(synced_at) from public.mfds_pills;
+
+-- 2026-11-29 각인 원문 열 추가 (이미 테이블이 있는 DB 용, 멱등) — DEV_261129 §16·§18
+--   동기화가 API 의 PRINT_FRONT/BACK 을 저장하지 않아 후보 표에 원문 각인(앞/뒤)을 보여 줄 수 없었다.
+--   검색은 mark_codes 로 그대로 — 이 열은 표시용. 실행 후 `node docs/guide/db/sync-mfds-pills.mjs` 로 재동기화.
+alter table public.mfds_pills add column if not exists print_front text;
+alter table public.mfds_pills add column if not exists print_back  text;
