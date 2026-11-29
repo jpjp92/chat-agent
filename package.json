@@ -50,6 +50,7 @@
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
     "smiles-drawer": "^2.1.7",
     "thinking-orbs": "0.3.2",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",

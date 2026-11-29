@@ -4,6 +4,41 @@ import { getNextApiKey, getRoleApiKey, markKeyRateLimited, markKeyDailyExhausted
 import { ROLE_MODEL, roleGenConfig } from "../../models";
 import { HumanMessage } from "@langchain/core/messages";
 import { normalizePillVision } from "./pill-vision-normalize";
+import { cropPillRegion } from "./pill-crop";
+
+const MAX_VISION_IMAGE_BYTES = 15 * 1024 * 1024;
+
+/** 보낼 이미지 data URL(잘랐거나 URL 을 받아 온 경우), 원본 그대로 보내면 null. 어떤 실패도 판독을 막지 않는다. */
+const prepareVisionImage = async (data: string, mimeType: string): Promise<string | null> => {
+    const t0 = Date.now();
+    try {
+        let buf: Buffer;
+        if (data.startsWith("http")) {
+            // 첨부 URL 은 사용자 입력이다 — 서버가 직접 받는 건 우리 Supabase Storage 의 https 주소만(SSRF 방지).
+            // 그 밖의 URL 은 자르지 않고 예전처럼 모델 클라이언트에 그대로 넘긴다.
+            const url = new URL(data);
+            const storageHost = new URL(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "https://invalid.local").hostname;
+            if (url.protocol !== "https:" || url.hostname !== storageHost) return null;
+            const res = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(3_000) });
+            const type = res.headers.get("content-type") ?? "";
+            const len = Number(res.headers.get("content-length") ?? 0);
+            if (!res.ok || !type.startsWith("image/") || len > MAX_VISION_IMAGE_BYTES) return null;
+            buf = Buffer.from(await res.arrayBuffer());
+            if (buf.length > MAX_VISION_IMAGE_BYTES) return null;
+        } else {
+            buf = Buffer.from(data.includes(",") ? data.split(",")[1] : data, "base64");
+        }
+        const r = await cropPillRegion(buf);
+        console.log('[LangGraph] Vision crop:', r.cropped ? 'cropped' : 'original', r.reason, `${Date.now() - t0}ms`);
+        if (r.cropped) return `data:${r.mimeType};base64,${r.data.toString("base64")}`;
+        // URL 은 이미 받았으니 받은 바이트를 그대로 넘긴다 — 모델 클라이언트가 같은 URL 을 다시 받지 않게
+        if (data.startsWith("http")) return `data:${mimeType};base64,${buf.toString("base64")}`;
+        return null;
+    } catch (e: any) {
+        console.warn('[LangGraph] Vision crop skipped:', e?.message, `${Date.now() - t0}ms`);
+        return null;
+    }
+};
 
 /**
  * Vision 노드
@@ -75,6 +110,9 @@ Return ONLY a JSON object in this exact format, no other text:
         const inlineData = imageAtt.data.includes(",") ? imageAtt.data.split(",")[1] : imageAtt.data;
         imageUrlPart = { type: "image_url", image_url: { url: `data:${imageAtt.mimeType};base64,${inlineData}` } };
     }
+    // 알약이 작게 찍힌 사진이면 알약 영역만 잘라 보낸다(P2-6 A). 실패·불확실하면 위 원본 그대로.
+    const prepared = await prepareVisionImage(imageAtt.data, imageAtt.mimeType || "image/jpeg");
+    if (prepared) imageUrlPart = { type: "image_url", image_url: { url: prepared } };
     const message = new HumanMessage({
         content: [
             { type: "text", text: visionPrompt },
