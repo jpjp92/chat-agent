@@ -165,7 +165,11 @@ const mergeSessionsPreservingLocalMessages = (localSessions: ChatSession[], dbSe
     };
   });
 
-  const localOnlySessions = localSessions.filter(session => !dbIds.has(session.id));
+  // DB 첫 페이지에 없는 로컬 세션은 이 탭에서 방금 대화한 것(메시지 있음)만 남긴다.
+  // 캐시에서 온 세션(메시지 없음)은 DB 순위가 30위 밖으로 밀렸거나 지워진 것이라 맨 위에 두면
+  // 날짜순이 섞인다 — 다른 기기·탭에서 새 대화가 쌓인 뒤 다시 열면 오래된 대화가 위로 올라왔다(11-29).
+  // 30위 밖 세션은 "더 보기"(loadMoreSessions)가 제자리에서 다시 가져온다.
+  const localOnlySessions = localSessions.filter(session => !dbIds.has(session.id) && session.messages.length > 0);
   return [...localOnlySessions, ...mergedDbSessions];
 };
 
