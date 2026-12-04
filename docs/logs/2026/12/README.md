@@ -2,4 +2,4 @@
 
 | 날짜 | 날짜 로그 | 관련 기록 | 비고 |
 |---|---|---|---|
-| 12-04 | [DEV_261204](DEV_261204.md) | [PLAN_BIO_DIAGRAM_261129](../../../plans/PLAN_BIO_DIAGRAM_261129.md) | **생물 시각화 블록 `json:biosim` 결정** — `json:bio`(분자)와 분리, 지시문으로 구분, 1단계 구현(HH 계산·공통 블록 틀·렌더러·프롬프트·하니스) |
+| 12-04 | [DEV_261204](DEV_261204.md) | [PLAN_BIO_DIAGRAM_261129](../../../plans/PLAN_BIO_DIAGRAM_261129.md) | **생물 시각화 블록 `json:biosim` 결정** — `json:bio`(분자)와 분리, 지시문으로 구분, 1단계 구현(HH 계산·공통 블록 틀·렌더러·프롬프트·하니스) · CDN·캐싱 보안 점검 확인(PLAN_SECURITY_CACHE_261204) |
