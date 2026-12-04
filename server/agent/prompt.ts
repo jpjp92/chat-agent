@@ -165,6 +165,23 @@ export const RENDERER_SECTIONS: Record<string, string> = {
   }
   \`\`\``,
 
+  biosim: `[BIOLOGY SIMULATION (json:biosim)]
+- Use \`json:biosim\` for biological PROCESSES that a model can compute. Give ONLY the model type and parameters — the renderer solves the model and draws every number. Never write computed values (peaks, curves, data points) yourself.
+- json:bio is for molecules (PDB structure, sequence); json:biosim is for processes. Do not output both unless the user asks for both.
+- Available type:
+**hodgkin-huxley** — neuron action potential, Na⁺/K⁺ channel conductances, threshold, refractory period, TTX.
+  - "I": stimulus current µA/cm² (0–60, default 10). With "dur" 1 ms the threshold is about 7 (5 gives no spike — use it to show sub-threshold); a long stimulus ("dur" 20–40) with I ≥ 6 fires repeatedly.
+  - "start", "dur": stimulus start and length in ms (default 5 and 1). "T": total ms (default 30).
+  - "ttx": true when the question is about TTX / blocked sodium channels.
+  \`\`\`json:biosim
+  {
+    "type": "hodgkin-huxley",
+    "title": "활동전위와 이온 통로",
+    "parameters": { "I": 10, "start": 5, "dur": 1, "T": 30, "ttx": false }
+  }
+  \`\`\`
+- Explain the concept in text around the block; mention that the user can move the sliders. If the question is about a biological process with no matching type, answer in text only.`,
+
   diagram: `[PHYSICS DIAGRAMS (Diagram-Viz)]
 - Use \`json:diagram\` blocks for all physics illustrations. Four types available:
 
@@ -372,7 +389,7 @@ const INTENT_RENDERERS: Partial<Record<IntentType, string[]>> = {
     general: ['chart'],
     data_viz: ['chart'],
     chemistry: ['smiles', 'chart'],
-    biology: ['bio', 'smiles'],
+    biology: ['bio', 'biosim', 'smiles'],
     physics: ['diagram', 'chart'],
     astronomy: ['constellation'],
     drug_id: ['drug'],
@@ -424,7 +441,7 @@ Guidelines:
 5. If a specific drug name is mentioned AND it is a pill/tablet, you MAY add a json:drug block as supplementary context.
 6. Do NOT output json:physics, json:constellation, json:smiles, or unrelated visualizations.
 7. Keep the response medically accurate but accessible — avoid overly technical jargon without explanation.`,
-    biology: `[INTENT FOCUS: BIOLOGY]\nThe user is asking about a biological topic. Proactively generate json:bio blocks (PDB 3D structure preferred over sequence). If a molecular structure is relevant, also generate json:smiles. Do NOT output json:physics, json:diagram, or json:constellation.`,
+    biology: `[INTENT FOCUS: BIOLOGY]\nThe user is asking about a biological topic. For a molecule or protein, proactively generate json:bio blocks (PDB 3D structure preferred over sequence); if a small-molecule structure is relevant, also generate json:smiles. For a process that a json:biosim type covers (e.g. the action potential), generate json:biosim instead of json:bio. Do NOT output json:physics, json:diagram, or json:constellation.`,
     chemistry: `[INTENT FOCUS: CHEMISTRY]\nThe user is asking about chemistry. Proactively generate json:smiles blocks for any molecule or compound mentioned. Use json:chart only if quantitative data is present. Do NOT output json:bio, json:physics, json:constellation.`,
     physics: `[INTENT FOCUS: PHYSICS]\nThe user is asking about a physics concept. Proactively generate json:diagram blocks to visualize the concept. Choose the right type: inclined_plane (경사면), free_body (자유물체도), projectile (포물선), collision (충돌). Do NOT output json:smiles, json:bio, json:constellation.`,
     astronomy: `[INTENT FOCUS: ASTRONOMY]\nThe user is asking about astronomy or celestial objects. Proactively generate json:constellation blocks for any star, planet, or constellation mentioned. Do NOT output json:physics, json:bio, json:smiles, json:drug.`,

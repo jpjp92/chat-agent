@@ -129,7 +129,11 @@
 
 ## 6. 미정
 - ~~버킷 vs `public/`~~ → 버킷 + 테이블(11-29).
-- 블록 이름(`json:biodiagram`)과 기존 `json:bio`(단백질 3D·서열) 라우팅 분리 — 생물 의도 안에서 프롬프트 조각을 어떻게 나눌지.
+- ~~블록 이름·`json:bio` 라우팅~~ → **12-04 결정: `json:biosim` + `type`**(물리 `json:diagram` 과 같은 방식). 시안의 `bio-population`·`bio-evolution`·`neuro-raster`·`bio-physiology` 는 모두 `type` 값으로 합친다(`fisher-sex-ratio`·`selection`·`hardy-weinberg`·`lotka-volterra`·`hodgkin-huxley`·`reward-raster`…).
+  - `json:bio` 는 분자·단백질(PDB·서열) 그대로. 과정·모형은 `json:biosim`. 둘 다는 사용자가 요청할 때만.
+  - 구분은 생물 의도 지시문으로(`prompt.ts` `INTENT FOCUS: BIOLOGY` 수정, 의도→조각 매핑 `biology: ['bio','smiles','biosim']`). 키워드 규칙 없음.
+  - 파일: `lib/biosim/`(모델별 순수 함수 + 입력 검증) · `components/BioSimRenderer.tsx`(공통 블록 틀 + 모델별 SVG) · `ChatMessage.tsx` 분기 · `tests/test-biosim.mts`.
+  - **1단계 (12-04 구현, 커밋 전):** `hodgkin-huxley` + 공통 블록 틀(제목·설명·요약 숫자·계산 근거·접힌 스크립트·조작 1~3개). 시안의 HH 함수(1952 표준 매개변수, 오일러 dt 0.01 ms, I=10 µA/cm²·1 ms → 정점 +39 mV·최저 −76 mV)를 옮긴다. **2단계:** `selection`·`hardy-weinberg`. **3단계:** `fisher-sex-ratio`·`lotka-volterra`. 그다음 `reward-raster`·아이콘 연결.
 - 핀치(Geospiza) 등 빠진 종 대체.
 - 1차 적재 34개 손볼 것: 잎·쌍떡잎 새싹은 viewBox 가 커서 아주 작게 보임(업로드 때 viewBox 를 그림에 맞게), 완두는 꼬투리가 아닌 덩어리 실루엣(교체).
 - `anatomy` 바탕 그림을 받으려면 `bio_icons.kind` check 에 `anatomy` 추가(ALTER) 필요.

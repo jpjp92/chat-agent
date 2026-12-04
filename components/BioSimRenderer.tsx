@@ -1,0 +1,125 @@
+'use client';
+import React, { useMemo, useState } from 'react';
+import { hodgkinHuxley, type HHParams } from '../lib/biosim/hodgkin-huxley';
+import { HH_RANGE, type BioSimData } from '../lib/biosim/params';
+
+/**
+ * 생물 시각화 json:biosim — 공통 블록 틀(제목·요약 숫자·그림·조작·계산 근거·접힌 매개변수) + 모델별 SVG.
+ * 숫자는 lib/biosim 이 계산하고 여기서는 그리기만 한다(PLAN_BIO_DIAGRAM_261129 §6).
+ */
+
+type Lang = 'ko' | 'en' | 'es' | 'fr';
+
+const I18N = {
+    ko: {
+        hhTitle: '뉴런 활동전위', hhSub: 'Hodgkin–Huxley 모형', reset: '초기화', basis: '계산 근거', params: '매개변수 보기',
+        I: '자극 전류', dur: '자극 길이', ttx: 'TTX 처리(나트륨 통로 차단)', stim: '자극',
+        peak: '최고 막전위', min: '최저 막전위', spikes: '활동전위', times: (n: number) => `${n}회`, none: '없음',
+        vm: '막전위 Vm (mV)', g: '컨덕턴스 (mS/cm²)', time: '시간 (ms)',
+        hhBasis: 'Hodgkin–Huxley(1952) 표준 매개변수 · 휴지전위 −65 mV · 오일러 dt 0.01 ms. 자극 길이를 늘리면 연속 발화, TTX 를 켜면 활동전위가 생기지 않는다.',
+    },
+    en: {
+        hhTitle: 'Neuron action potential', hhSub: 'Hodgkin–Huxley model', reset: 'Reset', basis: 'How it is computed', params: 'Show parameters',
+        I: 'Stimulus current', dur: 'Stimulus length', ttx: 'TTX (blocks Na⁺ channels)', stim: 'stimulus',
+        peak: 'Peak Vm', min: 'Lowest Vm', spikes: 'Action potentials', times: (n: number) => `${n}`, none: 'none',
+        vm: 'Membrane potential Vm (mV)', g: 'Conductance (mS/cm²)', time: 'Time (ms)',
+        hhBasis: 'Hodgkin–Huxley (1952) standard parameters · rest −65 mV · Euler dt 0.01 ms. Longer stimuli fire repeatedly; TTX abolishes the spike.',
+    },
+};
+type T = typeof I18N.ko;
+const pick = (l: Lang): T => (l === 'ko' ? I18N.ko : I18N.en);
+
+const NA = '#e0558b', K = '#5aa9f0', STIM = '#8b5cf6';
+
+const Slider: React.FC<{ label: string; value: number; range: readonly [number, number]; step: number; unit: string; onChange: (n: number) => void }> =
+    ({ label, value, range, step, unit, onChange }) => (
+    <label className="grid grid-cols-[5rem_minmax(0,1fr)_4.5rem] sm:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-[11px] sm:text-[13px] min-h-9 min-w-0">
+        <span className="text-slate-600 dark:text-slate-300">{label}</span>
+        <input type="range" min={range[0]} max={range[1]} step={step} value={value} aria-label={label} onChange={e => onChange(Number(e.target.value))}
+            className="w-full min-w-0 accent-indigo-500" />
+        <b className="tabular-nums text-right text-slate-800 dark:text-slate-100">{value}{unit}</b>
+    </label>
+);
+
+/** 공통 블록 틀 — 모델이 늘어도 겉모양은 같다 */
+const Block: React.FC<{ title: string; sub: string; metrics: [string, string][]; basis: string; params: unknown; t: T; onReset: () => void;
+    controls: React.ReactNode; children: React.ReactNode }> = ({ title, sub, metrics, basis, params, t, onReset, controls, children }) => {
+    const [open, setOpen] = useState(false);
+    return (
+        <figure className="w-full my-4 sm:my-6 rounded-[2rem] border border-slate-200/50 dark:border-white/5 bg-white dark:bg-white/[0.07] shadow-2xl shadow-slate-200/30 dark:shadow-none px-4 sm:px-6 py-4">
+            <header className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                    <h3 className="break-keep text-[13px] sm:text-[15px] font-bold text-slate-800 dark:text-slate-100">{title}</h3>
+                    <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400">{sub}</p>
+                </div>
+                <button onClick={onReset} className="flex-shrink-0 rounded-lg border border-slate-200 dark:border-white/10 px-2 py-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">↺ {t.reset}</button>
+            </header>
+            <dl className="grid grid-cols-3 gap-1.5 sm:gap-2 mt-2">
+                {metrics.map(([k, v]) => (
+                    <div key={k} className="rounded-xl bg-slate-50 dark:bg-white/[0.05] px-2 sm:px-3 py-1 sm:py-2 min-w-0">
+                        <dt className="text-[9px] sm:text-[11px] text-slate-500 dark:text-slate-400 truncate">{k}</dt>
+                        <dd className="text-xs sm:text-sm font-semibold tabular-nums text-slate-800 dark:text-slate-100">{v}</dd>
+                    </div>))}
+            </dl>
+            <div className="mt-2 overflow-x-auto">{children}</div>
+            <div className="mt-2 flex flex-col gap-0.5">{controls}</div>
+            <p className="mt-2 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 break-keep">{t.basis}: {basis}</p>
+            <button className="mt-1 text-[11px] sm:text-[12px] text-slate-600 dark:text-slate-300" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? '▾' : '▸'} {t.params}</button>
+            {open && <pre className="mt-1 text-xs leading-relaxed whitespace-pre-wrap rounded-xl bg-slate-50 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 p-3">{JSON.stringify(params, null, 2)}</pre>}
+        </figure>
+    );
+};
+
+const W = 640, L = 48, R = 14, TOP = 12, MID = 196, H = 330, B = 34;
+
+const HHView: React.FC<{ init: HHParams; title?: string; t: T }> = ({ init, title, t }) => {
+    const [p, setP] = useState(init);
+    const r = useMemo(() => hodgkinHuxley(p), [p]);
+    const X = (ms: number) => L + (W - L - R) * ms / p.T;
+    const Yv = (v: number) => TOP + (MID - TOP - 14) * (60 - v) / 150;
+    const gMax = 40, Yg = (g: number) => H - B - (H - MID - B) * Math.min(g, gMax) / gMax;
+    const path = (y: (s: (typeof r.samples)[number]) => number) => r.samples.map((s, i) => `${i ? 'L' : 'M'}${X(s.t).toFixed(1)} ${y(s).toFixed(1)}`).join('');
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(p.T * f));
+    return (
+        <Block title={title || t.hhTitle} sub={t.hhSub} t={t} params={p} basis={t.hhBasis} onReset={() => setP(init)}
+            metrics={[[t.peak, `${r.peak.toFixed(0)} mV`], [t.min, `${r.min.toFixed(0)} mV`], [t.spikes, r.spikes ? t.times(r.spikes) : t.none]]}
+            controls={<>
+                <Slider label={t.I} value={p.I} range={HH_RANGE.I} step={1} unit=" µA" onChange={I => setP({ ...p, I })} />
+                <Slider label={t.dur} value={p.dur} range={[Math.min(0.5, init.dur), Math.min(HH_RANGE.dur[1], p.T - p.start)]} step={0.5} unit=" ms" onChange={dur => setP({ ...p, dur })} />
+                <label className="flex items-center gap-2 text-[11px] sm:text-[13px] text-slate-600 dark:text-slate-300 min-h-9">
+                    <input type="checkbox" checked={p.ttx} onChange={e => setP({ ...p, ttx: e.target.checked })} className="accent-indigo-500" />{t.ttx}
+                </label>
+            </>}>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t.hhTitle}: ${t.peak} ${r.peak.toFixed(0)} mV`} className="w-full min-w-[420px] h-auto text-slate-500 dark:text-slate-400">
+                <rect x={X(p.start)} y={TOP} width={Math.max(1.5, X(p.start + p.dur) - X(p.start))} height={H - B - TOP} fill={STIM} opacity={0.12} />
+                <text x={X(p.start) + 4} y={TOP + 10} fontSize={11} fill={STIM}>{t.stim}</text>
+                {[50, 0, -50, -90].map(v => <g key={v}>
+                    <line x1={L} x2={W - R} y1={Yv(v)} y2={Yv(v)} stroke="currentColor" strokeOpacity={0.18} />
+                    <text x={L - 6} y={Yv(v) + 4} fontSize={11} textAnchor="end" fill="currentColor">{v}</text></g>)}
+                <path d={path(s => Yv(s.v))} fill="none" stroke="currentColor" className="text-slate-800 dark:text-slate-100" strokeWidth={2} />
+                <text x={12} y={(TOP + MID) / 2} fontSize={11} textAnchor="middle" fill="currentColor" transform={`rotate(-90 12 ${(TOP + MID) / 2})`}>{t.vm}</text>
+                {[0, 20, 40].map(g => <g key={g}>
+                    <line x1={L} x2={W - R} y1={Yg(g)} y2={Yg(g)} stroke="currentColor" strokeOpacity={0.18} />
+                    <text x={L - 6} y={Yg(g) + 4} fontSize={11} textAnchor="end" fill="currentColor">{g}</text></g>)}
+                <path d={path(s => Yg(s.gNa))} fill="none" stroke={NA} strokeWidth={2} />
+                <path d={path(s => Yg(s.gK))} fill="none" stroke={K} strokeWidth={2} />
+                <text x={12} y={(MID + H - B) / 2} fontSize={11} textAnchor="middle" fill="currentColor" transform={`rotate(-90 12 ${(MID + H - B) / 2})`}>g</text>
+                {/* 범례는 두 그림 사이 빈 띠에 — g 그림 안에 두면 연속 발화 때 gNa 정점(~36)이 덮는다 */}
+                <g fontSize={11}>
+                    <line x1={W - R - 104} x2={W - R - 88} y1={MID - 6} y2={MID - 6} stroke={NA} strokeWidth={2.5} /><text x={W - R - 84} y={MID - 2} fill={NA}>gNa</text>
+                    <line x1={W - R - 50} x2={W - R - 34} y1={MID - 6} y2={MID - 6} stroke={K} strokeWidth={2.5} /><text x={W - R - 30} y={MID - 2} fill={K}>gK</text>
+                </g>
+                {ticks.map(v => <text key={v} x={X(v)} y={H - B + 15} fontSize={11} textAnchor="middle" fill="currentColor">{v}</text>)}
+                <text x={(L + W - R) / 2} y={H - 3} fontSize={11} textAnchor="middle" fill="currentColor">{t.time}</text>
+            </svg>
+        </Block>
+    );
+};
+
+const BioSimRenderer: React.FC<{ data: BioSimData; language?: Lang }> = ({ data, language = 'ko' }) => {
+    const t = pick(language);
+    if (data.type === 'hodgkin-huxley') return <HHView init={data.parameters} title={data.title} t={t} />;
+    return null;
+};
+
+export default BioSimRenderer;

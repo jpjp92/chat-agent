@@ -19,6 +19,7 @@ import { gateStreamingTables } from '../utils/streamingMarkdown';
 import { playSpeechStream, stopAudio, initAudioContext, TtsError, type TtsErrorKind } from '../services/geminiService';
 import { toSpeakableText } from '../lib/tts-speakable';
 import { normalizePhysics } from '../lib/physics/params';
+import { normalizeBioSim } from '../lib/biosim/params';
 import { splitInlineDisplayMath, promoteTexInlineMath, uprightChemFormulas } from '../utils/mathNormalize';
 
 
@@ -29,6 +30,7 @@ import { splitInlineDisplayMath, promoteTexInlineMath, uprightChemFormulas } fro
 const ChartRenderer = lazy(() => import('./ChartRenderer'));
 const ChemicalRenderer = lazy(() => import('./ChemicalRenderer'));
 const BioRenderer = lazy(() => import('./BioRenderer'));
+const BioSimRenderer = lazy(() => import('./BioSimRenderer'));
 const PhysicsDiagram = lazy(() => import('./PhysicsDiagram').then(module => ({ default: module.PhysicsDiagram })));
 const LegacyDiagramNotice = lazy(() => import('./PhysicsDiagram').then(module => ({ default: module.LegacyDiagramNotice })));
 const ConstellationRenderer = lazy(() => import('./ConstellationRenderer'));
@@ -551,8 +553,8 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
 
   const renderContent = (content: string) => {
     // 시각화 블록 기준으로 나누기
-    const parts: { type: 'text' | 'chart' | 'chemical' | 'bio' | 'constellation' | 'diagram' | 'drug' | 'pharmacy' | 'hospital' | 'vet' | 'law' | 'movie' | 'paper' | 'weather' | 'chart_loading'; content?: string; data?: any }[] = [];
-    const blockRegex = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|drug|pharmacy|hospital|vet|law|movie|paper|weather)\s*\n([\s\S]*?)\n```/gi;
+    const parts: { type: 'text' | 'chart' | 'chemical' | 'bio' | 'constellation' | 'diagram' | 'biosim' | 'drug' | 'pharmacy' | 'hospital' | 'vet' | 'law' | 'movie' | 'paper' | 'weather' | 'chart_loading'; content?: string; data?: any }[] = [];
+    const blockRegex = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|drug|pharmacy|hospital|vet|law|movie|paper|weather)\s*\n([\s\S]*?)\n```/gi;
     let lastIndex = 0;
     let match;
 
@@ -598,6 +600,8 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
           parts.push({ type: 'constellation', data: jsonData });
         } else if (blockType === 'diagram') {
           parts.push({ type: 'diagram', data: jsonData });
+        } else if (blockType === 'biosim') {
+          parts.push({ type: 'biosim', data: jsonData });
         } else if (blockType === 'drug') {
           parts.push({ type: 'drug', data: jsonData });
         } else if (blockType === 'pharmacy') {
@@ -628,13 +632,13 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
       const remainingText = gateStreamingTables(content.substring(lastIndex), isStreaming);
 
       // 미완성 시각화 블록·닫히지 않은 수식 블록 확인 (스트리밍)
-      const hasIncompleteViz = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|drug|pharmacy|hospital|vet|law|movie|weather)/i.test(remainingText);
+      const hasIncompleteViz = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|drug|pharmacy|hospital|vet|law|movie|weather)/i.test(remainingText);
       const hasUnclosedMath = (remainingText.match(/\$\$/g) || []).length % 2 !== 0;
 
       if (hasIncompleteViz || hasUnclosedMath) {
         let visibleText = remainingText;
         if (hasIncompleteViz) {
-          visibleText = visibleText.split(/```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|drug|pharmacy|hospital|vet|law|movie|weather)/i)[0];
+          visibleText = visibleText.split(/```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|drug|pharmacy|hospital|vet|law|movie|weather)/i)[0];
         } else if (hasUnclosedMath) {
           visibleText = visibleText.substring(0, visibleText.lastIndexOf('$$'));
         }
@@ -750,6 +754,18 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
               <ErrorBoundary key={idx}>
                 <Suspense fallback={<LoadingFallback />}>
                   {physics ? <PhysicsDiagram data={physics} language={language} /> : <LegacyDiagramNotice language={language} />}
+                </Suspense>
+              </ErrorBoundary>
+            );
+          }
+          if (part.type === 'biosim') {
+            // 모르는 type·깨진 값은 그리지 않는다 — 숫자를 LLM 이 만들지 않게 계산은 lib/biosim 이 한다
+            const biosim = normalizeBioSim(part.data);
+            if (!biosim) return null;
+            return (
+              <ErrorBoundary key={idx}>
+                <Suspense fallback={<LoadingFallback />}>
+                  <BioSimRenderer data={biosim} language={language} />
                 </Suspense>
               </ErrorBoundary>
             );

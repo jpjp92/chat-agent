@@ -237,11 +237,12 @@ console.log('\n── 골든 해시 ──');
 // 2026-09-25(8단계): 전부 **-2,951자**(한국어) — 영상 분석 지시가 조건부가 되어 빠졌다.
 //    감소폭이 19개 의도·6개 턴에서 **전부 동일**한 것이 "그 블록만 빠졌다"의 증거다.
 //    영상 턴 base 는 바이트 동일하다(아래 BASE_GOLDEN).
+// 2026-12-04: biology 만 +1,404자 — json:biosim 조각(Hodgkin–Huxley)과 생물 INTENT FOCUS 의 bio/biosim 구분(DEV_261204). 다른 의도는 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 23977, sha: 'e694c190c3915904' },
     drug_info:       { len: 25257, sha: '9ef0c76a43aa484f' },
     medical_qa:      { len: 30042, sha: 'fe5f6a361c6b15c4' },
-    biology:         { len: 18872, sha: '70daf026598e58a2' },
+    biology:         { len: 20276, sha: '42de363f0ea4a154' },
     chemistry:       { len: 23431, sha: 'e0a54b0a36961410' },
     physics:         { len: 28286, sha: '28f33bb055d7dc88' },
     astronomy:       { len: 19647, sha: 'b7654c5ae21a9857' },

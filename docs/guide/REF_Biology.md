@@ -1,6 +1,7 @@
 # Biology-Viz: Test Prompt Guide
 
 Reference prompts for testing the `json:bio` renderer (NGL Viewer for 3D PDB, sequence viewer for 1D).
+Biological processes (action potential …) use `json:biosim` — see [the section at the end](#jsonbiosim--생물-과정-시뮬레이션-2026-12-04).
 
 ---
 
@@ -80,3 +81,27 @@ Reference prompts for testing the `json:bio` renderer (NGL Viewer for 3D PDB, se
 - **PDB ID 조회**: RCSB PDB (https://www.rcsb.org) 에서 확인 가능
 - **autoView**: 렌더링 후 600ms 딜레이로 카메라 자동 조정
 - **WebGL**: 탭 전환 시 context 자동 해제/재생성
+
+---
+
+## json:biosim — 생물 과정 시뮬레이션 (2026-12-04)
+
+`json:bio` 는 분자(PDB·서열), `json:biosim` 은 모형으로 계산하는 과정. LLM 은 `type`·`parameters` 만 내고 숫자는 렌더러가 계산한다. 계획: [PLAN_BIO_DIAGRAM_261129](../plans/PLAN_BIO_DIAGRAM_261129.md) §6.
+
+| 단계 | 파일 |
+|---|---|
+| 프롬프트 조각 | `server/agent/prompt.ts` `biosim` (생물 의도에만 — `biology: ['bio','biosim','smiles']`) |
+| 형식 판정 | `lib/biosim/params.ts` `normalizeBioSim` — 모르는 type 은 null(그리지 않음), 숫자는 범위로 자름 |
+| 계산 | `lib/biosim/hodgkin-huxley.ts` |
+| 렌더러 | `components/BioSimRenderer.tsx` — 공통 블록 틀(제목·요약 숫자 3칸·그림·조작·계산 근거·접힌 매개변수) |
+| 하니스 | `tests/test-biosim.mts` |
+
+### hodgkin-huxley
+```json:biosim
+{ "type": "hodgkin-huxley", "title": "활동전위와 이온 통로", "parameters": { "I": 10, "start": 5, "dur": 1, "T": 30, "ttx": false } }
+```
+- `I` 0–60 µA/cm² · `start` 0–20 ms · `dur` 0.1–50 ms · `T` 10–100 ms(자극 뒤 10 ms 는 자동 확보) · `ttx` true 만.
+- HH(1952) 표준 매개변수, 휴지 −65 mV, 오일러 dt 0.01 ms, 그림 표본 0.05 ms. 기본값에서 정점 +39 mV · 최저 −76 mV · 1회.
+- 조작: 자극 전류·자극 길이 슬라이더, TTX 체크.
+
+테스트 프롬프트: "활동전위가 생길 때 나트륨·칼륨 통로는 어떻게 움직여?", "TTX 를 처리하면 활동전위가 어떻게 돼?", "자극을 길게 주면 뉴런이 어떻게 발화해?"
