@@ -1,7 +1,7 @@
 'use client';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { hodgkinHuxley, type HHParams } from '../lib/biosim/hodgkin-huxley';
-import { HH_RANGE, type BioSimData } from '../lib/biosim/params';
+import { HH_RANGE, maxDur, withObserveTime, type BioSimData } from '../lib/biosim/params';
 
 /**
  * 생물 시각화 json:biosim — 공통 블록 틀(제목·요약 숫자·그림·조작·계산 근거·접힌 매개변수) + 모델별 SVG.
@@ -30,6 +30,19 @@ type T = typeof I18N.ko;
 const pick = (l: Lang): T => (l === 'ko' ? I18N.ko : I18N.en);
 
 const NA = '#e0558b', K = '#5aa9f0', STIM = '#8b5cf6';
+
+// 폰 폭에선 좁은 viewBox 로 그린다 — 640 폭을 340px 에 넣으면 글자가 6px 가 된다(물리 도해와 같은 판단)
+const useNarrow = () => {
+    const [narrow, setNarrow] = useState(false);
+    useEffect(() => {
+        const q = window.matchMedia('(max-width: 640px)');
+        const on = () => setNarrow(q.matches);
+        on();
+        q.addEventListener('change', on);
+        return () => q.removeEventListener('change', on);
+    }, []);
+    return narrow;
+};
 
 const Slider: React.FC<{ label: string; value: number; range: readonly [number, number]; step: number; unit: string; onChange: (n: number) => void }> =
     ({ label, value, range, step, unit, onChange }) => (
@@ -70,10 +83,12 @@ const Block: React.FC<{ title: string; sub: string; metrics: [string, string][];
     );
 };
 
-const W = 640, L = 48, R = 14, TOP = 12, MID = 196, H = 330, B = 34;
+const L = 48, R = 14, TOP = 12, MID = 196, H = 330, B = 34;
 
 const HHView: React.FC<{ init: HHParams; title?: string; t: T }> = ({ init, title, t }) => {
     const [p, setP] = useState(init);
+    const narrow = useNarrow();
+    const W = narrow ? 440 : 640, fs = narrow ? 13 : 11;
     const r = useMemo(() => hodgkinHuxley(p), [p]);
     const X = (ms: number) => L + (W - L - R) * ms / p.T;
     const Yv = (v: number) => TOP + (MID - TOP - 14) * (60 - v) / 150;
@@ -84,33 +99,33 @@ const HHView: React.FC<{ init: HHParams; title?: string; t: T }> = ({ init, titl
         <Block title={title || t.hhTitle} sub={t.hhSub} t={t} params={p} basis={t.hhBasis} onReset={() => setP(init)}
             metrics={[[t.peak, `${r.peak.toFixed(0)} mV`], [t.min, `${r.min.toFixed(0)} mV`], [t.spikes, r.spikes ? t.times(r.spikes) : t.none]]}
             controls={<>
-                <Slider label={t.I} value={p.I} range={HH_RANGE.I} step={1} unit=" µA" onChange={I => setP({ ...p, I })} />
-                <Slider label={t.dur} value={p.dur} range={[Math.min(0.5, init.dur), Math.min(HH_RANGE.dur[1], p.T - p.start)]} step={0.5} unit=" ms" onChange={dur => setP({ ...p, dur })} />
+                <Slider label={t.I} value={p.I} range={HH_RANGE.I} step={1} unit=" µA/cm²" onChange={I => setP({ ...p, I })} />
+                <Slider label={t.dur} value={p.dur} range={[Math.min(0.5, init.dur), maxDur(p.start)]} step={0.5} unit=" ms" onChange={dur => setP(withObserveTime({ ...p, dur }))} />
                 <label className="flex items-center gap-2 text-[11px] sm:text-[13px] text-slate-600 dark:text-slate-300 min-h-9">
                     <input type="checkbox" checked={p.ttx} onChange={e => setP({ ...p, ttx: e.target.checked })} className="accent-indigo-500" />{t.ttx}
                 </label>
             </>}>
-            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t.hhTitle}: ${t.peak} ${r.peak.toFixed(0)} mV`} className="w-full min-w-[420px] h-auto text-slate-500 dark:text-slate-400">
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t.hhTitle}: ${t.peak} ${r.peak.toFixed(0)} mV`} className="w-full h-auto text-slate-500 dark:text-slate-400">
                 <rect x={X(p.start)} y={TOP} width={Math.max(1.5, X(p.start + p.dur) - X(p.start))} height={H - B - TOP} fill={STIM} opacity={0.12} />
-                <text x={X(p.start) + 4} y={TOP + 10} fontSize={11} fill={STIM}>{t.stim}</text>
+                <text x={X(p.start) + 4} y={TOP + 10} fontSize={fs} fill={STIM}>{t.stim}</text>
                 {[50, 0, -50, -90].map(v => <g key={v}>
                     <line x1={L} x2={W - R} y1={Yv(v)} y2={Yv(v)} stroke="currentColor" strokeOpacity={0.18} />
-                    <text x={L - 6} y={Yv(v) + 4} fontSize={11} textAnchor="end" fill="currentColor">{v}</text></g>)}
+                    <text x={L - 6} y={Yv(v) + 4} fontSize={fs} textAnchor="end" fill="currentColor">{v}</text></g>)}
                 <path d={path(s => Yv(s.v))} fill="none" stroke="currentColor" className="text-slate-800 dark:text-slate-100" strokeWidth={2} />
-                <text x={12} y={(TOP + MID) / 2} fontSize={11} textAnchor="middle" fill="currentColor" transform={`rotate(-90 12 ${(TOP + MID) / 2})`}>{t.vm}</text>
+                <text x={12} y={(TOP + MID) / 2} fontSize={fs} textAnchor="middle" fill="currentColor" transform={`rotate(-90 12 ${(TOP + MID) / 2})`}>{t.vm}</text>
                 {[0, 20, 40].map(g => <g key={g}>
                     <line x1={L} x2={W - R} y1={Yg(g)} y2={Yg(g)} stroke="currentColor" strokeOpacity={0.18} />
-                    <text x={L - 6} y={Yg(g) + 4} fontSize={11} textAnchor="end" fill="currentColor">{g}</text></g>)}
+                    <text x={L - 6} y={Yg(g) + 4} fontSize={fs} textAnchor="end" fill="currentColor">{g}</text></g>)}
                 <path d={path(s => Yg(s.gNa))} fill="none" stroke={NA} strokeWidth={2} />
                 <path d={path(s => Yg(s.gK))} fill="none" stroke={K} strokeWidth={2} />
-                <text x={12} y={(MID + H - B) / 2} fontSize={11} textAnchor="middle" fill="currentColor" transform={`rotate(-90 12 ${(MID + H - B) / 2})`}>g</text>
+                <text x={12} y={(MID + H - B) / 2} fontSize={fs} textAnchor="middle" fill="currentColor" transform={`rotate(-90 12 ${(MID + H - B) / 2})`}>g</text>
                 {/* 범례는 두 그림 사이 빈 띠에 — g 그림 안에 두면 연속 발화 때 gNa 정점(~36)이 덮는다 */}
-                <g fontSize={11}>
+                <g fontSize={fs}>
                     <line x1={W - R - 104} x2={W - R - 88} y1={MID - 6} y2={MID - 6} stroke={NA} strokeWidth={2.5} /><text x={W - R - 84} y={MID - 2} fill={NA}>gNa</text>
                     <line x1={W - R - 50} x2={W - R - 34} y1={MID - 6} y2={MID - 6} stroke={K} strokeWidth={2.5} /><text x={W - R - 30} y={MID - 2} fill={K}>gK</text>
                 </g>
-                {ticks.map(v => <text key={v} x={X(v)} y={H - B + 15} fontSize={11} textAnchor="middle" fill="currentColor">{v}</text>)}
-                <text x={(L + W - R) / 2} y={H - 3} fontSize={11} textAnchor="middle" fill="currentColor">{t.time}</text>
+                {ticks.map(v => <text key={v} x={X(v)} y={H - B + 15} fontSize={fs} textAnchor="middle" fill="currentColor">{v}</text>)}
+                <text x={(L + W - R) / 2} y={H - 3} fontSize={fs} textAnchor="middle" fill="currentColor">{t.time}</text>
             </svg>
         </Block>
     );

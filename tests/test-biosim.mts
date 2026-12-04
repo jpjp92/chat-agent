@@ -4,7 +4,7 @@
  * 모형이 가진 성질(문턱, TTX, 긴 자극의 연속 발화)을 본다.
  */
 import { hodgkinHuxley } from '../lib/biosim/hodgkin-huxley.js';
-import { normalizeBioSim, HH_DEFAULT } from '../lib/biosim/params.js';
+import { normalizeBioSim, HH_DEFAULT, withObserveTime, maxDur } from '../lib/biosim/params.js';
 
 let fail = 0;
 const ok = (name: string, cond: boolean, d = '') => { console.log(`${cond ? '✅' : '🔴'} ${name}${d ? ` — ${d}` : ''}`); if (!cond) fail++; };
@@ -42,6 +42,22 @@ ok('같은 입력 같은 결과', JSON.stringify(hodgkinHuxley(HH_DEFAULT)) === 
 // v = −40·−55 의 0/0 지점을 지나도 NaN 이 나지 않는다(극한값 처리)
 const sweep = [0, 3, 6.5, 20, 60].map(I => hodgkinHuxley({ ...HH_DEFAULT, I, dur: 5 }));
 ok('자극 0~60 µA 전 구간 유한', sweep.every(r => r.samples.every(s => Number.isFinite(s.v))));
+
+// TTX 극단값 — 강한 외부 전류만으로 0 mV 를 넘어 발화로 세지 않는지(허용 범위 최대 60 µA/cm²·50 ms)
+{
+    const worst = [[60, 1], [60, 10], [60, 50], [30, 50]].map(([I, dur]) => hodgkinHuxley({ I, start: 5, dur, T: 100, ttx: true }));
+    ok('TTX + 최대 전류·긴 자극 — 발화 0, 정점 0 mV 아래', worst.every(r => r.spikes === 0 && r.peak < 0), worst.map(r => r.peak.toFixed(0)).join('·') + ' mV');
+}
+// 슬라이더로 자극 길이를 늘려도 자극 뒤 10 ms 를 남긴다(12-04 웹 검토 — 끝까지 끌면 재분극이 안 보였다)
+{
+    const a = withObserveTime({ ...HH_DEFAULT, dur: 25 });
+    ok('dur 25 → T = start + dur + 10 = 40', a.T === 40 && a.dur === 25, `T ${a.T}`);
+    const b = withObserveTime({ ...HH_DEFAULT, start: 20, dur: 50, T: 30 });
+    ok('T 상한 100 — start 20 이면 dur 최대 70→50(범위)·T 80', b.T === 80 && b.dur === 50, `dur ${b.dur} T ${b.T}`);
+    ok('maxDur 는 T 상한 안에서 관찰 여유를 남긴다', [0, 5, 20].every(st => st + maxDur(st) + 10 <= 100));
+    const c = withObserveTime({ ...HH_DEFAULT, T: 60 });
+    ok('이미 충분히 긴 T 는 줄이지 않음', c.T === 60);
+}
 
 // ── 형식 판정 ──
 ok('정상 블록', normalizeBioSim({ type: 'hodgkin-huxley', parameters: { I: 15, start: 2, dur: 1, T: 20 } })?.parameters.I === 15);
