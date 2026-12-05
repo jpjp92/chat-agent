@@ -93,7 +93,7 @@ Biological processes (action potential …) use `json:biosim` — see [the secti
 | 프롬프트 조각 | `server/agent/prompt.ts` `biosim` (생물 의도에만 — `biology: ['bio','biosim','smiles']`) |
 | 형식 판정 | `lib/biosim/params.ts` `normalizeBioSim` — 모르는 type 은 null(그리지 않음), 숫자는 범위로 자름 |
 | 계산 | `lib/biosim/hodgkin-huxley.ts` |
-| 렌더러 | `components/BioSimRenderer.tsx` — 공통 블록 틀(제목·요약 숫자 3칸·그림·조작·계산 근거·접힌 매개변수) |
+| 렌더러 | `components/BioSimRenderer.tsx` — 공통 블록 틀(제목·요약 숫자 3칸·그림·조작·계산 근거) |
 | 하니스 | `tests/test-biosim.mts` |
 
 ### hodgkin-huxley

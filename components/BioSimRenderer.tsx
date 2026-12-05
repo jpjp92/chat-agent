@@ -4,7 +4,7 @@ import { hodgkinHuxley, type HHParams } from '../lib/biosim/hodgkin-huxley';
 import { HH_RANGE, maxDur, withObserveTime, type BioSimData } from '../lib/biosim/params';
 
 /**
- * 생물 시각화 json:biosim — 공통 블록 틀(제목·요약 숫자·그림·조작·계산 근거·접힌 매개변수) + 모델별 SVG.
+ * 생물 시각화 json:biosim — 공통 블록 틀(제목·요약 숫자·그림·조작·계산 근거) + 모델별 SVG.
  * 숫자는 lib/biosim 이 계산하고 여기서는 그리기만 한다(PLAN_BIO_DIAGRAM_261129 §6).
  */
 
@@ -12,14 +12,14 @@ type Lang = 'ko' | 'en' | 'es' | 'fr';
 
 const I18N = {
     ko: {
-        hhTitle: '뉴런 활동전위', hhSub: 'Hodgkin–Huxley 모형', reset: '초기화', basis: '계산 근거', params: '매개변수 보기',
+        hhTitle: '뉴런 활동전위', hhSub: 'Hodgkin–Huxley 모형', reset: '초기화', basis: '계산 근거',
         I: '자극 전류', dur: '자극 길이', ttx: 'TTX 처리(나트륨 통로 차단)', stim: '자극',
         peak: '최고 막전위', min: '최저 막전위', spikes: '활동전위', times: (n: number) => `${n}회`, none: '없음',
         vm: '막전위 Vm (mV)', g: '컨덕턴스 (mS/cm²)', time: '시간 (ms)',
         hhBasis: 'Hodgkin–Huxley(1952) 표준 매개변수 · 휴지전위 −65 mV · 오일러 dt 0.01 ms. 자극 길이를 늘리면 연속 발화, TTX 를 켜면 활동전위가 생기지 않는다.',
     },
     en: {
-        hhTitle: 'Neuron action potential', hhSub: 'Hodgkin–Huxley model', reset: 'Reset', basis: 'How it is computed', params: 'Show parameters',
+        hhTitle: 'Neuron action potential', hhSub: 'Hodgkin–Huxley model', reset: 'Reset', basis: 'How it is computed',
         I: 'Stimulus current', dur: 'Stimulus length', ttx: 'TTX (blocks Na⁺ channels)', stim: 'stimulus',
         peak: 'Peak Vm', min: 'Lowest Vm', spikes: 'Action potentials', times: (n: number) => `${n}`, none: 'none',
         vm: 'Membrane potential Vm (mV)', g: 'Conductance (mS/cm²)', time: 'Time (ms)',
@@ -55,9 +55,9 @@ const Slider: React.FC<{ label: string; value: number; range: readonly [number, 
 );
 
 /** 공통 블록 틀 — 모델이 늘어도 겉모양은 같다 */
-const Block: React.FC<{ title: string; sub: string; metrics: [string, string][]; basis: string; params: unknown; t: T; onReset: () => void;
-    controls: React.ReactNode; children: React.ReactNode }> = ({ title, sub, metrics, basis, params, t, onReset, controls, children }) => {
-    const [open, setOpen] = useState(false);
+const Block: React.FC<{ title: string; sub: string; metrics: [string, string][]; basis: string; t: T; onReset: () => void;
+    controls: React.ReactNode; children: React.ReactNode }> = ({ title, sub, metrics, basis, t, onReset, controls, children }) => {
+    // 매개변수 JSON 은 보이지 않는다 — 요약 숫자·슬라이더·계산 근거와 겹친다
     return (
         <figure className="w-full my-4 sm:my-6 rounded-[2rem] border border-slate-200/50 dark:border-white/5 bg-white dark:bg-white/[0.07] shadow-2xl shadow-slate-200/30 dark:shadow-none px-4 sm:px-6 py-4">
             <header className="flex items-start justify-between gap-3">
@@ -77,8 +77,6 @@ const Block: React.FC<{ title: string; sub: string; metrics: [string, string][];
             <div className="mt-2 overflow-x-auto">{children}</div>
             <div className="mt-2 flex flex-col gap-0.5">{controls}</div>
             <p className="mt-2 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 break-keep">{t.basis}: {basis}</p>
-            <button className="mt-1 text-[11px] sm:text-[12px] text-slate-600 dark:text-slate-300" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? '▾' : '▸'} {t.params}</button>
-            {open && <pre className="mt-1 text-xs leading-relaxed whitespace-pre-wrap rounded-xl bg-slate-50 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 p-3">{JSON.stringify(params, null, 2)}</pre>}
         </figure>
     );
 };
@@ -96,7 +94,7 @@ const HHView: React.FC<{ init: HHParams; title?: string; t: T }> = ({ init, titl
     const path = (y: (s: (typeof r.samples)[number]) => number) => r.samples.map((s, i) => `${i ? 'L' : 'M'}${X(s.t).toFixed(1)} ${y(s).toFixed(1)}`).join('');
     const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => Math.round(p.T * f));
     return (
-        <Block title={title || t.hhTitle} sub={t.hhSub} t={t} params={p} basis={t.hhBasis} onReset={() => setP(init)}
+        <Block title={title || t.hhTitle} sub={t.hhSub} t={t} basis={t.hhBasis} onReset={() => setP(init)}
             metrics={[[t.peak, `${r.peak.toFixed(0)} mV`], [t.min, `${r.min.toFixed(0)} mV`], [t.spikes, r.spikes ? t.times(r.spikes) : t.none]]}
             controls={<>
                 <Slider label={t.I} value={p.I} range={HH_RANGE.I} step={1} unit=" µA/cm²" onChange={I => setP({ ...p, I })} />
