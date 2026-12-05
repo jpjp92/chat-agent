@@ -4,7 +4,8 @@
  * 모형이 가진 성질(문턱, TTX, 긴 자극의 연속 발화)을 본다.
  */
 import { hodgkinHuxley } from '../lib/biosim/hodgkin-huxley.js';
-import { normalizeBioSim, HH_DEFAULT, withObserveTime, maxDur } from '../lib/biosim/params.js';
+import { normalizeBioSim, HH_DEFAULT, withObserveTime, maxDur, BIOSIM_TYPES } from '../lib/biosim/params.js';
+import { getRendererSections } from '../server/agent/prompt.js';
 
 let fail = 0;
 const ok = (name: string, cond: boolean, d = '') => { console.log(`${cond ? '✅' : '🔴'} ${name}${d ? ` — ${d}` : ''}`); if (!cond) fail++; };
@@ -62,6 +63,9 @@ ok('자극 0~60 µA 전 구간 유한', sweep.every(r => r.samples.every(s => Nu
 // ── 형식 판정 ──
 ok('정상 블록', normalizeBioSim({ type: 'hodgkin-huxley', parameters: { I: 15, start: 2, dur: 1, T: 20 } })?.parameters.I === 15);
 ok('모르는 type → null', normalizeBioSim({ type: 'krebs-cycle', parameters: {} }) === null);
+// 12-05 웹 테스트: 자연선택 질문에 모델이 `natural-selection` 을 지어냈다 — 계획에만 있는 type 도 구현 전엔 그리지 않는다
+ok('미구현 type(natural-selection·selection·hardy-weinberg·lotka-volterra·fisher-sex-ratio) → null',
+    ['natural-selection', 'selection', 'hardy-weinberg', 'lotka-volterra', 'fisher-sex-ratio'].every(type => normalizeBioSim({ type, parameters: { initialFrequency: 0.2 } }) === null));
 ok('객체 아님 → null', normalizeBioSim('x') === null && normalizeBioSim(null) === null);
 {
     const n = normalizeBioSim({ type: 'hodgkin-huxley', parameters: { I: 500, dur: -3, T: 'x' } });
@@ -73,6 +77,18 @@ ok('객체 아님 → null', normalizeBioSim('x') === null && normalizeBioSim(nu
 }
 ok('ttx 는 true 일 때만', normalizeBioSim({ type: 'hodgkin-huxley', parameters: { ttx: 'yes' } })?.parameters.ttx === false);
 ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'hodgkin-huxley' })?.parameters) === JSON.stringify(HH_DEFAULT));
+
+// ── 프롬프트 ↔ 구현 대조 — 프롬프트 예시에 없는 type 을 렌더러가 받거나, 렌더러가 못 그리는 type 을 프롬프트가 알려 주면 안 된다 ──
+{
+    const all = getRendererSections('biology');
+    // biosim 조각만 — json:bio 의 sequence·pdb 예시는 빼고 본다
+    const from = all.indexOf('[BIOLOGY SIMULATION'), to = all.indexOf('[CHEMICAL STRUCTURES]', from);
+    const sec = from < 0 ? '' : all.slice(from, to < 0 ? undefined : to);
+    const named = [...sec.matchAll(/"type":\s*"([a-z-]+)"/g)].map(m => m[1]);
+    ok('프롬프트 예시 type = 구현 type', JSON.stringify([...new Set(named)].sort()) === JSON.stringify([...BIOSIM_TYPES].sort()), named.join(','));
+    ok('구현 type 은 모두 normalize 통과', BIOSIM_TYPES.every(type => normalizeBioSim({ type }) !== null));
+    ok('프롬프트가 미구현 type 을 쓰지 말라고 명시', /ONLY type that exists/.test(sec) && /natural-selection/.test(sec));
+}
 
 console.log(`\n${fail ? '🔴' : '✅'} 생물 시각화 계산 — 실패 ${fail}`);
 if (fail) process.exit(1);

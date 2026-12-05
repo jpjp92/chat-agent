@@ -135,4 +135,17 @@ const BioSimRenderer: React.FC<{ data: BioSimData; language?: Lang }> = ({ data,
     return null;
 };
 
+/** 그릴 수 없는 블록(모르는 type) — 본문이 "슬라이더로 조절해 보세요"라고 했어도 빈자리로 두지 않고 지원 범위를 알린다 */
+const UNSUPPORTED: Record<Lang, string> = {
+    ko: '이 시뮬레이션은 아직 지원하지 않아요. 지금은 뉴런 활동전위(Hodgkin–Huxley)만 그릴 수 있어요.',
+    en: 'This simulation is not supported yet. Only the neuron action potential (Hodgkin–Huxley) can be drawn for now.',
+    es: 'Esta simulación aún no está disponible. Por ahora solo se puede dibujar el potencial de acción neuronal (Hodgkin–Huxley).',
+    fr: 'Cette simulation n’est pas encore prise en charge. Seul le potentiel d’action neuronal (Hodgkin–Huxley) peut être tracé pour l’instant.',
+};
+export const BioSimUnsupportedNotice: React.FC<{ language?: Lang }> = ({ language = 'ko' }) => (
+    <div className="w-full my-4 rounded-2xl border border-dashed border-slate-300 dark:border-white/10 px-4 py-3 text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
+        <i className="fa-solid fa-flask mr-2" aria-hidden />{UNSUPPORTED[language] ?? UNSUPPORTED.ko}
+    </div>
+);
+
 export default BioSimRenderer;

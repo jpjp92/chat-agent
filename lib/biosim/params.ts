@@ -5,6 +5,8 @@
 import type { HHParams } from './hodgkin-huxley';
 
 export type BioSimData = { type: 'hodgkin-huxley'; title?: string; parameters: HHParams };
+/** 구현된 type — 프롬프트가 알려 주는 목록과 같아야 한다(test-biosim 이 대조) */
+export const BIOSIM_TYPES = ['hodgkin-huxley'] as const;
 
 export const HH_RANGE = { I: [0, 60], start: [0, 20], dur: [0.1, 50], T: [10, 100] } as const;
 export const HH_DEFAULT: HHParams = { I: 10, start: 5, dur: 1, T: 30, ttx: false };

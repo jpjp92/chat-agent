@@ -31,6 +31,7 @@ const ChartRenderer = lazy(() => import('./ChartRenderer'));
 const ChemicalRenderer = lazy(() => import('./ChemicalRenderer'));
 const BioRenderer = lazy(() => import('./BioRenderer'));
 const BioSimRenderer = lazy(() => import('./BioSimRenderer'));
+const BioSimUnsupportedNotice = lazy(() => import('./BioSimRenderer').then(module => ({ default: module.BioSimUnsupportedNotice })));
 const PhysicsDiagram = lazy(() => import('./PhysicsDiagram').then(module => ({ default: module.PhysicsDiagram })));
 const LegacyDiagramNotice = lazy(() => import('./PhysicsDiagram').then(module => ({ default: module.LegacyDiagramNotice })));
 const ConstellationRenderer = lazy(() => import('./ConstellationRenderer'));
@@ -759,13 +760,12 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
             );
           }
           if (part.type === 'biosim') {
-            // 모르는 type·깨진 값은 그리지 않는다 — 숫자를 LLM 이 만들지 않게 계산은 lib/biosim 이 한다
+            // 모르는 type 은 그리지 않고 지원 범위를 알린다 — 숫자를 LLM 이 만들지 않게 계산은 lib/biosim 이 한다
             const biosim = normalizeBioSim(part.data);
-            if (!biosim) return null;
             return (
               <ErrorBoundary key={idx}>
                 <Suspense fallback={<LoadingFallback />}>
-                  <BioSimRenderer data={biosim} language={language} />
+                  {biosim ? <BioSimRenderer data={biosim} language={language} /> : <BioSimUnsupportedNotice language={language} />}
                 </Suspense>
               </ErrorBoundary>
             );

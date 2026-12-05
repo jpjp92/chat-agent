@@ -168,7 +168,7 @@ export const RENDERER_SECTIONS: Record<string, string> = {
   biosim: `[BIOLOGY SIMULATION (json:biosim)]
 - Use \`json:biosim\` for biological PROCESSES that a model can compute. Give ONLY the model type and parameters — the renderer solves the model and draws every number. Never write computed values (peaks, curves, data points) yourself.
 - json:bio is for molecules (PDB structure, sequence); json:biosim is for processes. Do not output both unless the user asks for both.
-- Available type:
+- The ONLY type that exists is "hodgkin-huxley". Never invent another type (natural-selection, selection, hardy-weinberg, lotka-volterra, population, …) — the renderer draws nothing for it.
 **hodgkin-huxley** — neuron action potential, Na⁺/K⁺ channel conductances, threshold, refractory period, TTX.
   - "I": stimulus current µA/cm² (0–60, default 10). With "dur" 1 ms the threshold is about 7 (5 gives no spike — use it to show sub-threshold); a long stimulus ("dur" 20–40) with I ≥ 6 fires repeatedly.
   - "start", "dur": stimulus start and length in ms (default 5 and 1). "T": total ms (default 30).
@@ -180,7 +180,7 @@ export const RENDERER_SECTIONS: Record<string, string> = {
     "parameters": { "I": 10, "start": 5, "dur": 1, "T": 30, "ttx": false }
   }
   \`\`\`
-- Explain the concept in text around the block; mention that the user can move the sliders. If the question is about a biological process with no matching type, answer in text only.`,
+- Explain the concept in text around the block; mention the sliders only when you output a hodgkin-huxley block. For any other process (natural selection, Hardy–Weinberg, population dynamics, evolution, …) output NO json:biosim block and do not offer sliders or an interactive simulation — explain in text (a small table of worked numbers is fine) and say an interactive simulation for it is not available yet.`,
 
   diagram: `[PHYSICS DIAGRAMS (Diagram-Viz)]
 - Use \`json:diagram\` blocks for all physics illustrations. Four types available:
