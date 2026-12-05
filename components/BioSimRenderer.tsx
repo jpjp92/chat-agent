@@ -1,7 +1,7 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { hodgkinHuxley, type HHParams } from '../lib/biosim/hodgkin-huxley';
-import { HH_RANGE, maxDur, withObserveTime, type BioSimData } from '../lib/biosim/params';
+import { HH_RANGE, MAX_BIOSIM_CARDS, maxDur, withObserveTime, type BioSimData } from '../lib/biosim/params';
 
 /**
  * 생물 시각화 json:biosim — 공통 블록 틀(제목·요약 숫자·그림·조작·계산 근거) + 모델별 SVG.
@@ -145,6 +145,18 @@ const UNSUPPORTED: Record<Lang, string> = {
 export const BioSimUnsupportedNotice: React.FC<{ language?: Lang }> = ({ language = 'ko' }) => (
     <div className="w-full my-4 rounded-2xl border border-dashed border-slate-300 dark:border-white/10 px-4 py-3 text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
         <i className="fa-solid fa-flask mr-2" aria-hidden />{UNSUPPORTED[language] ?? UNSUPPORTED.ko}
+    </div>
+);
+
+const LIMIT: Record<Lang, string> = {
+    ko: `한 답에 시뮬레이션 카드는 ${MAX_BIOSIM_CARDS}개까지 보여요. 나머지 조건은 다시 요청해 주세요.`,
+    en: `Up to ${MAX_BIOSIM_CARDS} simulation cards are shown per answer. Ask again for the other conditions.`,
+    es: `Se muestran hasta ${MAX_BIOSIM_CARDS} tarjetas de simulación por respuesta. Pide de nuevo las demás condiciones.`,
+    fr: `Jusqu’à ${MAX_BIOSIM_CARDS} cartes de simulation par réponse. Redemandez les autres conditions.`,
+};
+export const BioSimLimitNotice: React.FC<{ language?: Lang }> = ({ language = 'ko' }) => (
+    <div className="w-full my-4 rounded-2xl border border-dashed border-slate-300 dark:border-white/10 px-4 py-3 text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">
+        <i className="fa-solid fa-layer-group mr-2" aria-hidden />{LIMIT[language] ?? LIMIT.ko}
     </div>
 );
 

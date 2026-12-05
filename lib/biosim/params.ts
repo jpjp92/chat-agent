@@ -8,6 +8,9 @@ export type BioSimData = { type: 'hodgkin-huxley'; title?: string; parameters: H
 /** 구현된 type — 프롬프트가 알려 주는 목록과 같아야 한다(test-biosim 이 대조) */
 export const BIOSIM_TYPES = ['hodgkin-huxley'] as const;
 
+/** 한 답에 그리는 카드 상한 — 프롬프트의 "max 3" 과 같아야 한다(test-biosim 이 대조). 모델이 넘겨도 화면에서 자른다 */
+export const MAX_BIOSIM_CARDS = 3;
+
 export const HH_RANGE = { I: [0, 60], start: [0, 20], dur: [0.1, 50], T: [10, 100] } as const;
 export const HH_DEFAULT: HHParams = { I: 10, start: 5, dur: 1, T: 30, ttx: false };
 

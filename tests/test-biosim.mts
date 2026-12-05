@@ -4,7 +4,7 @@
  * 모형이 가진 성질(문턱, TTX, 긴 자극의 연속 발화)을 본다.
  */
 import { hodgkinHuxley } from '../lib/biosim/hodgkin-huxley.js';
-import { normalizeBioSim, HH_DEFAULT, withObserveTime, maxDur, BIOSIM_TYPES } from '../lib/biosim/params.js';
+import { normalizeBioSim, HH_DEFAULT, withObserveTime, maxDur, BIOSIM_TYPES, MAX_BIOSIM_CARDS } from '../lib/biosim/params.js';
 import { getRendererSections } from '../server/agent/prompt.js';
 
 let fail = 0;
@@ -89,8 +89,12 @@ ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'ho
     ok('구현 type 은 모두 normalize 통과', BIOSIM_TYPES.every(type => normalizeBioSim({ type }) !== null));
     // 웹 테스트에서 깨졌던 행동마다 규칙 하나 — 문장은 바꿔도 되지만 각 규칙의 핵심어는 남아야 한다(12-05 압축 때 문장 의존을 이 표로 바꿈).
     // 문구가 있다는 것까지만 본다. 모델이 지키는지는 tests/manual/probe-biosim-generation.mts(실호출)로.
+    // 화면 상한(ChatMessage)과 프롬프트 숫자가 어긋나면 본문은 4개를 말하고 화면은 3개만 그린다
+    ok('프롬프트 카드 상한 = MAX_BIOSIM_CARDS', sec.includes(`(max ${MAX_BIOSIM_CARDS})`) && sec.includes(`more than ${MAX_BIOSIM_CARDS} blocks`));
     const RULES: [string, RegExp[]][] = [
         ['미구현 type 지어내기 금지(natural-selection 생성)', [/ONLY type is "hodgkin-huxley"/, /Never invent another type/, /natural-selection/]],
+        ['본문에 블록 이름 쓰지 않기("json:biosim 은 최대 3개")', [/never write the block name/]],
+        ['기본 카드 하나·조건 나열 때만 조건마다(묻지 않은 비교 3장)', [/One block by default/, /lists conditions to compare/]],
         ['비교는 조건마다 블록·최대 3·4개 이상은 3개만(TTX 전후 거절·4조건)', [/one block per condition \(max 3\)/, /more than 3/]],
         ['"계산 못 한다" 금지·수치 직접 쓰기 금지', [/never say you cannot compute/, /write no peak, minimum, spike-count/]],
         ['조작 항목은 전류·자극 길이·TTX 뿐(없는 시작·총 시간 슬라이더 안내)', [/ONLY stimulus current, stimulus length, and a TTX checkbox/]],

@@ -248,7 +248,7 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 23977, sha: 'e694c190c3915904' },
     drug_info:       { len: 25257, sha: '9ef0c76a43aa484f' },
     medical_qa:      { len: 30042, sha: 'fe5f6a361c6b15c4' },
-    biology:         { len: 21619, sha: '7cde9e2f3f0a285d' },
+    biology:         { len: 21742, sha: 'a0c7835532f91d9a' },
     chemistry:       { len: 23431, sha: 'e0a54b0a36961410' },
     physics:         { len: 28286, sha: '28f33bb055d7dc88' },
     astronomy:       { len: 19647, sha: 'b7654c5ae21a9857' },

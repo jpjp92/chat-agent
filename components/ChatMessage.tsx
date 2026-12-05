@@ -19,7 +19,7 @@ import { gateStreamingTables } from '../utils/streamingMarkdown';
 import { playSpeechStream, stopAudio, initAudioContext, TtsError, type TtsErrorKind } from '../services/geminiService';
 import { toSpeakableText } from '../lib/tts-speakable';
 import { normalizePhysics } from '../lib/physics/params';
-import { normalizeBioSim } from '../lib/biosim/params';
+import { normalizeBioSim, MAX_BIOSIM_CARDS } from '../lib/biosim/params';
 import { splitInlineDisplayMath, promoteTexInlineMath, uprightChemFormulas } from '../utils/mathNormalize';
 
 
@@ -32,6 +32,7 @@ const ChemicalRenderer = lazy(() => import('./ChemicalRenderer'));
 const BioRenderer = lazy(() => import('./BioRenderer'));
 const BioSimRenderer = lazy(() => import('./BioSimRenderer'));
 const BioSimUnsupportedNotice = lazy(() => import('./BioSimRenderer').then(module => ({ default: module.BioSimUnsupportedNotice })));
+const BioSimLimitNotice = lazy(() => import('./BioSimRenderer').then(module => ({ default: module.BioSimLimitNotice })));
 const PhysicsDiagram = lazy(() => import('./PhysicsDiagram').then(module => ({ default: module.PhysicsDiagram })));
 const LegacyDiagramNotice = lazy(() => import('./PhysicsDiagram').then(module => ({ default: module.LegacyDiagramNotice })));
 const ConstellationRenderer = lazy(() => import('./ConstellationRenderer'));
@@ -760,6 +761,16 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
             );
           }
           if (part.type === 'biosim') {
+            // 프롬프트의 "최대 3개"를 모델이 자주 넘긴다(A/B 실측) — 넘친 카드는 그리지 않고 첫 자리에 한 줄만 알린다
+            const ordinal = parts.slice(0, idx).filter(p => p.type === 'biosim').length;
+            if (ordinal > MAX_BIOSIM_CARDS) return null;
+            if (ordinal === MAX_BIOSIM_CARDS) {
+              return (
+                <Suspense key={idx} fallback={null}>
+                  <BioSimLimitNotice language={language} />
+                </Suspense>
+              );
+            }
             // 모르는 type 은 그리지 않고 지원 범위를 알린다 — 숫자를 LLM 이 만들지 않게 계산은 lib/biosim 이 한다
             const biosim = normalizeBioSim(part.data);
             return (
