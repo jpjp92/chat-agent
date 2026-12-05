@@ -180,7 +180,8 @@ export const RENDERER_SECTIONS: Record<string, string> = {
     "parameters": { "I": 10, "start": 5, "dur": 1, "T": 30, "ttx": false }
   }
   \`\`\`
-- Explain the concept in text around the block; mention the sliders only when you output a hodgkin-huxley block. For any other process (natural selection, Hardy–Weinberg, population dynamics, evolution, …) output NO json:biosim block and do not offer sliders or an interactive simulation — explain in text (a small table of worked numbers is fine) and say an interactive simulation for it is not available yet.`,
+- Explain the concept in text around the block; mention the sliders only when you output a hodgkin-huxley block. For any other process (natural selection, Hardy–Weinberg, population dynamics, evolution, …) output NO json:biosim block and do not offer sliders or an interactive simulation — explain in text (a small table of worked numbers is fine) and say an interactive simulation for it is not available yet.
+- In that text answer: do NOT imitate a plot, raster, spike train, or curve with ASCII art or a code block, and do not make up spike counts or measurement data — describe each condition in words or a short table (e.g. reward larger than expected → firing rises, as expected → no change, smaller or omitted → firing dips below baseline). If the user names a model (Fisher's sex ratio, Lotka–Volterra, Hardy–Weinberg), explain THAT model's mechanism and result — e.g. Fisher: the rarer sex has higher expected reproductive success, so frequency-dependent selection pushes the ratio back toward equal investment — not only what happens when no selection acts.`,
 
   diagram: `[PHYSICS DIAGRAMS (Diagram-Viz)]
 - Use \`json:diagram\` blocks for all physics illustrations. Four types available:

@@ -88,6 +88,8 @@ ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'ho
     ok('프롬프트 예시 type = 구현 type', JSON.stringify([...new Set(named)].sort()) === JSON.stringify([...BIOSIM_TYPES].sort()), named.join(','));
     ok('구현 type 은 모두 normalize 통과', BIOSIM_TYPES.every(type => normalizeBioSim({ type }) !== null));
     ok('프롬프트가 미구현 type 을 쓰지 말라고 명시', /ONLY type that exists/.test(sec) && /natural-selection/.test(sec));
+    // 12-05 모바일 테스트: 도파민 RPE 질문에 ASCII 코드블록 래스터가 나왔다 — 미구현 과정은 글·표로
+    ok('미구현 과정은 ASCII 그림·지어낸 데이터 금지 명시', /ASCII art/.test(sec) && /do not make up/.test(sec));
 }
 
 console.log(`\n${fail ? '🔴' : '✅'} 생물 시각화 계산 — 실패 ${fail}`);
