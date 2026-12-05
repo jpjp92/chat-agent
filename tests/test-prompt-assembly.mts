@@ -243,11 +243,12 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-05: biology +546자 — 조건 비교는 조건마다 hodgkin-huxley 블록(최대 3), '계산 못 한다' 금지(TTX-02, DEV_261204 §10).
 // 2026-12-05: biology +538자 — '계산을 볼 수 없다' 문구 금지·조작 가능 항목(전류·길이·TTX)만 안내·4조건 이상은 3개만(DEV_261204 §11).
 // 2026-12-05: biology +544자 — T 는 start+dur+10 이상·본문에 한 값 단정 금지, 카드가 보여 주는 것(곡선·요약 숫자) 명시, 사용법 질문엔 새 블록 없이(DEV_261204 §12).
+// 2026-12-05: biology −1,343자 — biosim 조각 압축(3,940 → 2,597자, 규칙 유지·중복 통합). gpt-6-luna A/B 3회 실패 5/30 = 5/30(DEV_261205 §3).
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 23977, sha: 'e694c190c3915904' },
     drug_info:       { len: 25257, sha: '9ef0c76a43aa484f' },
     medical_qa:      { len: 30042, sha: 'fe5f6a361c6b15c4' },
-    biology:         { len: 22962, sha: 'a71b6f4b99facd7f' },
+    biology:         { len: 21619, sha: '7cde9e2f3f0a285d' },
     chemistry:       { len: 23431, sha: 'e0a54b0a36961410' },
     physics:         { len: 28286, sha: '28f33bb055d7dc88' },
     astronomy:       { len: 19647, sha: 'b7654c5ae21a9857' },

@@ -87,16 +87,21 @@ ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'ho
     const named = [...sec.matchAll(/"type":\s*"([a-z-]+)"/g)].map(m => m[1]);
     ok('프롬프트 예시 type = 구현 type', JSON.stringify([...new Set(named)].sort()) === JSON.stringify([...BIOSIM_TYPES].sort()), named.join(','));
     ok('구현 type 은 모두 normalize 통과', BIOSIM_TYPES.every(type => normalizeBioSim({ type }) !== null));
-    ok('프롬프트가 미구현 type 을 쓰지 말라고 명시', /ONLY type that exists/.test(sec) && /natural-selection/.test(sec));
-    // 12-05 모바일 테스트: 도파민 RPE 질문에 ASCII 코드블록 래스터가 나왔다 — 미구현 과정은 글·표로
-    ok('미구현 과정은 ASCII 그림·지어낸 데이터 금지 명시', /ASCII art/.test(sec) && /do not make up/.test(sec));
-    // 12-05 TTX-02: "TTX 전후를 HH 계산으로 비교해줘"에 모델이 '계산 도구가 없다'며 블록 0개 — 조건마다 블록 하나
-    ok('비교 요청은 조건마다 블록(최대 3) 명시', /one hodgkin-huxley block per condition/.test(sec) && /never write that you cannot compute/.test(sec) && /more than 3 conditions/.test(sec));
-    // 12-05 웹 테스트: 본문이 "실제 계산 값을 확인할 수 없어…"라고 쓰거나, 없는 시작 시각·총 시간 슬라이더를 안내했다
-    ok('조작 가능한 것은 전류·자극 길이·TTX 뿐이라고 명시', /ONLY the stimulus current, the stimulus length, and TTX/.test(sec));
-    // 12-05 E2E: 세 카드 모두 T 50 을 넣고 본문에 "50ms 로 설정" — 40 ms 카드는 55 로 늘어났다 / "전도도 수치는 안 보인다"
-    ok('T 는 start+dur+10 이상·본문에 한 값으로 단정 금지 명시', /at least start \+ dur \+ 10/.test(sec) && /do not state one total time/.test(sec));
-    ok('카드가 보여 주는 것(곡선·요약 숫자, 시점 값 없음) 명시', /no readout of a value at a chosen time/.test(sec));
+    // 웹 테스트에서 깨졌던 행동마다 규칙 하나 — 문장은 바꿔도 되지만 각 규칙의 핵심어는 남아야 한다(12-05 압축 때 문장 의존을 이 표로 바꿈).
+    // 문구가 있다는 것까지만 본다. 모델이 지키는지는 tests/manual/probe-biosim-generation.mts(실호출)로.
+    const RULES: [string, RegExp[]][] = [
+        ['미구현 type 지어내기 금지(natural-selection 생성)', [/ONLY type is "hodgkin-huxley"/, /Never invent another type/, /natural-selection/]],
+        ['비교는 조건마다 블록·최대 3·4개 이상은 3개만(TTX 전후 거절·4조건)', [/one block per condition \(max 3\)/, /more than 3/]],
+        ['"계산 못 한다" 금지·수치 직접 쓰기 금지', [/never say you cannot compute/, /write no peak, minimum, spike-count/]],
+        ['조작 항목은 전류·자극 길이·TTX 뿐(없는 시작·총 시간 슬라이더 안내)', [/ONLY stimulus current, stimulus length, and a TTX checkbox/]],
+        ['T ≥ start+dur+10·총 시간 한 값 단정 금지(세 카드 50ms)', [/≥ start \+ dur \+ 10/, /one total time/]],
+        ['곡선은 있고 시점 값 읽기는 없음(전도도 안 보인다)', [/no readout of a value at a chosen time/]],
+        ['사용법 질문엔 새 블록 없음·하나만 바꾸기는 블록 하나', [/no new block/, /one block, only X changed/]],
+        ['미구현 과정은 글·표, ASCII 그림·지어낸 데이터 금지(도파민 래스터)', [/NO json:biosim block/, /No ASCII art/, /no made-up data/, /not available yet/]],
+        ['이름 붙은 모형은 그 기전으로(피셔 30% 유지만)', [/named model/, /frequency-dependent selection/]],
+    ];
+    for (const [rule, res] of RULES) ok(`프롬프트 규칙: ${rule}`, res.every(r => r.test(sec)), res.filter(r => !r.test(sec)).map(String).join(' '));
+    ok('biosim 조각 길이 상한 3,000자(덧대기 누적 방지 — 넘으면 압축부터)', sec.length <= 3000, `${sec.length}자`);
 }
 
 console.log(`\n${fail ? '🔴' : '✅'} 생물 시각화 계산 — 실패 ${fail}`);

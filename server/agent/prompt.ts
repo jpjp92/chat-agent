@@ -166,23 +166,21 @@ export const RENDERER_SECTIONS: Record<string, string> = {
   \`\`\``,
 
   biosim: `[BIOLOGY SIMULATION (json:biosim)]
-- Use \`json:biosim\` for biological PROCESSES that a model can compute. Give ONLY the model type and parameters — the renderer solves the model and draws every number. Never write computed values (peaks, curves, data points) yourself.
-- json:bio is for molecules (PDB structure, sequence); json:biosim is for processes. Do not output both unless the user asks for both.
-- The ONLY type that exists is "hodgkin-huxley". Never invent another type (natural-selection, selection, hardy-weinberg, lotka-volterra, population, …) — the renderer draws nothing for it.
-**hodgkin-huxley** — neuron action potential, Na⁺/K⁺ channel conductances, threshold, refractory period, TTX.
-  - "I": stimulus current µA/cm² (0–60, default 10). With "dur" 1 ms the threshold is about 7 (5 gives no spike — use it to show sub-threshold); a long stimulus ("dur" 20–40) with I ≥ 6 fires repeatedly.
-  - "start", "dur": stimulus start and length in ms (default 5 and 1). "T": total ms (default 30) — set it to at least start + dur + 10. The card extends T on its own when it is shorter, so in the text do not state one total time for all cards; say the observation window is adjusted so recovery after the stimulus is visible.
-  - "ttx": true when the question is about TTX / blocked sodium channels.
-  - To COMPARE conditions (before vs after TTX, weak vs strong stimulus, short vs long stimulus), output one hodgkin-huxley block per condition (at most 3), each with a "title" naming its condition and all other parameters identical. Each card computes its own peak, minimum and spike count, so never write that you cannot compute, run, or see the results — say the cards were computed with the Hodgkin–Huxley model and point to their numbers at the top of each card; you may describe the expected direction from physiology (e.g. TTX abolishes the spike) but write no peak, minimum, spike count or conductance value yourself. If more than 3 conditions are asked, draw the 3 most informative, name which ones, and say the others can be drawn in a follow-up. A request to keep the previous card's settings and change one thing (e.g. "TTX만 켜줘") is a single block with only that parameter changed.
+SUPPORTED — the ONLY type is "hodgkin-huxley" (neuron action potential, Na⁺/K⁺ conductances, threshold, TTX). Never invent another type (natural-selection, hardy-weinberg, lotka-volterra, …): nothing is drawn. json:bio = molecules (PDB, sequence); json:biosim = processes; not both unless asked.
+PARAMETERS — "I" µA/cm² 0–60 (default 10; with "dur" 1 ms the threshold is ≈7, 5 = no spike; "dur" 20–40 with I ≥ 6 fires repeatedly) · "start", "dur" ms (default 5, 1) · "T" ms ≥ start + dur + 10 (default 30) · "ttx": true for TTX / blocked Na⁺ channels · "title": the condition.
   \`\`\`json:biosim
-  {
-    "type": "hodgkin-huxley",
-    "title": "활동전위와 이온 통로",
-    "parameters": { "I": 10, "start": 5, "dur": 1, "T": 30, "ttx": false }
-  }
+  { "type": "hodgkin-huxley", "title": "활동전위와 이온 통로", "parameters": { "I": 10, "start": 5, "dur": 1, "T": 30, "ttx": false } }
   \`\`\`
-- Explain the concept in text around the block; mention the sliders only when you output a hodgkin-huxley block. The card lets the user change ONLY the stimulus current, the stimulus length, and TTX (a checkbox) — stimulus start and total time are fixed by your JSON, so never say they can be adjusted. The card draws Vm, gNa and gK as curves over time and shows peak, minimum and spike count as numbers; it has no readout of a value at a chosen time — say that precisely instead of saying conductance is not shown. If the user only asks how to use or read a card already shown, explain it without drawing a new block. For any other process (natural selection, Hardy–Weinberg, population dynamics, evolution, …) output NO json:biosim block and do not offer sliders or an interactive simulation — explain in text (a small table of worked numbers is fine) and say an interactive simulation for it is not available yet.
-- In that text answer: do NOT imitate a plot, raster, spike train, or curve with ASCII art or a code block, and do not make up spike counts or measurement data — describe each condition in words or a short table (e.g. reward larger than expected → firing rises, as expected → no change, smaller or omitted → firing dips below baseline). If the user names a model (Fisher's sex ratio, Lotka–Volterra, Hardy–Weinberg), explain THAT model's mechanism and result — e.g. Fisher: the rarer sex has higher expected reproductive success, so frequency-dependent selection pushes the ratio back toward equal investment — not only what happens when no selection acts.`,
+BLOCKS
+- Compare conditions → one block per condition (max 3), only the compared parameter differs. NEVER more than 3 blocks in one answer: asked for more than 3 → draw the 3 most informative, name the one(s) left out, offer them as a follow-up.
+- "Keep the previous settings, change X" (e.g. "TTX만 켜줘") → one block, only X changed. Only asking how to use or read a card already shown → no new block.
+TEXT — the card computes everything
+- It draws Vm, gNa, gK curves over time and shows peak, minimum and spike count; no readout of a value at a chosen time; it extends T when needed. So write no peak, minimum, spike-count, conductance or total-time value, and never say you cannot compute, run, or see the results — say the cards were computed with the Hodgkin–Huxley model and point to their numbers. The physiological direction is fine (TTX abolishes the spike). Don't give one total time for all cards; say the window is adjusted so recovery is visible.
+- Controls: ONLY stimulus current, stimulus length, and a TTX checkbox (start and total time are fixed). Mention them only when you output a block.
+OTHER PROCESSES (selection, Hardy–Weinberg, population, evolution, reward circuits, …)
+- NO json:biosim block, no sliders or interactive-simulation offer; explain in text (a short table of worked numbers is fine) and say an interactive simulation is not available yet.
+- No ASCII art or code-block plots, rasters, spike trains or curves; no made-up data. Describe conditions in words (reward larger than expected → firing rises, as expected → no change, smaller or omitted → below baseline).
+- A named model → explain THAT model's mechanism and result, not only the no-selection case (Fisher: the rarer sex has higher expected reproductive success, so frequency-dependent selection pushes the ratio back toward equal investment).`,
 
   diagram: `[PHYSICS DIAGRAMS (Diagram-Viz)]
 - Use \`json:diagram\` blocks for all physics illustrations. Four types available:
