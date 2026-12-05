@@ -133,6 +133,7 @@
   - `json:bio` 는 분자·단백질(PDB·서열) 그대로. 과정·모형은 `json:biosim`. 둘 다는 사용자가 요청할 때만.
   - 구분은 생물 의도 지시문으로(`prompt.ts` `INTENT FOCUS: BIOLOGY` 수정, 의도→조각 매핑 `biology: ['bio','smiles','biosim']`). 키워드 규칙 없음.
   - 파일: `lib/biosim/`(모델별 순수 함수 + 입력 검증) · `components/BioSimRenderer.tsx`(공통 블록 틀 + 모델별 SVG) · `ChatMessage.tsx` 분기 · `tests/test-biosim.mts`.
+  - (12-05) 조건 비교는 지금은 조건마다 블록. **P2: HH Compare 모드** — 한 카드에서 두 조건(예: TTX 전후)을 겹치거나 나란히, 요약 숫자도 두 열.
   - (12-05) 블록 틀에서 "매개변수 보기"(JSON) 제거. 2단계 이후 모델이 늘면 공통 "모형 상세" 표(매개변수 이름·값·단위를 읽기 쉬운 표로)를 검토.
   - **1단계 (12-04 구현):** `hodgkin-huxley` + 공통 블록 틀(제목·설명·요약 숫자·계산 근거·접힌 스크립트·조작 1~3개). 시안의 HH 함수(1952 표준 매개변수, 오일러 dt 0.01 ms, I=10 µA/cm²·1 ms → 정점 +39 mV·최저 −76 mV)를 옮긴다. **2단계:** `selection`·`hardy-weinberg`. **3단계:** `fisher-sex-ratio`·`lotka-volterra`. 그다음 `reward-raster`·아이콘 연결.
 - 핀치(Geospiza) 등 빠진 종 대체.

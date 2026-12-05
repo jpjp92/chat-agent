@@ -240,11 +240,12 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-04: biology 만 +1,404자 — json:biosim 조각(Hodgkin–Huxley)과 생물 INTENT FOCUS 의 bio/biosim 구분(DEV_261204). 다른 의도는 불변.
 // 2026-12-05: biology +401자 — biosim 조각에 "구현된 type 은 hodgkin-huxley 뿐, 다른 type 을 지어내지 말 것"(웹 테스트에서 natural-selection 생성, DEV_261204 §8).
 // 2026-12-05: biology +657자 — 미구현 과정 답에서 ASCII 그림·지어낸 데이터 금지, 이름 붙은 모형(피셔 등)은 그 모형의 기전으로(DEV_261204 §9).
+// 2026-12-05: biology +546자 — 조건 비교는 조건마다 hodgkin-huxley 블록(최대 3), '계산 못 한다' 금지(TTX-02, DEV_261204 §10).
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 23977, sha: 'e694c190c3915904' },
     drug_info:       { len: 25257, sha: '9ef0c76a43aa484f' },
     medical_qa:      { len: 30042, sha: 'fe5f6a361c6b15c4' },
-    biology:         { len: 21334, sha: '89cbea6454864be9' },
+    biology:         { len: 21880, sha: 'b186820d6b221dda' },
     chemistry:       { len: 23431, sha: 'e0a54b0a36961410' },
     physics:         { len: 28286, sha: '28f33bb055d7dc88' },
     astronomy:       { len: 19647, sha: 'b7654c5ae21a9857' },

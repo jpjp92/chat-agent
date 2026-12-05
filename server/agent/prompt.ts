@@ -173,6 +173,7 @@ export const RENDERER_SECTIONS: Record<string, string> = {
   - "I": stimulus current µA/cm² (0–60, default 10). With "dur" 1 ms the threshold is about 7 (5 gives no spike — use it to show sub-threshold); a long stimulus ("dur" 20–40) with I ≥ 6 fires repeatedly.
   - "start", "dur": stimulus start and length in ms (default 5 and 1). "T": total ms (default 30).
   - "ttx": true when the question is about TTX / blocked sodium channels.
+  - To COMPARE conditions (before vs after TTX, weak vs strong stimulus, short vs long stimulus), output one hodgkin-huxley block per condition (at most 3), each with a "title" naming its condition and all other parameters identical. Each card computes its own peak, minimum and spike count, so do not say you cannot compute or run the model; point the user to the cards' numbers instead of writing your own. A request to keep the previous card's settings and change one thing (e.g. "TTX만 켜줘") is a single block with only that parameter changed.
   \`\`\`json:biosim
   {
     "type": "hodgkin-huxley",

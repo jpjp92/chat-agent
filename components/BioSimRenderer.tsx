@@ -16,14 +16,14 @@ const I18N = {
         I: '자극 전류', dur: '자극 길이', ttx: 'TTX 처리(나트륨 통로 차단)', stim: '자극',
         peak: '최고 막전위', min: '최저 막전위', spikes: '활동전위', times: (n: number) => `${n}회`, none: '없음',
         vm: '막전위 Vm (mV)', g: '컨덕턴스 (mS/cm²)', time: '시간 (ms)',
-        hhBasis: 'Hodgkin–Huxley(1952) 표준 매개변수 · 휴지전위 −65 mV · 오일러 dt 0.01 ms. 자극 길이를 늘리면 연속 발화, TTX 를 켜면 활동전위가 생기지 않는다.',
+        hhBasis: 'HH(1952) 표준 매개변수 · 휴지 −65 mV · 오일러 dt 0.01 ms',
     },
     en: {
         hhTitle: 'Neuron action potential', hhSub: 'Hodgkin–Huxley model', reset: 'Reset', basis: 'How it is computed',
         I: 'Stimulus current', dur: 'Stimulus length', ttx: 'TTX (blocks Na⁺ channels)', stim: 'stimulus',
         peak: 'Peak Vm', min: 'Lowest Vm', spikes: 'Action potentials', times: (n: number) => `${n}`, none: 'none',
         vm: 'Membrane potential Vm (mV)', g: 'Conductance (mS/cm²)', time: 'Time (ms)',
-        hhBasis: 'Hodgkin–Huxley (1952) standard parameters · rest −65 mV · Euler dt 0.01 ms. Longer stimuli fire repeatedly; TTX abolishes the spike.',
+        hhBasis: 'HH (1952) standard parameters · rest −65 mV · Euler dt 0.01 ms',
     },
 };
 type T = typeof I18N.ko;
