@@ -49,6 +49,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수) + ESLint 오류 
 - **Gemini 4 Hydrogen 프로브**(PLAN_GEMINI_4_HYDROGEN_261113, 유료 키): `probe-hydrogen-ab.mts [결과.json]` — 한국어 10문항 × 구성(3.8 `low`·Hydrogen `low`·`medium`·지시문 무사고), 첫 글자·전체 시간·토큰·지금/1월 이후 비용, 답 본문은 파일로(`ONLY=키,키` 로 구성 선택) · `probe-hydrogen-thinking-off.mts [diag]` — thinking 끄기 설정 변형, `diag` 는 빈 응답의 종료 사유. 스모크는 `probe-gemini-38.mts gemini-4-hydrogen`
 - **키 tier 프로브**(PLAN_GEMINI_PAID_FIRST_261004 §4-0): `probe-gemini-key-tier.mts` — `API_KEY_TIER1` vs 무료 풀을 router·generate·grounding 3축으로 교대 측정(TTFB·전체 중앙/p90·실패 종류). `--dry` 는 호출 0회로 계획만, `PROBE_OUT=파일` 로 원자료 저장. 기본 3라운드 = 72회(유료 36)
 - **차트 x축 픽셀 검사**(PLAN_CHART_AXIS_261105): `check-chart-axis-pixels.py` — 운영 `components/chart-axis.ts` 를 esbuild 로 번들해 실제 ApexCharts 와 헤드리스 Chrome 에 띄우고 점의 화면 x 간격(AX-01 8배·AX-04 불규칙 연도)·모바일 가로 스크롤(12개월 없음·30개 있음)·라벨 겹침·y-x 라벨 간격·라벨 잘림·선이 최솟값 아래로 안 꺼짐·눈금 간격을 잰다. 네트워크·키 없음(python playwright 필요)
+- **생물 시뮬레이션**(PLAN_BIO_DIAGRAM_261129 §6): `probe-router-biosim.mts`(유료 키, 라우터 12회 — 활동전위·TTX 질문이 biology 로, 포물선·회로·인슐린·인구 그래프는 그대로) · `audit-biosim-blocks.mjs [시작 ISO]`(호출 0 — DB 에 저장된 json:biosim 블록의 type·매개변수만 출력, 미구현 type·비교 카드끼리 2개 이상 다른 매개변수·4개 이상 블록 경고)
 - [Gemini 모델 프로브](manual/gemini-3-8/README.md): 오프라인 앱 연결 감사, 제한된 SDK/LangChain 호환성 검사, 3.6/3.7/3.8 intent별 정답률 비교. 전부 기본 dry-run이며 `--live`에서만 키를 읽고 호출한다.
 
 `tests/manual/`은 외부 공급자·실사이트 상태를 재현하는 수동 진단 도구다. 환경변수와 네트워크를

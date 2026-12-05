@@ -91,7 +91,9 @@ ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'ho
     // 12-05 모바일 테스트: 도파민 RPE 질문에 ASCII 코드블록 래스터가 나왔다 — 미구현 과정은 글·표로
     ok('미구현 과정은 ASCII 그림·지어낸 데이터 금지 명시', /ASCII art/.test(sec) && /do not make up/.test(sec));
     // 12-05 TTX-02: "TTX 전후를 HH 계산으로 비교해줘"에 모델이 '계산 도구가 없다'며 블록 0개 — 조건마다 블록 하나
-    ok('비교 요청은 조건마다 블록(최대 3) 명시', /one hodgkin-huxley block per condition/.test(sec) && /do not say you cannot compute/.test(sec));
+    ok('비교 요청은 조건마다 블록(최대 3) 명시', /one hodgkin-huxley block per condition/.test(sec) && /never write that you cannot compute/.test(sec) && /more than 3 conditions/.test(sec));
+    // 12-05 웹 테스트: 본문이 "실제 계산 값을 확인할 수 없어…"라고 쓰거나, 없는 시작 시각·총 시간 슬라이더를 안내했다
+    ok('조작 가능한 것은 전류·자극 길이·TTX 뿐이라고 명시', /ONLY the stimulus current, the stimulus length, and TTX/.test(sec));
 }
 
 console.log(`\n${fail ? '🔴' : '✅'} 생물 시각화 계산 — 실패 ${fail}`);
