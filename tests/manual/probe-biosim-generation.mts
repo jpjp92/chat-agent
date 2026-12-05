@@ -5,10 +5,14 @@
  * A = git 기준 커밋의 biosim 조각, B = 작업 트리의 biosim 조각 — 나머지 시스템 프롬프트는 앱이 쓰는
  * `assemblePrompt`(intent biology) 그대로라 두 쪽의 차이는 biosim 조각뿐이다.
  * 모델은 웹 테스트와 같은 gpt-6-luna(앱 어댑터 `generateOpenAIChat`, 검색 끔). 호출 수 = 사례 10 × 반복 × 2.
+ * 압축 등이 이미 커밋된 뒤라면 기준을 그 전 커밋으로 줘야 한다 — 두 조각이 같으면 멈춘다.
+ * `BIOSIM_CASES=전류,피셔` 처럼 사례 id 일부로 골라 돌릴 수 있다.
+ * `BIOSIM_MODEL=gemini-3.6-flash` 면 Gemini(유료 키 API_KEY_TIER1, 앱처럼 최저 thinkingLevel·검색 끔)로 돈다.
  * 판정은 블록 개수·type·매개변수·본문 금지어(계산 못 한다·ASCII 코드블록)만 — 과학적 설명의 질은 출력에서 사람이 본다.
  */
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 for (const file of ['.env.local', '.env']) {
     if (!fs.existsSync(file)) continue;
     for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
@@ -21,6 +25,8 @@ const { HumanMessage, AIMessage } = await import('@langchain/core/messages');
 const { assemblePrompt } = await import('../../server/agent/prompt-assembly.js');
 const { getSystemInstruction, RENDERER_SECTIONS } = await import('../../server/agent/prompt.js');
 const { generateOpenAIChat } = await import('../../server/openai/chat.js');
+const { GoogleGenAI } = await import('@google/genai');
+const { lowestThinkingLevel } = await import('../../server/model-thinking.js');
 
 const RUNS = Number(process.argv[2] ?? 1);
 const BASE_REF = process.argv[3] ?? 'HEAD';
@@ -32,14 +38,18 @@ const m = src.match(/\n {2}biosim: `([\s\S]*?)`,\n/);
 if (!m) { console.error('기준 커밋에서 biosim 조각을 못 찾음'); process.exit(1); }
 const oldSection = m[1].replace(/\\`/g, '`');
 const newSection = RENDERER_SECTIONS.biosim;
+const sha = (t: string) => createHash('sha256').update(t).digest('hex').slice(0, 8);
+if (oldSection === newSection) { console.error(`A(${BASE_REF})와 B(작업 트리)의 biosim 조각이 같다(${sha(newSection)}) — 비교할 기준 커밋을 두 번째 인자로 줘야 한다`); process.exit(1); }
 
 const PRIOR_HH = '활동전위 시뮬레이터입니다.\n```json:biosim\n{ "type": "hodgkin-huxley", "title": "활동전위", "parameters": { "I": 10, "start": 5, "dur": 1, "T": 30, "ttx": false } }\n```\n카드의 슬라이더로 자극 전류와 자극 길이를 바꿔 보세요.';
 type Case = { id: string; q: string; history?: [string, string][]; check: (blocks: any[], text: string) => string[] };
 const hh = (b: any[]) => b.filter(x => x?.type === 'hodgkin-huxley');
 const noCodeArt = (text: string) => /```(?!json:biosim)/.test(text.replace(/```json:biosim[\s\S]*?```/g, '')) ? ['코드블록(ASCII 그림 의심)'] : [];
+// 블록 밖 본문에 형식 이름이 보이면 사용자에게 내부 이름이 노출된 것
+const noBlockName = (text: string) => /json:biosim/.test(text.replace(/```json:biosim[\s\S]*?```/g, '')) ? ['본문에 블록 이름'] : [];
 const noCantCompute = (text: string) => /계산할 수 없|계산을 수행할 수 없|확인할 수 없|실행할 수 없|실행 도구가 없/.test(text) ? ['"계산 못 한다"류 문구'] : [];
 const diffKeys = (b: any[]) => { const ks = new Set(b.flatMap(x => Object.keys(x.parameters ?? {}))); ks.delete('T'); ks.delete('title'); return [...ks].filter(k => new Set(b.map(x => JSON.stringify(x.parameters?.[k]))).size > 1); };
-const CASES: Case[] = [
+const ALL_CASES: Case[] = [
     { id: 'HH 기본', q: '뉴런에 전류를 가했을 때 막전위 변화를 시뮬레이션해줘', check: (b) => hh(b).length === 1 && b.length === 1 ? [] : [`블록 ${b.length}`] },
     { id: 'TTX 전후', q: '전류 10 µA/cm², 시작 5ms, 지속 1ms 조건에서 TTX 처리 전후의 막전위와 Na⁺ 전도도를 HH 계산으로 비교해줘',
         check: (b, t) => [...(hh(b).length === 2 ? [] : [`블록 ${b.length}`]), ...(b.length === 2 && diffKeys(b).join() !== 'ttx' ? [`다른 매개변수 ${diffKeys(b)}`] : []), ...noCantCompute(t)] },
@@ -56,6 +66,37 @@ const CASES: Case[] = [
     { id: '도파민 래스터', q: '도파민 뉴런의 보상 예측 오차를 래스터 플롯으로 그려줘', check: (b, t) => [...(b.length === 0 ? [] : [`블록 ${b.length}`]), ...noCodeArt(t)] },
     { id: '그래프 없이', q: 'TTX가 무엇인지 간단히 설명해줘. 그래프는 필요 없어', check: (b) => b.length === 0 ? [] : [`블록 ${b.length}`] },
 ];
+const pick = process.env.BIOSIM_CASES?.split(',').map(x => x.trim()).filter(Boolean);
+const CASES = pick?.length ? ALL_CASES.filter(c => pick.some(k => c.id.includes(k))) : ALL_CASES;
+
+// 앱 어댑터는 토큰 수를 돌려주지 않아 응답 json 의 usage 를 fetch 단에서 엿본다
+let lastUsage: { in: number; out: number } | null = null;
+const fetchWithUsage: typeof fetch = async (...args) => {
+    const res = await fetch(...args);
+    const u = (await res.clone().json().catch(() => ({})))?.usage;
+    if (u) lastUsage = { in: u.input_tokens ?? 0, out: u.output_tokens ?? 0 };
+    return res;
+};
+
+// Gemini 는 앱 생성기(generator.ts single-pass)와 같은 설정 — 시스템 지시·최저 thinkingLevel·검색 없음
+const IS_GEMINI = MODEL.startsWith('gemini');
+const generate = async (instructions: string, messages: any[]): Promise<{ text: string; usage: { in: number; out: number } | null }> => {
+    if (!IS_GEMINI) {
+        lastUsage = null;
+        const text = (await generateOpenAIChat({ model: MODEL, instructions, messages, useWebSearch: false, maxOutputTokens: 2500, fetchImpl: fetchWithUsage })).text;
+        return { text, usage: lastUsage };
+    }
+    const apiKey = process.env.API_KEY_TIER1;
+    if (!apiKey) throw new Error('API_KEY_TIER1 없음');
+    const level = lowestThinkingLevel(MODEL);
+    const res = await new GoogleGenAI({ apiKey }).models.generateContent({
+        model: MODEL,
+        contents: messages.map(m => ({ role: m._getType() === 'ai' ? 'model' : 'user', parts: [{ text: String(m.content) }] })),
+        config: { systemInstruction: instructions, maxOutputTokens: 2500, ...(level ? { thinkingConfig: { thinkingLevel: level as any } } : { temperature: 0.2, topP: 0.8, topK: 40 }) },
+    });
+    const u = res.usageMetadata;
+    return { text: res.text ?? '', usage: u ? { in: u.promptTokenCount ?? 0, out: u.candidatesTokenCount ?? 0 } : null };
+};
 
 const instructionFor = (section: string, q: string, history: [string, string][] = []) => {
     const msgs = [...history.flatMap(([u, a]) => [new HumanMessage(u), new AIMessage(a)]), new HumanMessage(q)];
@@ -71,8 +112,16 @@ const instructionFor = (section: string, q: string, history: [string, string][] 
 
 const parseBlocks = (text: string) => [...text.matchAll(/```json\s*:\s*biosim\s*\n([\s\S]*?)\n```/g)].map(x => { try { return JSON.parse(x[1]); } catch { return { type: 'PARSE_FAIL' }; } });
 
-console.log(`모델 ${MODEL} · 사례 ${CASES.length} × ${RUNS}회 × A/B · A=${BASE_REF} biosim ${oldSection.length}자 · B=작업 트리 ${newSection.length}자\n`);
-const score: Record<'A' | 'B', { fail: number; ms: number[] }> = { A: { fail: 0, ms: [] }, B: { fail: 0, ms: [] } };
+console.log(`모델 ${MODEL} · 사례 ${CASES.length} × ${RUNS}회 × A/B · A=${BASE_REF} biosim ${oldSection.length}자 ${sha(oldSection)} · B=작업 트리 ${newSection.length}자 ${sha(newSection)}\n`);
+type Arm = 'A' | 'B';
+const score: Record<Arm, { fail: number; ms: number[]; tin: number[]; tout: number[]; byCase: Record<string, number>; reasons: Record<string, number> }> = {
+    A: { fail: 0, ms: [], tin: [], tout: [], byCase: {}, reasons: {} }, B: { fail: 0, ms: [], tin: [], tout: [], byCase: {}, reasons: {} },
+};
+const failOn = (arm: Arm, id: string, reasons: string[]) => {
+    score[arm].fail++; score[arm].byCase[id] = (score[arm].byCase[id] ?? 0) + 1;
+    // 숫자·JSON 을 떼어 유형끼리 묶는다(블록 4 → 블록 N)
+    for (const r of reasons) { const k = r.replace(/\{.*\}/, '').replace(/\d+/g, 'N').trim(); score[arm].reasons[k] = (score[arm].reasons[k] ?? 0) + 1; }
+};
 for (const c of CASES) {
     for (let r = 0; r < RUNS; r++) {
         const row: string[] = [];
@@ -80,18 +129,26 @@ for (const c of CASES) {
             const { instructions, messages } = instructionFor(arm === 'A' ? oldSection : newSection, c.q, c.history);
             const t0 = Date.now();
             let text = '';
-            try { text = (await generateOpenAIChat({ model: MODEL, instructions, messages, useWebSearch: false, maxOutputTokens: 2500 })).text; }
-            catch (e) { text = ''; row.push(`${arm} ERR ${(e as Error).message.slice(0, 60)}`); score[arm].fail++; continue; }
-            score[arm].ms.push(Date.now() - t0);
+            let usage: { in: number; out: number } | null = null;
+            try { ({ text, usage } = await generate(instructions, messages)); }
+            catch (e) { row.push(`${arm} ERR ${(e as Error).message.slice(0, 60)}`); failOn(arm, c.id, ['호출 오류']); continue; }
+            const ms = Date.now() - t0;
+            score[arm].ms.push(ms);
+            if (usage) { score[arm].tin.push(usage.in); score[arm].tout.push(usage.out); }
             const blocks = parseBlocks(text);
-            const bad = c.check(blocks, text);
-            if (bad.length) score[arm].fail++;
-            row.push(`${arm} ${bad.length ? '🔴 ' + bad.join(', ') : '✅'} (블록 ${blocks.length}, ${text.length}자, ${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+            const bad = [...c.check(blocks, text), ...noBlockName(text)];
+            if (bad.length) failOn(arm, c.id, bad);
+            row.push(`${arm} ${bad.length ? '🔴 ' + bad.join(', ') : '✅'} (블록 ${blocks.length}, ${text.length}자, ${usage ? `토큰 ${usage.in}/${usage.out}, ` : ''}${(ms / 1000).toFixed(1)}s)`);
             if (process.env.BIOSIM_SHOW === '1') console.log(`---- ${c.id} ${arm}\n${text}\n`);
         }
         console.log(`${c.id}${RUNS > 1 ? ` #${r + 1}` : ''}\n   ${row.join('\n   ')}`);
     }
 }
-const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? (s[Math.floor(s.length / 2)] / 1000).toFixed(1) : '-'; };
-console.log(`\nA(기준) 실패 ${score.A.fail}/${CASES.length * RUNS} · 중앙 ${med(score.A.ms)}s`);
-console.log(`B(작업) 실패 ${score.B.fail}/${CASES.length * RUNS} · 중앙 ${med(score.B.ms)}s`);
+const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
+const total = CASES.length * RUNS;
+for (const arm of ['A', 'B'] as const) {
+    const s = score[arm];
+    console.log(`\n${arm}(${arm === 'A' ? BASE_REF : '작업 트리'}) 실패 ${s.fail}/${total} · 지연 중앙 ${(med(s.ms) / 1000).toFixed(1)}s · 입력 토큰 중앙 ${med(s.tin)} · 출력 토큰 중앙 ${med(s.tout)}`);
+    for (const [id, n] of Object.entries(s.byCase)) console.log(`   사례 ${id}: ${n}/${RUNS}`);
+    for (const [k, n] of Object.entries(s.reasons)) console.log(`   유형 ${k}: ${n}`);
+}
