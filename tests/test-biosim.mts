@@ -94,6 +94,9 @@ ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'ho
     ok('비교 요청은 조건마다 블록(최대 3) 명시', /one hodgkin-huxley block per condition/.test(sec) && /never write that you cannot compute/.test(sec) && /more than 3 conditions/.test(sec));
     // 12-05 웹 테스트: 본문이 "실제 계산 값을 확인할 수 없어…"라고 쓰거나, 없는 시작 시각·총 시간 슬라이더를 안내했다
     ok('조작 가능한 것은 전류·자극 길이·TTX 뿐이라고 명시', /ONLY the stimulus current, the stimulus length, and TTX/.test(sec));
+    // 12-05 E2E: 세 카드 모두 T 50 을 넣고 본문에 "50ms 로 설정" — 40 ms 카드는 55 로 늘어났다 / "전도도 수치는 안 보인다"
+    ok('T 는 start+dur+10 이상·본문에 한 값으로 단정 금지 명시', /at least start \+ dur \+ 10/.test(sec) && /do not state one total time/.test(sec));
+    ok('카드가 보여 주는 것(곡선·요약 숫자, 시점 값 없음) 명시', /no readout of a value at a chosen time/.test(sec));
 }
 
 console.log(`\n${fail ? '🔴' : '✅'} 생물 시각화 계산 — 실패 ${fail}`);
