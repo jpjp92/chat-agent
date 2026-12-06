@@ -7,6 +7,7 @@ import { freeBodyScene } from '../lib/physics/freebody-scene';
 import type { BodyForce, CollisionParams } from '../lib/physics/model';
 import { inclineScene } from '../lib/physics/incline-scene';
 import { downloadPhysicsPng } from './physics-export';
+import { playFrac } from '../lib/physics/play';
 import { RANGE, SLIDER, sliderRange, type PhysicsData } from '../lib/physics/params';
 
 /**
@@ -23,7 +24,7 @@ const I18N = {
     ko: {
         incline: '경사면 위 물체의 운동', projectile: '포물선 운동', formula: '계산 및 해석', reset: '초기화', download: '이미지로 저장', assume: '계산 조건', hint: '화살표를 누르면 그 힘의 뜻을 보여 줍니다', hintMotion: '화살표를 누르면 설명을 보여 줍니다',
         forces: '작용하는 힘', components: '중력 성분 분해', noFriction: '마찰 없는 경사면', scale: '화살표 길이는 힘의 크기에 비례',
-        angle: '경사각 θ', mass: '질량 m', mu: '마찰계수 μ', launch: '발사각 θ', speed: '초기속력 v₀', time: '시간 t',
+        angle: '경사각 θ', mass: '질량 m', mu: '마찰계수 μ', launch: '발사각 θ', speed: '초기속력 v₀', time: '시간 t', play: '재생', pause: '일시정지',
         weight: '중력 mg', normalF: '수직항력 N', parallel: '경사 성분 mg sinθ', accel: '가속도 a', T: '비행 시간 T', H: '최고 높이 H', R: '사거리 R', v: '현재 속력 |v|',
         slides: '미끄러짐', stays: '정지(정지 마찰로 평형)', ideal: 'g = 9.81 m/s² · 공기저항 무시', muNote: ' · 정지·운동 마찰계수 같다고 가정', projNote: 'g = 9.81 m/s² · 공기저항 무시 · 발사·착지 높이 0 m · 가로·세로 같은 축척',
         collision: '충돌', before: '충돌 전', after: '충돌 후', still: '정지', m1: '질량 m₁', m2: '질량 m₂', v1: '속도 v₁', v2: '속도 v₂', e: '반발계수 e',
@@ -44,7 +45,7 @@ const I18N = {
     en: {
         incline: 'Block on an Inclined Plane', projectile: 'Projectile Motion', formula: 'Calculation', reset: 'Reset', download: 'Save image', assume: 'Assumptions', hint: 'Tap an arrow to see what that force means', hintMotion: 'Tap an arrow for an explanation',
         forces: 'Forces', components: 'Gravity components', noFriction: 'Frictionless incline', scale: 'Arrow length is proportional to force',
-        angle: 'Angle θ', mass: 'Mass m', mu: 'Friction μ', launch: 'Launch θ', speed: 'Speed v₀', time: 'Time t',
+        angle: 'Angle θ', mass: 'Mass m', mu: 'Friction μ', launch: 'Launch θ', speed: 'Speed v₀', time: 'Time t', play: 'Play', pause: 'Pause',
         weight: 'Gravity mg', normalF: 'Normal N', parallel: 'Along slope mg sinθ', accel: 'Accel. a', T: 'Flight time T', H: 'Max height H', R: 'Range R', v: 'Speed |v|',
         slides: 'slides', stays: 'stays (static friction balances)', ideal: 'g = 9.81 m/s² · no air resistance', muNote: ' · static = kinetic friction', projNote: 'g = 9.81 m/s² · no air resistance · launch and landing at 0 m · equal axis scale',
         collision: 'Collision', before: 'Before', after: 'After', still: 'at rest', m1: 'Mass m₁', m2: 'Mass m₂', v1: 'Velocity v₁', v2: 'Velocity v₂', e: 'Restitution e',
@@ -65,7 +66,7 @@ const I18N = {
     es: {
         incline: 'Cuerpo en un plano inclinado', projectile: 'Movimiento parabólico', formula: 'Cálculos y explicación', reset: 'Restablecer', download: 'Guardar imagen', assume: 'Supuestos', hint: 'Toca una flecha para ver qué significa esa fuerza', hintMotion: 'Toca una flecha para ver la explicación',
         forces: 'Fuerzas', components: 'Componentes del peso', noFriction: 'Plano sin fricción', scale: 'La longitud de la flecha es proporcional a la fuerza',
-        angle: 'Ángulo θ', mass: 'Masa m', mu: 'Fricción μ', launch: 'Ángulo θ', speed: 'Rapidez v₀', time: 'Tiempo t',
+        angle: 'Ángulo θ', mass: 'Masa m', mu: 'Fricción μ', launch: 'Ángulo θ', speed: 'Rapidez v₀', time: 'Tiempo t', play: 'Reproducir', pause: 'Pausa',
         weight: 'Peso mg', normalF: 'Normal N', parallel: 'Componente mg sinθ', accel: 'Aceleración a', T: 'Tiempo de vuelo T', H: 'Altura máx. H', R: 'Alcance R', v: 'Rapidez |v|',
         slides: 'se desliza', stays: 'en reposo (la fricción estática equilibra)', ideal: 'g = 9.81 m/s² · sin resistencia del aire', muNote: ' · fricción estática = cinética', projNote: 'g = 9.81 m/s² · sin resistencia del aire · lanzamiento y caída a 0 m · misma escala en ambos ejes',
         collision: 'Colisión', before: 'Antes', after: 'Después', still: 'en reposo', m1: 'Masa m₁', m2: 'Masa m₂', v1: 'Velocidad v₁', v2: 'Velocidad v₂', e: 'Restitución e',
@@ -86,7 +87,7 @@ const I18N = {
     fr: {
         incline: 'Objet sur un plan incliné', projectile: 'Mouvement parabolique', formula: 'Calculs et explications', reset: 'Réinitialiser', download: 'Enregistrer l’image', assume: 'Hypothèses', hint: 'Touchez une flèche pour voir ce que représente cette force', hintMotion: 'Touchez une flèche pour voir l’explication',
         forces: 'Forces', components: 'Composantes du poids', noFriction: 'Plan sans frottement', scale: 'La longueur des flèches est proportionnelle à la force',
-        angle: 'Angle θ', mass: 'Masse m', mu: 'Frottement μ', launch: 'Angle θ', speed: 'Vitesse v₀', time: 'Temps t',
+        angle: 'Angle θ', mass: 'Masse m', mu: 'Frottement μ', launch: 'Angle θ', speed: 'Vitesse v₀', time: 'Temps t', play: 'Lecture', pause: 'Pause',
         weight: 'Poids mg', normalF: 'Réaction N', parallel: 'Composante mg sinθ', accel: 'Accélération a', T: 'Durée du vol T', H: 'Hauteur max. H', R: 'Portée R', v: 'Vitesse |v|',
         slides: 'glisse', stays: 'immobile (le frottement statique équilibre)', ideal: 'g = 9.81 m/s² · sans frottement de l’air', muNote: ' · frottement statique = dynamique', projNote: 'g = 9.81 m/s² · sans frottement de l’air · départ et arrivée à 0 m · même échelle sur les deux axes',
         collision: 'Collision', before: 'Avant', after: 'Après', still: 'au repos', m1: 'Masse m₁', m2: 'Masse m₂', v1: 'Vitesse v₁', v2: 'Vitesse v₂', e: 'Restitution e',
@@ -254,15 +255,44 @@ const ProjectileView: React.FC<{ init: { launchDeg: number; speed: number }; tit
     const [deg, setDeg] = useState(init.launchDeg), [speed, setSpeed] = useState(init.speed), [frac, setFrac] = useState(0.5);
     const [sel, setSel] = useState<string | null>(null);
     const narrow = useNarrow();
+    const [playing, setPlaying] = useState(false);
     const sc = projectileScene({ launchDeg: deg, speed }, { frac, narrow });
     const p = sc.model, now = sc.now, vb = sc.viewBox, o = sc.origin;
+    // 재생은 frac 만 움직인다 — 궤적·T·H·R 은 그대로, 공·속도 화살표·|v| 만 따라 바뀐다
+    const fromRef = useRef(0);
+    // 사용자가 멈추거나 시간 슬라이더로 옮긴 자리에서만 이어서 — 처음 보이는 0.5(궤적 한가운데)나 초기화 뒤엔 발사부터
+    const resumeRef = useRef(false);
+    useEffect(() => {
+        if (!playing) return;
+        const from = fromRef.current, T = p.T;
+        let id = 0, t0 = -1;
+        const tick = (ts: number) => {
+            if (t0 < 0) t0 = ts;
+            const f = playFrac(ts - t0, T, from);
+            setFrac(f);
+            if (f >= 1) { resumeRef.current = false; setPlaying(false); } else id = requestAnimationFrame(tick);
+        };
+        id = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(id);
+    }, [playing, p.T]);
+    const togglePlay = () => {
+        if (playing) { resumeRef.current = true; setPlaying(false); return; }
+        // 동작 줄이기 설정이면 움직이지 않고 착지 순간으로 — 도해·수치는 재생 없이도 다 보인다
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setFrac(1); return; }
+        const from = resumeRef.current && frac < 1 ? frac : 0;
+        fromRef.current = from;
+        setFrac(from);
+        setPlaying(true);
+    };
+    // 조건을 바꾸면 재생 중인 궤적이 달라지므로 멈추고 처음으로
+    const changeLaunch = (set: (n: number) => void) => (n: number) => { if (playing) { resumeRef.current = false; setPlaying(false); setFrac(0); } set(n); };
     const lab = (id: string) => sc.labels.find(l => l.id === id)!;
     const pick = (id: string) => setSel(s => (s === id ? null : id));
     const muted = 'fill-slate-500 dark:fill-slate-400';
     return (
         <Card title={title ?? t.projectile} t={t} hint={t.hintMotion} sub={`${deg}° · ${speed} m/s`} note={t.projNote} file={`projectile-${deg}deg-${speed}mps`}
             detail={sel ? `${LABEL[sel]} — ${t.desc[sel]}${sel === 'velocity' ? ` vₓ=${f2(now.vel.x)}, vᵧ=${f2(now.vel.y)} m/s` : ''}` : null}
-            onReset={() => { setDeg(init.launchDeg); setSpeed(init.speed); setFrac(0.5); setSel(null); }}
+            onReset={() => { resumeRef.current = false; setPlaying(false); setDeg(init.launchDeg); setSpeed(init.speed); setFrac(0.5); setSel(null); }}
             formula={[`x(t) = v₀ cosθ · t = ${f2(now.pos.x)} m`, `y(t) = v₀ sinθ · t − ½gt² = ${f2(now.pos.y)} m`,
                 `T = 2v₀ sinθ / g = ${f2(p.T)} s`, `H = (v₀ sinθ)² / 2g = ${f2(p.H)} m`, `R = v₀² sin2θ / g = ${f2(p.R)} m`]}>
             <svg viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role="img" aria-label={`θ ${deg}°, v₀ ${speed} m/s`} className="w-full h-auto block mt-2 text-slate-400 dark:text-slate-500">
@@ -280,9 +310,18 @@ const ProjectileView: React.FC<{ init: { launchDeg: number; speed: number }; tit
                 <Arrow id="gravity" from={sc.ball} to={sc.arrows[2].to} sel={sel} onSel={pick} t={t} label={lab('gravity')} />
             </svg>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 mt-2">
-                <Slider label={t.launch} value={deg} range={RANGE.launchDeg} step={1} unit="°" onChange={setDeg} />
-                <Slider label={t.speed} value={speed} range={sliderRange(SLIDER.speed, init.speed)} step={1} unit=" m/s" onChange={setSpeed} />
-                <Slider label={t.time} value={Number((p.T * frac).toFixed(2))} range={[0, Number(p.T.toFixed(2))]} step={0.01} unit=" s" onChange={n => setFrac(n / p.T)} />
+                <Slider label={t.launch} value={deg} range={RANGE.launchDeg} step={1} unit="°" onChange={changeLaunch(setDeg)} />
+                <Slider label={t.speed} value={speed} range={sliderRange(SLIDER.speed, init.speed)} step={1} unit=" m/s" onChange={changeLaunch(setSpeed)} />
+                <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex-1 min-w-0">
+                        <Slider label={t.time} value={Number((p.T * frac).toFixed(2))} range={[0, Number(p.T.toFixed(2))]} step={0.01} unit=" s" onChange={n => { resumeRef.current = true; setPlaying(false); setFrac(n / p.T); }} />
+                    </div>
+                    {/* 이름이 재생/일시정지로 바뀌므로 aria-pressed 는 두지 않는다(둘 다 쓰면 "일시정지, 눌림"으로 겹쳐 읽힌다) */}
+                    <button type="button" onClick={togglePlay} aria-label={playing ? t.pause : t.play} title={playing ? t.pause : t.play}
+                        className="flex-shrink-0 grid place-items-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 dark:border-white/10 text-indigo-500 hover:bg-slate-50 dark:hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-indigo-500">
+                        <i className={`fa-solid ${playing ? 'fa-pause' : 'fa-play'} text-[11px] sm:text-xs`} aria-hidden />
+                    </button>
+                </div>
             </div>
             <Metrics items={[[t.T, `${f2(p.T)} s`], [t.H, `${f2(p.H)} m`], [t.R, `${f2(p.R)} m`], [t.v, `${f2(Math.hypot(now.vel.x, now.vel.y))} m/s`]]} />
         </Card>

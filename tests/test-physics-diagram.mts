@@ -10,6 +10,7 @@ import { projectileScene } from '../lib/physics/projectile-scene.js';
 import { collisionScene } from '../lib/physics/collision-scene.js';
 import { freeBodyScene } from '../lib/physics/freebody-scene.js';
 import { normalizePhysics } from '../lib/physics/params.js';
+import { playFrac, playDurationMs, PLAY_MAX_MS } from '../lib/physics/play.js';
 
 let fail = 0;
 const ok = (name: string, cond: boolean, d = '') => { console.log(`${cond ? '✅' : '🔴'} ${name}${d ? ` — ${d}` : ''}`); if (!cond) fail++; };
@@ -191,6 +192,15 @@ ok('옛 free_body(최상위 forces) 는 canvas', normalizePhysics({ type: 'free_
 ok('free_body parameters', normalizePhysics({ type: 'free_body', parameters: { forces: [{ kind: 'gravity', angleDeg: 270, magnitudeN: 49 }, { kind: 'buoyancy', angleDeg: 90 }] } })?.type === 'free_body');
 ok('free_body kind 모르면 canvas', normalizePhysics({ type: 'free_body', parameters: { forces: [{ kind: 'magic', angleDeg: 90 }] } }) === null);
 ok('free_body 각도 정규화(-90 → 270)', (normalizePhysics({ type: 'free_body', parameters: { forces: [{ kind: 'gravity', angleDeg: -90 }] } }) as { parameters: { forces: { angleDeg: number }[] } } | null)?.parameters.forces[0].angleDeg === 270);
+
+
+// ── 포물선 재생 시각 — 0 에서 시작·착지(1)에서 멈춤·긴 비행은 배속 ──
+ok('재생: 시작은 0', playFrac(0, 2) === 0);
+ok('재생: 실제 시간 그대로(T 2 s 의 1 s = 절반)', Math.abs(playFrac(1000, 2) - 0.5) < 1e-9);
+ok('재생: 착지 뒤엔 1 에서 멈춤', playFrac(5000, 2) === 1 && playFrac(1e9, 2) === 1);
+ok(`재생: 긴 비행은 ${PLAY_MAX_MS / 1000} s 안에 끝(T 20 s)`, playDurationMs(20) === PLAY_MAX_MS && playFrac(PLAY_MAX_MS, 20) === 1 && playFrac(PLAY_MAX_MS / 2, 20) === 0.5);
+ok('재생: 이어서 재생은 멈춘 자리부터', Math.abs(playFrac(500, 2, 0.4) - 0.65) < 1e-9);
+ok('재생: T 0·음수 경과는 안전(1·시작점)', playFrac(100, 0) === 1 && playFrac(-50, 2, 0.3) === 0.3);
 
 console.log(`\n✅ 통과 · 실패 ${fail}`);
 if (fail) process.exit(1);

@@ -250,7 +250,7 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     medical_qa:      { len: 30042, sha: 'fe5f6a361c6b15c4' },
     biology:         { len: 21742, sha: 'a0c7835532f91d9a' },
     chemistry:       { len: 23431, sha: 'e0a54b0a36961410' },
-    physics:         { len: 28286, sha: '28f33bb055d7dc88' },
+    physics:         { len: 28353, sha: '8e5f2efb61165641' },
     astronomy:       { len: 19647, sha: 'b7654c5ae21a9857' },
     data_viz:        { len: 23256, sha: 'a5d68b3c2c3ef56f' },
     pharmacy_search: { len: 17867, sha: 'f3232c13d840e32a' },
