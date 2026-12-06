@@ -309,10 +309,11 @@ const ProjectileView: React.FC<{ init: { launchDeg: number; speed: number }; tit
                 <Arrow id="velocity" from={sc.ball} to={sc.arrows[1].to} sel={sel} onSel={pick} t={t} label={lab('velocity')} />
                 <Arrow id="gravity" from={sc.ball} to={sc.arrows[2].to} sel={sel} onSel={pick} t={t} label={lab('gravity')} />
             </svg>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 mt-2">
+            {/* 넓은 화면 3칸이면 시간 칸에 버튼까지 들어가 막대가 30px 남짓으로 눌린다 — 발사각·속력 2칸, 시간+재생은 한 줄 전체 */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 mt-2">
                 <Slider label={t.launch} value={deg} range={RANGE.launchDeg} step={1} unit="°" onChange={changeLaunch(setDeg)} />
                 <Slider label={t.speed} value={speed} range={sliderRange(SLIDER.speed, init.speed)} step={1} unit=" m/s" onChange={changeLaunch(setSpeed)} />
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-2 min-w-0 sm:col-span-2">
                     <div className="flex-1 min-w-0">
                         <Slider label={t.time} value={Number((p.T * frac).toFixed(2))} range={[0, Number(p.T.toFixed(2))]} step={0.01} unit=" s" onChange={n => { resumeRef.current = true; setPlaying(false); setFrac(n / p.T); }} />
                     </div>
