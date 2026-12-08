@@ -274,7 +274,8 @@ export const useChatStream = ({
             continue;
           }
 
-          setLoadingStatus(status.uploading);
+          // 이미지는 업로드가 짧아 "업로드 중" 이 잠깐 비쳤다 "분석 중" 으로 바뀌어 깜빡인다 — 처음부터 분석 문구로.
+          setLoadingStatus(isImage ? status.analyzingImage : status.uploading);
 
           const bucket = isVideo ? 'chat-videos' : isImage ? 'chat-imgs' : 'chat-docs';
           const uploadResult = await uploadToStorage({

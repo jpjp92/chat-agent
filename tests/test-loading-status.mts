@@ -65,7 +65,7 @@ check('첫 조각에서 문구를 내린다', hook.includes('if (!modelResponse 
 check('지연 문구: 문구 있는 턴은 타이머 없음', /initialWaiting \? undefined\s*:\s*setTimeout\(/.test(hook));
 check('지연 문구: 취소 지점 4곳(첫 조각·서버 알림·재시도·종료)', (hook.match(/cancelSlowTimer\(\)/g) ?? []).length >= 4);
 check('지연 문구: 4개 언어 문구', (hook.match(/preparing: '/g) ?? []).length === 4);
-check('하드코딩 한국어 문구 없음(업로드·재시도)', hook.includes('setLoadingStatus(status.uploading)') && hook.includes('setLoadingStatus(status.retrying)'));
+check('하드코딩 한국어 문구 없음(업로드·재시도)', hook.includes('setLoadingStatus(isImage ? status.analyzingImage : status.uploading)') && hook.includes('setLoadingStatus(status.retrying)'));
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);
