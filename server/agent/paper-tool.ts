@@ -363,7 +363,12 @@ async function searchPapers(query: string, limit: number): Promise<{
         }
     }
     if (!ids.length) return { total, papers: [], retracted: [], noAbstract: [] };
+    const papers = await fetchPapers(ids);
+    return { total, ...(await narrowToTopic(papers, query, limit)) };
+}
 
+/** PMID 목록 → 서지·초록. 주제 검색과 제목 검색이 같이 쓴다. */
+async function fetchPapers(ids: string[]): Promise<Paper[]> {
     const [summaryText, abstractXml] = await Promise.all([
         eutils('esummary.fcgi', { id: ids.join(','), retmode: 'json' }),
         eutils('efetch.fcgi', { id: ids.join(','), retmode: 'xml' }),
@@ -373,7 +378,7 @@ async function searchPapers(query: string, limit: number): Promise<{
     if (!result) throw new Error('PubMed esummary 응답에 result 가 없다');
     const abstracts = parseAbstracts(abstractXml);
 
-    const papers = ids.flatMap((id): Paper[] => {
+    return ids.flatMap((id): Paper[] => {
         const r = result[id];
         if (!r) return [];
         return [{
@@ -391,7 +396,9 @@ async function searchPapers(query: string, limit: number): Promise<{
             summaryKind: abstracts.get(id)?.kind ?? 'none',
         }];
     });
+}
 
+async function narrowToTopic(papers: Paper[], query: string, limit: number) {
     /**
      * 인용할 수 없는 논문은 **번호 매기는 목록에서 빼낸다.** 두 종류다.
      *   1. 철회된 논문 — 프롬프트로 막으면 근거로 인용되는 경우가 남는다.
@@ -428,26 +435,88 @@ async function searchPapers(query: string, limit: number): Promise<{
     }
 
     return {
-        total,
         papers: onTopic.slice(0, limit),
         retracted: filterOffTopicAside(retracted, appliedHead),
         noAbstract,
     };
 }
 
+/** 두 경로(LangChain zod·OpenAI 레지스트리)가 같은 문안을 쓴다 — 두 벌이면 한쪽만 고쳐진다. */
+export const PAPER_TITLES_DESCRIPTION =
+    "사용자가 특정 논문을 가리킬 때만 쓴다 — 첨부 사진·PDF, 인용 목록, 이전 대화에 제목이 보이는 경우. " +
+    "제목을 번역·축약하지 말고 원문 그대로, 논문마다 하나씩(최대 3). 일반 주제 검색이면 비운다.";
+
+/** 한 턴에 제목으로 찾는 논문 수 상한 — 제목마다 esearch 가 한 번씩 더 나간다. */
+const MAX_TITLES = 3;
+/** 제목 일치 판정 — 요청·결과 단어 집합의 겹침 비율. 문장부호·대소문자·끝 마침표 차이는 정규화가 흡수한다. */
+const TITLE_MATCH_MIN = 0.8;
+
+const titleWords = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean));
+
+/**
+ * 요청한 제목과 PubMed 제목이 같은 논문인가. 주제가 비슷한 다른 논문을 원본으로 대체하지 않으려는 검증이다 —
+ * 같은 분야 리뷰는 단어가 절반쯤 겹치므로 기준을 높게 둔다.
+ */
+export const titleMatches = (requested: string, found: string): boolean => {
+    const a = titleWords(requested), b = titleWords(found);
+    if (!a.size || !b.size) return false;
+    let shared = 0;
+    for (const w of a) if (b.has(w)) shared++;
+    return shared / Math.max(a.size, b.size) >= TITLE_MATCH_MIN;
+};
+
+/**
+ * 사용자가 가리킨 논문을 제목으로 찾는다. 주제어 검색은 같은 분야 리뷰를 먼저 돌려줘서
+ * 사진 속 원본 두 편이 카드에서 빠졌다(IMG-PAPER-MT-01, DEV_261208).
+ */
+async function findByTitles(titles: string[]): Promise<{ found: Paper[]; notFound: string[] }> {
+    const candidates = new Map<string, string[]>();
+    const idsFor = async (term: string, extra: Record<string, string> = {}): Promise<string[]> =>
+        JSON.parse(await eutils('esearch.fcgi', { term, retmax: 5, retmode: 'json', ...extra }))?.esearchresult?.idlist ?? [];
+    for (const t of titles) {
+        // 제목 필드 검색이 먼저다 — 자유어 relevance 정렬은 같은 질의에도 호출마다 순위가 달라
+        // 원본이 상위 5건에서 빠지는 일이 실측됐다(DEV_261208). 0건(모델이 제목을 조금 다르게 옮김)일 때만 자유어로.
+        const clean = t.replace(/[[\]()"]/g, ' ').replace(/\s+/g, ' ').trim();
+        const byTitle = await idsFor(`${clean}[ti]`);
+        candidates.set(t, byTitle.length ? byTitle : await idsFor(clean, { sort: 'relevance' }));
+    }
+    const ids = [...new Set([...candidates.values()].flat())];
+    const records = ids.length ? await fetchPapers(ids) : [];
+    const found: Paper[] = [], notFound: string[] = [];
+    for (const t of titles) {
+        const hit = records.find(p => candidates.get(t)!.includes(p.pmid) && titleMatches(t, p.title));
+        if (hit && !found.some(p => p.pmid === hit.pmid)) found.push(hit);
+        else if (!hit) notFound.push(t);
+    }
+    return { found, notFound };
+}
+
 export const paperTool = tool(
-    async ({ query, limit }: { query: string; limit?: number }) => {
-        const term = query?.trim();
-        if (!term) return buildCardToolOutput('paper', { query: '', source: 'pubmed', total: 0, papers: [], retracted: [], noAbstract: [] });
+    async ({ query, limit, titles }: { query: string; limit?: number; titles?: string[] }) => {
+        const term = query?.trim() ?? '';
+        const wanted = [...new Set((titles ?? []).map(t => t.trim()).filter(Boolean))].slice(0, MAX_TITLES);
+        if (!term && !wanted.length) return buildCardToolOutput('paper', { query: '', source: 'pubmed', total: 0, papers: [], retracted: [], noAbstract: [] });
 
         try {
-            const { total, papers, retracted, noAbstract } = await searchPapers(term, limit ?? 5);
+            // 순차로 — eutils 의 호출 간격(lastCallAt)은 동시 호출을 가정하지 않아 병렬이면 429 가 난다
+            const named = wanted.length ? await findByTitles(wanted) : { found: [] as Paper[], notFound: [] as string[] };
+            const topic = term ? await searchPapers(term, limit ?? 5) : { total: 0, papers: [] as Paper[], retracted: [] as Paper[], noAbstract: [] as Paper[] };
+            // 가리킨 논문이 카드 앞 번호를 받는다 — 주제 결과는 겹치지 않는 것만 뒤에 붙인다.
+            const req = partitionPapers(named.found.map(p => ({ ...p, requested: true })));
+            const seen = new Set(named.found.map(p => p.pmid));
+            const rest = <T extends { pmid: string }>(xs: T[]) => xs.filter(p => !seen.has(p.pmid));
+            const papers = [...req.citable, ...rest(topic.papers)].slice(0, Math.max(limit ?? 5, req.citable.length));
+            const retracted = [...req.retracted, ...rest(topic.retracted)];
+            const noAbstract = [...req.noAbstract, ...rest(topic.noAbstract)];
             /**
              * 0건이어도 카드는 만든다 — 렌더러가 "찾지 못했습니다" 상태를 그린다.
              * 카드 없는 평문을 돌려주면 `pinCardToProse` 가 호출되지 않아(`toolMsg` 를 카드 문자열로 찾는다)
              * 모델이 지어낸 카드가 그대로 통과한다.
              */
-            return buildCardToolOutput('paper', { query: term, source: 'pubmed', total, papers, retracted, noAbstract });
+            return buildCardToolOutput('paper', {
+                query: term || wanted.join(' | '), source: 'pubmed', total: topic.total + named.found.length, papers, retracted, noAbstract,
+                ...(wanted.length ? { notFound: named.notFound } : {}),
+            });
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             console.error('[paperTool]', message);
@@ -463,6 +532,7 @@ export const paperTool = tool(
         schema: z.object({
             query: z.string().describe("PubMed 검색어. 한국어 질문이라도 의학 용어는 영어로 변환해서 넣는다."),
             limit: z.number().optional().describe(`반환할 논문 수 (기본 5, 최대 ${MAX_RESULTS})`),
+            titles: z.array(z.string()).optional().describe(PAPER_TITLES_DESCRIPTION),
         }),
     },
 );

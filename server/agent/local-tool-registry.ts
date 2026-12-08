@@ -5,7 +5,7 @@ import { vetTool } from './vet-tool';
 import { lawTool } from './law-tool';
 import { movieTool } from './movie-tool';
 import { weatherTool } from './weather-tool';
-import { paperTool } from './paper-tool';
+import { paperTool, PAPER_TITLES_DESCRIPTION } from './paper-tool';
 import { arxivTool, ARXIV_QUERY_DESCRIPTION } from './arxiv-tool';
 import type { FastPassCardType } from './card-tool-output';
 
@@ -144,6 +144,7 @@ const tools: LocalFunctionTool[] = [
         parameters: strictObject({
             query: { type: 'string', description: 'PubMed 검색어. 한국어 질문이라도 의학 용어는 영어로 변환한다.' },
             limit: nullable({ type: 'number', description: '반환할 논문 수. 기본 5, 최대 8' }),
+            titles: nullable({ type: 'array', items: { type: 'string' }, description: PAPER_TITLES_DESCRIPTION }),
         }),
         // synthesize 지만 cardType 을 준다 — 산문은 모델이 쓰고 카드는 도구 출력으로 고정된다.
         resultMode: 'synthesize',

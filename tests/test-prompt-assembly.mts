@@ -244,6 +244,7 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-05: biology +538자 — '계산을 볼 수 없다' 문구 금지·조작 가능 항목(전류·길이·TTX)만 안내·4조건 이상은 3개만(DEV_261204 §11).
 // 2026-12-05: biology +544자 — T 는 start+dur+10 이상·본문에 한 값 단정 금지, 카드가 보여 주는 것(곡선·요약 숫자) 명시, 사용법 질문엔 새 블록 없이(DEV_261204 §12).
 // 2026-12-05: biology −1,343자 — biosim 조각 압축(3,940 → 2,597자, 규칙 유지·중복 통합). gpt-6-luna A/B 3회 실패 5/30 = 5/30(DEV_261205 §3).
+// 2026-12-08: paper_search +773자 — [SPECIFIC PAPERS]: 가리킨 논문은 titles 에 제목 원문, notFound 는 1문단에서 밝히고 대체 금지(IMG-PAPER-MT-01, DEV_261208). 다른 의도는 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 23977, sha: 'e694c190c3915904' },
     drug_info:       { len: 25257, sha: '9ef0c76a43aa484f' },
@@ -260,7 +261,7 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     law_qa:          { len: 18418, sha: '775379bbe4af647d' },
     movie_search:    { len: 17757, sha: '350f338d855fe513' },
     weather:         { len: 18576, sha: 'a924010ae38bd26d' },
-    paper_search:    { len: 23772, sha: 'f9d8e371513293c2' },
+    paper_search:    { len: 24545, sha: 'd657264c56e6240d' },
     arxiv_search:    { len: 21414, sha: '556eaeae07ce133f' },
     general:         { len: 23198, sha: '632b3e4c3a50bd3a' },
 };
@@ -279,7 +280,7 @@ for (const [intent, want] of Object.entries(GOLDEN)) {
 const TURN_GOLDEN: Record<string, { state: AssemblyState; len: number; sha: string }> = {
     reformat: { state: { ...emptyState('general'), reformatTurn: true }, len: 23529, sha: '6a92954d75b3e6dc' },
     weatherFollowup: { state: { ...emptyState('weather'), weatherFollowup: true }, len: 19291, sha: '925a37318707c50f' },
-    paperFollowup: { state: { ...emptyState('paper_search'), paperFollowup: true }, len: 24462, sha: '9f86bf41fc94d0bb' },
+    paperFollowup: { state: { ...emptyState('paper_search'), paperFollowup: true }, len: 25235, sha: 'bc0ed4e5dbe6b944' },
     cardFollowup: {
         state: {
             ...emptyState('general'), cardFollowup: 'vet',

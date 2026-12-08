@@ -97,6 +97,10 @@ npm run verify  # strict 타입(미사용 변수·매개변수) + ESLint 오류 
   후속 설명이 재조회하는가 · 번호가 대화 너머로 유지되는가(LLM 변별 판정기) · 새 주제는 재조회되는가 ·
   다른 도메인(날씨)을 납치하지 않는가 · 지난 턴 카드 번호가 새 카드에 흘러들어오는가.
   🔴 route.ts 의 마커 처리를 **같은 함수로** 재현한다 — 복제하면 사용자가 보지 않는 글을 검사하게 된다
+- `IMG_URL=<공개 이미지 URL> npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-image-paper-multiturn.mts [모델] [--only A|B]`:
+  **사진 속 논문 멀티턴**(IMG-PAPER-MT-01, DEV_261208). 클라 히스토리 → `buildHistoryMessages`(창 밖 강등 포함) → 그래프로
+  A(사진 → 검토 → 논문 찾기 → "사진에 있던 논문") · B(제목 → 모호한 "그 논문" → 두 번째 논문) 6턴. 원본 PMID 가 카드에
+  있는지·`requested`·`notFound`·모델이 넘긴 `titles` 를 찍는다. Gemini 는 TIER1 단독, 기본 모델 gpt-6-luna. `VERBOSE=1` 이면 본문 출력
 - `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-retraction.mts`: 실제 PMID 4건으로
   PubMed 응답을 직접 본다 — 철회 판정(40323973), 통짜 초록의 꼬리 제거(27055821), 초록 자체가
   없는 논문(23306139·24468694). 오프라인 하니스는 규칙을 보고 이건 **데이터**를 본다
@@ -251,7 +255,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수) + ESLint 오류 
 | `test-weather-kr-places.mts` | **국내 시·군 좌표표** — 국내 지명은 OWM 위치 변환 없이 표로 푼다. OWM 이 틀린 중기 지점 59곳(속초 못 찾음·구리 → 중국·경기 광주 → 광주광역시)이 제 도 안에, 동명·표기 변형·"시·군 + 구"·해외 제외 고정(PLAN_WEATHER_MID_FORECAST_261125 §2-2) |
 | `test-weather-mid.mts` | **날씨 중기예보 합치기** — 단기예보의 일부 시간만 있는 날(11-29 자정 한 점 → `0°/0°`)을 버리고 기상청 중기(4~10일 뒤)로 잇는다. 구역 코드·발표 시각·파싱·문구·합치기·중기 실패 시 단기만(PLAN_WEATHER_MID_FORECAST_261125) |
 | `test-weather-answer.mts` | **날씨 카드 뒤 짧은 답** — fast-pass(카드 + 한 줄)만 나간 턴에서만 역할 모델 답을 붙인다(산문이 이미 있거나 오류 카드면 안 붙임). 프롬프트 계약(날씨만 물으면 NONE·1–2문장·카드에 없는 정보는 없다고·요일 미리 계산), route 배선, KMA 시간 초과 5s·지연 로그, 역질문("찾아볼까요?") 다음 "응" → 라우터 `lookup` → 검색(직전 답 끝까지 보기), 날씨 + 미세먼지 복합 질문(카드 유지·카드 밖만 선택 모델 검색·날씨 수치는 카드만)(DEV_261125 §11·§12) |
-| `test-image-multiturn.mts` | **이미지 멀티턴** — 히스토리 미디어 창(`mediaWindow`)을 지나 턴별로 모델이 이미지를 받는지·새 이미지 식별·창 밖 강등을 관측. 3턴째 강등은 **현재 동작 기록**(바꾸면 기대 갱신) (DEV_261010 §2-4) |
+| `test-image-multiturn.mts` | **이미지 멀티턴** — 히스토리 미디어 창(`mediaWindow`)을 지나 턴별로 모델이 이미지를 받는지·새 이미지 식별·창 밖 강등을 관측. 3턴째 강등은 **현재 동작 기록**(바꾸면 기대 갱신) (DEV_261010 §2-4). ④ LangChain(Gemini) 도구 경로가 https 이미지를 fileData 로 넘기는지 라이브러리 변환기로 (DEV_261208 §4) |
 | `test-loading-status.mts` | **응답 대기 문구** — 상황별 판정(알약 `'정'` 오판·영상·arXiv·문서 형식 9종), 4개 언어 키 완비·문구 원칙("..."·괄호·소요시간·모델명 금지), 훅이 URL 처리 뒤 한 번 정하는지, shimmer reduced-motion (DEV_261010 §2-11) |
 | `test-new-messages.mts` | **등장 모션 "새 메시지" 판정** — 기록을 열고 마운트·세션 전환·기록 로딩·한 번에 3개 이상 복원은 모션 없음, 새 대화 첫 질문(null → 세션 id)·같은 세션 새 턴은 모션, StrictMode 이중 호출 결과 동일 (PLAN_MOTION_UX_261005 §7-3) |
 | `test-recency-hint.mts` | **최신 제품 질문 기준 시점 힌트** — 최신 제품·버전 표현(ko·en·es·fr)만 판정(옛 모델 지정·날씨·시각·직전 결과 참조는 제외), 사용자 시간대 연·월, Gemini `contents`·LangChain 메시지의 마지막 사용자 턴에만 붙이고 원본 불변, 두 공급자 경로 배선 (PLAN_WEB_SEARCH_QUALITY_261122 §3 W2) |

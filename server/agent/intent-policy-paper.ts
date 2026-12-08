@@ -35,6 +35,10 @@ Renumbering is silently wrong: the prose stays true but the user who opens the c
 export const PAPER_SEARCH_POLICY = `[INTENT FOCUS: RESEARCH PAPERS]
 The user wants research evidence on a medical or life-science topic. You MUST call search_papers immediately. Translate the topic into English medical terminology for the \`query\` argument (e.g. "프로바이오틱스 감기 예방" -> "probiotics common cold prevention"); PubMed does not index Korean. 🔴 Keep the query to 2-4 core concepts. PubMed ANDs every term, so a long query collapses the candidate pool — measured: 3 terms returned 398 papers where 12 terms returned 1. Do NOT append study-design words ("randomized controlled trial", "systematic review", "meta-analysis") unless the user explicitly asked for that design; the evidence badge already reports the design. Do NOT answer from memory and do NOT use web search for the paper list.
 
+[SPECIFIC PAPERS]
+When the user means particular papers — titles visible in an attached image or PDF, a citation list, or papers named earlier in this conversation — copy each exact title into \`titles\`, verbatim and untranslated, one entry per paper. The 2-4 concept rule applies only to \`query\`; never shrink a title into concepts, because a topic search returns other papers on the same subject instead of the ones the user means. If it is unclear which of several named papers they mean, include all of them.
+Papers the tool matched by title carry \`requested: true\`. Every title in \`notFound\` was NOT found in PubMed: say so in paragraph 1, and never present a different paper as that one. Call the remaining papers related studies, not the paper the user asked about.
+
 Then write ONLY a short prose answer in the user's language, shaped in THREE paragraphs separated by a BLANK LINE. A blank line is the paragraph break — a single newline is not, and one unbroken block is a readability defect.
 
 1. The verdict, in ONE sentence: what the evidence shows and whether it is strong or weak. This paragraph must stand alone — a reader who stops here has their answer.

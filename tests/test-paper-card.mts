@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import { HumanMessage } from '@langchain/core/messages';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly';
 import { getSystemInstruction, getIntentPolicy } from '../server/agent/prompt';
-import { toEvidence, isRetracted, parseAbstracts, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside } from '../server/agent/paper-tool';
+import { toEvidence, isRetracted, parseAbstracts, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleMatches } from '../server/agent/paper-tool';
 import { decidePaperCardFollowup, buildPaperFollowupRules } from '../server/agent/card-followup';
 import { parseArxivFeed, unescapeXml, buildArxivSearchQuery, buildArxivQueryPlan } from '../server/agent/arxiv-tool';
 import { pendingCardBlocks, pinCardToProse, dropMarkersOutsideRange, repairPaperMarkerLinks, sanitizeActiveCards } from '../server/agent/card-tool-output';
@@ -950,6 +950,29 @@ console.log('\n§5 배선 — 카드가 실제로 화면까지 가는가');
         !/- "arxiv_search"/.test(router));
     check('라우터 LLM 실패 시 규칙 폴백이 있다',
         /intent: "paper_search"/.test(read('../server/agent/intent-rules.ts')));
+}
+
+console.log('\n§T 가리킨 논문은 제목으로 찾고, 비슷한 논문으로 대체하지 않는다 (IMG-PAPER-MT-01, DEV_261208)');
+{
+    // 실측: 사진 속 두 논문을 주제어로 검색해 같은 분야 리뷰가 원본 자리를 차지했다
+    const HOSU = 'Torque-generating units of the bacterial flagellar motor are rotary motors';
+    check('같은 제목 — 대소문자·하이픈·끝 마침표 차이는 같다고 본다',
+        titleMatches(HOSU, 'Torque-generating units of the bacterial flagellar motor are rotary motors.'));
+    check('같은 분야의 다른 논문은 일치가 아니다',
+        !titleMatches(HOSU, 'The Bacterial Flagellar Motor: Insights Into Torque Generation, Rotational Switching, and Mechanosensing'));
+    check('단어가 많이 겹쳐도 다른 논문이면 일치가 아니다',
+        !titleMatches('The dynamic response of the bacterial flagellar motor to its direct intracellular input signal',
+            'Structure and Dynamics of the Bacterial Flagellar Motor Complex'));
+    check('빈 제목은 일치가 아니다', !titleMatches('', HOSU));
+
+    const tool = read('../server/agent/paper-tool.ts');
+    check('제목으로 찾은 논문이 카드 앞 번호를 받는다', /\[\.\.\.req\.citable, \.\.\.rest\(topic\.papers\)\]/.test(tool));
+    check('못 찾은 제목을 notFound 로 알린다', /notFound: named\.notFound/.test(tool));
+    check('두 경로가 같은 titles 문안을 쓴다',
+        /PAPER_TITLES_DESCRIPTION/.test(read('../server/agent/local-tool-registry.ts')) && /describe\(PAPER_TITLES_DESCRIPTION\)/.test(tool));
+    check('프롬프트: 제목을 개념으로 줄이지 말고 titles 에 원문으로', /copy each exact title into `titles`/.test(POLICY.paper));
+    check('프롬프트: notFound 는 1문단에서 밝히고 다른 논문으로 대체하지 않는다',
+        /`notFound`[\s\S]{0,120}paragraph 1[\s\S]{0,60}never present a different paper/.test(POLICY.paper));
 }
 
 console.log(`\n${failures === 0 ? '✅ 전부 통과' : `🔴 실패 ${failures}건`}`);
