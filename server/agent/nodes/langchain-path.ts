@@ -14,13 +14,14 @@ import { weatherTool } from "../weather-tool";
 import { paperTool } from "../paper-tool";
 import { arxivTool } from "../arxiv-tool";
 import { cardHasResults, pinCardToProse } from "../card-tool-output";
-import { SystemMessage, HumanMessage, AIMessage } from "@langchain/core/messages";
+import { SystemMessage, AIMessage } from "@langchain/core/messages";
 import { pillNeedsRetake, pillRetakeMessage, pillUnverifiedFace } from "./pill-vision-normalize";
 import { pillNoMatchMessage, pillLookupErrorMessage, extractPillMatchType, pillCandidateTableMessage, pillWebCandidateMessage, shouldTryPillWebFallback, buildPillWebQuery } from "./pill-messages";
 import { isTimeoutError, isAuthError, markRateLimitKey } from "./retry";
 import type { RetryReason } from "../turn-log";
 import { shouldAddWebSearchToPaperFollowup } from "../search-signals";
 import { pillWebSearch } from "../pill-web-search";
+import { toLangChainSafeMessages } from "./sdk-contents";
 
 // LangChain 호출 1회 상한 — 행(fetch 끊김 시 ~5분) 방지. 25s 넘게 무응답이면 끊고 키 로테이션으로 넘긴다.
 const LC_CALL_TIMEOUT_MS = 25_000;
@@ -360,19 +361,7 @@ export const runLangChainPath = async (args: {
                     ? { tool_choice: forcedTool.name, allowedFunctionNames: [forcedTool.name] }
                     : undefined);
 
-            // 약 이미지 요청은 vision 노드가 전처리한다. 원본 이미지를 LangChain 도구 경로에
-            // 다시 넘기지 않는다: 3.x 가 시각 추출을 다시 돌려 identify_pill 을 부르는 대신
-            // 원문 JSON 을 스트리밍할 수 있다.
-            const safeMessages = state.messages.map((msg: any) => {
-                if (msg._getType() === 'human' && Array.isArray(msg.content)) {
-                    const safeParts = (msg.content as any[]).filter((p: any) =>
-                        p.type === 'text' || (state.intent !== 'drug_id' && p.type === 'image_url')
-                    );
-                    if (safeParts.length === msg.content.length) return msg;
-                    return new HumanMessage({ content: safeParts.length > 0 ? safeParts : [{ type: 'text', text: '' }] });
-                }
-                return msg;
-            });
+            const safeMessages = toLangChainSafeMessages(state.messages, state.intent);
 
             // `[ACTIVE_WEB_SEARCH]` 를 여기 붙이지 않는다 — 붙이면 지시가 정면으로 반대가 된다.
             //

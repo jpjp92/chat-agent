@@ -11,7 +11,9 @@
  */
 import { HumanMessage } from '@langchain/core/messages';
 import { buildHistoryMessages } from '../server/agent/history.js';
-import { buildSdkContents } from '../server/agent/nodes/sdk-contents.js';
+import { buildSdkContents, toLangChainSafeMessages } from '../server/agent/nodes/sdk-contents.js';
+// @ts-expect-error 패키지 루트 밖 모듈이라 타입 선언 경로가 없다 — 변환 함수 하나만 쓴다
+import { convertBaseMessagesToContent } from '../node_modules/@langchain/google-genai/dist/utils/common.js';
 
 let pass = 0, fail = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -82,6 +84,21 @@ const rows2 = observe([
     { prompt: '이것도 분석해줘', attachments: [{ ...IMG, fileName: 'chart2.png', data: IMG.data.replace('chart.png', 'chart2.png') }] },
 ]);
 check('두 번째 이미지 턴은 다시 "새 이미지"', rows2[2].newImageThisTurn);
+
+console.log('\n── ④ LangChain(Gemini) 도구 경로 — 사진 뒤 논문·법령 등 도구 의도 (DEV_261208) ──');
+{
+    // 라이브러리 변환기를 그대로 통과시킨다 — https image_url 은 여기서 예외가 났다
+    const history = [{ role: 'user', content: '검토하자', attachments: [IMG] }, { role: 'model', content: '요약' }];
+    const msgs = [...buildHistoryMessages(history), new HumanMessage({ content: [{ type: 'text', text: '연구 논문 찾아보자' }] })];
+    let converted: any[] = [], error = '';
+    try { converted = convertBaseMessagesToContent(toLangChainSafeMessages(msgs, 'paper_search'), true); } catch (e: any) { error = e?.message ?? String(e); }
+    check('공개 URL 이미지가 있어도 변환이 실패하지 않는다', !error, error);
+    check('이미지는 fileData 로 넘어간다', converted.some((c: any) => c.parts.some((p: any) => p.fileData?.fileUri === IMG.data && p.fileData.mimeType === 'image/png')));
+    const drug = toLangChainSafeMessages(msgs, 'drug_id');
+    check('drug_id 는 이미지를 넘기지 않는다(vision 노드가 전처리)', drug.every((m: any) => !Array.isArray(m.content) || m.content.every((p: any) => p.type === 'text')));
+    const inline = [new HumanMessage({ content: [{ type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }] })];
+    check('data: 이미지는 손대지 않는다', toLangChainSafeMessages(inline, 'paper_search')[0] === inline[0]);
+}
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);
