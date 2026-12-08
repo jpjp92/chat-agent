@@ -1,6 +1,6 @@
 # REF_CICD — GitHub Actions CI/CD 가이드
 
-> 작성일: 2026-05-26 · 최종 확인: 2026-08-23
+> 작성일: 2026-05-26 · 최종 확인: 2026-12-09
 
 ---
 
@@ -24,6 +24,29 @@
 **권한**:
 - `GITHUB_TOKEN` — GitHub Actions가 자동 주입, 별도 시크릿 설정 불필요
 - `contents: read` + `pull-requests: write` permission 명시
+
+---
+
+### Verify (dev push · main/dev PR)
+
+**파일**: `.github/workflows/verify.yml` (2026-10-25 추가)  
+**트리거**: `dev` push, `main`·`dev` 대상 PR  
+**동작**: Node 22 · `npm ci` → `npm run verify` = `typecheck:strict` → `lint -- --quiet` → `lint:dead`(knip) → `npm test`(`tests/run-all.mts`, 하니스 전부 돌린 뒤 집계 — 실패 하나가 나머지를 가리지 않는다)  
+**권한**: `contents: read`  
+CI 에선 `CI=true` 라 통과한 하니스 출력은 접고 실패만 전문을 보인다(러너 규칙, [tests/README](../../tests/README.md) "러너" 절). CI 는 순차(`TEST_JOBS` 없음).
+
+### 로컬 커밋 전 검증 (CI 와 같은 4단계, 나눠서)
+
+`npm run verify` 를 로컬에서 한 번에 돌리지 않는다 — 머신 3.7 GB 에서 OOM(exit 137)으로 세션이 두 번 끊겼다. 작업 트리가 아니라 **깨끗한 worktree** 에서 돈다(추적 전 새 파일을 `test-doc-index` 가 못 봐 CI 에서만 실패한 적이 있다). 같은 검사를 캐시·병렬로 — 범위는 CI 와 같다:
+
+| 단계 | 로컬 명령 | 실측(단위당) |
+|---|---|---|
+| knip | `npm run lint:dead` | 3~14 s · ~300 MB |
+| strict tsc | `tsc --noEmit -p tsconfig.strict.json --incremental --tsBuildInfoFile <scratch>` | 처음 ~14 s · 다음 ~5 s · ~620 MB |
+| eslint | `eslint . --quiet --cache --cache-location <scratch>` | 처음 ~20 s · 다음 ~2 s · ~590 MB |
+| 하니스 | `CI=true TEST_JOBS=3 npm test` | ~35~44 s(순차 ~100 s) |
+
+개발 서버(next dev ~340 MB)가 켜져 있으면 가용 메모리가 ~0.9 GB 로 떨어지므로 끄고 돌린다. 절차 전문은 로컬 skill `verify-commit`(git 제외), 측정 경위는 [DEV_261208](../logs/2026/12/DEV_261208.md) §6 · [DEV_261209](../logs/2026/12/DEV_261209.md).
 
 ---
 

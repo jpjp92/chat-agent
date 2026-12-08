@@ -2,6 +2,7 @@
 
 | 날짜 | 날짜 로그 | 관련 기록 | 비고 |
 |---|---|---|---|
+| 12-09 | [DEV_261209](DEV_261209.md) | — | **verify 최적화 적용** — 러너 `TEST_JOBS` 병렬(기본 순차 유지)·skill 절차 개정(누적 worktree·싼 단계부터·tsc incremental·eslint 캐시·문서 단위는 test 만) · **최근 커밋 대비 문서 현행화**(REF_Physics 재생·REF_Biology biosim·REF_CICD verify·REF_Architecture 2.5 표기 정정·README) |
 | 12-08 | [DEV_261208](DEV_261208.md) | — | **사진 속 논문 멀티턴 참조 결함(IMG-PAPER-MT-01)** — `search_papers` 에 `titles`(`[ti]` 제목 검색·일치 검증·`notFound`), 실호출 A2 0/2 → 3/3 · **Gemini 도구 경로가 사진 뒤 호출 전 실패하던 기존 결함 수정**(공개 URL → fileData) · 이미지 업로드 대기 문구를 "이미지 분석"으로 · Codex 리뷰 단계(로컬 skill) · verify 단계별 실측·최적화 후보(캐시·병렬, 정리만) |
 | 12-07 | [DEV_261207](DEV_261207.md) | [PLAN_UI_PALETTE_261206](../../../plans/PLAN_UI_PALETTE_261206.md) | **UI 리디자인 가이드 코드 대조·Thinking Orb 색 비교 시안**(정리만 — 추천 A: 오브·아바타·모델 라벨 색 교체) |
 | 12-06 | [DEV_261206](DEV_261206.md) | [PLAN_UI_PALETTE_261206](../../../plans/PLAN_UI_PALETTE_261206.md) | **생물 시뮬레이터 배포 후 E2E 6/6**(4조건은 모델 4블록 → 화면 상한 작동 확인) · **UI 그라디언트 팔레트 후보 정리**(주 Aurora·보조 Opal, 구현 안 함) · **포물선 재생 POC**(▶/❚❚, 실시간·4 s 배속, 동작 줄이기 대응) → 웹 테스트 통과·PC 슬라이더 2칸 수정 · **앞으로 할 일 정리**(§6) |

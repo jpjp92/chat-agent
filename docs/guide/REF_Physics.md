@@ -6,14 +6,15 @@ AI 시안 5개 중 4개가 경사면 벡터 방향을 틀렸고(DEV_261103), can
 | 구성 | 위치 |
 |------|------|
 | 물리 계산 | `lib/physics/model.ts` — `incline` · `projectile` · `collision` · `freeBody` |
+| 포물선 재생 시각 | `lib/physics/play.ts` — `playFrac`(경과 → 비행 비율, 착지에서 1)·`playDurationMs`(1초 = 1초, 상한 `PLAY_MAX_MS` 4 s 배속) |
 | 화면 배치(라벨 후보 탐색·viewBox) | `lib/physics/*-scene.ts`, 공용 `layout.ts` |
 | 형식 판정·범위 | `lib/physics/params.ts` — `normalizePhysics` |
 | 렌더러 | `components/PhysicsDiagram.tsx` (Tailwind, `dark:`, ko·en·es·fr — 키 누락은 타입 검사가 잡는다. 소수점은 언어와 무관하게 `.`) |
 | PNG 저장 | `components/physics-export.ts` — 카드 SVG 복제 + 계산된 색을 속성으로 옮김 + 제목·조건 줄, 2배 래스터. 파일명 `physics-inclined-plane-30deg-2kg.png` 식 |
 | 분기 | `components/ChatMessage.tsx` — 판정 통과는 SVG, 실패(옛 형식)는 `LegacyDiagramNotice` 안내 |
 | 프롬프트 | `server/agent/prompt.ts` `diagram` 조각 — physics 의도일 때만 실린다 |
-| 하니스 | `tests/test-physics-diagram.mts` — 방향 내적·수치 검산·라벨 겹침(경사면 672·포물선 600·충돌 324·자유물체도 288 장면) |
-| 계획·경위 | [PLAN_PHYSICS_SVG_261103](../plans/PLAN_PHYSICS_SVG_261103.md) · [DEV_261103](../logs/2026/11/DEV_261103.md) |
+| 하니스 | `tests/test-physics-diagram.mts` — 방향 내적·수치 검산·라벨 겹침(경사면 672·포물선 600·충돌 324·자유물체도 288 장면)·재생 시각 6건 |
+| 계획·경위 | [PLAN_PHYSICS_SVG_261103](../plans/PLAN_PHYSICS_SVG_261103.md) · [DEV_261103](../logs/2026/11/DEV_261103.md) · 시간 진행 [PLAN_PHYSICS_SIM_261205](../plans/PLAN_PHYSICS_SIM_261205.md) · [DEV_261206](../logs/2026/12/DEV_261206.md) §3·§4 |
 
 canvas 렌더러(`DiagramRenderer.tsx`)는 11-04 제거. 옛 형식(`forces` 최상위 · `before/after` · `launchAngle`) 블록은 "같은 질문을 다시 하면 새 도해로" 안내 카드로 보인다(운영 잔량 11건).
 
@@ -46,6 +47,18 @@ canvas 렌더러(`DiagramRenderer.tsx`)는 11-04 제거. 옛 형식(`forces` 최
 
 - `launchDeg` 10~80, `speed` 문제 값 그대로(1~200 m/s).
 - 가로·세로 같은 축척, 시간 슬라이더, θ 호·v₀ 화살표, H 치수선(발사점 왼쪽), 비행 시간·최고 높이·사거리.
+- **재생 ▶/❚❚**(포물선만, 12-06): 시간 슬라이더 오른쪽 원형 버튼. 실시간(1초 = 1초), 비행이 길면 4초 안에 끝나게 배속, 착지에서 멈추고 ▶ 로 돌아온다.
+
+| 조작 | 동작 |
+|---|---|
+| 처음·초기화 뒤·착지 뒤 ▶ | 발사부터(카드가 처음 보여 주는 궤적 한가운데 0.5 에서 시작하지 않는다) |
+| 재생 중 시간 슬라이더 | 일시정지하고 그 시각으로 → 다시 ▶ 는 **그 자리부터** |
+| 재생 중 발사각·속력 변경 | 멈추고 처음으로 |
+| 멈춘 상태에서 발사각·속력 변경 | 시각 유지(공이 출발점으로 튀지 않게 — 계획과 다른 점) |
+| 초기화 ↺ | 재생도 멈춘다 |
+| 동작 줄이기(`prefers-reduced-motion`) | ▶ 가 착지 순간으로 바로 |
+
+  버튼 이름이 재생/일시정지로 바뀌므로 `aria-pressed` 는 두지 않는다(겹쳐 읽힘). 넓은 화면은 발사각·속력 2칸 + 시간·재생 한 줄, 폰은 1칸. 다른 카드에는 재생이 없다 — 프롬프트도 "only projectile has play" 로 없는 기능 안내를 막는다.
 
 ### collision — 1차원 충돌
 
@@ -154,6 +167,7 @@ physics 의도지만 맞는 카드가 없다 — 차트·근사 도해·텍스�
 - 경사면 카드에서 경사각 45° 로 바꾸고 저장 → `physics-inclined-plane-45deg-2kg.png`, 그림·제목 줄이 45°
 - 화살표 하나 선택 후 저장 → 나머지 흐린 채로 저장 · 라이트/다크 각각 테마 색
 - 모바일(iPhone 폭): 축약 라벨(`mg∥`·`H`·`R`), 슬라이더 한 줄씩·칸 정렬, 지표 2×2, 헤더 제목과 저장 아이콘 겹침 없음
+- 포물선 재생: 위 조작 표 그대로 · 폰에서 끊김(프레임마다 장면 전체 재계산 — 끊기면 공·화살표만 따로 그리게 나눈다, 계획 §3) · 수동 확인 남은 항목은 DEV_261206 §5
 
 카드 헤더: 제목 · 조건 줄(슬라이더 값과 동기) · 우측 다운로드(PNG). 계산 가정(g·공기저항·마찰 모델·축척)은 하단 각주가 아니라 "계산 및 해석" 안. 자유물체도 크기 없음 경고만 카드에 남긴다(화살표 길이가 크기가 아님을 알려야 해서).
 

@@ -67,7 +67,7 @@ Which intent a message should get (the rules behind the router tests and golden 
 | 🧪 Chemistry | 2D molecule structures | smiles-drawer |
 | 🧬 Biology | 3D protein structures | NGL Viewer (PDB) |
 | 🧫 Biology simulation | Interactive models of biological processes — neuron action potential (Hodgkin–Huxley); values computed in code | SVG + `lib/biosim` |
-| 📐 Physics | Interactive diagrams — incline, projectile, collision, free-body (values computed in code) | SVG + `lib/physics` |
+| 📐 Physics | Interactive diagrams — incline, projectile (with ▶ playback), collision, free-body (values computed in code) | SVG + `lib/physics` |
 | ✨ Astronomy | Constellations and sky maps | Canvas + astronomy-engine |
 | 📊 Chart | 9 chart types · source-kind labels (official / secondary) | ApexCharts |
 

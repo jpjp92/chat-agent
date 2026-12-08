@@ -152,7 +152,7 @@ flowchart TB
 
 ## Agent Runtime Branches
 
-**Gemini 키 등급 (2026-10-04, [PLAN_GEMINI_PAID_FIRST](../plans/PLAN_GEMINI_PAID_FIRST_261004.md)):** 채팅 라우트가 `profiles.is_guest` 로 등급을 정해 스트림 생성을 [`runWithKeyTier`](../../server/key-tier.ts) 로 감싼다. 회원(`paid-first`) + `GEMINI_PAID_FIRST=true` 면 `getNextApiKey()` 가 `API_KEY_TIER1` 을 먼저 주고, 쿨다운이면 무료 로테이션으로 내려간다. 게스트·무인증 라우트는 컨텍스트가 없어 항상 무료. 검색 강등은 **시도마다 그 키로** 판단한다 — 유료 키 + 3.x 는 3.x 로 검색, 무료 키면 2.5. 이미지·PDF·영상·약/법률 요약의 2.5 고정은 키와 무관하게 유지(재측정 대기, 계획 §8).
+**Gemini 키 등급 (2026-10-04, [PLAN_GEMINI_PAID_FIRST](../plans/PLAN_GEMINI_PAID_FIRST_261004.md)):** 채팅 라우트가 `profiles.is_guest` 로 등급을 정해 스트림 생성을 [`runWithKeyTier`](../../server/key-tier.ts) 로 감싼다. 회원(`paid-first`) + `GEMINI_PAID_FIRST=true` 면 `getNextApiKey()` 가 `API_KEY_TIER1` 을 먼저 주고, 쿨다운이면 무료 로테이션으로 내려간다. 게스트·무인증 라우트는 컨텍스트가 없어 항상 무료. 검색 강등은 **시도마다 그 키로** 판단한다 — 유료 키 + 3.x 는 3.x 로 검색, 무료 키면 `ROLE_MODEL`(3.5 Flash-Lite — 2.5 Flash 종료로 2026-11-24 교체). 이미지·PDF·영상·약/법률 요약의 `ROLE_MODEL` 고정은 유지하되 **게스트도 유료 키부터**(3.5 Flash-Lite 는 무료 키 검색이 429 — PLAN_GEMINI_25_SHUTDOWN §9).
 
 **LangSmith 추적 (2026-11-07, [PLAN_LANGSMITH_TRACING](../plans/PLAN_LANGSMITH_TRACING_261107.md)):** `CHAT_TRACING=true` 이면 [`tracing.ts`](../../server/agent/tracing.ts) 의 정리 Client 로 그래프 노드와 SDK 직접 호출(router 1·generator 7·OpenAI `request`)을 llm span 으로 보낸다. 숨김 모드는 입출력을 비우고 모델·검색 여부·토큰·출처 개수만, 원문 모드(`CHAT_TRACING_RAW`)는 별도 프로젝트에 모델 입력까지 보내되 식별자·민감정보는 가린다. 전송은 응답 뒤 `after(flushTraces)`. `LANGSMITH_TRACING` 은 항상 false. 429·네트워크 오류 때는 전송을 잠시 멈추고(`[trace] send:paused`) 응답에는 영향을 주지 않는다.
 
@@ -167,7 +167,7 @@ flowchart TB
     OpenAI["OpenAI Responses\ntext / URL / image / web search\n+ strict local functions"]
     SDK["Gemini SDK\ngeneral / renderer / multimodal"]
     LC["Gemini LangChain\nlocal tool intents"]
-    Gemini25["Gemini 2.5 capability fallback\nvideo / audio / fileData"]
+    Gemini25["ROLE_MODEL(3.5 Flash-Lite) capability fallback\nvideo / audio / fileData"]
     ToolCall{"AIMessage.tool_calls?"}
     Tools["ToolNode executes tool"]
     Final["Final response"]
@@ -188,14 +188,14 @@ flowchart TB
 | Path | Intents | Model |
 |------|---------|-------|
 | OpenAI Responses | GPT 선택 시 일반 텍스트, URL 본문, 이미지, 웹 검색, 로컬 도구 **10종**(`local-tool-registry.ts` 의 `tools` 실제 개수 — 같은 문서 §Model Policy 와 맞춰 둔다) | 선택한 GPT 모델 유지 |
-| Gemini SDK | `general`, `medical_qa`, `astronomy`, `biology`, `chemistry`, `physics`, `data_viz` | 선택한 Gemini 모델; capability/search 정책에 따라 2.5 사용 |
-| LangChain | `drug_id`, `drug_info`, `pharmacy_search`, `hospital_search`, `vet_search`, `law_search`, `movie_search`, `weather` | `gemini-2.5-flash` (fast-pass intents: thinking off) |
-| Vision (pill pre-process) | `drug_id` + image | `gemini-2.5-flash`, thinking off |
+| Gemini SDK | `general`, `medical_qa`, `astronomy`, `biology`, `chemistry`, `physics`, `data_viz` | 선택한 Gemini 모델; capability/search 정책에 따라 `ROLE_MODEL` 사용 |
+| LangChain | `drug_id`, `drug_info`, `pharmacy_search`, `hospital_search`, `vet_search`, `law_search`, `law_qa`, `movie_search`, `paper_search`, `arxiv_search`, `weather` | `gemini-3.5-flash-lite`(`ROLE_MODEL`) (fast-pass: 그 모델의 최저 thinking, 합성: `low`) |
+| Vision (pill pre-process) | `drug_id` + image | `gemini-3.5-flash-lite`(`ROLE_MODEL`), 최저 thinking |
 
 추가 규칙:
 - **GPT 로컬 도구**: strict 함수 1개를 intent별로 강제하고 병렬 호출은 끈다. 날씨·영화·약국·병원·동물병원·법령은 카드 블록 fast-pass, 약품·스포츠는 함수 결과를 같은 GPT가 종합한다
 - **GPT 약품 검색**: MFDS 로컬 조회 뒤 OpenAI `web_search`를 사용하며 내부 Gemini 검색으로 전환하지 않는다
-- **GPT + YouTube 원본/업로드 영상·오디오/fileData**: `gemini-2.5-flash` capability fallback
+- **GPT + YouTube 원본/업로드 영상·오디오/fileData**: `gemini-3.5-flash-lite`(`ROLE_MODEL`) capability fallback
 - **YouTube 자막이 텍스트로 확보된 경우**: 선택 모델 유지
 - **Multimodal + Search**: 동시 불가 → Google Search 강제 OFF
 - **URL 컨텐츠 있을 때**: `[URL_CONTENT]` 주입 시 별도 Google Search는 OFF하고 페이지 본문을 선택 모델이 처리. Gemini 3.x는 모델별 long-input capability 정책 적용
@@ -261,7 +261,7 @@ flowchart TB
 flowchart TB
     Input["사용자 이미지 + 식별 요청"]
     Router["Router fast-path → drug_id"]
-    Vision["Vision node\n2.5 Flash: imprint/color/shape 추출"]
+    Vision["Vision node\nROLE_MODEL: imprint/color/shape 추출"]
     State["state.pillData (내부 전용)"]
     Lookup["Generator direct DB lookup\nidentifyPillTool.invoke()"]
     Match{"match_type"}
@@ -320,7 +320,7 @@ DB 스키마 상세: [REF_DB.md](REF_DB.md) · 로그인(게스트 → Google·�
 
 | Intent | Path | Model |
 |--------|------|-------|
-| `drug_id` (image) | Router fast-path → Vision → direct DB lookup → exact card / candidate table | Vision: 2.5 Flash |
+| `drug_id` (image) | Router fast-path → Vision → direct DB lookup → exact card / candidate table | Vision: `ROLE_MODEL` |
 | `drug_info` | Gemini: LangChain+Google/DDG · GPT: strict function→MFDS→OpenAI web search→GPT 합성 | 선택 공급자 |
 | `pharmacy_search` | 공급자별 function calling + pharmacy public API fast-pass | 선택 공급자 |
 | `hospital_search` | 공급자별 function calling + HIRA hospital API fast-pass | 선택 공급자 |
@@ -358,7 +358,7 @@ arXiv 는 `ARXIV_QUERY_DESCRIPTION` 상수로 합쳤지만 **나머지 도구는
 **규칙: 도구의 파라미터 설명·스키마를 만지면 두 파일을 함께 보고, e2e 는 두 공급자 모두에서 돌린다.**
 
 **Router:**
-- LLM: 현재 `gemini-2.5-flash`(`ROUTER_MODEL`), `thinkingBudget:0` 명시. ⚖️ **flash-lite 에서 올렸다**(2026-09-02) — `강아지 사료 추천해줘` 류의 오분류가 79% → 100% 로 개선되고 지연은 783 → 1,214ms 늘었다. GPT가 선택돼도 이 선행 의존성이 남아 있으며 공급자별 router 분리는 [멀티 공급자 라우팅 계획](../plans/PLAN_MULTI_PROVIDER_ROUTING_260823.md)의 P0이다
+- LLM: 현재 `gemini-3.5-flash-lite`(`ROUTER_MODEL` = `ROLE_MODEL`, 2.5 Flash 종료 대응 2026-11-24 — [PLAN_GEMINI_25_SHUTDOWN_261122](../plans/PLAN_GEMINI_25_SHUTDOWN_261122.md)), `roleGenConfig` 로 그 모델의 최저 thinking(3.5 Flash-Lite 는 `thinkingBudget: 0` 을 400 으로 거부). 이전 기록: ⚖️ **2.5 flash-lite 에서 2.5 flash 로 올렸었다**(2026-09-02) — `강아지 사료 추천해줘` 류의 오분류가 79% → 100% 로 개선되고 지연은 783 → 1,214ms 늘었다. GPT가 선택돼도 이 선행 의존성이 남아 있으며 공급자별 router 분리는 [멀티 공급자 라우팅 계획](../plans/PLAN_MULTI_PROVIDER_ROUTING_260823.md)의 P0이다
 - 규칙 기반 폴백: `server/agent/intent-rules.ts` (KO/EN/ES/FR 키워드)
   - **폴백은 확신할 때만 잡는다 — 재현율보다 정밀도가 우선.** 놓친 것은 `general`이 받아주지만(검색 붙고 산문으로 답함), 잘못 잡은 것은 받아줄 곳이 없다(렌더러 스펙 주입 + 검색 OFF). 한국어는 공백 없이 결합해 `\b`가 안 먹으므로 **단독 명사는 대개 문맥 동반을 요구해야 한다** — `힘`·`속도`·`날씨`·`병원`·`달`이 전부 이 이유로 좁혀졌다(PLAN_INTENT_RULES_PRECISION_260816).
   - `FALLBACK_RULES` **배열 순서 = 우선순위**(first-match-wins). 특히 `vet_search`가 `hospital_search`보다 **앞이어야 한다** — `동물병원`의 `병원`이 먼저 걸리면 수의 경로가 죽는다. `data_viz`는 맨 끝(`차트`·`그래프`는 모든 분야와 결합).
@@ -527,14 +527,14 @@ Gemini SDK·OpenAI·LangChain 세 경로가 모두 지나는 유일한 지점이
 | 선택 가능 모델 | **현행(화면)** — Gemini 3.8 / 3.6 Flash, **GPT-6 luna** / GPT-5.6 luna 4종(3.7 은 2027-01-28 퇴역 예정이라 2026-10-18 부터 요청을 3.8 로 바꿔 보낸다 — `resolveChatModel`). **숨김(2026-11-13)** — Gemini 3.5 / 2.5 Flash, GPT-5.4 mini. `src/lib/models.ts` 옵션의 `hiddenFallback` 이 있으면 목록에서 빠지고, 로컬에 저장된 선택값은 그 대체 모델로 옮긴다(3.5·2.5 → 3.6, 5.4 mini → 5.6 luna). 되살리려면 그 줄만 지운다. ⚠️ **서버 허용 목록에서는 빼지 않는다** — 2.5 는 라우터·capability 강등이 내부에서 쓰고, 옛 클라이언트가 보내는 값도 받아야 한다 |
 | `gpt-6-luna` 주의 | 🔴 caps 가 **모델 카드 기재값이고 실호출로 재지 않았다**. `chatReasoningEffort: 'none'` 은 취향이 아니다 — 카드가 *"function calling only with reasoning_effort set to none"* 이라 못 박았고, 올리면 **도구 호출이 조용히 사라진다**. 실측 하니스는 `tests/manual/live-openai-chat-models.mts` |
 | GPT 일반 텍스트·URL 본문·이미지·웹 검색 | 선택한 GPT 유지. GPT 쿼터/API 오류를 Gemini 답변으로 숨겨 전환하지 않음 |
-| GPT + PDF (업로드·링크·arXiv·인라인) | **선택한 GPT 가 직접** — Responses `input_file`(`file_url`/`file_data`, [server/openai/media.ts](../../server/openai/media.ts)). OpenAI 가 링크를 못 받으면(400 download) **그 턴만** `gemini-2.5-flash` (2026-10-11, [DEV_261011 §1~3](../logs/2026/10/DEV_261011.md)) |
-| GPT + YouTube 원본·업로드 영상/오디오 | `gemini-2.5-flash` capability fallback. 텍스트 자막이면 GPT 유지. 2단계(Gemini 분석 → GPT 정제)는 [PLAN_MEDIA_ROUTING](../plans/PLAN_MEDIA_ROUTING_261010.md) |
-| Gemini 일반·URL·검색·멀티모달 | 선택한 Gemini를 우선하고 `MODEL_CAPS`의 search/long-input/multimodal/fileData 축에 따라 2.5 fallback |
-| 외부 API 도구 인텐트 (LangChain) | `gemini-2.5-flash` (drug/pharmacy/hospital/vet/law/movie; fast-pass = thinking off) |
-| 알약 Vision 전처리 | `gemini-2.5-flash`, thinking off |
+| GPT + PDF (업로드·링크·arXiv·인라인) | **선택한 GPT 가 직접** — Responses `input_file`(`file_url`/`file_data`, [server/openai/media.ts](../../server/openai/media.ts)). OpenAI 가 링크를 못 받으면(400 download) **그 턴만** `ROLE_MODEL`(당시 2.5 Flash, 2026-10-11, [DEV_261011 §1~3](../logs/2026/10/DEV_261011.md)) |
+| GPT + YouTube 원본·업로드 영상/오디오 | `gemini-3.5-flash-lite`(`ROLE_MODEL`) capability fallback. 텍스트 자막이면 GPT 유지. 2단계(Gemini 분석 → GPT 정제)는 [PLAN_MEDIA_ROUTING](../plans/PLAN_MEDIA_ROUTING_261010.md) |
+| Gemini 일반·URL·검색·멀티모달 | 선택한 Gemini를 우선하고 `MODEL_CAPS`의 search/long-input/multimodal/fileData 축에 따라 `ROLE_MODEL` fallback |
+| 외부 API 도구 인텐트 (LangChain) | `gemini-3.5-flash-lite`(`ROLE_MODEL`) (약·약국·병원·동물병원·법령·영화·논문·날씨; fast-pass = 최저 thinking, 합성 = `low`). 히스토리의 공개 URL 이미지는 `fileData` 로 넘긴다 — LangChain 변환기가 https `image_url` 을 거부(DEV_261208 §4) |
+| 알약 Vision 전처리 | `gemini-3.5-flash-lite`(`ROLE_MODEL`), 최저 thinking |
 | TTS | `gemini-3.8-flash-lite-tts` (1순위) → `gemini-3.8-flash-tts` (폴백, 2026-10-20 OpenAI `gpt-4o-mini-tts` 에서 교체 — 2027-01-06 제거). 500자 분할 + PCM 스트리밍, 회원 전용·일일 20,000자 — **[REF_TTS](REF_TTS.md)** |
-| 세션 제목 생성 | `gemini-2.5-flash-lite` (primary) / `gemini-2.5-flash` (fallback) |
-| 초기 라우터 (현재) | `gemini-2.5-flash`, thinkingBudget:0 (2026-09-02 에 flash-lite 에서 상향). GPT 선택 시에도 Gemini 키를 먼저 요구하는 충돌은 미해결 |
+| 세션 제목 생성 | `SUMMARY_MODELS` — `gemini-2.5-flash-lite` (primary) / `gemini-3.5-flash-lite`(`ROLE_MODEL`) (fallback) |
+| 초기 라우터 (현재) | `gemini-3.5-flash-lite`(`ROLE_MODEL`), 최저 thinking(`roleGenConfig`, 2026-11-24 2.5 Flash 종료 대응). GPT 선택 시에도 Gemini 키를 먼저 요구하는 충돌은 미해결 |
 
 **정책 원칙:** 일반 입력은 선택 모델을 유지하고, 공급자 간 자동 전환은 unsupported modality에만 허용한다. 쿼터·결제·인증·일시 장애는 다른 공급자로 넘기지 않으며 사용자에게 정제된 안내만 보여준다. ⚖️ **예외 — TTS**: 읽을 내용이 같고 목소리만 바뀌므로 Lite 실패 시 다른 모델(3.8 Flash)로 폴백한다(첫 바이트 전 실패만, [REF_TTS §1](REF_TTS.md#1-모델-정책)). 채팅에 같은 논리를 적용하지 않는다 — 다른 모델의 답을 선택 모델의 답처럼 보이게 된다. ⚖️ **GPT 로컬 도구 호출은 구현됐다**(`server/agent/local-tool-registry.ts`, 의도 10종의 strict function calling). 남은 것은 Gemini 선행 router 의존성이고 [PLAN_MULTI_PROVIDER_ROUTING_260823](../plans/PLAN_MULTI_PROVIDER_ROUTING_260823.md)에 추적한다.
 
