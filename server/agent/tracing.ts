@@ -397,6 +397,12 @@ export const turnMetaOf = (fields: unknown): TurnMeta => {
     if (kinds && typeof kinds === 'object') for (const k of ['official', 'secondary', 'other']) put(`sources_${k}`, kinds[k]);
     // 재시도 사유는 사유마다 불리언 — LangSmith 메타데이터 필터는 배열 포함 검색이 어렵다
     if (Array.isArray(f.retryReasons)) for (const r of f.retryReasons) if (typeof r === 'string' && TAG_RE.test(r)) out[`retry_${r}`] = true;
+    // 문자 체계 혼입 — 건수와 체계별 불리언(필터용). 0 건도 남겨 "검사했는데 없음"과 "검사 안 함"을 가른다
+    const ms = f.mixedScript as { n?: unknown; scripts?: unknown } | null | undefined;
+    if (ms && typeof ms === 'object') {
+        put('mixedScript', ms.n);
+        if (Array.isArray(ms.scripts)) for (const sc of ms.scripts) if (typeof sc === 'string' && TAG_RE.test(sc)) out[`mixedScript_${sc}`] = true;
+    }
     // 어느 배포의 답인지 — 회귀를 커밋으로 가른다
     out.commit = (process.env.VERCEL_GIT_COMMIT_SHA || '').slice(0, 7).replace(/[^0-9a-f]/g, '') || 'local';
     return out;

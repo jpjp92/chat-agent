@@ -53,7 +53,7 @@ check('오류 메시지 대신 코드만', parse(line).errCode === 'server' && !
 check('ms 정수화', parse(line).ms === 1235);
 
 // ④ 키 집합 고정 — 새 필드는 계획 문서·이 목록을 함께 고쳐야 들어온다
-const KEYS = ['v', 'traceId', 'intent', 'intentFrom', 'provider', 'model', 'modelDowngraded', 'needsSearch', 'search', 'searchBy', 'sources', 'sourceKinds', 'blocks', 'chars', 'ms', 'routerMs', 'routerRetries', 'saveMs', 'outcome', 'retries', 'retryReasons', 'errCode'];
+const KEYS = ['v', 'traceId', 'intent', 'intentFrom', 'provider', 'model', 'modelDowngraded', 'needsSearch', 'search', 'searchBy', 'sources', 'sourceKinds', 'blocks', 'chars', 'mixedScript', 'ms', 'routerMs', 'routerRetries', 'saveMs', 'outcome', 'retries', 'retryReasons', 'errCode'];
 check('키 집합이 허용 목록과 같다', JSON.stringify(Object.keys(parse(line))) === JSON.stringify(KEYS), Object.keys(parse(line)).join(','));
 check('ok 경로엔 errCode 없음', !('errCode' in parse(buildTurnLog({ outcome: 'ok' }))));
 

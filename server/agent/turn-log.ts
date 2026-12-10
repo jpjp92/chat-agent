@@ -1,4 +1,5 @@
 import { OPENAI_QUOTA_ERROR_CODES } from '../chat-error-policy';
+import { findMixedScriptWords } from './language-guard';
 
 /**
  * 요청당 구조화 로그 `[turn] {JSON}` — 응답 200 과 기능 성공(블록 생성·파싱)을 구분한다.
@@ -140,6 +141,13 @@ const retryFields = (v: unknown): { retries: number; retryReasons: string[] } =>
     return { retries: list.length, retryReasons: [...new Set(list)] };
 };
 
+/** 큰 본문은 건너뛴다 — 블록 파싱과 같은 상한(로그 단계가 CPU 를 잡지 않게) */
+const mixedScriptField = (text: string): { n: number; scripts: string[] } | null => {
+    if (text.length > MAX_PARSE_CHARS) return null;
+    const r = findMixedScriptWords(text);
+    return { n: r.n, scripts: r.scripts };
+};
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** [turn] 필드 객체 — 로그와 LangSmith 루트 메타데이터(tracing.ts turnMetaOf)가 같은 값을 쓰게 한 곳에서 만든다 */
@@ -163,6 +171,8 @@ export const turnFields = (i: TurnLogInput): Record<string, unknown> => {
         sourceKinds: kindCounts(i.sourceKinds),
         blocks: countBlocks(typeof i.text === 'string' ? i.text : ''),
         chars: typeof i.text === 'string' ? i.text.length : 0,
+        // 한 단어 안 문자 체계 혼입(`алхим술이`) — 건수와 문자 체계 이름만, 단어는 싣지 않는다(PLAN_OUTPUT_LANGUAGE_GUARD_261210)
+        mixedScript: mixedScriptField(typeof i.text === 'string' ? i.text : ''),
         ms: int(i.ms),
         routerMs: int(i.routerMs),
         routerRetries: int(i.routerRetries),
