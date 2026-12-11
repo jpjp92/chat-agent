@@ -896,15 +896,14 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
     );
   };
 
-  // 약국·법률 카드는 고정 폭 컨테이너 — 내용 길이(목록 vs 긴 조문)에 따라 폭이 바뀌지 않게
-  const hasPharmacyBlock = !isUser && !!message.content?.match(/```json\s*:\s*(pharmacy|hospital|vet|law)/i);
-  const hasChartBlock = !isUser && !!message.content?.match(/```json\s*:\s*chart/i);
+  // 카드는 고정 폭 말풍선 — 말풍선이 내용에 맞춰 줄면 본문 길이(없을 때도 있음)에 따라 같은 카드도 크기가 바뀐다
+  const hasFixedCard = !isUser && !!message.content?.match(/```json\s*:\s*(chart|treemap|smiles|bio|biosim|diagram|constellation|crystal|drug|paper|pharmacy|hospital|vet|law)\b/i);
   // 영화 카드: 데스크톱에서만 넓힌다(칩 2열에 폭 필요). 모바일은 기본 95%
   const hasMovieBlock = !isUser && !!message.content?.match(/```json\s*:\s*movie/i);
   // Weather cards: 카드 자체가 sm:max-w-[480px]로 상한을 갖는다. 말풍선이 좁으면 그 상한이
   // 발현 못 해 오히려 작아 보이므로, 데스크톱에서 말풍선을 넉넉히 열어 카드 상한이 폭을 결정하게 함.
   const hasWeatherBlock = !isUser && !!message.content?.match(/```json\s*:\s*weather/i);
-  const outerMaxWidth = (hasPharmacyBlock || hasChartBlock)
+  const outerMaxWidth = hasFixedCard
     ? 'w-[98%] sm:w-[92%] max-w-[98%] sm:max-w-[92%]'
     : (hasMovieBlock || hasWeatherBlock)
       ? 'max-w-[95%] sm:w-[92%] sm:max-w-[92%]'

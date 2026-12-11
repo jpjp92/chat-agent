@@ -173,9 +173,9 @@ const ConstellationRenderer: React.FC<ConstellationRendererProps> = ({ data, lan
             if (!container) return;
 
             const isMobile = window.innerWidth < 640;
-            // 카드 실제 폭에 맞춘다. 모바일은 세로 여유를 위해 더 높은(정사각형에 가까운) 프레임.
+            // 카드 실제 폭에 맞춘다. 모바일은 세로 여유를 위해 조금 더 높은 프레임 — 0.8 이면 폭을 다 채웠을 때 화면을 거의 덮는다.
             const width = Math.max(280, Math.round(container.clientWidth));
-            const height = Math.round(width * (isMobile ? 0.8 : 0.6));
+            const height = Math.round(width * (isMobile ? 0.7 : 0.6));
 
             canvas.width = width * 2; // 레티나(2x) — renderConstellation/handleSnapshot 이 이 배율을 전제한다
             canvas.height = height * 2;
@@ -719,7 +719,7 @@ const ConstellationRenderer: React.FC<ConstellationRendererProps> = ({ data, lan
     };
 
     return (
-        <div className="relative my-6 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-xl bg-[#0a0a0b]">
+        <div className="relative w-full my-6 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-xl bg-[#0a0a0b]">
             {/* 포스터 제목 — 좌상단 (현지화된 별자리 이름 + 금색 선) */}
             <div className="absolute top-4 left-4 sm:top-5 sm:left-6 z-20 pointer-events-none">
                 <div className="text-2xl sm:text-4xl font-extrabold tracking-tight" style={{ color: '#f0cd93', textShadow: '0 0 26px rgba(234,194,132,0.3), 0 2px 12px rgba(0,0,0,0.6)' }}>
