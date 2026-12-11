@@ -246,12 +246,13 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-05: biology −1,343자 — biosim 조각 압축(3,940 → 2,597자, 규칙 유지·중복 통합). gpt-6-luna A/B 3회 실패 5/30 = 5/30(DEV_261205 §3).
 // 2026-12-08: paper_search +773자 — [SPECIFIC PAPERS]: 가리킨 논문은 titles 에 제목 원문, notFound 는 1문단에서 밝히고 대체 금지(IMG-PAPER-MT-01, DEV_261208). 다른 의도는 불변.
 // 2026-12-11: biology·chemistry +435자 — smiles 조각: text 는 이름만, 결정·고체엔 json:smiles 금지(자리채움 원자 `[B]` 사례, CHEM-CRYSTAL-01, DEV_261211). 다른 의도는 불변.
+// 2026-12-11: chemistry +1,610자 — crystal 조각(json:crystal 5유형, PLAN_CRYSTAL_VIZ_261211) · biology·chemistry smiles 결정 문구를 "[CRYSTAL STRUCTURES] 가 있으면 따르라"로(+64자). 다른 의도는 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 23977, sha: 'e694c190c3915904' },
     drug_info:       { len: 25257, sha: '9ef0c76a43aa484f' },
     medical_qa:      { len: 30042, sha: 'fe5f6a361c6b15c4' },
-    biology:         { len: 22177, sha: '4cbc04fd715f213b' },
-    chemistry:       { len: 23866, sha: '8a458f86e060b788' },
+    biology:         { len: 22241, sha: '22b809602335b691' },
+    chemistry:       { len: 25476, sha: '34081bfa3bb24c92' },
     physics:         { len: 28353, sha: '8e5f2efb61165641' },
     astronomy:       { len: 19647, sha: 'b7654c5ae21a9857' },
     data_viz:        { len: 23256, sha: 'a5d68b3c2c3ef56f' },

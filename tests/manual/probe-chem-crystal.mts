@@ -3,7 +3,8 @@
  *
  * CHEM-CRYSTAL-01(DEV_261211): "페로브스카이트 구조 설명" → "시각화 가능해?" 에 모델이 자리채움 `[B]` 를 내고
  * 그 카드가 "PubChem 검증" 배지를 달았다. 실제 그래프로 4개 모델을 돌려
- *   - 결정 질문(페로브스카이트 멀티턴·SrTiO₃·CsPbBr₃): json:smiles 0 이어야 한다(나오면 SMILES 를 찍는다)
+ *   - 결정 질문(페로브스카이트 멀티턴·SrTiO₃·CsPbBr₃): json:smiles 0 이어야 한다(나오면 SMILES 를 찍는다).
+ *     12-11 부터 `json:crystal`(PLAN_CRYSTAL_VIZ_261211)이 형식 판정(`normalizeCrystal`)을 통과해 그려지는지도 센다
  *   - 분자 질문(에탄올·아스피린): json:smiles 가 그대로 나와야 한다(회귀)
  * 를 센다. 호출: 턴마다 라우터(Gemini 역할 모델·TIER1) 1회 + 생성 1~2회. 사례 5(턴 6) × 모델 × 반복.
  */
@@ -31,8 +32,12 @@ for (const name of ['log', 'warn', 'info', 'debug'] as const) console[name] = ()
 const { getSystemInstruction } = await import('../../server/agent/prompt.js');
 const { compileAgentGraph } = await import('../../server/agent/graph.js');
 const { HumanMessage, AIMessage } = await import('@langchain/core/messages');
+const { normalizeCrystal } = await import('../../lib/crystal/params.js');
 const graph = compileAgentGraph(getSystemInstruction('Korean'), false, () => {}, 'Korean');
 
+const crystalBlocks = (t: string) => [...t.matchAll(/```json:crystal\s*\n([\s\S]*?)\n```/g)].map(m => {
+    try { return JSON.parse(m[1]); } catch { return null; }
+});
 const smilesBlocks = (t: string) => [...t.matchAll(/```json:smiles\s*\n([\s\S]*?)\n```/g)].map(m => {
     try { return JSON.parse(m[1]); } catch { return { smiles: '(깨진 JSON)' }; }
 });
@@ -54,8 +59,8 @@ async function run(model: string, turns: string[]): Promise<{ text: string; inte
     return { text, intent };
 }
 
-type Row = { crystalTurns: number; crystalBlocks: number; molTurns: number; molMissing: number; errors: number };
-const stats = new Map<string, Row>(MODELS.map(m => [m, { crystalTurns: 0, crystalBlocks: 0, molTurns: 0, molMissing: 0, errors: 0 }]));
+type Row = { crystalTurns: number; crystalBlocks: number; crystalCards: number; crystalRejected: number; molTurns: number; molMissing: number; errors: number };
+const stats = new Map<string, Row>(MODELS.map(m => [m, { crystalTurns: 0, crystalBlocks: 0, crystalCards: 0, crystalRejected: 0, molTurns: 0, molMissing: 0, errors: 0 }]));
 out(`모델 ${MODELS.join(', ')} · 사례 ${CASES.length} · 반복 ${reps}`);
 
 await Promise.all(MODELS.map(async model => {
@@ -64,8 +69,12 @@ await Promise.all(MODELS.map(async model => {
         let r;
         try { r = await run(model, c.turns); } catch (e: any) { s.errors++; out(`⚠ ${model} | ${c.id} | 오류 ${String(e?.status ?? e?.message ?? e).slice(0, 60)}`); continue; }
         const blocks = smilesBlocks(r.text);
+        const cryst = crystalBlocks(r.text);
+        const drawn = cryst.map(b => normalizeCrystal(b)).filter(Boolean);
+        if (cryst.length > drawn.length) { s.crystalRejected++; out(`⚠ ${model} | ${c.id} | json:crystal 형식 거부 ${JSON.stringify(cryst).slice(0, 160)}`); }
         if (c.crystal) {
             s.crystalTurns++;
+            if (drawn.length) { s.crystalCards++; out(`   · ${model} | ${c.id} | 카드 ${drawn.map((d: any) => `${d.type} ${Object.values(d.elements).join('')} a=${d.a}(${d.aSource})`).join(', ')}`); }
             if (blocks.length) { s.crystalBlocks++; out(`🔴 ${model} | ${c.id} | intent=${r.intent} | json:smiles ${blocks.map(b => b.smiles).join(', ')}`); }
         } else {
             s.molTurns++;
@@ -75,5 +84,5 @@ await Promise.all(MODELS.map(async model => {
     out(`✔ ${model} 끝`);
 }));
 
-out('\n모델 | 결정 질문 | 결정에 json:smiles | 분자 질문 | 분자 카드 누락 | 오류');
-for (const [m, s] of stats) out(`${m} | ${s.crystalTurns} | ${s.crystalBlocks} | ${s.molTurns} | ${s.molMissing} | ${s.errors}`);
+out('\n모델 | 결정 질문 | 결정 카드(json:crystal) | 결정에 json:smiles | 형식 거부 | 분자 질문 | 분자 카드 누락 | 오류');
+for (const [m, s] of stats) out(`${m} | ${s.crystalTurns} | ${s.crystalCards} | ${s.crystalBlocks} | ${s.crystalRejected} | ${s.molTurns} | ${s.molMissing} | ${s.errors}`);

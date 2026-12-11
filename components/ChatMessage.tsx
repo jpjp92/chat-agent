@@ -21,6 +21,7 @@ import { toSpeakableText } from '../lib/tts-speakable';
 import { normalizePhysics } from '../lib/physics/params';
 import { normalizeBioSim, MAX_BIOSIM_CARDS } from '../lib/biosim/params';
 import { hasDrawableSmiles } from '../lib/pubchem';
+import { normalizeCrystal } from '../lib/crystal/params';
 import { splitInlineDisplayMath, promoteTexInlineMath, uprightChemFormulas } from '../utils/mathNormalize';
 
 
@@ -31,6 +32,7 @@ import { splitInlineDisplayMath, promoteTexInlineMath, uprightChemFormulas } fro
 const ChartRenderer = lazy(() => import('./ChartRenderer'));
 const ChemicalRenderer = lazy(() => import('./ChemicalRenderer'));
 const BioRenderer = lazy(() => import('./BioRenderer'));
+const CrystalRenderer = lazy(() => import('./CrystalRenderer'));
 const BioSimRenderer = lazy(() => import('./BioSimRenderer'));
 const BioSimUnsupportedNotice = lazy(() => import('./BioSimRenderer').then(module => ({ default: module.BioSimUnsupportedNotice })));
 const BioSimLimitNotice = lazy(() => import('./BioSimRenderer').then(module => ({ default: module.BioSimLimitNotice })));
@@ -556,8 +558,8 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
 
   const renderContent = (content: string) => {
     // 시각화 블록 기준으로 나누기
-    const parts: { type: 'text' | 'chart' | 'chemical' | 'bio' | 'constellation' | 'diagram' | 'biosim' | 'drug' | 'pharmacy' | 'hospital' | 'vet' | 'law' | 'movie' | 'paper' | 'weather' | 'chart_loading'; content?: string; data?: any }[] = [];
-    const blockRegex = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|drug|pharmacy|hospital|vet|law|movie|paper|weather)\s*\n([\s\S]*?)\n```/gi;
+    const parts: { type: 'text' | 'chart' | 'chemical' | 'bio' | 'constellation' | 'diagram' | 'biosim' | 'crystal' | 'drug' | 'pharmacy' | 'hospital' | 'vet' | 'law' | 'movie' | 'paper' | 'weather' | 'chart_loading'; content?: string; data?: any }[] = [];
+    const blockRegex = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|crystal|drug|pharmacy|hospital|vet|law|movie|paper|weather)\s*\n([\s\S]*?)\n```/gi;
     let lastIndex = 0;
     let match;
 
@@ -606,6 +608,10 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
           parts.push({ type: 'diagram', data: jsonData });
         } else if (blockType === 'biosim') {
           parts.push({ type: 'biosim', data: jsonData });
+        } else if (blockType === 'crystal') {
+          // 모르는 type·원소면 그리지 않는다 — 좌표는 코드가 계산하므로 형식이 맞아야만 카드가 된다
+          const crystal = normalizeCrystal(jsonData);
+          if (crystal) parts.push({ type: 'crystal', data: crystal });
         } else if (blockType === 'drug') {
           parts.push({ type: 'drug', data: jsonData });
         } else if (blockType === 'pharmacy') {
@@ -636,13 +642,13 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
       const remainingText = gateStreamingTables(content.substring(lastIndex), isStreaming);
 
       // 미완성 시각화 블록·닫히지 않은 수식 블록 확인 (스트리밍)
-      const hasIncompleteViz = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|drug|pharmacy|hospital|vet|law|movie|weather)/i.test(remainingText);
+      const hasIncompleteViz = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|crystal|drug|pharmacy|hospital|vet|law|movie|weather)/i.test(remainingText);
       const hasUnclosedMath = (remainingText.match(/\$\$/g) || []).length % 2 !== 0;
 
       if (hasIncompleteViz || hasUnclosedMath) {
         let visibleText = remainingText;
         if (hasIncompleteViz) {
-          visibleText = visibleText.split(/```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|drug|pharmacy|hospital|vet|law|movie|weather)/i)[0];
+          visibleText = visibleText.split(/```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|crystal|drug|pharmacy|hospital|vet|law|movie|weather)/i)[0];
         } else if (hasUnclosedMath) {
           visibleText = visibleText.substring(0, visibleText.lastIndexOf('$$'));
         }
@@ -729,6 +735,15 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
               <ErrorBoundary key={idx}>
                 <Suspense fallback={<LoadingFallback />}>
                   <ChemicalRenderer smiles={part.data.smiles} name={part.data.name || part.data.text} language={language} />
+                </Suspense>
+              </ErrorBoundary>
+            );
+          }
+          if (part.type === 'crystal') {
+            return (
+              <ErrorBoundary key={idx}>
+                <Suspense fallback={<LoadingFallback />}>
+                  <CrystalRenderer data={part.data} language={language} />
                 </Suspense>
               </ErrorBoundary>
             );

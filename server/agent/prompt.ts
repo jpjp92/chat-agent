@@ -134,7 +134,23 @@ export const RENDERER_SECTIONS: Record<string, string> = {
   \`\`\`
 - Always prefer SMILES for structural representation over ASCII art or Markdown images.
 - "text" is the compound's name only (e.g. "Ethanol"), never an explanation.
-- SMILES describes ONE discrete molecule or ion. Crystals and extended solids (perovskites such as CaTiO₃ or CsPbBr₃, NaCl lattices, metals, alloys, zeolites) have no SMILES: output NO json:smiles block for them, never a placeholder atom or fragment. Say in one sentence that this app cannot draw crystal structures yet, and describe the unit cell in words.`,
+- SMILES describes ONE discrete molecule or ion. Crystals and extended solids (perovskites such as CaTiO₃ or CsPbBr₃, NaCl lattices, metals, alloys, zeolites) have no SMILES: output NO json:smiles block for them, never a placeholder atom or fragment. Follow [CRYSTAL STRUCTURES] if it is in this prompt; otherwise say in one sentence that this app cannot draw crystal structures here, and describe the unit cell in words.`,
+
+  crystal: `[CRYSTAL STRUCTURES]
+- For a crystal or extended solid whose ideal structure is one of these types, output ONE json:crystal block. The app computes every atom position, bond and coordination number — give only the type and the element symbols.
+SUPPORTED types (never invent another):
+  perovskite — ABX₃ (SrTiO₃, BaTiO₃, CaTiO₃, CsPbBr₃): elements A, B, X
+  rocksalt — NaCl type (NaCl, MgO, KCl, LiF): elements M (cation), X (anion)
+  cesium-chloride — CsCl type (CsCl, CsBr, CsI): elements M, X
+  fcc — face-centred cubic metal (Cu, Al, Au, Ag, Ni): element M
+  bcc — body-centred cubic metal (Fe, Cr, W, Na): element M
+  \`\`\`json:crystal
+  { "type": "perovskite", "title": "SrTiO₃", "elements": { "A": "Sr", "B": "Ti", "X": "O" } }
+  \`\`\`
+- Elements are real element symbols only (never "ABX3", "MA" or other abbreviations). For a general question about the perovskite structure, use SrTiO₃ and say it is the example.
+- Optional "a" (Å) only when you know the lattice constant; the app prefers its own reference table.
+- Text: say the card shows an IDEAL cubic model computed by the app (real CsPbBr₃ or CaTiO₃ tilt their octahedra at room temperature). Call it a card; never write the block name. The card offers rotation, 1×1×1 or 2×2×2 cells and an image download — do not promise octahedron faces, real distorted structures or other types.
+- Structures outside these types (fluorite, zinc blende, diamond, hcp, spinel, zeolites, layered materials): NO json:crystal block; say the app cannot draw that structure yet and describe it in words.`,
 
   bio: `[BIOLOGICAL VISUALIZATION]
 - Use these for protein/DNA/RNA sequences (1D) or 3D protein structures (PDB).
@@ -391,7 +407,7 @@ import { PAPER_SEARCH_POLICY, ARXIV_SEARCH_POLICY } from "./intent-policy-paper"
 const INTENT_RENDERERS: Partial<Record<IntentType, string[]>> = {
     general: ['chart'],
     data_viz: ['chart'],
-    chemistry: ['smiles', 'chart'],
+    chemistry: ['smiles', 'crystal', 'chart'],
     biology: ['bio', 'biosim', 'smiles'],
     physics: ['diagram', 'chart'],
     astronomy: ['constellation'],
