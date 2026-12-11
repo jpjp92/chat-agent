@@ -18,17 +18,24 @@ const firstSmiles = (data: any): string | null => data?.PropertyTable?.Propertie
 export const pubchemQueryName = (name: string): string =>
     name.match(/\(([A-Za-z][^)]+)\)/)?.[1]?.trim() ?? name;
 
-export async function lookupPubChemSmiles(name: string, fallbackSmiles?: string, fetchImpl: FetchLike = fetch): Promise<PubChemSmiles | null> {
-    try {
-        const res = await fetchImpl(
-            `${PUBCHEM_NAME_URL}/${encodeURIComponent(pubchemQueryName(name))}/property/SMILES,MolecularFormula/JSON`,
-            { signal: AbortSignal.timeout(5000) },
-        );
-        if (res.ok) {
-            const smiles = firstSmiles(await res.json());
-            if (smiles) return { smiles, verified: true };
-        }
-    } catch { /* 이름 조회 실패 — 아래로 */ }
+/**
+ * 이름 후보를 차례로 조회한다 — 블록의 영어 조회명(`name`)이 먼저, 그다음 표시명(`text`, 괄호 안 영문명 우선).
+ * PubChem 에는 한국어 이름이 없어 표시명만으로는 한국어 답의 분자가 거의 다 실패했다(PLAN_PUBCHEM_ENGLISH_NAME_261211).
+ */
+export async function lookupPubChemSmiles(names: string | (string | undefined)[], fallbackSmiles?: string, fetchImpl: FetchLike = fetch): Promise<PubChemSmiles | null> {
+    const queries = [...new Set((Array.isArray(names) ? names : [names]).filter((n): n is string => !!n?.trim()).map(n => pubchemQueryName(n.trim())))];
+    for (const q of queries) {
+        try {
+            const res = await fetchImpl(
+                `${PUBCHEM_NAME_URL}/${encodeURIComponent(q)}/property/SMILES,MolecularFormula/JSON`,
+                { signal: AbortSignal.timeout(5000) },
+            );
+            if (res.ok) {
+                const smiles = firstSmiles(await res.json());
+                if (smiles) return { smiles, verified: true };
+            }
+        } catch { /* 이 이름 조회 실패 — 다음 후보로 */ }
+    }
 
     // 이름으로 못 찾으면 모델 SMILES 를 표준 표기로만 바꾼다 — 검증이 아니다
     if (!fallbackSmiles) return null;

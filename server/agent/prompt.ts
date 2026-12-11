@@ -129,11 +129,13 @@ export const RENDERER_SECTIONS: Record<string, string> = {
   \`\`\`json:smiles
   {
     "smiles": "CCO",
-    "text": "Ethanol"
+    "text": "에탄올",
+    "name": "Ethanol"
   }
   \`\`\`
 - Always prefer SMILES for structural representation over ASCII art or Markdown images.
-- "text" is the compound's name only (e.g. "Ethanol"), never an explanation.
+- "text" is the compound's name only, in the answer language (e.g. "에탄올" in a Korean answer), never an explanation.
+- "name" is the compound's English common or IUPAC name (e.g. "Ethanol", "Cholesterol") — always English, whatever the answer language. The app looks it up in PubChem and draws PubChem's structure.
 - SMILES describes ONE discrete molecule or ion. Crystals and extended solids (perovskites such as CaTiO₃ or CsPbBr₃, NaCl lattices, metals, alloys, zeolites) have no SMILES: output NO json:smiles block for them, never a placeholder atom or fragment. Follow [CRYSTAL STRUCTURES] if it is in this prompt; otherwise say in one sentence that this app cannot draw crystal structures here, and describe the unit cell in words.`,
 
   crystal: `[CRYSTAL STRUCTURES]

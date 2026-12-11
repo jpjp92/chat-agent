@@ -53,6 +53,20 @@ console.log('── 배지 판정 ──');
     check('대체 SMILES 가 없으면 이름 실패로 끝', (await lookupPubChemSmiles('x', undefined, fake(null, 'C').f)) === null);
 }
 check('한국어 혼합명은 괄호 안 영문명으로', pubchemQueryName('아스피린 (Aspirin)') === 'Aspirin');
+{
+    // 한국어 표시명만으론 PubChem 이 못 찾는다 — 블록의 영어 조회명이 먼저(PLAN_PUBCHEM_ENGLISH_NAME_261211)
+    const seen: string[] = [];
+    const f = async (url: string) => {
+        if (url.includes('/compound/name/')) { const q = decodeURIComponent(url.split('/compound/name/')[1].split('/')[0]); seen.push(q); return resp(q === 'Cholesterol' ? 'CC(C)CCCC(C)C1CCC2C1(CCC3C2CC=C4C3(CCC(C4)O)C)C' : null, q === 'Cholesterol'); }
+        seen.push('smiles'); return resp(null);
+    };
+    const r = await lookupPubChemSmiles(['Cholesterol', '콜레스테롤'], 'CC1CCC', f);
+    check('영어 조회명으로 찾으면 verified·PubChem 구조', r?.verified === true && r.smiles.startsWith('CC(C)CCCC'), JSON.stringify(r));
+    check('영어 조회명이 먼저, 찾으면 표시명은 조회 안 함', JSON.stringify(seen) === '["Cholesterol"]', JSON.stringify(seen));
+    seen.length = 0;
+    await lookupPubChemSmiles([undefined, '콜레스테롤'], 'C', f);
+    check('조회명이 없으면 표시명으로(옛 블록 호환)', JSON.stringify(seen) === '["콜레스테롤","smiles"]', JSON.stringify(seen));
+}
 
 console.log('\n── 빈 SMILES 카드는 만들지 않는다 (GPT-6 luna SrTiO₃ 1/5) ──');
 check('빈 문자열·공백·없음·문자열 아님 → 그리지 않음', [{ smiles: '' }, { smiles: '  ' }, {}, { smiles: 3 }, null].every(d => !hasDrawableSmiles(d)));
@@ -61,7 +75,8 @@ check('배선: ChatMessage 가 빈 SMILES 블록을 거른다', /if \(hasDrawabl
 
 console.log('\n── 렌더러 배선 ──');
 const renderer = readFileSync(new URL('../components/ChemicalRenderer.tsx', import.meta.url), 'utf8');
-check('렌더러가 lookupPubChemSmiles 를 쓴다', /lookupPubChemSmiles\(name, smiles\)/.test(renderer));
+check('렌더러가 영어 조회명 → 표시명 순으로 조회', /lookupPubChemSmiles\(\[lookupName, name\], smiles\)/.test(renderer));
+check('배선: 표시는 text, 조회는 name', /name=\{part\.data\.text \|\| part\.data\.name\} lookupName=\{part\.data\.name\}/.test(readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8')));
 check('🔴 배지는 verified 일 때만', /if \(found\.verified\) setSmilesSource\('pubchem'\)/.test(renderer));
 check('옛 조회 함수가 남아 있지 않다', !/fetchPubChemSmiles/.test(renderer));
 
@@ -77,6 +92,7 @@ const chem = assemblePrompt({
 check('SMILES 는 분자 하나라고 밝힌다', /SMILES describes ONE discrete molecule/.test(chem));
 check('결정·고체엔 json:smiles 금지 + 자리채움 원자 금지', /output NO json:smiles block for them, never a placeholder atom/.test(chem));
 check('text 는 이름만', /"text" is the compound's name only/.test(chem));
+check('name 은 항상 영어(PubChem 조회명)', /"name" is the compound's English common or IUPAC name[\s\S]{0,60}always English/.test(chem));
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

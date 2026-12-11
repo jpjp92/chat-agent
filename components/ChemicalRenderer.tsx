@@ -5,7 +5,10 @@ import { lookupPubChemSmiles } from '../lib/pubchem';
 
 interface ChemicalRendererProps {
     smiles: string;
+    /** 화면 표시명(답 언어) */
     name?: string;
+    /** PubChem 조회용 영어 이름 — 블록의 `name` */
+    lookupName?: string;
     width?: number;
     height?: number;
     language?: 'ko' | 'en' | 'es' | 'fr';
@@ -28,7 +31,7 @@ const useThemeMode = () => {
     return isDark;
 };
 
-const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, width = 600, height, language = 'ko' }) => {
+const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, lookupName, width = 600, height, language = 'ko' }) => {
     const [activeSmiles, setActiveSmiles] = useState(smiles);
     const [smilesSource, setSmilesSource] = useState<'llm' | 'pubchem'>('llm');
 
@@ -40,6 +43,7 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, width
     const [isLoading, setIsLoading] = useState(true);
     const [isExpanded, setIsExpanded] = useState(false);
     const [copied, setCopied] = useState(false);
+    const [drawSize, setDrawSize] = useState<{ w: number; h: number } | null>(null);
     const isDark = useThemeMode();
 
     const i18n = {
@@ -52,15 +56,15 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, width
 
     // PubChem 조회: 이름으로 찾았을 때만 검증 배지 — SMILES 로 되찾은 것은 표기만 바꾸고 'AI 생성' 유지(lib/pubchem.ts)
     useEffect(() => {
-        if (!name) return;
+        if (!name && !lookupName) return;
         let cancelled = false;
-        lookupPubChemSmiles(name, smiles).then(found => {
+        lookupPubChemSmiles([lookupName, name], smiles).then(found => {
             if (cancelled || !found) return;
             setActiveSmiles(found.smiles);
             if (found.verified) setSmilesSource('pubchem');
         });
         return () => { cancelled = true; };
-    }, [name]);
+    }, [name, lookupName]);
 
     // 1. SvgDrawer 초기화
     useEffect(() => {
@@ -121,6 +125,18 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, width
         SmilesDrawer.parse(activeSmiles, (tree: any) => {
             try {
                 drawer.draw(tree, svgRef.current, theme);
+                // smiles-drawer 는 분자에 맞춘 정사각 viewBox 를 만든다 — 카드 폭에 늘리면 작은 분자 글자가 117px 까지 커졌다(PLAN_SHORT_VIEWPORT §2-1).
+                // 배율은 정사각 크기로 정하고(작은 분자 180px · 큰 분자 360px 상당 — 글자 크기를 고르게), 영역은 실제 그림에 맞춰 잘라
+                // 옆으로 긴 분자(콜레스테롤)의 위아래 빈칸을 없앤다.
+                const svg = svgRef.current;
+                const vb = svg?.viewBox.baseVal.width ?? 0;
+                const box = svg?.getBBox();
+                if (svg && vb > 0 && box && box.width > 0 && box.height > 0) {
+                    const k = Math.min(360, Math.max(180, vb * 1.1)) / vb;
+                    const pad = 6;
+                    svg.setAttribute('viewBox', `${box.x - pad} ${box.y - pad} ${box.width + pad * 2} ${box.height + pad * 2}`);
+                    setDrawSize({ w: Math.round((box.width + pad * 2) * k), h: Math.round((box.height + pad * 2) * k) });
+                } else setDrawSize(null);
                 setError(null);
             } catch (drawErr: any) {
                 console.error('[ChemicalRenderer] Draw Error:', drawErr);
@@ -185,36 +201,36 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, width
         <div className="w-full my-8 animate-in fade-in slide-in-from-bottom-2">
             <div className="rounded-[2rem] border border-slate-200/50 dark:border-white/5 bg-white dark:bg-white/[0.07] shadow-2xl shadow-slate-200/30 dark:shadow-none relative overflow-hidden flex flex-col group">
 
-                {/* 헤더 — 항상 표시 */}
-                <div className="px-4 sm:px-6 py-3 border-b border-slate-100 dark:border-white/5 flex items-center justify-between gap-3 bg-slate-50/30 dark:bg-white/[0.04]">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0 animate-pulse"></div>
-                        <h3 className="text-[11px] sm:text-[13px] font-bold text-slate-700 dark:text-slate-200 uppercase tracking-tight truncate">
-                            {name || (error ? t.error : t.structure)}
-                        </h3>
-                        {name && (
-                            <span className={`text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-md flex-shrink-0 ${
-                                smilesSource === 'pubchem'
-                                    ? 'bg-blue-500/10 text-blue-500 dark:text-blue-400'
-                                    : 'bg-slate-500/10 text-slate-400'
-                            }`}>
-                                {smilesSource === 'pubchem' ? t.pubchem : t.llm}
-                            </span>
-                        )}
+                {/* 구조식 영역 */}
+                <div className="px-4 pt-14 pb-5 sm:pt-12 flex flex-col items-center justify-center min-h-[180px] relative">
+                    {/* 떠 있는 머리 — 생물 3D 카드와 같은 모양, 머리줄 높이를 쓰지 않는다. 출처 배지(PubChem 검증/AI 생성)는 칩 안에 둔다 */}
+                    <div className="absolute top-3 left-3 right-14 z-20 flex">
+                        <div className="flex items-center gap-2 min-w-0 bg-white/70 dark:bg-black/30 backdrop-blur-md px-3 py-1.5 rounded-full border border-slate-200/60 dark:border-white/10">
+                            <div className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0"></div>
+                            <h3 className="text-[11px] sm:text-[12px] font-bold text-slate-700 dark:text-slate-200 truncate">
+                                {name || (error ? t.error : t.structure)}
+                            </h3>
+                            {name && (
+                                <span className={`text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-md flex-shrink-0 ${
+                                    smilesSource === 'pubchem'
+                                        ? 'bg-blue-500/10 text-blue-500 dark:text-blue-400'
+                                        : 'bg-slate-500/10 text-slate-400'
+                                }`}>
+                                    {smilesSource === 'pubchem' ? t.pubchem : t.llm}
+                                </span>
+                            )}
+                        </div>
                     </div>
                     {!error && (
                         <button
                             onClick={handleDownload}
-                            className="text-slate-400 hover:text-indigo-500 transition-colors p-1 flex-shrink-0 ml-2"
+                            className="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-white/70 dark:bg-black/30 backdrop-blur-md border border-slate-200/60 dark:border-white/10 flex items-center justify-center text-slate-400 hover:text-indigo-500 transition-colors"
                             title="Download SVG"
+                            aria-label="Download SVG"
                         >
                             <i className="fa-solid fa-download text-xs"></i>
                         </button>
                     )}
-                </div>
-
-                {/* 구조식 영역 */}
-                <div className="p-8 flex flex-col items-center justify-center min-h-[200px] relative" style={{ minHeight: `${Math.max(200, resolvedHeight * 0.6)}px` }}>
                     <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-indigo-500/5 via-emerald-500/5 to-cyan-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
 
                     {isLoading && !error && (
@@ -236,16 +252,13 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, width
                         </div>
                     ) : (
                         <div className="relative w-full flex justify-center">
-                            <div className="w-full max-w-3xl">
-                                <svg
-                                    ref={svgRef}
-                                    viewBox={`0 0 ${width} ${resolvedHeight}`}
-                                    width="100%"
-                                    height="auto"
-                                    preserveAspectRatio="xMidYMid meet"
-                                    className="transition-all duration-700 hover:scale-[1.02]"
-                                />
-                            </div>
+                            <svg
+                                ref={svgRef}
+                                viewBox={`0 0 ${width} ${resolvedHeight}`}
+                                preserveAspectRatio="xMidYMid meet"
+                                style={drawSize ? { width: drawSize.w, maxWidth: '100%', aspectRatio: `${drawSize.w} / ${drawSize.h}`, height: 'auto' } : { width: '100%', height: 'auto' }}
+                                className="transition-all duration-700 hover:scale-[1.02]"
+                            />
                         </div>
                     )}
                 </div>

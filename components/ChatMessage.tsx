@@ -736,7 +736,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
             return (
               <ErrorBoundary key={idx}>
                 <Suspense fallback={<LoadingFallback />}>
-                  <ChemicalRenderer smiles={part.data.smiles} name={part.data.name || part.data.text} language={language} />
+                  <ChemicalRenderer smiles={part.data.smiles} name={part.data.text || part.data.name} lookupName={part.data.name} language={language} />
                 </Suspense>
               </ErrorBoundary>
             );

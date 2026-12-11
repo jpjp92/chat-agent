@@ -248,12 +248,13 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-11: biology·chemistry +435자 — smiles 조각: text 는 이름만, 결정·고체엔 json:smiles 금지(자리채움 원자 `[B]` 사례, CHEM-CRYSTAL-01, DEV_261211). 다른 의도는 불변.
 // 2026-12-11: chemistry +1,610자 — crystal 조각(json:crystal 5유형, PLAN_CRYSTAL_VIZ_261211) · biology·chemistry smiles 결정 문구를 "[CRYSTAL STRUCTURES] 가 있으면 따르라"로(+64자). 다른 의도는 불변.
 // 2026-12-11: 전부 +300자 — [LANGUAGE ENFORCEMENT] 에 한 줄: 라틴 문자 기술 이름·버전·지표·설정값은 원문 철자(음역 방지, PLAN_ENTITY_FIDELITY_261211). 기존 "Write every word" 줄은 그대로 — 빼면 Gemini 3.6 혼입이 다시 났다. 증가폭이 전 의도·턴에서 같다 = base 끝 블록만 바뀜.
+// 2026-12-11: biology·chemistry +256자 — smiles 조각에 "name"(PubChem 조회용 영어 이름) 필드, text 는 답 언어 표시명(PLAN_PUBCHEM_ENGLISH_NAME_261211). 다른 의도는 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 24272, sha: '312d8120de653e72' },
     drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
     medical_qa:      { len: 30337, sha: '49159a601244d026' },
-    biology:         { len: 22536, sha: '20ac7ac8eb817247' },
-    chemistry:       { len: 25771, sha: '673c25d8ac9ab713' },
+    biology:         { len: 22792, sha: 'b888a066ee06c4d4' },
+    chemistry:       { len: 26027, sha: 'bc26dbb805e3eec5' },
     physics:         { len: 28648, sha: '4d05171d4f8e997e' },
     astronomy:       { len: 19942, sha: 'a5cf2c9c756949e1' },
     data_viz:        { len: 23551, sha: '31d5c63ed2f8d59f' },
