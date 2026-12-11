@@ -6,7 +6,7 @@ import { CRYSTAL_SAMPLES, CRYSTAL_STORED_BLOCKS } from '../../../lib/crystal/sam
 import { Role, type Language, type Message } from '../../../types';
 
 // 표본 — 대표 입력(lib/crystal/samples)은 JSON 으로 직렬화, 저장 블록은 모델이 낸 원문 그대로. 사용자 대화 아님
-type Sample = { note: string; kind: 'crystal' | 'smiles'; block: string };
+type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio'; block: string };
 // 분자 — 크기별(원자 수 작은 것 → 큰 것). 그림이 카드 폭에 맞춰 늘어나 작은 분자가 지나치게 커지는지 본다
 const MOLECULES: [string, string, string][] = [
     ['acetone', '아세톤', 'CC(=O)C'],
@@ -21,6 +21,9 @@ const SAMPLES: Record<string, Sample> = {
     ...Object.fromEntries(Object.entries(CRYSTAL_SAMPLES).map(([k, v]) => [k, { note: `결정 ${v.title} — 대표 입력`, kind: 'crystal', block: JSON.stringify(v, null, 2) }])),
     ...Object.fromEntries(Object.entries(CRYSTAL_STORED_BLOCKS).map(([k, v]) => [`stored-${k}`, { note: `결정 ${k} — 저장 블록 원문`, kind: 'crystal', block: v }])),
     ...Object.fromEntries(MOLECULES.map(([k, name, smiles]) => [`mol-${k}`, { note: `분자 ${name}`, kind: 'smiles', block: JSON.stringify({ smiles, text: name }, null, 2) }])),
+    // 생물 3D 는 RCSB 에서 받아 그린다(네트워크 필요) — 첫 시점 확인용: DNA(긴 나선)·헤모글로빈(구형)·콜라겐(아주 긴 막대)
+    ...Object.fromEntries(([['dna', '1BNA', 'B-DNA Dodecamer'], ['hemoglobin', '4HHB', 'Hemoglobin'], ['collagen', '1BKV', 'Collagen']] as const)
+        .map(([k, pdbId, name]) => [`bio-${k}`, { note: `생물 3D ${name}`, kind: 'bio', block: JSON.stringify({ type: 'pdb', title: name, data: { pdbId, name } }, null, 2) }])),
 };
 
 // 본문 길이 — 말풍선은 내용 폭으로 줄어든다. none(카드만)·short·long(최대 폭) 에서 카드 폭이 같아야 한다(hasFixedCard)
@@ -72,7 +75,10 @@ export default function CardPreview() {
     const chip = (on: boolean) => `px-2.5 py-1 rounded-lg border ${on ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-slate-300 dark:border-white/20'}`;
 
     return (
-        <div className="min-h-screen text-slate-900 dark:text-[#e3e3e3]">
+        // 앱 배경과 같게(App.tsx) — 반투명 카드는 배경이 비쳐 보여 회색 바탕에선 실제와 달라 보였다
+        <div className="min-h-screen text-slate-900 dark:text-[#e3e3e3]" style={{ background: s.theme === 'dark'
+            ? 'radial-gradient(ellipse at top left, #1a2b5c 0%, transparent 60%), radial-gradient(ellipse at bottom right, #0f1e3d 0%, transparent 55%), linear-gradient(160deg, #080d1a 0%, #0f1830 100%)'
+            : 'linear-gradient(135deg, #f0f2ff 0%, #eef2ff 40%, #e6fff7 100%)' }}>
             <div data-preview-controls className="px-4 pt-3 pb-2 flex flex-wrap items-center gap-2 text-[11px] border-b border-slate-200 dark:border-white/10">
                 <b>카드 미리보기</b>
                 <select value={s.sample} onChange={e => set({ sample: e.target.value })} className="bg-transparent border border-slate-300 dark:border-white/20 rounded-lg px-2 py-1">
