@@ -289,7 +289,7 @@ export const DrugRenderer: React.FC<DrugRendererProps> = ({ data, language = 'ko
                                         </span>
                                     ))}
                                 </div>
-                                <h2 className="text-[18px] sm:text-2xl font-black text-slate-900 dark:text-white leading-tight tracking-tight">
+                                <h2 className="text-[16px] sm:text-xl font-black text-slate-900 dark:text-white leading-tight tracking-tight">
                                     {data.name}
                                     {data.engName && (
                                         <div className="text-xs font-medium text-slate-400 dark:text-slate-400 mt-1">{data.engName}</div>

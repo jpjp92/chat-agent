@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as NGL from 'ngl';
+import { viewerBackground, nglBackground, clearNglCanvas } from '../lib/viz-theme';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface BioData {
@@ -146,9 +147,8 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
     // 다크모드 변경 시 PDB 재로드 없이 배경색만 업데이트
     useEffect(() => {
         if (nglStage.current) {
-            nglStage.current.setParameters({
-                backgroundColor: isDark ? "#111112" : "#f8fafc"
-            });
+            nglStage.current.setParameters({ backgroundColor: nglBackground(isDark) });
+            clearNglCanvas(nglStage.current);
         }
     }, [isDark]);
 
@@ -164,15 +164,14 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
 
         if (!nglStage.current) {
             nglStage.current = new NGL.Stage(stageRef.current, {
-                backgroundColor: isDark ? "#111112" : "#f8fafc",
+                backgroundColor: nglBackground(isDark),
                 sampleLevel: 0,
                 tooltip: false, // 기본 툴팁 비활성화
             });
         } else {
-            nglStage.current.setParameters({
-                backgroundColor: isDark ? "#111112" : "#f8fafc"
-            });
+            nglStage.current.setParameters({ backgroundColor: nglBackground(isDark) });
         }
+        clearNglCanvas(nglStage.current);
 
         const checkMobile = () => setIsMobile(window.innerWidth < 768);
         checkMobile();
@@ -335,7 +334,7 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
 
     return (
         <div className="w-full my-6 animate-in fade-in zoom-in-95">
-            <div className={`rounded-[2.5rem] border border-slate-200 dark:border-white/10 bg-white dark:bg-[#1e1e1f] shadow-2xl shadow-slate-200/50 dark:shadow-none relative overflow-hidden flex flex-col group transition-all duration-500`}>
+            <div className={`rounded-[2.5rem] border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.07] shadow-2xl shadow-slate-200/50 dark:shadow-none relative overflow-hidden flex flex-col group transition-all duration-500`}>
 
                 {type === 'pdb' ? (
                     /* 몰입형 3D 레이아웃 */
@@ -363,9 +362,9 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
                         </div>
 
                         {/* 몰입형 캔버스 영역 */}
-                        <div className="aspect-[4/3] sm:aspect-video min-h-[300px] sm:min-h-[350px] relative w-full overflow-hidden bg-[#f8fafc] dark:bg-[#111112]">
+                        <div className="aspect-[4/3] sm:aspect-video min-h-[300px] sm:min-h-[350px] relative w-full overflow-hidden" style={{ background: viewerBackground(isDark) }}>
                             {isLoading && (
-                                <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#f8fafc]/80 dark:bg-[#111112]/80 z-10 backdrop-blur-md">
+                                <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#f8fafc]/80 dark:bg-[#1a2438]/80 z-10 backdrop-blur-md">
                                     <div className="relative">
                                         <div className="w-12 h-12 border-2 border-blue-500/20 rounded-full"></div>
                                         <div className="absolute inset-0 w-12 h-12 border-t-2 border-blue-500 rounded-full animate-spin"></div>
