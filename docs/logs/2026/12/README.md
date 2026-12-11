@@ -2,6 +2,7 @@
 
 | 날짜 | 날짜 로그 | 관련 기록 | 비고 |
 |---|---|---|---|
+| 12-11 | [DEV_261211](DEV_261211.md) | — | **결정구조 질문에 분자 카드(CHEM-CRYSTAL-01)** — 자리채움 `[B]` 가 SMILES 회수 경로로 "PubChem 검증" → 배지는 이름 조회만, 빈 SMILES 카드 거르기, 결정·고체엔 json:smiles 금지 · 4모델 결정 질문 카드 10/24 → 1/24(화면 0) |
 | 12-10 | [DEV_261210](DEV_261210.md) | [PLAN_OUTPUT_LANGUAGE_GUARD_261210](../../../plans/PLAN_OUTPUT_LANGUAGE_GUARD_261210.md) | **답의 문자 체계 혼입(`алхим술이`) 1단계** — DB 감사 결함 2/1,239(0.16%), 탐지 순수 함수 + `[turn].mixedScript` 그림자 기록(화면·호출 무변경), 4모델 × 6개 언어 224턴 실측 혼입 0·한자 병기 오탐 1 수정 · 교정·답 교체는 보류 |
 | 12-09 | [DEV_261209](DEV_261209.md) | — | **verify 최적화 적용** — 러너 `TEST_JOBS` 병렬(기본 순차 유지)·skill 절차 개정(누적 worktree·싼 단계부터·tsc incremental·eslint 캐시·문서 단위는 test 만) · **최근 커밋 대비 문서 현행화**(REF_Physics 재생·REF_Biology biosim·REF_CICD verify·REF_Architecture 2.5 표기 정정·README) |
 | 12-08 | [DEV_261208](DEV_261208.md) | — | **사진 속 논문 멀티턴 참조 결함(IMG-PAPER-MT-01)** — `search_papers` 에 `titles`(`[ti]` 제목 검색·일치 검증·`notFound`), 실호출 A2 0/2 → 3/3 · **Gemini 도구 경로가 사진 뒤 호출 전 실패하던 기존 결함 수정**(공개 URL → fileData) · 이미지 업로드 대기 문구를 "이미지 분석"으로 · Codex 리뷰 단계(로컬 skill) · verify 단계별 실측·최적화 후보(캐시·병렬, 정리만) |
