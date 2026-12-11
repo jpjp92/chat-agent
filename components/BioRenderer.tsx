@@ -241,6 +241,12 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
             setTimeout(() => {
                 if (cancelled || !stageRef.current) return;
                 stage.handleResize();
+                // PDB 좌표 그대로 보면 DNA 는 나선 축이 화면을 뚫는 방향이라 원처럼 보였다 — 주축으로 돌려 옆에서 보게 한다
+                try {
+                    const pa = comp.structure?.getPrincipalAxes?.();
+                    // 주축 정렬만 하면 긴 축이 세로로 서서 넓은 카드에서 콜라겐 같은 긴 분자가 위아래로 잘린다 — 화면 축으로 90° 더 돌려 가로로
+                    if (pa) stage.animationControls.rotate(pa.getRotationQuaternion().premultiply(new NGL.Quaternion().setFromAxisAngle(new NGL.Vector3(0, 0, 1), Math.PI / 2)), 0);
+                } catch { /* 주축 계산 실패 시 원래 시점 */ }
                 comp.autoView(0);
                 // spinner 제거 후 render: backdrop-blur가 WebGL 렌더링 방해하지 않도록 순서 조정
                 if (!cancelled) setIsLoading(false);
