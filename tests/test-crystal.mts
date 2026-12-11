@@ -7,6 +7,7 @@
 import { buildCrystal, nearestNeighbor, cellContents, formulaOf, CRYSTAL_TYPES, CRYSTAL_DEFS } from '../lib/crystal/structure';
 import { normalizeCrystal, LATTICE_TABLE } from '../lib/crystal/params';
 import { crystalToPdb } from '../lib/crystal/pdb';
+import { CRYSTAL_SAMPLES as S, CRYSTAL_STORED_BLOCKS } from '../lib/crystal/samples';
 import { HumanMessage } from '@langchain/core/messages';
 import { getSystemInstruction } from '../server/agent/prompt';
 import { assemblePrompt } from '../server/agent/prompt-assembly';
@@ -31,10 +32,10 @@ check('bcc: 8배위, 거리 a√3/2', nn('bcc', 'M').count === 8 && near(nn('bcc
 
 console.log('\n── 단위격자 내용·화학식 ──');
 const F = (t: any, el: any) => formulaOf(t, el);
-check('SrTiO3, Z=1', JSON.stringify(F('perovskite', { A: 'Sr', B: 'Ti', X: 'O' })) === '{"formula":"SrTiO3","z":1}', JSON.stringify(F('perovskite', { A: 'Sr', B: 'Ti', X: 'O' })));
-check('NaCl, Z=4', JSON.stringify(F('rocksalt', { M: 'Na', X: 'Cl' })) === '{"formula":"NaCl","z":4}');
-check('CsCl, Z=1', JSON.stringify(F('cesium-chloride', { M: 'Cs', X: 'Cl' })) === '{"formula":"CsCl","z":1}');
-check('fcc Z=4 · bcc Z=2', F('fcc', { M: 'Cu' }).z === 4 && F('bcc', { M: 'Fe' }).z === 2);
+check('SrTiO3, Z=1', JSON.stringify(F('perovskite', S.srtio3.elements)) === '{"formula":"SrTiO3","z":1}', JSON.stringify(F('perovskite', S.srtio3.elements)));
+check('NaCl, Z=4', JSON.stringify(F('rocksalt', S.nacl.elements)) === '{"formula":"NaCl","z":4}');
+check('CsCl, Z=1', JSON.stringify(F('cesium-chloride', S.cscl.elements)) === '{"formula":"CsCl","z":1}');
+check('fcc Z=4 · bcc Z=2', F('fcc', S.cu.elements).z === 4 && F('bcc', S.fe.elements).z === 2);
 check('페로브스카이트 칸 내용 A1·B1·X3', JSON.stringify(cellContents('perovskite')) === '{"A":1,"B":1,"X":3}');
 
 console.log('\n── 그림(경계 원자 포함) ──');
@@ -66,7 +67,7 @@ check('CONECT 한 줄에 이웃 4개까지', conect.every(l => (l.length - 11) /
 check('END 로 끝난다', lines.at(-1) === 'END');
 
 console.log('\n── 입력 검증 ──');
-const ok = normalizeCrystal({ type: 'perovskite', title: 'SrTiO₃', elements: { A: 'Sr', B: 'Ti', X: 'O' } });
+const ok = normalizeCrystal(S.srtio3);
 check('표에 있는 물질은 표 값(실측) — SrTiO3 3.905', ok?.a === 3.905 && ok.aSource === 'table', JSON.stringify(ok));
 check('표가 모델 값보다 우선', normalizeCrystal({ type: 'rocksalt', elements: { M: 'Na', X: 'Cl' }, a: 9 })?.a === 5.64);
 const m = normalizeCrystal({ type: 'rocksalt', elements: { M: 'Rb', X: 'Cl' }, a: 6.58 });
@@ -82,6 +83,10 @@ check('🔴 원소 기호가 아니면 거부 (MA·ABX3·소문자)', [
 check('역할이 빠지면 거부', normalizeCrystal({ type: 'perovskite', elements: { A: 'Sr', B: 'Ti' } }) === null);
 check('표의 키가 모두 원소 기호·역할 순서와 맞는다', CRYSTAL_TYPES.every(t => Object.keys(LATTICE_TABLE[t]).every(k =>
     normalizeCrystal({ type: t, elements: Object.fromEntries(k.split(',').map((e, i) => [CRYSTAL_DEFS[t].roles[i], e])) })?.aSource === 'table')));
+
+check('대표 표본 6개(미리보기와 공용)는 5유형 전부·모두 표 값으로 풀린다',
+    new Set(Object.values(S).map(d => d.type)).size === CRYSTAL_TYPES.length && Object.values(S).every(d => normalizeCrystal(d)?.aSource === 'table'));
+check('저장 블록 원문(모델 출력)이 JSON·형식 판정을 통과', Object.values(CRYSTAL_STORED_BLOCKS).every(t => normalizeCrystal(JSON.parse(t)) !== null));
 
 console.log('\n── 프롬프트·화면 배선 ──');
 const promptFor = (intent: string) => assemblePrompt({
