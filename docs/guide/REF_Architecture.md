@@ -28,7 +28,7 @@ flowchart TB
     subgraph Frontend ["Frontend (React 19 + Next.js App Router)"]
         UI[Main UI]
         Stream[useChatStream]
-        Renderers["Renderers (14)"]
+        Renderers["Renderers (15)"]
     end
 
     subgraph FetchAPI ["/api/fetch-url"]
@@ -461,7 +461,7 @@ Gemini SDK·OpenAI·LangChain 세 경로가 모두 지나는 유일한 지점이
 뒤이므로 **덧붙이기만 가능하다**. 모델 호출 0회·지연 0. 발생을 줄이지는 않는다(DEV_260928 §14).
 
 - 예전엔 렌더러 스펙 전부가 base 에 상주해 모든 턴에 주입됐다. **비용 문제가 아니라 문맥 오염 문제**였다 — base 의 `[WEATHER FORMATTING]`("날씨 정보엔 ALWAYS 5일 표")이 날씨와 무관한 `general` 턴까지 오염시켜 후속 대화에서 표가 재출력됐다(DEV_260731 §3-3). 암묵 캐싱 할인(78~98%)이 있어 길이 자체는 문제가 아니었다.
-- `INTENT_RENDERERS` 가 의도 → 조각 목록을 결정한다. 예: `physics` → `diagram`(SVG 카드 — LLM 은 물리량만, [REF_Physics](REF_Physics.md)) + `chart`, `biology` → `bio`(분자 3D·서열) + `biosim`(과정 시뮬레이션 — LLM 은 `type`·매개변수만, [REF_Biology](REF_Biology.md#jsonbiosim--생물-과정-시뮬레이션-2026-12-04)) + `smiles`, `astronomy` → `constellation`, 약국·병원·법령 → **없음**(fast-pass 라 모델이 렌더러 블록을 쓸 일이 없다).
+- `INTENT_RENDERERS` 가 의도 → 조각 목록을 결정한다. 예: `physics` → `diagram`(SVG 카드 — LLM 은 물리량만, [REF_Physics](REF_Physics.md)) + `chart`, `biology` → `bio`(분자 3D·서열) + `biosim`(과정 시뮬레이션 — LLM 은 `type`·매개변수만, [REF_Biology](REF_Biology.md#jsonbiosim--생물-과정-시뮬레이션-2026-12-04)) + `smiles`, `chemistry` → `smiles`(분자 2D) + `crystal`(입방정 결정 5유형 — LLM 은 유형·원소만, 좌표는 `lib/crystal`, [REF_Chemistry](REF_Chemistry.md)) + `chart`, `astronomy` → `constellation`, 약국·병원·법령 → **없음**(fast-pass 라 모델이 렌더러 블록을 쓸 일이 없다).
 - `[TOOL AVAILABILITY]` — "ALWAYS use google_search" 류 지시가 도구를 바인딩하지 않는 렌더러 의도에까지 걸려 2.5가 `finishReason: UNEXPECTED_TOOL_CALL` 로 **빈 응답**을 냈다. 사용 가능한 도구를 의도별로 명시해 해결(DEV_260801 §8-3).
 
 ### 언어 표현 단일화
@@ -637,6 +637,7 @@ remarkGfm → remarkMath({ singleDollarTextMath: false }) → remarkCjkFriendly 
 
 - 회귀 고정: `scripts/test-markdown-emphasis.mjs` — 강조가 **생겨야 하는** 케이스와 **생기면 안 되는** 케이스(`5 * 3 * 2`, `a_b_c`), `$$` 계약을 함께 잠근다. 이 조합을 바꾸면 돌린다.
   > `scripts/test-*` 는 `.gitignore` 대상이라 **레포에 올라가지 않는다**(로컬 검증용). 클론한 환경엔 없다.
+- **카드 폭은 말풍선이 정한다.** 렌더러는 모두 `w-full` 이고 답 말풍선은 내용 폭으로 줄어들므로, 카드 밑 본문이 짧거나 없으면 같은 카드도 좁아진다. 그래서 시각화·목록 카드 블록이 있는 답은 말풍선을 고정 폭으로 연다(`hasFixedCard` — 데스크톱 92%·모바일 98%, 영화·날씨는 따로). **새 `json:<type>` 블록을 추가하면 이 판별식에도 넣는다** — 예전엔 차트·약국·법률만 있었고 `treemap` 은 판별식이 `chart` 만 찾아 빠져 있었다(DEV_261211 §5). 렌더러 바깥 틀에 `w-full` 이 없으면 고정 말풍선 안에서도 좁다(별자리 카드가 그랬다).
 - 차트 렌더러(`ChartRenderer.tsx`)는 결측값을 **`null` 로 보존**한다(ApexCharts 는 `null` 을 선 끊김으로 그린다). 예전엔 `0` 으로 채워 "없는 데이터"가 "값이 0"으로 보였다(DEV_260801 §3-2).
 
 **텍스트 전처리는 최소로 유지한다.** 현재 남은 것은 `<br>` → `·` 치환과 `1~10` → `1&#126;10`(GFM 취소선 오인 방지) 둘뿐이다.

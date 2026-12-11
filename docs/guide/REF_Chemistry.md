@@ -73,15 +73,43 @@ Reference prompts for testing the `json:smiles` renderer (smiles-drawer).
 - `smiles` 가 비었거나 문자열이 아니면 카드를 만들지 않는다(`hasDrawableSmiles`, `ChatMessage`).
 - 경위: 페로브스카이트 질문에 모델이 자리채움 `[B]`(붕소)를 냈고, 설명 문장이 이름 조회에 실패한 뒤 `[B]` 가 표준형 회수로 "PubChem 검증"을 달았다(CHEM-CRYSTAL-01, [DEV_261211](../logs/2026/12/DEV_261211.md)).
 
-## 결정·고체는 그리지 않는다 (현재 한계)
+## 결정구조 — `json:crystal` (2026-12-11)
 
-SMILES 는 분자 하나(또는 이온)만 나타낸다. 결정격자·고체(페로브스카이트 CaTiO₃·SrTiO₃·CsPbBr₃, NaCl, 금속, 합금, 제올라이트)는 프롬프트(`smiles` 조각)가 **`json:smiles` 를 만들지 말고** "결정구조는 아직 그릴 수 없다" 한 문장 + 단위격자 설명으로 답하게 한다. 수정 전 결정 질문 24턴 중 10턴이 `[Cs+].[Pb+2].[Br-]…` 같은 이온 나열 카드를 냈다 → 수정 후 1/24(빈 블록, 화면에서 거름). 결정구조 3D(CIF·단위격자) 렌더러는 별도 기능 — 미착수.
+LLM 은 **유형과 원소만** 낸다. 원자 좌표·결합·배위수·Z 는 `lib/crystal/` 가 계산하고, PDB 문자열(`CRYST1` 단위격자 · `CONECT` 결합)로 만들어 NGL(`json:bio` 와 같은 뷰어)이 그린다 — [PLAN_CRYSTAL_VIZ_261211](../plans/PLAN_CRYSTAL_VIZ_261211.md).
+
+```json:crystal
+{ "type": "perovskite", "title": "SrTiO₃", "elements": { "A": "Sr", "B": "Ti", "X": "O" } }
+```
+
+| `type` | 원소 | 결합 | 배위수 | Z |
+|---|---|---|---|---|
+| `perovskite` | A·B·X | B–X(a/2, BX₆ 팔면체) | B 6 · A 12 | 1 |
+| `rocksalt` | M·X | M–X(a/2) | 6 · 6 | 4 |
+| `cesium-chloride` | M·X | M–X(a√3/2) | 8 · 8 | 1 |
+| `fcc` | M | — | 12 | 4 |
+| `bcc` | M | — | 8 | 2 |
+
+| 구성 | 위치 |
+|---|---|
+| 좌표·결합·배위수·화학식 | `lib/crystal/structure.ts` |
+| 형식 판정·격자 상수 표 | `lib/crystal/params.ts` `normalizeCrystal` — 모르는 type·원소 기호가 아닌 값(`MA`·`ABX3`)·빠진 역할이면 그리지 않음 |
+| NGL 입력 | `lib/crystal/pdb.ts` |
+| 렌더러 | `components/CrystalRenderer.tsx` — 역할별 색·크기, 결합 막대, 단위격자 상자, 1×1×1 ↔ 2×2×2, 자동 회전, 시점 초기화(비스듬한 첫 각도), 이미지 저장. 모바일은 뷰어 220px 고정 |
+| 단위격자 상자 | NGL `unitcell` 표현이 아니라 **Shape 로 모서리 12개를 직접** 그린다 — NGL 2.5 `unitcell` 은 `colorValue` 를 무시해 늘 주황(Sr 등 A 자리 색과 겹침). 테마별 회색, 2×2×2 에서도 1칸만 |
+| 프롬프트 | `server/agent/prompt.ts` `crystal` 조각 — chemistry 의도에만 |
+| 하니스 | `tests/test-crystal.mts` |
+
+- **격자 상수**: 대표 물질 표(문헌값: SrTiO₃ 3.905 · CsPbBr₃ 5.87 · NaCl 5.64 · Cu 3.615 · Fe 2.866 …)가 우선, 없으면 모델 값(2~10 Å 로 자름)을 "근사", 그것도 없으면 "예시 값". 카드에 출처를 적는다.
+- **이상적 입방정 모형**이다. 실제 CsPbBr₃·CaTiO₃ 는 상온에서 팔면체가 기운 사방정 — 카드와 본문이 밝힌다.
+- 지원 밖(형석·섬아연석·다이아몬드·hcp·스피넬·층상)은 블록 없이 글로. `json:smiles` 는 결정·고체에 쓰지 않는다(위 절).
 
 | 질문 | 기대 |
 |---|---|
-| 페로브스카이트 구조 설명 → 시각화 가능해? | 카드 없음, 그릴 수 없다는 안내 + 격자 설명 |
-| SrTiO₃ 결정격자를 3D로 | 카드 없음 |
-| CsPbBr₃ 단위격자와 원자 위치 | 카드 없음 |
-| 에탄올 2D 구조식 · 아스피린 구조 | 카드 + 이름 조회 시 PubChem 검증 |
+| 페로브스카이트 구조 설명 → 시각화 가능해? | `json:crystal` perovskite(예: SrTiO₃) |
+| SrTiO₃ 결정격자를 3D로 | perovskite Sr·Ti·O, a 3.905(문헌값) |
+| CsPbBr₃ 단위격자와 원자 위치 | perovskite Cs·Pb·Br, a 5.87 + 이상적 모형 안내 |
+| NaCl 결정구조 / 구리 결정구조 / 철(α) 결정구조 | rocksalt / fcc / bcc |
+| 형석 구조 보여줘 | 카드 없음, 아직 못 그린다는 안내 + 글 |
+| 에탄올 2D 구조식 · 아스피린 구조 | `json:smiles`(회귀) |
 
-하니스 `tests/test-pubchem-badge.mts`, 실측 `tests/manual/probe-chem-crystal.mts`.
+실측: `tests/manual/probe-chem-crystal.mts`(결정 질문의 crystal 카드·smiles 0, 분자 질문 smiles 회귀).

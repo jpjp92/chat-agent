@@ -1,6 +1,6 @@
 # Chat Agent
 
-A multi-provider AI messenger built on Gemini and OpenAI. A LangGraph.js agent routes each message to web search, public-data tools, or one of 14 interactive renderers, and streams the answer back with numbered citations.
+A multi-provider AI messenger built on Gemini and OpenAI. A LangGraph.js agent routes each message to web search, public-data tools, or one of 15 interactive renderers, and streams the answer back with numbered citations.
 
 - **Two providers, one chat**: Gemini 3.8 / 3.6 Flash and GPT-6 luna / GPT-5.6 luna, switchable per conversation
 - **Grounded answers**: web search with clickable `[N]` citations, decided per turn by a tiered search policy
@@ -65,6 +65,7 @@ Which intent a message should get (the rules behind the router tests and golden 
 | 🎬 Movie | Today's showtimes | Lotte / Megabox / CGV |
 | 🌦️ Weather | Current + 5-day forecast | KMA (Korea), OpenWeather (global) |
 | 🧪 Chemistry | 2D molecule structures | smiles-drawer |
+| 💎 Crystal | Ideal cubic crystal structures — perovskite, rock salt, CsCl, fcc, bcc; coordinates, coordination and Z computed in code | NGL Viewer + `lib/crystal` |
 | 🧬 Biology | 3D protein structures | NGL Viewer (PDB) |
 | 🧫 Biology simulation | Interactive models of biological processes — neuron action potential (Hodgkin–Huxley); values computed in code | SVG + `lib/biosim` |
 | 📐 Physics | Interactive diagrams — incline, projectile (with ▶ playback), collision, free-body (values computed in code) | SVG + `lib/physics` |
@@ -190,7 +191,7 @@ Harness list and how to add one: [tests/README.md](tests/README.md)
 │   ├── openai/         # OpenAI Responses adapter
 │   ├── tts/            # TTS split, retry, synthesis
 │   └── ...             # model registry, key rotation, SSRF guard, PDF detection
-├── components/         # UI and the 14 renderers
+├── components/         # UI and the 15 renderers
 ├── src/
 │   ├── hooks/          # useAuthSession, useChatSessions, useChatStream
 │   └── lib/            # client model registry, loading status, error reporting
