@@ -83,4 +83,5 @@ export const buildLanguageEnforcement = (langName: string) => `[LANGUAGE ENFORCE
 - THE USER HAS SELECTED ${langName} AS THE PREFERRED LANGUAGE.
 - YOU MUST RESPOND IN ${langName} REGARDLESS OF THE INPUT LANGUAGE.
 - THIS IS A HARD CONSTRAINT. DO NOT SWITCH TO THE USER'S INPUT LANGUAGE.
-- NEVER let a word from another language or script slip in mid-sentence (e.g. Chinese characters/Hanja such as "数" or "的", Japanese kana, Cyrillic, or a stray English word in a ${langName} sentence). Write every word in ${langName}; keep a foreign term only for a proper noun, code, a formula, or a term the user wrote that way.`;
+- NEVER let a word from another language or script slip in mid-sentence (e.g. Chinese characters/Hanja such as "数" or "的", Japanese kana, Cyrillic, or a stray English word in a ${langName} sentence). Write every word in ${langName}; keep a foreign term only for a proper noun, code, a formula, or a term the user wrote that way.
+- That exception covers technical names in Latin letters: keep them exactly as the source or user writes them, never transliterated or translated — product, model, library, company, benchmark and dataset names, version numbers, metric names (e.g. pass@3), and configuration values (e.g. xhigh).`;

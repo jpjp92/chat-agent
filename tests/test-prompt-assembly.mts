@@ -247,25 +247,26 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-08: paper_search +773자 — [SPECIFIC PAPERS]: 가리킨 논문은 titles 에 제목 원문, notFound 는 1문단에서 밝히고 대체 금지(IMG-PAPER-MT-01, DEV_261208). 다른 의도는 불변.
 // 2026-12-11: biology·chemistry +435자 — smiles 조각: text 는 이름만, 결정·고체엔 json:smiles 금지(자리채움 원자 `[B]` 사례, CHEM-CRYSTAL-01, DEV_261211). 다른 의도는 불변.
 // 2026-12-11: chemistry +1,610자 — crystal 조각(json:crystal 5유형, PLAN_CRYSTAL_VIZ_261211) · biology·chemistry smiles 결정 문구를 "[CRYSTAL STRUCTURES] 가 있으면 따르라"로(+64자). 다른 의도는 불변.
+// 2026-12-11: 전부 +300자 — [LANGUAGE ENFORCEMENT] 에 한 줄: 라틴 문자 기술 이름·버전·지표·설정값은 원문 철자(음역 방지, PLAN_ENTITY_FIDELITY_261211). 기존 "Write every word" 줄은 그대로 — 빼면 Gemini 3.6 혼입이 다시 났다. 증가폭이 전 의도·턴에서 같다 = base 끝 블록만 바뀜.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
-    drug_id:         { len: 23977, sha: 'e694c190c3915904' },
-    drug_info:       { len: 25257, sha: '9ef0c76a43aa484f' },
-    medical_qa:      { len: 30042, sha: 'fe5f6a361c6b15c4' },
-    biology:         { len: 22241, sha: '22b809602335b691' },
-    chemistry:       { len: 25476, sha: '34081bfa3bb24c92' },
-    physics:         { len: 28353, sha: '8e5f2efb61165641' },
-    astronomy:       { len: 19647, sha: 'b7654c5ae21a9857' },
-    data_viz:        { len: 23256, sha: 'a5d68b3c2c3ef56f' },
-    pharmacy_search: { len: 17867, sha: 'f3232c13d840e32a' },
-    hospital_search: { len: 17561, sha: '538d5529a5e210ba' },
-    vet_search:      { len: 17572, sha: '7754ec04888f2d19' },
-    law_search:      { len: 18269, sha: '103ef202a0d980fc' },
-    law_qa:          { len: 18418, sha: '775379bbe4af647d' },
-    movie_search:    { len: 17757, sha: '350f338d855fe513' },
-    weather:         { len: 18576, sha: 'a924010ae38bd26d' },
-    paper_search:    { len: 24545, sha: 'd657264c56e6240d' },
-    arxiv_search:    { len: 21414, sha: '556eaeae07ce133f' },
-    general:         { len: 23198, sha: '632b3e4c3a50bd3a' },
+    drug_id:         { len: 24272, sha: '312d8120de653e72' },
+    drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
+    medical_qa:      { len: 30337, sha: '49159a601244d026' },
+    biology:         { len: 22536, sha: '20ac7ac8eb817247' },
+    chemistry:       { len: 25771, sha: '673c25d8ac9ab713' },
+    physics:         { len: 28648, sha: '4d05171d4f8e997e' },
+    astronomy:       { len: 19942, sha: 'a5cf2c9c756949e1' },
+    data_viz:        { len: 23551, sha: '31d5c63ed2f8d59f' },
+    pharmacy_search: { len: 18162, sha: '7dc3110cc4327a20' },
+    hospital_search: { len: 17856, sha: '36f601fec232b256' },
+    vet_search:      { len: 17867, sha: 'c598184bd14f06c3' },
+    law_search:      { len: 18564, sha: 'e3e9eb00f0a22c01' },
+    law_qa:          { len: 18713, sha: '5a75aecd5dec354f' },
+    movie_search:    { len: 18052, sha: 'f4b79ef4107d22f9' },
+    weather:         { len: 18871, sha: 'adcd2332082cc536' },
+    paper_search:    { len: 24840, sha: '86db28879db4e10c' },
+    arxiv_search:    { len: 21709, sha: '606423c0b7e76a65' },
+    general:         { len: 23493, sha: 'a8e0d09f4e3deaf6' },
 };
 // 의도가 늘었는데 골든을 안 박으면 하니스는 조용히 초록이다 — 개수 자체를 건다.
 check('골든이 모든 의도를 덮는다', Object.keys(GOLDEN).length === ALL_INTENTS.length,
@@ -280,26 +281,26 @@ for (const [intent, want] of Object.entries(GOLDEN)) {
 // **턴 조건 골든** — 빈 턴만 고정하면 턴 규칙을 추출할 때 바이트 동일을 증명할 수 없다.
 //    규칙이 얹힌 상태의 해시를 함께 박아야 "규칙을 파일로 옮겼을 뿐"이 검사된다(§10 Step 2).
 const TURN_GOLDEN: Record<string, { state: AssemblyState; len: number; sha: string }> = {
-    reformat: { state: { ...emptyState('general'), reformatTurn: true }, len: 23529, sha: '6a92954d75b3e6dc' },
-    weatherFollowup: { state: { ...emptyState('weather'), weatherFollowup: true }, len: 19291, sha: '925a37318707c50f' },
-    paperFollowup: { state: { ...emptyState('paper_search'), paperFollowup: true }, len: 25235, sha: 'bc0ed4e5dbe6b944' },
+    reformat: { state: { ...emptyState('general'), reformatTurn: true }, len: 23824, sha: '64c985ca2e272547' },
+    weatherFollowup: { state: { ...emptyState('weather'), weatherFollowup: true }, len: 19586, sha: 'b242bef1b97a7b5f' },
+    paperFollowup: { state: { ...emptyState('paper_search'), paperFollowup: true }, len: 25530, sha: '1ca0b5f524c5160f' },
     cardFollowup: {
         state: {
             ...emptyState('general'), cardFollowup: 'vet',
             cardContexts: { vet: '```json:vet\n{"count":1}\n```' },
-        }, len: 24012, sha: '96a027125ab9a12c',
+        }, len: 24307, sha: '2b8393bd3731717c',
     },
     cardSearchTurn: {
         state: {
             ...emptyState('general'), cardFollowup: 'vet', needsSearch: true,
             cardContexts: { vet: '```json:vet\n{"count":1}\n```' },
-        }, len: 24273, sha: 'dad1720511330d24',
+        }, len: 24568, sha: 'b3ebfaed2374528f',
     },
     movieSearch: {
         state: {
             ...emptyState('general'), movieSearchTurn: true,
             movieContext: '현재 화면에 표시된 영화 상영시간표: 오디세이 / CGV 강남',
-        }, len: 23835, sha: 'a16c74fb2dfeedbf',
+        }, len: 24130, sha: 'bc61cb32fc1a54d5',
     },
 
     // 아래 둘은 2026-09-25(8단계 2차)에 추가했다. 그전까지 **모든 턴 골든이
@@ -310,7 +311,7 @@ const TURN_GOLDEN: Record<string, { state: AssemblyState; len: number; sha: stri
     //    붙이는 쪽이라 **별도로 찍어야** 한다.
     urlSummary: {
         state: { ...emptyState('general'), webContent: '[URL_CONTENT]\n기사 본문 예시입니다.' },
-        len: 25465, sha: '12b41963d9858f6a',
+        len: 25760, sha: '46081086ab317bc7',
     },
     // 두 게이트가 **동시에** 켜지는 유일한 골든 — `full` base 가 실제로 나가는 경로다.
     youtubeVideo: {
@@ -321,7 +322,7 @@ const TURN_GOLDEN: Record<string, { state: AssemblyState; len: number; sha: stri
                 { type: 'text', text: '이 영상 요약해줘' },
                 { fileData: { fileUri: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', mimeType: 'video/mp4' } },
             ] })],
-        }, len: 28932, sha: '61d2b9330eea5037',
+        }, len: 29227, sha: '3e093f9b34d3a572',
     },
 };
 for (const [name, want] of Object.entries(TURN_GOLDEN)) {
@@ -425,10 +426,10 @@ for (const [name, want] of Object.entries(TURN_GOLDEN)) {
 //    전부 `webContent: ''` 여서 **`sourceTurn=true` base 를 아무도 sha 로 보지 않았던** 것이다.
 //    그래서 4조합 × 4언어 전부 `자수/sha` 로 박는다.
 const BASE_GOLDEN: Record<string, Record<'full' | 'video' | 'source' | 'plain', string>> = {
-    Korean:  { full: '22258/15066cc8cbdb4563', video: '20042/92ef73d82688a9f3', source: '18841/d8a6cacdbebe9f98', plain: '16625/4e89502f19150750' },
-    English: { full: '22344/4d15eeca1d5a94d0', video: '20108/9a220a8a50ba84ea', source: '18897/15267d8a28c8e1d0', plain: '16661/9584eedb34bb6f8d' },
-    Spanish: { full: '22346/dbdd68a335350479', video: '20103/b78877ca620a6782', source: '18895/cda6f5820cdc3e5f', plain: '16652/a8648b8f3505cd71' },
-    French:  { full: '22370/64e302e75606630e', video: '20124/f2a90af147fd7fd5', source: '18910/fe5bf818cb8cd9ad', plain: '16664/5a952b7356d297ed' },
+    Korean:  { full: '22553/133d78eec99a0d49', video: '20337/13efc21506ea08fa', source: '19136/ee54be1abb79778a', plain: '16920/e206a2c2f7aaa993' },
+    English: { full: '22639/3e88130095a03401', video: '20403/cc0e0c37d06580bb', source: '19192/9543ca31080c65ff', plain: '16956/3d6032deaf3a7b5b' },
+    Spanish: { full: '22641/3017f52f14452b6d', video: '20398/0da6eb5a94f0431d', source: '19190/be91e2fee8ad8970', plain: '16947/c804c0cc64992b7b' },
+    French:  { full: '22665/69a572685bad77bf', video: '20419/a4a78adccec91b42', source: '19205/22a31de8b2b98979', plain: '16959/3587812315c0fc6e' },
 };
 
 /**
