@@ -22,7 +22,7 @@ interface WeatherData {
   source: 'KMA' | 'OpenWeather';
   updatedAt: string;
   timezoneOffsetSec: number;
-  location: { name: string; country: string };
+  location: { name: string; country: string; names?: Partial<Record<Lang, string>> };
   current: {
     temp: number; feelsLike: number; minTemp: number; maxTemp: number; humidity: number;
     pressure: number | null; windSpeed: number; windGust: number | null; clouds: number;
@@ -148,7 +148,7 @@ export const WeatherRenderer: React.FC<Props> = ({ data, language = 'ko' }) => {
           <div className="flex justify-between items-center gap-3">
             <div className={`flex items-center gap-1.5 min-w-0 text-[16px] font-bold ${strong}`}>
               <i className="fa-solid fa-location-dot text-[#6366f1] dark:text-[#a5b4fc] text-[14px]" aria-hidden />
-              <span className="truncate">{w.location.name}{w.location.country && w.location.country !== 'KR' ? `, ${w.location.country}` : ''}</span>
+              <span className="truncate">{w.location.names?.[lang] || w.location.name}{w.location.country && w.location.country !== 'KR' ? `, ${w.location.country}` : ''}</span>
             </div>
             <span className={`shrink-0 text-[12px] font-semibold ${muted} tabular-nums`}>
               {/* 관측 시각 — 카드를 만든 시각(updatedAt)을 쓰면 실제 관측보다 늦은 시각이 관측처럼 보였다 */}

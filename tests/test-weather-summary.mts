@@ -28,6 +28,13 @@ check('es·fr 도 문장이 나온다', weatherSummaryLine(seoul, 'es').includes
 check('상태 unknown 이면 상태 없이', weatherSummaryLine({ ...seoul, current: { temp: 16, condition: 'unknown' } }, 'ko').startsWith('서울은 현재 16°예요.'));
 check('ko 연결형 — 흐림·비', weatherSummaryLine({ ...seoul, current: { temp: 12, condition: 'overcast' } }, 'ko').startsWith('서울은 현재 흐리고 12°') && weatherSummaryLine({ ...seoul, current: { temp: 12, condition: 'rain' } }, 'ko').startsWith('서울은 현재 비가 오고 12°'));
 check('daily 없으면 현재만', weatherSummaryLine({ ...seoul, daily: [] }, 'ko') === '서울은 현재 맑고 16°예요.');
+const madrid = { ...seoul, location: { name: '마드리드', country: 'ES', names: { ko: '마드리드', en: 'Madrid', es: 'Madrid', fr: 'Madrid' } } };
+check('해외 도시 — 답 언어 이름(영어 화면에 "마드리드" 안 나옴)', weatherSummaryLine(madrid, 'en').startsWith('Madrid is clear') && weatherSummaryLine(madrid, 'ko').startsWith('마드리드는'), weatherSummaryLine(madrid, 'en'));
+check('names 없는 이전 카드는 name 그대로', weatherSummaryLine(seoul, 'en').startsWith('서울 is'));
+const wr = fs.readFileSync(new URL('../components/WeatherRenderer.tsx', import.meta.url), 'utf8');
+check('카드 제목도 언어별 이름', /w\.location\.names\?\.\[lang\] \|\| w\.location\.name/.test(wr));
+const wi = fs.readFileSync(new URL('../server/lib/weather/index.ts', import.meta.url), 'utf8');
+check('OpenWeather local_names 에서 en·es·fr 이름을 담는다', /en: match\.local_names\?\.en \|\| match\.name/.test(wi) && /names: resolved\.names/.test(wi));
 check('오류 카드 → 빈 문자열', weatherSummaryLine({ error: true, input: '없는시', code: 'CITY_NOT_FOUND' }, 'ko') === '');
 const two = interleaveWeatherSummaries([block(seoul), block({ ...seoul, location: { name: '부산' } })], 'ko');
 check('여러 도시 → 각 카드 바로 아래에 그 도시 문장', two.indexOf('"서울"') < two.indexOf('서울은 현재') && two.indexOf('서울은 현재') < two.indexOf('"부산"') && two.indexOf('"부산"') < two.indexOf('부산은 현재'));

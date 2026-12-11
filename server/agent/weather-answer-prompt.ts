@@ -39,7 +39,7 @@ const SOURCE_NAME: Record<string, Record<WeatherLang, string>> = {
 function compactCard(c: any, lang: WeatherLang, today: string) {
     const wd = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(LOCALE[lang], { weekday: 'short', timeZone: 'UTC' });
     return {
-        city: c.location?.name,
+        city: c.location?.names?.[lang] || c.location?.name,
         source: SOURCE_NAME[c.source]?.[lang] ?? c.source,
         observedNow: { temp: c.current?.temp, feelsLike: c.current?.feelsLike, condition: c.current?.condition, humidity: c.current?.humidity, windMs: c.current?.windSpeed },
         // 오늘 칸의 하늘 상태는 뺀다 — 이름을 갈라도 "지금은 구름이 많지만"(관측은 맑음)이 2건 남았다(§11-6). 지금 하늘은 관측값 하나만 둔다.
@@ -121,7 +121,7 @@ const localNow = (cards: any[]) => {
 };
 
 export function buildWeatherExtraPrompt(question: string, cards: any[], lang: WeatherLang, today: string, extra: string): string {
-    const cities = cards.map(c => c.location?.name).filter(Boolean).join(', ');
+    const cities = cards.map(c => c.location?.names?.[lang] || c.location?.name).filter(Boolean).join(', ');
     return `A weather card for ${cities} is already shown to the user, with a one-line summary (current temperature and condition, today's range and precipitation chance).
 
 User message: ${JSON.stringify(question)}

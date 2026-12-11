@@ -57,7 +57,7 @@ export const weatherSummaryLine = (data: any, lang: WeatherLang = 'ko'): string 
     const temp = num(data.current.temp);
     if (temp === null) return '';
     const t = TEMPLATES[lang] ?? TEMPLATES.ko;
-    const city = String(data.location.name);
+    const city = String(data.location.names?.[lang] || data.location.name);
     const code = data.current.condition as WeatherConditionCode;
     const label = code && code !== 'unknown' ? COND_LABEL[code]?.[lang] : undefined;
     // 한국어는 연결형(맑고), 영어는 서술형(rainy), es/fr 는 "상태, 기온" 나열이라 카드 표기를 소문자로.

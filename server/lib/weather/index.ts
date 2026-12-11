@@ -51,6 +51,8 @@ type WeatherData = {
   location: {
     name: string;                    // 표기용(도시명 원문/라벨)
     country: string;                 // ISO 국가코드 (KR/JP/...)
+    // 해외 도시의 언어별 이름 — name 이 한국어 이름이라 영어 화면에도 "마드리드"가 나왔다. 카드·요약이 답 언어로 고른다
+    names?: Partial<Record<'ko' | 'en' | 'es' | 'fr', string>>;
   };
   current: {
     temp: number;
@@ -260,7 +262,7 @@ async function fetchOwm<T>(url: string, { cacheable = false }: { cacheable?: boo
   return data as T;
 }
 
-type Resolved = { input: string; label: string; name: string; country: string; lat: number; lon: number; midTaReg?: string };
+type Resolved = { input: string; label: string; name: string; country: string; lat: number; lon: number; midTaReg?: string; names?: WeatherData['location']['names'] };
 
 async function geocode(city: string, apiKey: string): Promise<Resolved> {
   const normalized = normalizeCityInput(city);
@@ -279,6 +281,12 @@ async function geocode(city: string, apiKey: string): Promise<Resolved> {
     input: normalized,
     label: match.local_names?.ko || match.name,
     name: match.name,
+    names: {
+      ko: match.local_names?.ko || match.name,
+      en: match.local_names?.en || match.name,
+      es: match.local_names?.es || match.local_names?.en || match.name,
+      fr: match.local_names?.fr || match.local_names?.en || match.name,
+    },
     country: match.country,
     lat: match.lat,
     lon: match.lon,
@@ -364,6 +372,7 @@ async function buildOpenWeatherData(resolved: Resolved, apiKey: string): Promise
     location: {
       name: resolved.label || current.name || resolved.input,
       country: current.sys?.country || forecast.city?.country || resolved.country || '',
+      ...(resolved.names ? { names: resolved.names } : {}),
     },
     current: {
       temp,
