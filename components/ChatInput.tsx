@@ -103,6 +103,8 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
   const [isSTTSupported, setIsSTTSupported] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isModelMenuOpen, setIsModelMenuOpen] = useState(false);
+  // 데스크톱은 한 줄(버튼과 나란히)로 시작해 글이 줄을 넘기면 두 줄(입력란 전체 폭)로 — 기본 높이를 줄이면서 긴 글은 넓게 쓴다. 비우면 다시 한 줄
+  const [multiline, setMultiline] = useState(false);
   // 고정 상한(60vh)만 두면 확대 화면에서 메뉴가 화면 밖으로 잘려 내부 스크롤이 안 생긴다 — 열 때 실제 남은 공간으로 상한을 잡는다
   const [modelMenuMaxH, setModelMenuMaxH] = useState<number | undefined>(undefined);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -133,6 +135,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
       textarea.style.height = 'auto';
       const scrollHeight = textarea.scrollHeight;
       textarea.style.height = `${Math.min(Math.max(scrollHeight, minHeight), maxHeight)}px`;
+      if (!isMobile && scrollHeight > minHeight + 4) setMultiline(true);
       rafRef.current = null;
     });
   };
@@ -147,6 +150,11 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
   useEffect(() => {
     adjustHeight();
   }, [input]);
+
+  // 줄 배치가 바뀌면 입력란 폭이 달라지므로 높이를 다시 잰다
+  useEffect(() => {
+    adjustHeight();
+  }, [multiline]);
 
   useEffect(() => {
     if (editValue) {
@@ -253,6 +261,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
       // 첨부 여러 개는 세 번째 인자(selectedAttachments)로 넘긴다. 두 번째 인자는 단일 첨부 호환용.
       (onSend as any)(input, selectedAttachments.length > 0 ? selectedAttachments[0] : undefined, selectedAttachments);
       setInput('');
+      setMultiline(false);
       setSelectedAttachments([]);
       finalTranscriptRef.current = '';
       if (textareaRef.current) textareaRef.current.style.height = window.innerWidth < 640 ? '36px' : '40px';
@@ -621,7 +630,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
           className="hidden"
         />
 
-        {/* 첨부(+) — 모바일: textarea 왼쪽 인라인(1행) / 데스크톱: flex-wrap으로 둘째 줄 왼쪽 */}
+        {/* 첨부(+) — 한 줄일 때 textarea 왼쪽 / 데스크톱 여러 줄: flex-wrap으로 둘째 줄 왼쪽 */}
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
@@ -630,7 +639,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
           <i className="fa-solid fa-plus text-lg"></i>
         </button>
 
-        {/* textarea — 모바일: flex-1 인라인(1행) / 데스크톱: basis-full+order-first로 첫 줄 전체 폭(2단) */}
+        {/* textarea — 모바일·데스크톱 한 줄: flex-1 인라인 / 데스크톱 여러 줄: basis-full+order-first로 첫 줄 전체 폭(2단) */}
         <textarea
           ref={textareaRef}
           value={input}
@@ -641,6 +650,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
               setIsListening(false);
             }
             setInput(e.target.value);
+            if (!e.target.value) setMultiline(false);
             finalTranscriptRef.current = e.target.value;
           }}
           onKeyDown={handleKeyDown}
@@ -653,10 +663,10 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
             overflowWrap: 'anywhere',
             wordBreak: 'normal'
           }}
-          className="flex-1 min-w-0 sm:basis-full sm:order-first bg-transparent px-2 sm:px-3 py-1 outline-none resize-none text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 min-h-[32px] max-h-[140px] sm:max-h-[180px] leading-relaxed block overflow-y-auto scrollbar-hide font-medium whitespace-pre-wrap"
+          className={`flex-1 min-w-0 ${multiline ? 'sm:basis-full sm:order-first' : ''} bg-transparent px-2 sm:px-3 py-1 outline-none resize-none text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 min-h-[32px] max-h-[140px] sm:max-h-[180px] leading-relaxed block overflow-y-auto scrollbar-hide font-medium whitespace-pre-wrap`}
         />
 
-        {/* 컨트롤 — 모바일: textarea 오른쪽 인라인(1행) / 데스크톱: flex-wrap으로 둘째 줄 오른쪽 */}
+        {/* 컨트롤 — 한 줄일 때 textarea 오른쪽 / 데스크톱 여러 줄: flex-wrap으로 둘째 줄 오른쪽 */}
         <div className="flex-shrink-0 flex items-center gap-0.5 sm:gap-1">
             {/* 모델 선택기 — 데스크톱 전용(입력창 통합). 모바일은 헤더에 표시(md:hidden ↔ hidden md:block) */}
             <div ref={modelMenuRef} className="hidden md:block relative">
