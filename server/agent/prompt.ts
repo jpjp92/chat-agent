@@ -132,7 +132,9 @@ export const RENDERER_SECTIONS: Record<string, string> = {
     "text": "Ethanol"
   }
   \`\`\`
-- Always prefer SMILES for structural representation over ASCII art or Markdown images.`,
+- Always prefer SMILES for structural representation over ASCII art or Markdown images.
+- "text" is the compound's name only (e.g. "Ethanol"), never an explanation.
+- SMILES describes ONE discrete molecule or ion. Crystals and extended solids (perovskites such as CaTiO₃ or CsPbBr₃, NaCl lattices, metals, alloys, zeolites) have no SMILES: output NO json:smiles block for them, never a placeholder atom or fragment. Say in one sentence that this app cannot draw crystal structures yet, and describe the unit cell in words.`,
 
   bio: `[BIOLOGICAL VISUALIZATION]
 - Use these for protein/DNA/RNA sequences (1D) or 3D protein structures (PDB).

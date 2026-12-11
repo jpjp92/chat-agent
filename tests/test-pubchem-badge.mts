@@ -1,0 +1,82 @@
+/**
+ * 화학 카드 "PubChem 검증" 배지 하니스 — `npx tsx tests/test-pubchem-badge.mts`
+ *
+ * 배지는 **이름으로 찾았을 때만** 붙는다. SMILES 를 PubChem 에 그대로 보내 되찾는 경로는 표기만 표준형으로 바꾼다 —
+ * 페로브스카이트 질문에 모델이 낸 자리채움 `[B]`(붕소)가 그 경로로 "PubChem 검증"을 달았다(CHEM-CRYSTAL-01, DEV_261211).
+ * 네트워크 없이 가짜 fetch 로 돈다. 프롬프트 쪽 방어(결정·고체엔 json:smiles 금지)도 같이 본다.
+ */
+import { readFileSync } from 'node:fs';
+import { lookupPubChemSmiles, pubchemQueryName, hasDrawableSmiles } from '../lib/pubchem';
+import { HumanMessage } from '@langchain/core/messages';
+import { getSystemInstruction } from '../server/agent/prompt';
+import { assemblePrompt } from '../server/agent/prompt-assembly';
+
+let pass = 0, fail = 0;
+const check = (name: string, ok: boolean, detail = '') => {
+    ok ? pass++ : fail++;
+    console.log(`${ok ? '✅' : '❌'} ${name}${!ok && detail ? `\n     ${detail}` : ''}`);
+};
+const resp = (smiles: string | null, ok = true) => ({ ok, json: async () => (smiles ? { PropertyTable: { Properties: [{ SMILES: smiles }] } } : {}) });
+
+/** 이름 조회·SMILES 조회 각각의 응답을 정하는 가짜 fetch — 어느 경로를 탔는지도 기록한다 */
+const fake = (byName: string | null, bySmiles: string | null) => {
+    const calls: string[] = [];
+    const f = async (url: string) => {
+        if (url.includes('/compound/name/')) { calls.push('name'); return resp(byName, byName !== null); }
+        calls.push('smiles'); return resp(bySmiles);
+    };
+    return { f, calls };
+};
+
+console.log('── 배지 판정 ──');
+{
+    const { f, calls } = fake('CCO', null);
+    const r = await lookupPubChemSmiles('Ethanol', 'OCC', f);
+    check('이름으로 찾으면 verified', r?.verified === true && r.smiles === 'CCO', JSON.stringify(r));
+    check('이름으로 찾으면 SMILES 조회는 안 한다', JSON.stringify(calls) === '["name"]', JSON.stringify(calls));
+}
+{
+    // 실측 재현: name 이 없어 text(설명 문장)로 조회 → 실패 → [B] 를 그대로 보내 붕소로 되찾음
+    const { f, calls } = fake(null, '[B]');
+    const r = await lookupPubChemSmiles('페로브스카이트 구조는 조성에 따라 달라져 단일 분자 스마일스로 정확히 표현할 수 없습니다.', '[B]', f);
+    check('🔴 SMILES 로 되찾은 것은 verified 가 아니다 ([B] 사례)', r?.verified === false, JSON.stringify(r));
+    check('이름 → SMILES 순으로 탄다', JSON.stringify(calls) === '["name","smiles"]', JSON.stringify(calls));
+}
+{
+    const { f } = fake(null, 'C1=CC=CC=C1');
+    const r = await lookupPubChemSmiles('없는 이름', 'c1ccccc1', f);
+    check('표준 표기는 받아 쓴다(그리기는 표준형으로)', r?.smiles === 'C1=CC=CC=C1' && r.verified === false);
+}
+{
+    const { f } = fake(null, null);
+    check('둘 다 실패하면 null(모델 SMILES 그대로, AI 생성)', (await lookupPubChemSmiles('x', 'C', f)) === null);
+    check('대체 SMILES 가 없으면 이름 실패로 끝', (await lookupPubChemSmiles('x', undefined, fake(null, 'C').f)) === null);
+}
+check('한국어 혼합명은 괄호 안 영문명으로', pubchemQueryName('아스피린 (Aspirin)') === 'Aspirin');
+
+console.log('\n── 빈 SMILES 카드는 만들지 않는다 (GPT-6 luna SrTiO₃ 1/5) ──');
+check('빈 문자열·공백·없음·문자열 아님 → 그리지 않음', [{ smiles: '' }, { smiles: '  ' }, {}, { smiles: 3 }, null].every(d => !hasDrawableSmiles(d)));
+check('정상 SMILES·원자 하나는 그린다(원소일 수 있다)', hasDrawableSmiles({ smiles: 'CCO' }) && hasDrawableSmiles({ smiles: '[B]' }));
+check('배선: ChatMessage 가 빈 SMILES 블록을 거른다', /if \(hasDrawableSmiles\(jsonData\)\) parts\.push\(\{ type: 'chemical'/.test(readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8')));
+
+console.log('\n── 렌더러 배선 ──');
+const renderer = readFileSync(new URL('../components/ChemicalRenderer.tsx', import.meta.url), 'utf8');
+check('렌더러가 lookupPubChemSmiles 를 쓴다', /lookupPubChemSmiles\(name, smiles\)/.test(renderer));
+check('🔴 배지는 verified 일 때만', /if \(found\.verified\) setSmilesSource\('pubchem'\)/.test(renderer));
+check('옛 조회 함수가 남아 있지 않다', !/fetchPubChemSmiles/.test(renderer));
+
+console.log('\n── 프롬프트 — 결정·고체엔 블록을 만들지 않는다 ──');
+// 실제 턴처럼 조립한다 — smiles 조각은 의도별 조립에서만 붙는다
+const chem = assemblePrompt({
+    base: getSystemInstruction('Korean'),
+    state: { intent: 'chemistry', messages: [new HumanMessage('페로브스카이트 구조 시각화')], webContent: '', contextInfo: '', needsSearch: false,
+        cardFollowup: '', cardContexts: {}, paperFollowup: false, reformatTurn: false, movieFollowup: false, movieSearchTurn: false, movieContext: '', weatherFollowup: false } as any,
+    langName: 'Korean', latestUserText: '페로브스카이트 구조 시각화', now: new Date('2026-12-11T10:00:00+09:00'), tz: 'Asia/Seoul',
+    currentDateStr: '2026년 12월 11일', cardEntity: { namedEntity: undefined, namedAddress: '' }, hospitalStatus: null,
+} as any);
+check('SMILES 는 분자 하나라고 밝힌다', /SMILES describes ONE discrete molecule/.test(chem));
+check('결정·고체엔 json:smiles 금지 + 자리채움 원자 금지', /output NO json:smiles block for them, never a placeholder atom/.test(chem));
+check('text 는 이름만', /"text" is the compound's name only/.test(chem));
+
+console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
+process.exit(fail ? 1 : 0);

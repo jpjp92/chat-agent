@@ -20,6 +20,7 @@ import { playSpeechStream, stopAudio, initAudioContext, TtsError, type TtsErrorK
 import { toSpeakableText } from '../lib/tts-speakable';
 import { normalizePhysics } from '../lib/physics/params';
 import { normalizeBioSim, MAX_BIOSIM_CARDS } from '../lib/biosim/params';
+import { hasDrawableSmiles } from '../lib/pubchem';
 import { splitInlineDisplayMath, promoteTexInlineMath, uprightChemFormulas } from '../utils/mathNormalize';
 
 
@@ -595,7 +596,8 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
         if (blockType === 'chart' || blockType === 'treemap') {
           parts.push({ type: 'chart', data: jsonData });
         } else if (blockType === 'smiles') {
-          parts.push({ type: 'chemical', data: jsonData });
+          // 빈 SMILES 는 그릴 게 없다 — 배지만 남은 빈 카드를 만들지 않는다(lib/pubchem.ts)
+          if (hasDrawableSmiles(jsonData)) parts.push({ type: 'chemical', data: jsonData });
         } else if (blockType === 'bio') {
           parts.push({ type: 'bio', data: jsonData });
         } else if (blockType === 'constellation') {

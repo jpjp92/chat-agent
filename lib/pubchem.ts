@@ -1,0 +1,57 @@
+/**
+ * PubChem 으로 구조식(SMILES)을 확인한다 — 화학 카드(`json:smiles`)의 "PubChem 검증" 배지가 이 결과를 따른다.
+ *
+ * `verified` 는 **이름으로 찾았을 때만** true 다. SMILES 를 그대로 PubChem 에 보내 되찾는 경로는 표기만 표준형으로
+ * 바꿀 뿐 "사용자가 물은 물질이 맞다"는 확인이 아니다 — 올바른 SMILES 면 무엇이든 돌아온다. 페로브스카이트 질문에
+ * 모델이 자리채움으로 낸 `[B]`(붕소)가 이 경로로 "PubChem 검증" 배지를 달았다(CHEM-CRYSTAL-01, DEV_261211).
+ */
+const PUBCHEM_NAME_URL = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name';
+const PUBCHEM_SMILES_URL = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/smiles';
+
+type PubChemSmiles = { smiles: string; verified: boolean };
+
+type FetchLike = (url: string, init?: RequestInit) => Promise<{ ok: boolean; json(): Promise<any> }>;
+
+const firstSmiles = (data: any): string | null => data?.PropertyTable?.Properties?.[0]?.SMILES ?? null;
+
+/** "아스피린 (Aspirin)" 처럼 한국어 혼합명이면 괄호 안 영문명으로 찾는다 */
+export const pubchemQueryName = (name: string): string =>
+    name.match(/\(([A-Za-z][^)]+)\)/)?.[1]?.trim() ?? name;
+
+export async function lookupPubChemSmiles(name: string, fallbackSmiles?: string, fetchImpl: FetchLike = fetch): Promise<PubChemSmiles | null> {
+    try {
+        const res = await fetchImpl(
+            `${PUBCHEM_NAME_URL}/${encodeURIComponent(pubchemQueryName(name))}/property/SMILES,MolecularFormula/JSON`,
+            { signal: AbortSignal.timeout(5000) },
+        );
+        if (res.ok) {
+            const smiles = firstSmiles(await res.json());
+            if (smiles) return { smiles, verified: true };
+        }
+    } catch { /* 이름 조회 실패 — 아래로 */ }
+
+    // 이름으로 못 찾으면 모델 SMILES 를 표준 표기로만 바꾼다 — 검증이 아니다
+    if (!fallbackSmiles) return null;
+    try {
+        const res = await fetchImpl(`${PUBCHEM_SMILES_URL}/property/SMILES,MolecularFormula/JSON`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `smiles=${encodeURIComponent(fallbackSmiles)}`,
+            signal: AbortSignal.timeout(6000),
+        });
+        if (!res.ok) return null;
+        const smiles = firstSmiles(await res.json());
+        return smiles ? { smiles, verified: false } : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * 화학 카드를 그릴 SMILES 가 있는가 — 빈 값이면 카드를 만들지 않는다. 결정 질문에 GPT-6 luna 가 `smiles` 가 빈
+ * 블록을 낸 적이 있다(5회 중 1회, DEV_261211) — 빈 카드에 "AI 생성" 배지만 남는다.
+ */
+export const hasDrawableSmiles = (data: unknown): boolean => {
+    const v = (data as { smiles?: unknown } | null)?.smiles;
+    return typeof v === 'string' && v.trim().length > 0;
+};

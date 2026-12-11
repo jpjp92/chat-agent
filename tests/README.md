@@ -53,6 +53,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수) + ESLint 오류 
 - **Gemini 4 Hydrogen 프로브**(PLAN_GEMINI_4_HYDROGEN_261113, 유료 키): `probe-hydrogen-ab.mts [결과.json]` — 한국어 10문항 × 구성(3.8 `low`·Hydrogen `low`·`medium`·지시문 무사고), 첫 글자·전체 시간·토큰·지금/1월 이후 비용, 답 본문은 파일로(`ONLY=키,키` 로 구성 선택) · `probe-hydrogen-thinking-off.mts [diag]` — thinking 끄기 설정 변형, `diag` 는 빈 응답의 종료 사유. 스모크는 `probe-gemini-38.mts gemini-4-hydrogen`
 - **키 tier 프로브**(PLAN_GEMINI_PAID_FIRST_261004 §4-0): `probe-gemini-key-tier.mts` — `API_KEY_TIER1` vs 무료 풀을 router·generate·grounding 3축으로 교대 측정(TTFB·전체 중앙/p90·실패 종류). `--dry` 는 호출 0회로 계획만, `PROBE_OUT=파일` 로 원자료 저장. 기본 3라운드 = 72회(유료 36)
 - **차트 x축 픽셀 검사**(PLAN_CHART_AXIS_261105): `check-chart-axis-pixels.py` — 운영 `components/chart-axis.ts` 를 esbuild 로 번들해 실제 ApexCharts 와 헤드리스 Chrome 에 띄우고 점의 화면 x 간격(AX-01 8배·AX-04 불규칙 연도)·모바일 가로 스크롤(12개월 없음·30개 있음)·라벨 겹침·y-x 라벨 간격·라벨 잘림·선이 최솟값 아래로 안 꺼짐·눈금 간격을 잰다. 네트워크·키 없음(python playwright 필요)
+- **화학 결정구조**(CHEM-CRYSTAL-01, DEV_261211): `probe-chem-crystal.mts [반복=2] [모델,…]`(유료 키, 결정 3사례·분자 2사례 × 4모델 — 결정 질문에 `json:smiles` 가 나오면 SMILES 출력, 분자 질문에 카드가 빠지면 표시)
 - **문자 체계 혼입**(PLAN_OUTPUT_LANGUAGE_GUARD_261210): `audit-mixed-script.mts [일수=30]`(호출 0 — 저장된 답을 운영 탐지 함수로 훑어 날짜·문자 체계·문제 단어·trace 만 출력, 본문 없음) · `[PROBE_LANG=ko|en|es|fr|ja|zh] probe-mixed-script-models.mts [반복=2] [모델,…]`(유료 키, 같은 8주제를 그 언어로 × 모델 4 × 반복, 실제 그래프 — ja·zh 는 UI English. 모델별 혼합 단어·언어별 기대 문자 밖 단어 답 수, 12-10 ko 64턴 + 5개 언어 160턴 실측)
 - **생물 시뮬레이션**(PLAN_BIO_DIAGRAM_261129 §6): `probe-router-biosim.mts`(유료 키, 라우터 12회 — 활동전위·TTX 질문이 biology 로, 포물선·회로·인슐린·인구 그래프는 그대로) · `probe-biosim-generation.mts [반복] [git 기준]`(gpt-6-luna, 사례 10 × 반복 × 2 — 기준 커밋 vs 작업 트리 biosim 조각 A/B, 두 조각이 같으면 멈춤, 블록 개수·type·매개변수·금지 문구·본문 블록 이름 판정, 토큰·지연·사례별·유형별 통계, `BIOSIM_SHOW=1` 이면 답 출력, `BIOSIM_CASES=전류,피셔` 사례 고르기, `BIOSIM_MODEL=gemini-3.8-flash` 면 Gemini 유료 키) · `audit-biosim-blocks.mjs [시작 ISO]`(호출 0 — DB 에 저장된 json:biosim 블록의 type·매개변수만 출력, 미구현 type·비교 카드끼리 2개 이상 다른 매개변수·4개 이상 블록 경고)
 - [Gemini 모델 프로브](manual/gemini-3-8/README.md): 오프라인 앱 연결 감사, 제한된 SDK/LangChain 호환성 검사, 3.6/3.7/3.8 intent별 정답률 비교. 전부 기본 dry-run이며 `--live`에서만 키를 읽고 호출한다.
@@ -266,6 +267,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수) + ESLint 오류 
 | `test-recency-hint.mts` | **최신 제품 질문 기준 시점 힌트** — 최신 제품·버전 표현(ko·en·es·fr)만 판정(옛 모델 지정·날씨·시각·직전 결과 참조는 제외), 사용자 시간대 연·월, Gemini `contents`·LangChain 메시지의 마지막 사용자 턴에만 붙이고 원본 불변, 두 공급자 경로 배선 (PLAN_WEB_SEARCH_QUALITY_261122 §3 W2) |
 | `test-status-event.mts` | **서버 진행 상태** — 라우터 → `lookup`(카드 후속 제외), 실제 검색 → `searching`(라우터 needsSearch 만으론 안 보냄), 중복·본문 후 금지. 실제 LangGraph `streamEvents` → 디스패처 → SSE 경로 (DEV_261010 §2-12) |
 | `test-language-guard.mts` | **문자 체계 혼입 탐지** — 한 단어 안 한글+키릴·한자 등(`алхим술이`·`십数만`, DB 감사 실사례)은 잡고 그리스 기호·한영 조사·일본어·괄호 없는 한자 병기(`사士`)는 통과, 카드·코드·URL·LaTeX 보호, `[turn].mixedScript`·LangSmith 메타데이터 배선과 본문 미노출 (PLAN_OUTPUT_LANGUAGE_GUARD_261210) |
+| `test-pubchem-badge.mts` | **화학 카드 PubChem 배지** — 이름으로 찾았을 때만 "PubChem 검증", SMILES 로 되찾은 것은 AI 생성(`[B]` 사례), 빈 SMILES 카드 거르기, 렌더러·ChatMessage 배선, smiles 조각의 결정·고체 금지 문구(가짜 fetch, CHEM-CRYSTAL-01 · DEV_261211) |
 
 ## `server-only` 를 임포트하는 모듈 직접 돌리기
 
