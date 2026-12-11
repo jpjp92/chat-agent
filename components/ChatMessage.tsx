@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import ErrorBoundary from './ErrorBoundary';
 import SourceBar from './SourceBar';
+import ImageLightbox from './ImageLightbox';
 import 'katex/dist/katex.min.css';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -216,6 +217,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
   const [isGenerating, setIsGenerating] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [contextMenu, setContextMenu] = useState<{ x: number, y: number, visible: boolean }>({ x: 0, y: 0, visible: false });
+  const [zoomSrc, setZoomSrc] = useState<string | null>(null);
   const [longPressTimer, setLongPressTimer] = useState<NodeJS.Timeout | null>(null);
 
   const i18n_menu = {
@@ -460,7 +462,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
           key={index}
           className={`mb-2 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/60 shadow-sm cursor-pointer hover:opacity-95 transition-opacity w-full max-w-[220px] ${isUser ? 'ml-auto' : ''}`}
           style={{ aspectRatio: '16/9' }}
-          onClick={() => att.data && window.open(att.data, '_blank')}
+          onClick={() => att.data && setZoomSrc(att.data)}
         >
           <AttachmentImage
             src={att.data}
@@ -540,7 +542,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
                   key={i}
                   className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700/60 shadow-sm cursor-pointer hover:opacity-95 transition-opacity"
                   style={{ aspectRatio: '16/9' }}
-                  onClick={() => img.data && window.open(img.data, '_blank')}
+                  onClick={() => img.data && setZoomSrc(img.data)}
                 >
                   <AttachmentImage src={img.data} className="w-full h-full object-cover" />
                 </div>
@@ -1040,6 +1042,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
       </div>
 
       {/* 커스텀 컨텍스트 메뉴 — body 로 포털: 메시지 루트의 animate-in 이 쌓임 맥락을 만들어 다음 턴 메시지가 메뉴 위에 그려진다 */}
+      <ImageLightbox src={zoomSrc} onClose={() => setZoomSrc(null)} />
       {contextMenu.visible && typeof document !== 'undefined' && createPortal(
         <div 
           className="fixed z-[9999] min-w-[140px] overflow-hidden rounded-2xl bg-white/80 dark:bg-[#262626]/90 backdrop-blur-xl border border-slate-200/50 dark:border-white/10 shadow-2xl motion-enabled animate-in fade-in zoom-in-95"

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { authedFetch } from '../services/geminiService';
+import ImageLightbox from './ImageLightbox';
 import { reportClientError } from '../src/lib/client-error';
 
 interface PillVisual {
@@ -496,56 +496,7 @@ export const DrugRenderer: React.FC<DrugRendererProps> = ({ data, language = 'ko
             </div>
         </div>
 
-            {/* 라이트박스 포털 */}
-            {typeof document !== 'undefined' && createPortal(
-                <AnimatePresence>
-                    {lightboxOpen && (
-                        <motion.div
-                            key="lightbox-backdrop"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.2 }}
-                            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-8 bg-black/75 backdrop-blur-xl cursor-zoom-out"
-                            onClick={() => setLightboxOpen(false)}
-                        >
-                            <motion.div
-                                key="lightbox-image"
-                                initial={{ scale: 0.85, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.85, opacity: 0 }}
-                                transition={{ duration: 0.25, ease: [0.34, 1.56, 0.64, 1] }}
-                                className="relative max-w-2xl w-full"
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                {/* 닫기 버튼 */}
-                                <button
-                                    onClick={() => setLightboxOpen(false)}
-                                    className="absolute -top-3 -right-3 z-10 w-8 h-8 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white/70 hover:text-white hover:bg-white/20 transition-all"
-                                >
-                                    <i className="fa-solid fa-xmark text-sm"></i>
-                                </button>
-
-                                {/* 이미지 */}
-                                <div className="rounded-2xl overflow-hidden bg-white/5 border border-white/10 shadow-2xl">
-                                    <img
-                                        src={proxiedImageUrl!}
-                                        alt={data.name}
-                                        className="w-full h-auto max-h-[80vh] object-contain"
-                                        draggable={false}
-                                    />
-                                </div>
-
-                                {/* 약 이름 캡션 */}
-                                <div className="mt-3 text-center">
-                                    <span className="text-xs font-bold text-white/50 tracking-wide">{data.name}</span>
-                                </div>
-                            </motion.div>
-                        </motion.div>
-                    )}
-                </AnimatePresence>,
-                document.body
-            )}
+            <ImageLightbox src={lightboxOpen && proxiedImageUrl ? proxiedImageUrl : null} alt={data.name} caption={data.name} onClose={() => setLightboxOpen(false)} />
         </>
     );
 };
