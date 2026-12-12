@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 // @ts-expect-error 타입 선언이 없는 패키지
 import SmilesDrawer from 'smiles-drawer';
-import { lookupPubChemSmiles } from '../lib/pubchem';
+import { lookupPubChemSmiles, cachedPubChemSmiles } from '../lib/pubchem';
 import { isRepeatUnit, bracketAt, chooseBracketMode, wrapBrackets } from '../lib/polymer';
 import { lookupPolymerUnit } from '../lib/polymer-units';
 
@@ -34,6 +34,8 @@ const useThemeMode = () => {
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+// PubChem 응답 대기 상한 — 보통 0.6~1s(12-12 실측 8종 610~960ms). 넘으면 모델 SMILES 로 그린다
+const PUBCHEM_WAIT_MS = 3000;
 
 // `*` 글자 — 수소 수가 정해지지 않아 글자는 "*" 하나뿐이다. 저장용 SVG 는 문서 밖이라 getBBox 대신 글자로 찾는다
 function removeStarLabels(svg: SVGSVGElement) {
@@ -98,9 +100,14 @@ function drawRepeatBrackets(svg: SVGSVGElement, drawer: any, color: string): boo
 const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, lookupName, width = 600, height, language = 'ko' }) => {
     // 많이 쓰는 고분자는 확인된 반복 단위 표로 그린다 — 모델이 `*` 없이 썼거나 이전에 저장된 카드라도 이름이 맞으면(lib/polymer-units)
     const tableUnit = lookupPolymerUnit([lookupName, name]);
-    const [activeSmiles, setActiveSmiles] = useState(tableUnit ?? smiles);
-    const [smilesSource, setSmilesSource] = useState<'llm' | 'pubchem'>('llm');
     const repeatUnit = isRepeatUnit(tableUnit ?? smiles);
+    // 고분자는 PubChem 에 화합물(CID)이 없고, SMILES 되찾기는 `*` 를 바꿔 버린다 — 조회하지 않는다
+    const needsLookup = !!(name || lookupName) && !repeatUnit && !tableUnit;
+    // 모델 구조를 먼저 그렸다가 PubChem 구조로 바꾸면 틀린 구조가 0.6~1s 보였다 — 검증 전엔 로딩만, 캐시에 있으면 바로
+    const [cached] = useState(() => (needsLookup ? cachedPubChemSmiles([lookupName, name]) : null));
+    const [activeSmiles, setActiveSmiles] = useState(tableUnit ?? cached ?? smiles);
+    const [smilesSource, setSmilesSource] = useState<'llm' | 'pubchem'>(cached ? 'pubchem' : 'llm');
+    const [pending, setPending] = useState(needsLookup && !cached);
     // 큰 분자는 SMILES 없이 이름만 온다 — PubChem 에서 못 찾으면 그릴 것이 없어 카드를 숨긴다
     const nameOnly = !smiles.trim() && !tableUnit;
     const [notFound, setNotFound] = useState(false);
@@ -126,16 +133,19 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
 
     // PubChem 조회: 이름으로 찾았을 때만 검증 배지 — SMILES 로 되찾은 것은 표기만 바꾸고 'AI 생성' 유지(lib/pubchem.ts)
     useEffect(() => {
-        // 고분자는 PubChem 에 화합물(CID)이 없고, SMILES 되찾기는 `*` 를 바꿔 버린다 — 조회하지 않는다
-        if ((!name && !lookupName) || repeatUnit || tableUnit) return;
+        if (!needsLookup || cached) return;
         let cancelled = false;
+        // PubChem 이 멈추면 모델 SMILES 로 그린다(늦게 오면 그때 바꾼다). 이름만 온 블록은 그릴 것이 없어 응답까지 기다린다
+        const timer = nameOnly ? null : setTimeout(() => { if (!cancelled) setPending(false); }, PUBCHEM_WAIT_MS);
         lookupPubChemSmiles([lookupName, name], smiles.trim() || undefined).then(found => {
             if (cancelled) return;
-            if (!found) { if (nameOnly) setNotFound(true); return; }
+            if (timer) clearTimeout(timer);
+            if (!found) { if (nameOnly) setNotFound(true); setPending(false); return; }
             setActiveSmiles(found.smiles);
             if (found.verified) setSmilesSource('pubchem');
+            setPending(false);
         });
-        return () => { cancelled = true; };
+        return () => { cancelled = true; if (timer) clearTimeout(timer); };
     }, [name, lookupName]);
 
     // 1. SvgDrawer 초기화
@@ -184,7 +194,7 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
 
     // 2. 그리기 - isDark 의존성 추가
     useEffect(() => {
-        if (!drawer || !svgRef.current || !activeSmiles) return;
+        if (!drawer || !svgRef.current || !activeSmiles || pending) return;
 
         const theme = isDark ? 'dark' : 'light';
 
@@ -227,7 +237,7 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
             setIsLoading(false);
         });
 
-    }, [activeSmiles, drawer, isDark]);
+    }, [activeSmiles, drawer, isDark, pending]);
 
     const handleCopy = () => {
         navigator.clipboard.writeText(activeSmiles);
@@ -291,7 +301,8 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
                             <h3 className="text-[11px] sm:text-[12px] font-bold text-slate-700 dark:text-slate-200 truncate">
                                 {name || (error ? t.error : t.structure)}
                             </h3>
-                            {name && (
+                            {/* 검증 전엔 배지도 숨긴다 — "AI 생성" → "PubChem 검증" 으로 바뀌는 깜빡임 */}
+                            {name && !pending && (
                                 <span className={`text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-md flex-shrink-0 ${
                                     tableUnit
                                         ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'

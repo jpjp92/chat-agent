@@ -53,12 +53,12 @@ check('🔴 "실리콘"·"Silicon"(원소 규소)은 고분자로 안 바꿈', l
 check('셀룰로오스 β·아밀로스 α 는 다른 SMILES(입체)', lookupPolymerUnit(['Cellulose']) !== lookupPolymerUnit(['Amylose']) && lookupPolymerUnit(['Starch']) === lookupPolymerUnit(['Amylose']));
 
 const src = readFileSync(new URL('../components/ChemicalRenderer.tsx', import.meta.url), 'utf8');
-check('렌더러: 반복 단위·표 고분자면 PubChem 조회 안 함', /\|\| repeatUnit \|\| tableUnit\) return;/.test(src));
+check('렌더러: 반복 단위·표 고분자면 PubChem 조회 안 함', /const needsLookup = !!\(name \|\| lookupName\) && !repeatUnit && !tableUnit;/.test(src) && /if \(!needsLookup \|\| cached\) return;/.test(src));
 check('렌더러: 괄호는 여백 자르기 전, 저장 이미지에도', /drawRepeatBrackets\(svgRef\.current/.test(src) && /drawRepeatBrackets\(tempSvg/.test(src)
     && src.indexOf('drawRepeatBrackets(svgRef.current') < src.indexOf('svg?.getBBox()'));
 check('렌더러: 표 고분자는 "확인된 반복 단위"(4개 언어), 표 밖은 "AI 생성"', ["repeat: '확인된 반복 단위'", "repeat: 'Verified repeat unit'", "repeat: 'Unidad repetitiva verificada'", "repeat: 'Motif répétitif vérifié'"].every(k => src.includes(k))
     && /\{tableUnit \? t\.repeat : smilesSource === 'pubchem' \? t\.pubchem : t\.llm\}/.test(src));
-check('렌더러: 표 SMILES 로 그리고 반복 단위 판정도 표 기준', /useState\(tableUnit \?\? smiles\)/.test(src) && /isRepeatUnit\(tableUnit \?\? smiles\)/.test(src));
+check('렌더러: 표 SMILES 로 그리고 반복 단위 판정도 표 기준', /useState\(tableUnit \?\? cached \?\? smiles\)/.test(src) && /isRepeatUnit\(tableUnit \?\? smiles\)/.test(src));
 
 check('렌더러: * 가 2개가 아니면 괄호 없이 "*" 글자만 지움(화면·저장 둘 다)', (src.match(/else if \([^)]*includes\('\*'\)\) removeStarLabels/g) ?? []).length === 2);
 check('렌더러: 괄호를 못 그리면(`*` 에 곁가지) "*" 글자만 지움(화면·저장)', (src.match(/if \(!drawRepeatBrackets\([^)]*\)\) removeStarLabels/g) ?? []).length === 2);

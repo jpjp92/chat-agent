@@ -10,7 +10,7 @@ const PUBCHEM_SMILES_URL = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/s
 
 type PubChemSmiles = { smiles: string; verified: boolean };
 
-type FetchLike = (url: string, init?: RequestInit) => Promise<{ ok: boolean; json(): Promise<any> }>;
+type FetchLike = (url: string, init?: RequestInit) => Promise<{ ok: boolean; status?: number; json(): Promise<any> }>;
 
 const firstSmiles = (data: any): string | null => data?.PropertyTable?.Properties?.[0]?.SMILES ?? null;
 
@@ -29,15 +29,57 @@ export const pubchemQueryName = (name: string): string => {
 
 const PUBCHEM_NAME_MAX = 300;
 
+// 검증된 구조 캐시 — 카드는 PubChem 응답(0.6~1s)을 기다렸다 그리므로, 같은 이름은 다음부터(새로고침·대화 다시 열기 포함) 기다림 없이.
+// 검증된 이름 → SMILES 만 localStorage 에 둔다(PubChem 구조는 바뀌지 않는다). 못 찾은 이름은 이번 세션 메모리에만 — 나중에 PubChem 에 생길 수 있다.
+const CACHE_KEY = 'pubchem-verified-v1';
+const CACHE_MAX = 300;
+const verified = new Map<string, string>();
+const missed = new Set<string>();
+let cacheLoaded = false;
+const cacheKey = (q: string) => q.trim().toLowerCase();
+function loadCache() {
+    if (cacheLoaded) return;
+    cacheLoaded = true;
+    try {
+        const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(CACHE_KEY) : null;
+        const obj = raw ? JSON.parse(raw) : null;
+        if (obj && typeof obj === 'object') for (const [k, v] of Object.entries(obj)) if (typeof v === 'string') verified.set(k, v);
+    } catch { /* 저장소 막힘·깨진 값 — 메모리만 쓴다 */ }
+}
+function saveVerified(q: string, smiles: string) {
+    verified.delete(q);
+    verified.set(q, smiles);
+    while (verified.size > CACHE_MAX) verified.delete(verified.keys().next().value as string);
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem(CACHE_KEY, JSON.stringify(Object.fromEntries(verified))); } catch { /* 용량·사생활 모드 */ }
+}
+const queriesOf = (names: string | (string | undefined)[]) =>
+    [...new Set((Array.isArray(names) ? names : [names]).filter((n): n is string => !!n?.trim()).map(n => pubchemQueryName(n.trim())))]
+        .filter(q => q.length <= PUBCHEM_NAME_MAX);
+
+/** 이미 검증된 구조가 캐시에 있으면 바로(동기) — 카드가 로딩 없이 그린다 */
+export function cachedPubChemSmiles(names: string | (string | undefined)[]): string | null {
+    loadCache();
+    for (const q of queriesOf(names)) { const hit = verified.get(cacheKey(q)); if (hit) return hit; }
+    return null;
+}
+
+/** 하니스용 — 캐시 비우기 */
+export function resetPubChemCache() { verified.clear(); missed.clear(); cacheLoaded = false; }
+
 /**
  * 이름 후보를 차례로 조회한다 — 블록의 영어 조회명(`name`)이 먼저, 그다음 표시명(`text`, 괄호 안 영문명 우선).
  * PubChem 에는 한국어 이름이 없어 표시명만으로는 한국어 답의 분자가 거의 다 실패했다(PLAN_PUBCHEM_ENGLISH_NAME_261211).
  */
 export async function lookupPubChemSmiles(names: string | (string | undefined)[], fallbackSmiles?: string, fetchImpl: FetchLike = fetch): Promise<PubChemSmiles | null> {
     // 너무 긴 후보는 자르지 않고 건너뛴다 — 잘린 이름이 다른 물질과 맞으면 틀린 구조에 "검증"이 붙는다. IUPAC 이름은 100자를 쉽게 넘어 기준은 넉넉히
-    const queries = [...new Set((Array.isArray(names) ? names : [names]).filter((n): n is string => !!n?.trim()).map(n => pubchemQueryName(n.trim())))]
-        .filter(q => q.length <= PUBCHEM_NAME_MAX);
+    const queries = queriesOf(names);
+    loadCache();
     for (const q of queries) {
+        const hit = verified.get(cacheKey(q));
+        if (hit) return { smiles: hit, verified: true };
+    }
+    for (const q of queries) {
+        if (missed.has(cacheKey(q))) continue;
         try {
             const res = await fetchImpl(
                 `${PUBCHEM_NAME_URL}/${encodeURIComponent(q)}/property/SMILES,MolecularFormula/JSON`,
@@ -45,8 +87,10 @@ export async function lookupPubChemSmiles(names: string | (string | undefined)[]
             );
             if (res.ok) {
                 const smiles = firstSmiles(await res.json());
-                if (smiles) return { smiles, verified: true };
+                if (smiles) { saveVerified(cacheKey(q), smiles); return { smiles, verified: true }; }
             }
+            // 404(이름 없음)만 기억한다 — 네트워크 오류·시간 초과는 다음에 다시 시도
+            if (res.status === 404) missed.add(cacheKey(q));
         } catch { /* 이 이름 조회 실패 — 다음 후보로 */ }
     }
 

@@ -6,7 +6,7 @@
  * 네트워크 없이 가짜 fetch 로 돈다. 프롬프트 쪽 방어(결정·고체엔 json:smiles 금지)도 같이 본다.
  */
 import { readFileSync } from 'node:fs';
-import { lookupPubChemSmiles, pubchemQueryName, hasDrawableSmiles } from '../lib/pubchem';
+import { lookupPubChemSmiles, pubchemQueryName, hasDrawableSmiles, cachedPubChemSmiles, resetPubChemCache } from '../lib/pubchem';
 import { HumanMessage } from '@langchain/core/messages';
 import { getSystemInstruction } from '../server/agent/prompt';
 import { assemblePrompt } from '../server/agent/prompt-assembly';
@@ -20,6 +20,7 @@ const resp = (smiles: string | null, ok = true) => ({ ok, json: async () => (smi
 
 /** 이름 조회·SMILES 조회 각각의 응답을 정하는 가짜 fetch — 어느 경로를 탔는지도 기록한다 */
 const fake = (byName: string | null, bySmiles: string | null) => {
+    resetPubChemCache(); // 검증 캐시가 사례 사이에 남지 않게
     const calls: string[] = [];
     const f = async (url: string) => {
         if (url.includes('/compound/name/')) { calls.push('name'); return resp(byName, byName !== null); }
@@ -60,6 +61,29 @@ console.log('── 배지 판정 ──');
     const r2 = await lookupPubChemSmiles(['X'.repeat(301)], 'C', fake(null, 'C').f);
     check('긴 이름뿐이면 이름 조회 없이 SMILES 표준화(AI 생성)', r2?.verified === false, JSON.stringify(r2));
 }
+console.log('── 검증 캐시·검증 전 로딩 ──');
+const rendererSrc = readFileSync(new URL('../components/ChemicalRenderer.tsx', import.meta.url), 'utf8');
+{
+    const { f, calls } = fake('CCO', null);
+    await lookupPubChemSmiles(['Ethanol'], 'OCC', f);
+    check('검증된 구조는 캐시 — 다음엔 동기로 바로(대소문자 무관)', cachedPubChemSmiles(['ETHANOL']) === 'CCO' && cachedPubChemSmiles([undefined, '에탄올 (Ethanol)']) === 'CCO');
+    const before = calls.length;
+    const r = await lookupPubChemSmiles(['Ethanol'], 'OCC', f);
+    check('캐시에 있으면 PubChem 을 다시 부르지 않음', r?.verified === true && calls.length === before, JSON.stringify(calls));
+    check('검증 안 된 것(SMILES 표준화)은 캐시하지 않음', (resetPubChemCache(), cachedPubChemSmiles(['없는 이름'])) === null);
+}
+{
+    resetPubChemCache();
+    const calls: string[] = [];
+    const f404 = async (url: string) => { calls.push(url.includes('/compound/name/') ? 'name' : 'smiles'); return { ok: false, status: 404, json: async () => ({}) }; };
+    await lookupPubChemSmiles(['Nothingane'], undefined, f404);
+    await lookupPubChemSmiles(['Nothingane'], undefined, f404);
+    check('404(이름 없음)는 세션 동안 다시 조회하지 않음', calls.filter(c => c === 'name').length === 1, JSON.stringify(calls));
+}
+check('렌더러: 검증 전엔 그리지 않고(로딩) 배지도 숨김, 캐시에 있으면 바로', /if \(!drawer \|\| !svgRef\.current \|\| !activeSmiles \|\| pending\) return;/.test(rendererSrc)
+    && /\{name && !pending && \(/.test(rendererSrc) && /cachedPubChemSmiles\(\[lookupName, name\]\)/.test(rendererSrc));
+check('렌더러: PubChem 이 멈추면 상한 뒤 모델 SMILES 로(이름만 블록은 응답까지)', /const PUBCHEM_WAIT_MS = 3000;/.test(rendererSrc) && /const timer = nameOnly \? null : setTimeout\(/.test(rendererSrc));
+
 check('한국어 혼합명은 괄호 안 영문명으로', pubchemQueryName('아스피린 (Aspirin)') === 'Aspirin');
 check('🔴 괄호 밖이 라틴 문자뿐이면 이름 전체로(Poly(p-phenylene …) 에서 단량체 쪽 이름을 꺼내 다른 물질이 "검증"됨 — 케블라)', pubchemQueryName('Poly(p-phenylene terephthalamide)') === 'Poly(p-phenylene terephthalamide)' && pubchemQueryName('Poly(methyl methacrylate)') === 'Poly(methyl methacrylate)' && pubchemQueryName('Poly(ethylene glycol)') === 'Poly(ethylene glycol)');
 check('띄어 쓴 영문 별칭은 괄호 안으로(Vitamin C (ascorbic acid))', pubchemQueryName('Vitamin C (ascorbic acid)') === 'ascorbic acid' && pubchemQueryName('폴리염화비닐(PVC)') === 'PVC');
@@ -87,7 +111,7 @@ console.log('\n── 렌더러 배선 ──');
 const renderer = readFileSync(new URL('../components/ChemicalRenderer.tsx', import.meta.url), 'utf8');
 check('렌더러가 영어 조회명 → 표시명 순으로 조회(SMILES 없으면 대체 없이)', /lookupPubChemSmiles\(\[lookupName, name\], smiles\.trim\(\) \|\| undefined\)/.test(renderer));
 check('큰 분자: SMILES 없이 영어 이름만 있어도 카드(PubChem 이 구조)', hasDrawableSmiles({ smiles: '', name: 'Vancomycin' }) && hasDrawableSmiles({ name: 'Daptomycin' }) && !hasDrawableSmiles({ smiles: '', name: '  ' }));
-check('렌더러: 이름만 온 블록을 PubChem 에서 못 찾으면 카드를 숨김', /if \(!found\) \{ if \(nameOnly\) setNotFound\(true\); return; \}/.test(renderer) && /if \(notFound\) return null;/.test(renderer));
+check('렌더러: 이름만 온 블록을 PubChem 에서 못 찾으면 카드를 숨김', /if \(!found\) \{ if \(nameOnly\) setNotFound\(true\); setPending\(false\); return; \}/.test(renderer) && /if \(notFound\) return null;/.test(renderer));
 check('프롬프트: 큰 분자는 smiles 비우고 name 만(약 이름 예시 없음)', /For a large molecule \(more than about 60 non-hydrogen atoms\), write "smiles": "" and give its exact English "name"/.test(readFileSync(new URL('../server/agent/prompt.ts', import.meta.url), 'utf8')));
 check('배선: 표시는 text, 조회는 name', /name=\{part\.data\.text \|\| part\.data\.name\} lookupName=\{part\.data\.name\}/.test(readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8')));
 check('🔴 배지는 verified 일 때만', /if \(found\.verified\) setSmilesSource\('pubchem'\)/.test(renderer));
