@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as NGL from 'ngl';
 import { viewerBackground, nglBackground, clearNglCanvas } from '../lib/viz-theme';
+import { normalizePdbId } from '../lib/pdb-id';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface BioData {
@@ -109,12 +110,45 @@ const SequenceView: React.FC<{
     );
 };
 
+// 주축 정렬만 하면 긴 축이 세로로 서서 넓은 카드에서 긴 분자가 잘리고, autoView 는 가장 긴 변을 화면의 짧은 쪽(높이)에 맞춰
+// 콜라겐 같은 막대가 카드 폭의 40% 로 작았다 — 긴 축을 가로로 눕히고 길이는 폭, 두께는 높이에 맞춰 카메라 거리를 잡는다.
+// autoView 는 0초여도 애니메이션 틱에서 거리를 덮어쓰므로 쓰지 않는다. 실패하면 false(호출 쪽이 autoView)
+function fitLongAxisView(stage: NGL.Stage, comp: any): boolean {
+    try {
+        const structure = comp.structure;
+        const pa = structure?.getPrincipalAxes?.();
+        if (!pa) return false;
+        const q = pa.getRotationQuaternion().premultiply(new NGL.Quaternion().setFromAxisAngle(new NGL.Vector3(0, 0, 1), Math.PI / 2));
+        const ext = pa.getProjectedScaleForAtoms(structure);
+        const len = [ext.d1a - ext.d1b, ext.d2a - ext.d2b, ext.d3a - ext.d3b];
+        if (!len.every(v => Number.isFinite(v) && v > 0)) return false;
+        // 돌린 뒤 B·C 중 화면 세로에 놓이는 쪽이 높이, 나머지가 깊이
+        const bUp = Math.abs(pa.normVecB.clone().applyQuaternion(q).y) >= Math.abs(pa.normVecC.clone().applyQuaternion(q).y);
+        const [w, h, depth] = bUp ? [len[0], len[1], len[2]] : [len[0], len[2], len[1]];
+        const viewer: any = stage.viewer;
+        const aspect = viewer.width > 0 && viewer.height > 0 ? viewer.width / viewer.height : 16 / 9;
+        const tan = Math.tan((((stage.parameters as any).cameraFov ?? 40) * Math.PI) / 360);
+        // 여백: 가로 12%, 세로는 칩·배지가 위아래를 가려 35%. 깊이는 1/4 만 — 막대의 양 끝은 중심 깊이에 있다.
+        // autoView 처럼 clipDist 를 더하면 70% 에 그쳤다(클리핑은 상대값이라 필요 없음)
+        const dist = depth / 4 + Math.max((w * 1.12) / (2 * aspect), (h * 1.35) / 2) / tan;
+        stage.animationControls.rotate(q, 0);
+        stage.viewerControls.center(comp.getCenter());
+        stage.viewerControls.distance(dist);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) => {
     const stageRef = useRef<HTMLDivElement>(null);
     const nglStage = useRef<NGL.Stage | null>(null);
     const disposeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const { type, title, data } = bioData;
-    const [isLoading, setIsLoading] = useState(type === 'pdb' && !!data?.pdbId);
+    const pdbId = normalizePdbId(data?.pdbId);
+    // 형식이 틀린 ID 는 불러오지 않는다 — 로딩을 켜 두면 스피너가 멈추지 않으므로 처음부터 오류 상태로
+    const badPdbId = type === 'pdb' && !!data?.pdbId && !pdbId;
+    const [isLoading, setIsLoading] = useState(type === 'pdb' && !!pdbId);
     const [error, setError] = useState<string | null>(null);
     const [hoverInfo, setHoverInfo] = useState<{ x: number, y: number, text: any } | null>(null);
     const [isMobile, setIsMobile] = useState(false);
@@ -124,22 +158,26 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
         ko: {
             chain: '체인', atom: '원자', element: '원소', interactive: '대화형 3D',
             initializing: '3D 환경 초기화 중', noSeq: '서열 데이터 없음',
-            seqMap: '서열 지도', map1d: '1D 지도', snapshot: '스냅샷 촬영'
+            seqMap: '서열 지도', map1d: '1D 지도', snapshot: '스냅샷 촬영',
+            badId: '구조 ID를 알 수 없습니다.', rcsbDown: 'RCSB 서버가 응답하지 않습니다. 잠시 후 다시 시도해주세요.'
         },
         en: {
             chain: 'Chain', atom: 'Atom', element: 'Element', interactive: 'Interactive 3D',
             initializing: 'Initializing 3D Environment', noSeq: 'No sequence data',
-            seqMap: 'Sequence Map', map1d: '1D Map', snapshot: 'Capture Snapshot'
+            seqMap: 'Sequence Map', map1d: '1D Map', snapshot: 'Capture Snapshot',
+            badId: 'Unknown structure ID.', rcsbDown: 'RCSB is not responding. Please try again later.'
         },
         es: {
             chain: 'Cadena', atom: 'Átomo', element: 'Elemento', interactive: '3D Interactivo',
             initializing: 'Inicializando entorno 3D', noSeq: 'Sin datos de secuencia',
-            seqMap: 'Mapa de Secuencia', map1d: 'Mapa 1D', snapshot: 'Capturar Instantánea'
+            seqMap: 'Mapa de Secuencia', map1d: 'Mapa 1D', snapshot: 'Capturar Instantánea',
+            badId: 'ID de estructura desconocido.', rcsbDown: 'RCSB no responde. Inténtalo de nuevo más tarde.'
         },
         fr: {
             chain: 'Chaîne', atom: 'Atome', element: 'Élément', interactive: '3D Interactif',
             initializing: 'Initialisation de l\'environnement 3D', noSeq: 'Pas de données de séquence',
-            seqMap: 'Carte de Séquence', map1d: 'Carte 1D', snapshot: 'Capturer l\'instantané'
+            seqMap: 'Carte de Séquence', map1d: 'Carte 1D', snapshot: 'Capturer l\'instantané',
+            badId: 'Identifiant de structure inconnu.', rcsbDown: 'RCSB ne répond pas. Réessayez plus tard.'
         }
     };
     const t = i18n[language] || i18n.en;
@@ -154,7 +192,7 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
 
     // 3D PDB 뷰 로직
     useEffect(() => {
-        if (type !== 'pdb' || !data.pdbId || !stageRef.current) return;
+        if (type !== 'pdb' || !pdbId || !stageRef.current) return;
 
         let cancelled = false;
 
@@ -242,12 +280,7 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
                 if (cancelled || !stageRef.current) return;
                 stage.handleResize();
                 // PDB 좌표 그대로 보면 DNA 는 나선 축이 화면을 뚫는 방향이라 원처럼 보였다 — 주축으로 돌려 옆에서 보게 한다
-                try {
-                    const pa = comp.structure?.getPrincipalAxes?.();
-                    // 주축 정렬만 하면 긴 축이 세로로 서서 넓은 카드에서 콜라겐 같은 긴 분자가 위아래로 잘린다 — 화면 축으로 90° 더 돌려 가로로
-                    if (pa) stage.animationControls.rotate(pa.getRotationQuaternion().premultiply(new NGL.Quaternion().setFromAxisAngle(new NGL.Vector3(0, 0, 1), Math.PI / 2)), 0);
-                } catch { /* 주축 계산 실패 시 원래 시점 */ }
-                comp.autoView(0);
+                if (!fitLongAxisView(stage, comp)) comp.autoView(0);
                 // spinner 제거 후 render: backdrop-blur가 WebGL 렌더링 방해하지 않도록 순서 조정
                 if (!cancelled) setIsLoading(false);
                 requestAnimationFrame(() => {
@@ -260,12 +293,12 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
         };
 
         // models.rcsb.org(bcif.gz) 1차 시도 → 실패 시 files.rcsb.org(cif) fallback
-        stage.loadFile(`rcsb://${data.pdbId}`)
+        stage.loadFile(`rcsb://${pdbId}`)
             .then(onLoaded)
             .catch(() => {
                 if (cancelled) return Promise.resolve(null);
                 return stage.loadFile(
-                    `https://files.rcsb.org/download/${data.pdbId}.cif`,
+                    `https://files.rcsb.org/download/${pdbId}.cif`,
                     { ext: 'cif' }
                 );
             })
@@ -275,7 +308,7 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
             .catch((err) => {
                 if (cancelled) return;
                 console.error("[BioRenderer] Both RCSB endpoints failed:", err);
-                setError("RCSB 서버가 응답하지 않습니다. 잠시 후 다시 시도해주세요.");
+                setError(t.rcsbDown);
                 setIsLoading(false);
             });
 
@@ -301,7 +334,7 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
                 nglStage.current.signals.hovered.removeAll();
             }
         };
-    }, [type, data.pdbId]);
+    }, [type, pdbId]);
 
     // React StrictMode double-invoke에서 Stage가 불필요하게 dispose되지 않도록
     // setTimeout(0) 패턴: double-invoke 시 re-mount가 cleanup 후 즉시 실행되어 타이머를 취소함
@@ -378,12 +411,12 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
                                     <span className="mt-4 text-[10px] font-black text-blue-500/60 tracking-[0.3em] uppercase">{t.initializing}</span>
                                 </div>
                             )}
-                            {error ? (
+                            {error || badPdbId ? (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center text-red-400 px-10 text-center">
                                     <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
                                         <i className="fa-solid fa-bug text-2xl"></i>
                                     </div>
-                                    <span className="text-sm font-bold leading-relaxed">{error}</span>
+                                    <span className="text-sm font-bold leading-relaxed">{error || t.badId}</span>
                                 </div>
                             ) : (
                                 <div ref={stageRef} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
