@@ -61,6 +61,8 @@ console.log('── 배지 판정 ──');
     check('긴 이름뿐이면 이름 조회 없이 SMILES 표준화(AI 생성)', r2?.verified === false, JSON.stringify(r2));
 }
 check('한국어 혼합명은 괄호 안 영문명으로', pubchemQueryName('아스피린 (Aspirin)') === 'Aspirin');
+check('🔴 괄호 밖이 라틴 문자뿐이면 이름 전체로(Poly(p-phenylene …) 에서 단량체 쪽 이름을 꺼내 다른 물질이 "검증"됨 — 케블라)', pubchemQueryName('Poly(p-phenylene terephthalamide)') === 'Poly(p-phenylene terephthalamide)' && pubchemQueryName('Poly(methyl methacrylate)') === 'Poly(methyl methacrylate)' && pubchemQueryName('Poly(ethylene glycol)') === 'Poly(ethylene glycol)');
+check('띄어 쓴 영문 별칭은 괄호 안으로(Vitamin C (ascorbic acid))', pubchemQueryName('Vitamin C (ascorbic acid)') === 'ascorbic acid' && pubchemQueryName('폴리염화비닐(PVC)') === 'PVC');
 {
     // 한국어 표시명만으론 PubChem 이 못 찾는다 — 블록의 영어 조회명이 먼저(PLAN_PUBCHEM_ENGLISH_NAME_261211)
     const seen: string[] = [];

@@ -14,9 +14,18 @@ type FetchLike = (url: string, init?: RequestInit) => Promise<{ ok: boolean; jso
 
 const firstSmiles = (data: any): string | null => data?.PropertyTable?.Properties?.[0]?.SMILES ?? null;
 
-/** "아스피린 (Aspirin)" 처럼 한국어 혼합명이면 괄호 안 영문명으로 찾는다 */
-export const pubchemQueryName = (name: string): string =>
-    name.match(/\(([A-Za-z][^)]+)\)/)?.[1]?.trim() ?? name;
+/**
+ * 괄호 안 영문명으로 찾는 경우 — 한국어 혼합명("아스피린 (Aspirin)", "폴리염화비닐(PVC)")이거나 띄어 쓴 별칭("Vitamin C (ascorbic acid)").
+ * 괄호가 단어에 붙은 라틴 이름은 이름의 일부다 — "Poly(p-phenylene terephthalamide)" 에서 "p-phenylene terephthalamide" 를 꺼내
+ * PubChem 이 다른 물질을 "검증"으로 그렸다(케블라, DEV_261211).
+ */
+export const pubchemQueryName = (name: string): string => {
+    const m = name.match(/\(([A-Za-z][^)]+)\)/);
+    if (!m || m.index === undefined) return name;
+    const outside = name.replace(m[0], '');
+    const spacedAlias = m.index > 0 && /\s/.test(name[m.index - 1]);
+    return /[^\x00-\x7F]/.test(outside) || spacedAlias ? m[1].trim() : name;
+};
 
 const PUBCHEM_NAME_MAX = 300;
 

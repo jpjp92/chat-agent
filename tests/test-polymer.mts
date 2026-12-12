@@ -44,6 +44,12 @@ check('표시명 괄호 안 영문 약어로도(폴리염화비닐(PVC))', looku
 check('영어 이름이 먼저', lookupPolymerUnit(['Polystyrene', '폴리에틸렌(PVC)']) === '*CC(c1ccccc1)*');
 check('🔴 두 글자·겹치는 약어는 고분자로 안 바꿈(PE·PS·PC·PP·PA·PAN·PGA — 인지질·대기화학·엽산)', ['PE', 'PS', 'PC', 'PP', 'PA', 'PAN', 'PGA'].every(n => lookupPolymerUnit([n]) === null));
 check('분자 이름은 그대로(Aspirin·Ethylene·Glucose·Styrene)', ['Aspirin', 'Ethylene', 'Glucose', 'Styrene', '아스피린 (Aspirin)'].every(n => lookupPolymerUnit([n]) === null));
+// 12-12 실화면 케블라: 모델이 name "Poly(p-phenylene terephthalamide)"·smiles "" — 표의 "para" 표기만 있어 빠짐(POLY-2)
+const KEVLAR = '*Nc1ccc(cc1)NC(=O)c1ccc(cc1)C(=O)*';
+check('케블라 표기 변형(p-·1,4-·para)으로도 찾음', ['Poly(p-phenylene terephthalamide)', 'Poly(1,4-phenylene terephthalamide)', 'Poly-paraphenylene terephthalamide'].every(n => lookupPolymerUnit([n]) === KEVLAR));
+check('한국어 표시명으로도 찾음(영어 이름이 어긋나도)', lookupPolymerUnit(['Poly(whatever)', '케블라']) === KEVLAR && lookupPolymerUnit([undefined, '나일론-6,6']) === '*NCCCCCCNC(=O)CCCCC(=O)*' && lookupPolymerUnit([undefined, '셀룰로스']) !== null);
+check('괄호 밖 한국어 이름(폴리에틸렌(PE) — PE 는 키 아님)', lookupPolymerUnit([undefined, '폴리에틸렌(PE)']) === '*CC*');
+check('🔴 "실리콘"·"Silicon"(원소 규소)은 고분자로 안 바꿈', lookupPolymerUnit(['실리콘']) === null && lookupPolymerUnit(['Silicon']) === null && lookupPolymerUnit(['Silicone']) !== null);
 check('셀룰로오스 β·아밀로스 α 는 다른 SMILES(입체)', lookupPolymerUnit(['Cellulose']) !== lookupPolymerUnit(['Amylose']) && lookupPolymerUnit(['Starch']) === lookupPolymerUnit(['Amylose']));
 
 const src = readFileSync(new URL('../components/ChemicalRenderer.tsx', import.meta.url), 'utf8');
