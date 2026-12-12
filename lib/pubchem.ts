@@ -18,12 +18,16 @@ const firstSmiles = (data: any): string | null => data?.PropertyTable?.Propertie
 export const pubchemQueryName = (name: string): string =>
     name.match(/\(([A-Za-z][^)]+)\)/)?.[1]?.trim() ?? name;
 
+const PUBCHEM_NAME_MAX = 300;
+
 /**
  * 이름 후보를 차례로 조회한다 — 블록의 영어 조회명(`name`)이 먼저, 그다음 표시명(`text`, 괄호 안 영문명 우선).
  * PubChem 에는 한국어 이름이 없어 표시명만으로는 한국어 답의 분자가 거의 다 실패했다(PLAN_PUBCHEM_ENGLISH_NAME_261211).
  */
 export async function lookupPubChemSmiles(names: string | (string | undefined)[], fallbackSmiles?: string, fetchImpl: FetchLike = fetch): Promise<PubChemSmiles | null> {
-    const queries = [...new Set((Array.isArray(names) ? names : [names]).filter((n): n is string => !!n?.trim()).map(n => pubchemQueryName(n.trim())))];
+    // 너무 긴 후보는 자르지 않고 건너뛴다 — 잘린 이름이 다른 물질과 맞으면 틀린 구조에 "검증"이 붙는다. IUPAC 이름은 100자를 쉽게 넘어 기준은 넉넉히
+    const queries = [...new Set((Array.isArray(names) ? names : [names]).filter((n): n is string => !!n?.trim()).map(n => pubchemQueryName(n.trim())))]
+        .filter(q => q.length <= PUBCHEM_NAME_MAX);
     for (const q of queries) {
         try {
             const res = await fetchImpl(

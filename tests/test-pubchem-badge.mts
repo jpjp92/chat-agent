@@ -52,6 +52,14 @@ console.log('── 배지 판정 ──');
     check('둘 다 실패하면 null(모델 SMILES 그대로, AI 생성)', (await lookupPubChemSmiles('x', 'C', f)) === null);
     check('대체 SMILES 가 없으면 이름 실패로 끝', (await lookupPubChemSmiles('x', undefined, fake(null, 'C').f)) === null);
 }
+{
+    const { f, calls } = fake('CCO', null);
+    const long = 'X'.repeat(301);
+    const r = await lookupPubChemSmiles([long, 'Ethanol'], 'CCO', f);
+    check('300자 넘는 이름은 자르지 않고 건너뛰고 다음 후보로', r?.verified === true && JSON.stringify(calls) === '["name"]', JSON.stringify(calls));
+    const r2 = await lookupPubChemSmiles(['X'.repeat(301)], 'C', fake(null, 'C').f);
+    check('긴 이름뿐이면 이름 조회 없이 SMILES 표준화(AI 생성)', r2?.verified === false, JSON.stringify(r2));
+}
 check('한국어 혼합명은 괄호 안 영문명으로', pubchemQueryName('아스피린 (Aspirin)') === 'Aspirin');
 {
     // 한국어 표시명만으론 PubChem 이 못 찾는다 — 블록의 영어 조회명이 먼저(PLAN_PUBCHEM_ENGLISH_NAME_261211)
