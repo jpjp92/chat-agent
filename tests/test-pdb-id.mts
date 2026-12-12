@@ -22,5 +22,7 @@ const src = readFileSync(new URL('../components/BioRenderer.tsx', import.meta.ur
 check('렌더러: 주소에는 검사한 pdbId 만', /rcsb:\/\/\$\{pdbId\}/.test(src) && /download\/\$\{pdbId\}\.cif/.test(src) && !/\$\{data\.pdbId\}/.test(src));
 check('렌더러: 틀린 ID 는 로딩 없이 오류 문구', /useState\(type === 'pdb' && !!pdbId\)/.test(src) && /error \|\| badPdbId/.test(src));
 
+check('렌더러: 첫 시점 주축·범위·중심은 사슬(polymer)만으로(결정 물·이온 제외 — 인슐린 4INS 세로)', /new NGL\.Selection\('polymer'\)/.test(src) && /full\.getView\(sel\)/.test(src) && /comp\.getCenter\('polymer'\)/.test(src));
+
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

@@ -115,8 +115,12 @@ const SequenceView: React.FC<{
 // autoView 는 0초여도 애니메이션 틱에서 거리를 덮어쓰므로 쓰지 않는다. 실패하면 false(호출 쪽이 autoView)
 function fitLongAxisView(stage: NGL.Stage, comp: any): boolean {
     try {
-        const structure = comp.structure;
-        const pa = structure?.getPrincipalAxes?.();
+        // 주축·범위는 그려지는 사슬(polymer)만으로 — 결정 물·아연 이온까지 넣으면 인슐린(4INS)의 긴 축이 세로로 잡혔다
+        const full = comp.structure;
+        const sel = new NGL.Selection('polymer');
+        const structure = full?.getView ? full.getView(sel) : full;
+        if (!structure || !(structure.atomCount > 0)) return false;
+        const pa = structure.getPrincipalAxes?.();
         if (!pa) return false;
         const q = pa.getRotationQuaternion().premultiply(new NGL.Quaternion().setFromAxisAngle(new NGL.Vector3(0, 0, 1), Math.PI / 2));
         const ext = pa.getProjectedScaleForAtoms(structure);
@@ -132,7 +136,7 @@ function fitLongAxisView(stage: NGL.Stage, comp: any): boolean {
         // autoView 처럼 clipDist 를 더하면 70% 에 그쳤다(클리핑은 상대값이라 필요 없음)
         const dist = depth / 4 + Math.max((w * 1.12) / (2 * aspect), (h * 1.35) / 2) / tan;
         stage.animationControls.rotate(q, 0);
-        stage.viewerControls.center(comp.getCenter());
+        stage.viewerControls.center(comp.getCenter('polymer'));
         stage.viewerControls.distance(dist);
         return true;
     } catch {

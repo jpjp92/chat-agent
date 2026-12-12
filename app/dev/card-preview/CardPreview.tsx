@@ -31,7 +31,7 @@ const SAMPLES: Record<string, Sample> = {
         ['unknown', '폴리비닐부티랄', 'Polyvinyl butyral', '*CC1CC(*)OC(CCC)O1'],
     ] as const).map(([k, text, name, smiles]) => [`poly-${k}`, { note: `고분자 ${text}`, kind: 'smiles', block: JSON.stringify({ smiles, text, name }, null, 2) }])),
     // 생물 3D 는 RCSB 에서 받아 그린다(네트워크 필요) — 첫 시점 확인용: DNA(긴 나선)·헤모글로빈(구형)·콜라겐(아주 긴 막대)
-    ...Object.fromEntries(([['dna', '1BNA', 'B-DNA Dodecamer'], ['hemoglobin', '4HHB', 'Hemoglobin'], ['collagen', '1BKV', 'Collagen']] as const)
+    ...Object.fromEntries(([['dna', '1BNA', 'B-DNA Dodecamer'], ['hemoglobin', '4HHB', 'Hemoglobin'], ['collagen', '1BKV', 'Collagen'], ['insulin', '4INS', 'Insulin']] as const)
         .map(([k, pdbId, name]) => [`bio-${k}`, { note: `생물 3D ${name}`, kind: 'bio', block: JSON.stringify({ type: 'pdb', title: name, data: { pdbId, name } }, null, 2) }])),
 };
 
