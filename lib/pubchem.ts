@@ -59,10 +59,12 @@ export async function lookupPubChemSmiles(names: string | (string | undefined)[]
 }
 
 /**
- * 화학 카드를 그릴 SMILES 가 있는가 — 빈 값이면 카드를 만들지 않는다. 결정 질문에 GPT-6 luna 가 `smiles` 가 빈
- * 블록을 낸 적이 있다(5회 중 1회, DEV_261211) — 빈 카드에 "AI 생성" 배지만 남는다.
+ * 화학 카드를 그릴 수 있는가 — SMILES 가 있거나, 큰 분자라 SMILES 없이 영어 이름(`name`)만 쓴 블록(카드가 PubChem 에서 구조를 받는다 —
+ * 모델이 긴 SMILES 를 쓰다 생성 루프에 빠져서, PLAN_SMILES_LOOP_GUARD_261212). 둘 다 없으면 카드를 만들지 않는다 — 결정 질문에
+ * GPT-6 luna 가 `smiles` 도 이름도 빈 블록을 낸 적이 있다(DEV_261211, 빈 카드에 "AI 생성" 배지만 남음).
  */
 export const hasDrawableSmiles = (data: unknown): boolean => {
-    const v = (data as { smiles?: unknown } | null)?.smiles;
-    return typeof v === 'string' && v.trim().length > 0;
+    const d = data as { smiles?: unknown; name?: unknown } | null;
+    const v = d?.smiles, n = d?.name;
+    return (typeof v === 'string' && v.trim().length > 0) || (typeof n === 'string' && n.trim().length > 0);
 };

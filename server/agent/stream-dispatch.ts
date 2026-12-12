@@ -6,6 +6,7 @@ import type { WeatherLang } from '../../lib/weather-labels';
 import { checkTodayClaim } from './today-guard';
 import { drugCardSources } from './drug-card-urls';
 import { STATUS_EVENT, statusForRouter } from './status-event';
+import { dropBrokenSmilesBlocks } from './smiles-guard';
 
 /**
  * `graph.streamEvents` 이벤트 → SSE 프레임 — 순수 디스패처.
@@ -189,9 +190,13 @@ export function createStreamDispatch(
         const rawMsgText = typeof modelMsg?.content === 'string' ? modelMsg.content : '';
         // 가짜 숫자 인용 제거는 **맨 대괄호에만** 적용한다 — Gemini 도 groundingSupports 기반
         // 실제 링크 [1](url)을 심으므로(gemini-citations.ts) 뒤에 '('가 오면 남긴다(OpenAI 링크 보존).
-        const msgText = output?.provider === 'openai'
+        const cleaned = output?.provider === 'openai'
           ? rawMsgText.replace(/(.)\1{49,}/g, '$1$1$1')
           : stripCitations(rawMsgText.replace(/(.)\1{49,}/g, '$1$1$1').replace(/`?json:drug`?\s*블록은\s*생성(?:하지\s*마세요|할\s*수\s*없습니다)[.]?\s*/g, '').replace(/\[MFDS_NOT_FOUND\][^\n]*/g, ''));
+        // SMILES 생성 루프로 닫히지 않은·비정상적으로 긴 블록은 보내지도 저장하지도 않는다(smiles-guard.ts)
+        const guarded = dropBrokenSmilesBlocks(cleaned);
+        if (guarded.dropped) console.warn(`[smiles-guard] 깨진 json:smiles 블록 ${guarded.dropped}개 제거 | model: ${st.turn.model ?? '-'} | intent: ${st.detectedIntent}`);
+        const msgText = guarded.text;
         if (msgText && !st.fullAiResponse) { st.fullAiResponse = msgText; sendEvent({ text: msgText }); }
         // **고정된 카드는 스트리밍과 별개로 보낸다.**
         // Gemini 는 산문을 토큰 단위로 흘려 st.fullAiResponse 를 먼저 채운다. 카드는 그 뒤
@@ -285,7 +290,13 @@ export function createStreamDispatch(
         // 내부 전용 — 생성기가 실제 모델·검색 판정을 알린다. 클라이언트 SSE 로 새지 않게 여기서 끊는다
         if (data?.turnMeta) { Object.assign(st.turn, data.turnMeta); return; }
         if (typeof data?.turnRetry === 'string') { (st.turn.retries ??= []).push(data.turnRetry); return; }
-        if (data?.text) st.fullAiResponse += data.text;
+        if (data?.text) {
+            // Gemini SDK 는 완성본을 이 콜백으로 한 번에 보낸다 — 같은 정리를 여기서도(smiles-guard.ts)
+            const guarded = dropBrokenSmilesBlocks(data.text);
+            if (guarded.dropped) { console.warn(`[smiles-guard] 깨진 json:smiles 블록 ${guarded.dropped}개 제거 | model: ${st.turn.model ?? '-'} | intent: ${st.detectedIntent}`); data = { ...data, text: guarded.text }; }
+            if (!data.text) return;
+            st.fullAiResponse += data.text;
+        }
         sendEvent(data);
     };
 

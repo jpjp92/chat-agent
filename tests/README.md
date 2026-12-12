@@ -262,6 +262,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수) + ESLint 오류 
 | `test-biosim.mts` | **생물 시각화 계산** — Hodgkin–Huxley 정점(+30~45 mV)·과분극·문턱 아래 무발화·TTX·긴 자극 연속 발화·gNa/Vm/gK 정점 순서·0/0 지점 유한, `json:biosim` 형식 판정(모르는 type 거부·범위 자르기·기본값)(PLAN_BIO_DIAGRAM_261129 §6) |
 | `test-pdb-id.mts` | **생물 3D pdbId 형식** — 4자리·wwPDB 확장 ID만(대소문자·공백 정리), 경로·쿼리 섞인 값 거부, 렌더러가 검사한 ID만 RCSB 주소에 넣고 틀린 ID 는 로딩 없이 오류 문구(DEV_261211) |
 | `test-polymer.mts` | **고분자 반복 단위 카드** — `*` 정확히 2개면 반복 단위(0·1·3개는 일반 분자), 괄호 위치(결합 55% 지점·수직·갈고리 안쪽)·n 자리, 렌더러가 PubChem 조회 안 함·괄호는 여백 자르기 전·저장 이미지에도·배지 4개 언어(PLAN_POLYMER_REPEAT_UNIT_261212) |
+| `test-smiles-guard.mts` | **깨진 json:smiles 블록 걷어내기** — 닫히지 않은 루프 블록은 끝까지·상한(1,500자) 넘는 블록은 그 블록만 제거, 정상 긴 SMILES(반코마이신)·이름만 블록은 그대로, 최종 메시지·SDK 완성본 콜백 둘 다 배선(PLAN_SMILES_LOOP_GUARD_261212) |
 | `test-weather-summary.mts` | **날씨 카드 한 줄 설명** — 카드 데이터로 만든 문장 형식, 한국어 연결형·조사, 4개 언어, 오류 카드 제외, 여러 도시에서 각 카드 아래에 짝지어 붙는지, 실제 SSE 루프에서 문장이 카드 뒤인지(DEV_261015 · 아래로 옮김 DEV_261125 §11-7) |
 | `test-weather-freshness.mts` | **날씨 신선도** — 현재·예보 조회는 캐시하지 않고(좌표 변환만 캐시), 관측 시각이 3시간보다 오래됐거나 깨지면 카드로 내보내지 않는다(KMA 시간 초과 폴백 때 3일 전 OWM 캐시가 나간 사고, DEV_261125 §7) |
 | `test-weather-kr-places.mts` | **국내 시·군 좌표표** — 국내 지명은 OWM 위치 변환 없이 표로 푼다. OWM 이 틀린 중기 지점 59곳(속초 못 찾음·구리 → 중국·경기 광주 → 광주광역시)이 제 도 안에, 동명·표기 변형·"시·군 + 구"·해외 제외 고정(PLAN_WEATHER_MID_FORECAST_261125 §2-2) |

@@ -101,6 +101,9 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
     const [activeSmiles, setActiveSmiles] = useState(tableUnit ?? smiles);
     const [smilesSource, setSmilesSource] = useState<'llm' | 'pubchem'>('llm');
     const repeatUnit = isRepeatUnit(tableUnit ?? smiles);
+    // 큰 분자는 SMILES 없이 이름만 온다 — PubChem 에서 못 찾으면 그릴 것이 없어 카드를 숨긴다
+    const nameOnly = !smiles.trim() && !tableUnit;
+    const [notFound, setNotFound] = useState(false);
 
     // 분자 복잡도(SMILES 길이로 근사)에 맞춘 높이
     const resolvedHeight = height ?? (activeSmiles.length > 120 ? 460 : activeSmiles.length > 60 ? 380 : 300);
@@ -126,8 +129,9 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
         // 고분자는 PubChem 에 화합물(CID)이 없고, SMILES 되찾기는 `*` 를 바꿔 버린다 — 조회하지 않는다
         if ((!name && !lookupName) || repeatUnit || tableUnit) return;
         let cancelled = false;
-        lookupPubChemSmiles([lookupName, name], smiles).then(found => {
-            if (cancelled || !found) return;
+        lookupPubChemSmiles([lookupName, name], smiles.trim() || undefined).then(found => {
+            if (cancelled) return;
+            if (!found) { if (nameOnly) setNotFound(true); return; }
             setActiveSmiles(found.smiles);
             if (found.verified) setSmilesSource('pubchem');
         });
@@ -271,6 +275,8 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
             }
         });
     };
+
+    if (notFound) return null;
 
     return (
         <div className="w-full my-8 animate-in fade-in slide-in-from-bottom-2">
