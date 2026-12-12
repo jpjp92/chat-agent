@@ -21,6 +21,15 @@ const SAMPLES: Record<string, Sample> = {
     ...Object.fromEntries(Object.entries(CRYSTAL_SAMPLES).map(([k, v]) => [k, { note: `결정 ${v.title} — 대표 입력`, kind: 'crystal', block: JSON.stringify(v, null, 2) }])),
     ...Object.fromEntries(Object.entries(CRYSTAL_STORED_BLOCKS).map(([k, v]) => [`stored-${k}`, { note: `결정 ${k} — 저장 블록 원문`, kind: 'crystal', block: v }])),
     ...Object.fromEntries(MOLECULES.map(([k, name, smiles]) => [`mol-${k}`, { note: `분자 ${name}`, kind: 'smiles', block: JSON.stringify({ smiles, text: name }, null, 2) }])),
+    // 고분자 반복 단위(`*` 2개) — 괄호 + n 모양 확인(PLAN_POLYMER_REPEAT_UNIT_261212). name 이 표(lib/polymer-units)에 있으면 표 SMILES 로 그린다
+    ...Object.fromEntries(([
+        ['pe', '폴리에틸렌', 'Polyethylene', '*CC*'], ['ps', '폴리스타이렌', 'Polystyrene', '*CC(*)c1ccccc1'], ['nylon66', '나일론-6,6', 'Nylon 6,6', '*NCCCCCCNC(=O)CCCCC(=O)*'],
+        ['pet', 'PET', 'Polyethylene terephthalate', '*OCCOC(=O)c1ccc(cc1)C(=O)*'], ['cellulose', '셀룰로오스', 'Cellulose', '*OC1C(O)C(O)C(O*)C(CO)O1'], ['ptfe', '테플론', 'PTFE', '*C(F)(F)C(F)(F)*'],
+        ['kevlar', '케블라', 'Kevlar', '*Nc1ccc(cc1)C(=O)*'], ['pla', '폴리락트산', 'Polylactic acid', '*CC(=O)O*'], ['amylose', '아밀로스', 'Amylose', '*OC1C(O)C(O)C(O*)C(CO)O1'],
+        ['pmma', 'PMMA', 'Poly(methyl methacrylate)', '*CC(C)(C(=O)OC)C*'], ['rubber', '천연고무', 'Natural rubber', '*CC(C)=CC*'],
+        // 표 밖(모델 SMILES + AI 생성 배지)
+        ['unknown', '폴리비닐부티랄', 'Polyvinyl butyral', '*CC1CC(*)OC(CCC)O1'],
+    ] as const).map(([k, text, name, smiles]) => [`poly-${k}`, { note: `고분자 ${text}`, kind: 'smiles', block: JSON.stringify({ smiles, text, name }, null, 2) }])),
     // 생물 3D 는 RCSB 에서 받아 그린다(네트워크 필요) — 첫 시점 확인용: DNA(긴 나선)·헤모글로빈(구형)·콜라겐(아주 긴 막대)
     ...Object.fromEntries(([['dna', '1BNA', 'B-DNA Dodecamer'], ['hemoglobin', '4HHB', 'Hemoglobin'], ['collagen', '1BKV', 'Collagen']] as const)
         .map(([k, pdbId, name]) => [`bio-${k}`, { note: `생물 3D ${name}`, kind: 'bio', block: JSON.stringify({ type: 'pdb', title: name, data: { pdbId, name } }, null, 2) }])),

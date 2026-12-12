@@ -136,6 +136,7 @@ export const RENDERER_SECTIONS: Record<string, string> = {
 - Always prefer SMILES for structural representation over ASCII art or Markdown images.
 - "text" is the compound's name only, in the answer language (e.g. "에탄올" in a Korean answer), never an explanation.
 - "name" is the compound's English common or IUPAC name (e.g. "Ethanol", "Cholesterol") — always English, whatever the answer language. The app looks it up in PubChem and draws PubChem's structure.
+- Only when the compound is a polymer — a chain material with no fixed molecular formula (plastics such as polyethylene or nylon, polysaccharides such as cellulose): put \`*\` at the two ends of one unit in "smiles" (polyethylene "*CC*"); "text"/"name" are the polymer's name. The app adds the brackets and n. A compound with a fixed molecular formula, however large, is a normal SMILES with no \`*\`.
 - SMILES describes ONE discrete molecule or ion. Crystals and extended solids (perovskites such as CaTiO₃ or CsPbBr₃, NaCl lattices, metals, alloys, zeolites) have no SMILES: output NO json:smiles block for them, never a placeholder atom or fragment. Follow [CRYSTAL STRUCTURES] if it is in this prompt; otherwise say in one sentence that this app cannot draw crystal structures here, and describe the unit cell in words.`,
 
   crystal: `[CRYSTAL STRUCTURES]

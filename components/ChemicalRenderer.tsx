@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 // @ts-expect-error 타입 선언이 없는 패키지
 import SmilesDrawer from 'smiles-drawer';
 import { lookupPubChemSmiles } from '../lib/pubchem';
+import { isRepeatUnit, bracketAt, chooseBracketMode, wrapBrackets } from '../lib/polymer';
+import { lookupPolymerUnit } from '../lib/polymer-units';
 
 interface ChemicalRendererProps {
     smiles: string;
@@ -31,9 +33,74 @@ const useThemeMode = () => {
     return isDark;
 };
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+// `*` 글자 — 수소 수가 정해지지 않아 글자는 "*" 하나뿐이다. 저장용 SVG 는 문서 밖이라 getBBox 대신 글자로 찾는다
+function removeStarLabels(svg: SVGSVGElement) {
+    for (const t of Array.from(svg.querySelectorAll('text'))) if (t.textContent?.trim() === '*') t.remove();
+}
+
+// 고분자 반복 단위(`*` 2개): 그린 뒤 `*` 글자를 지우고 괄호 + n. 연결 결합이 바깥 가로면 결합 위 괄호, 아니면 그림 전체를 감싼다(lib/polymer).
+// 원자 좌표는 drawer 그래프 좌표가 곧 SVG 좌표다(SvgWrapper.determineDimensions). 못 찾으면 false — 카드는 그대로 둔다.
+function drawRepeatBrackets(svg: SVGSVGElement, drawer: any, color: string): boolean {
+    const vs: any[] | undefined = drawer?.preprocessor?.graph?.vertices;
+    if (!Array.isArray(vs)) return false;
+    const stars = vs.filter(v => v?.value?.element === '*' && v.neighbours?.length === 1);
+    if (stars.length !== 2) return false;
+    const marks = stars.map(v => bracketAt(vs[v.neighbours[0]].position, v.position));
+    if (marks.some(m => !m)) return false;
+    removeStarLabels(svg);
+    const mode = chooseBracketMode(stars.map((v, i) => ({ pos: v.position, out: marks[i]!.out })));
+    const addPath = (d: string) => {
+        const path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', color);
+        path.setAttribute('stroke-width', '2');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        svg.appendChild(path);
+    };
+    let nAt: { x: number; y: number };
+    if (mode === 'bond') {
+        for (const m of marks) addPath(m!.path);
+        const right = marks.reduce((a, b) => (b!.low.x > a!.low.x ? b : a))!;
+        nAt = { x: right.low.x + Math.max(0, right.out.x) * 4 + 3, y: right.low.y + 11 };
+    } else {
+        // 화면에선 글자 폭까지 든 실제 그림 영역으로(원자 좌표만 쓰면 PMMA 의 H₃C 글자에 괄호가 겹쳤다).
+        // 저장용 SVG 는 문서 밖이라 getBBox 가 0 — 원자 좌표 범위 + 글자 몫 여백으로 물러선다
+        let box: { minX: number; minY: number; maxX: number; maxY: number; padX: number; padY: number };
+        let bb: DOMRect | null = null;
+        try { bb = svg.isConnected ? svg.getBBox() : null; } catch { bb = null; }
+        if (bb && bb.width > 0 && bb.height > 0) box = { minX: bb.x, minY: bb.y, maxX: bb.x + bb.width, maxY: bb.y + bb.height, padX: 10, padY: 4 };
+        else {
+            const drawn = vs.filter(v => v?.value?.isDrawn !== false && v?.position);
+            const xs = drawn.map(v => v.position.x), ys = drawn.map(v => v.position.y);
+            box = { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys), padX: 22, padY: 12 };
+        }
+        const w = wrapBrackets(box, box.padX, box.padY);
+        addPath(w.left);
+        addPath(w.right);
+        nAt = { x: w.low.x + 3, y: w.low.y + 8 };
+    }
+    const n = document.createElementNS(SVG_NS, 'text');
+    n.textContent = 'n';
+    n.setAttribute('x', String(nAt.x));
+    n.setAttribute('y', String(nAt.y));
+    n.setAttribute('fill', color);
+    n.setAttribute('font-size', '15');
+    n.setAttribute('font-style', 'italic');
+    n.setAttribute('font-family', 'Georgia, "Times New Roman", serif');
+    svg.appendChild(n);
+    return true;
+}
+
 const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, lookupName, width = 600, height, language = 'ko' }) => {
-    const [activeSmiles, setActiveSmiles] = useState(smiles);
+    // 많이 쓰는 고분자는 확인된 반복 단위 표로 그린다 — 모델이 `*` 없이 썼거나 이전에 저장된 카드라도 이름이 맞으면(lib/polymer-units)
+    const tableUnit = lookupPolymerUnit([lookupName, name]);
+    const [activeSmiles, setActiveSmiles] = useState(tableUnit ?? smiles);
     const [smilesSource, setSmilesSource] = useState<'llm' | 'pubchem'>('llm');
+    const repeatUnit = isRepeatUnit(tableUnit ?? smiles);
 
     // 분자 복잡도(SMILES 길이로 근사)에 맞춘 높이
     const resolvedHeight = height ?? (activeSmiles.length > 120 ? 460 : activeSmiles.length > 60 ? 380 : 300);
@@ -47,16 +114,17 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
     const isDark = useThemeMode();
 
     const i18n = {
-        ko: { smiles: 'SMILES', copy: '복사', copied: '복사됨', structure: '분자 구조', error: '오류', pubchem: 'PubChem 검증', llm: 'AI 생성' },
-        en: { smiles: 'SMILES', copy: 'COPY', copied: 'COPIED', structure: 'Molecular Structure', error: 'Error', pubchem: 'PubChem verified', llm: 'AI generated' },
-        es: { smiles: 'SMILES', copy: 'COPIAR', copied: 'COPIADO', structure: 'Estructura Molecular', error: 'Error', pubchem: 'Verificado PubChem', llm: 'Generado por IA' },
-        fr: { smiles: 'SMILES', copy: 'COPIER', copied: 'COPIÉ', structure: 'Structure Moléculaire', error: 'Erreur', pubchem: 'Vérifié PubChem', llm: 'Généré par IA' }
+        ko: { smiles: 'SMILES', copy: '복사', copied: '복사됨', structure: '분자 구조', error: '오류', pubchem: 'PubChem 검증', llm: 'AI 생성', repeat: '확인된 반복 단위' },
+        en: { smiles: 'SMILES', copy: 'COPY', copied: 'COPIED', structure: 'Molecular Structure', error: 'Error', pubchem: 'PubChem verified', llm: 'AI generated', repeat: 'Verified repeat unit' },
+        es: { smiles: 'SMILES', copy: 'COPIAR', copied: 'COPIADO', structure: 'Estructura Molecular', error: 'Error', pubchem: 'Verificado PubChem', llm: 'Generado por IA', repeat: 'Unidad repetitiva verificada' },
+        fr: { smiles: 'SMILES', copy: 'COPIER', copied: 'COPIÉ', structure: 'Structure Moléculaire', error: 'Erreur', pubchem: 'Vérifié PubChem', llm: 'Généré par IA', repeat: 'Motif répétitif vérifié' }
     };
     const t = i18n[language] || i18n.en;
 
     // PubChem 조회: 이름으로 찾았을 때만 검증 배지 — SMILES 로 되찾은 것은 표기만 바꾸고 'AI 생성' 유지(lib/pubchem.ts)
     useEffect(() => {
-        if (!name && !lookupName) return;
+        // 고분자는 PubChem 에 화합물(CID)이 없고, SMILES 되찾기는 `*` 를 바꿔 버린다 — 조회하지 않는다
+        if ((!name && !lookupName) || repeatUnit || tableUnit) return;
         let cancelled = false;
         lookupPubChemSmiles([lookupName, name], smiles).then(found => {
             if (cancelled || !found) return;
@@ -125,6 +193,11 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
         SmilesDrawer.parse(activeSmiles, (tree: any) => {
             try {
                 drawer.draw(tree, svgRef.current, theme);
+                // 괄호는 여백 자르기 전에 — 잘리지 않게
+                // 괄호를 못 그리면(`*` 에 곁가지가 붙은 `*(C)` 등) "*" 글자만 지운다
+                if (repeatUnit && svgRef.current) { if (!drawRepeatBrackets(svgRef.current, drawer, isDark ? '#fff' : '#222')) removeStarLabels(svgRef.current); }
+                // `*` 가 2개가 아니면(모델이 3개를 쓴 반복 단위 등) 괄호 없이 일반 분자로 — "*" 글자만 지운다
+                else if (svgRef.current && activeSmiles.includes('*')) removeStarLabels(svgRef.current);
                 // smiles-drawer 는 분자에 맞춘 정사각 viewBox 를 만든다 — 카드 폭에 늘리면 작은 분자 글자가 117px 까지 커졌다(PLAN_SHORT_VIEWPORT §2-1).
                 // 배율은 정사각 크기로 정하고(작은 분자 180px · 큰 분자 360px 상당 — 글자 크기를 고르게), 영역은 실제 그림에 맞춰 잘라
                 // 옆으로 긴 분자(콜레스테롤)의 위아래 빈칸을 없앤다.
@@ -169,6 +242,8 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
             try {
                 // 다운로드용은 항상 투명 배경 대신 흰색 배경을 넣거나, 라이트 테마로 그립니다.
                 drawer.draw(tree, tempSvg, 'light');
+                if (repeatUnit) { if (!drawRepeatBrackets(tempSvg, drawer, '#222')) removeStarLabels(tempSvg); }
+                else if (activeSmiles.includes('*')) removeStarLabels(tempSvg);
 
                 // 배경색 사각형 추가 (다운로드한 파일이 어디서든 잘 보이도록)
                 const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
@@ -212,11 +287,14 @@ const ChemicalRenderer: React.FC<ChemicalRendererProps> = ({ smiles, name, looku
                             </h3>
                             {name && (
                                 <span className={`text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded-md flex-shrink-0 ${
-                                    smilesSource === 'pubchem'
+                                    tableUnit
+                                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                        : smilesSource === 'pubchem'
                                         ? 'bg-blue-500/10 text-blue-500 dark:text-blue-400'
                                         : 'bg-slate-500/10 text-slate-400'
                                 }`}>
-                                    {smilesSource === 'pubchem' ? t.pubchem : t.llm}
+                                    {/* 표 밖의 반복 단위는 검증할 곳이 없어 "AI 생성" */}
+                                    {tableUnit ? t.repeat : smilesSource === 'pubchem' ? t.pubchem : t.llm}
                                 </span>
                             )}
                         </div>
