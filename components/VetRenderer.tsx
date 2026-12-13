@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import PlaceMap, { usePagePlaces, PinBadge } from './PlaceMap';
+import { isMappable } from '../lib/geo/places';
 
 interface Vet {
   name: string;
@@ -7,6 +9,9 @@ interface Vet {
   status: string;
   status_detail: string;
   license_date: string;
+  /** 인허가 TM 좌표를 바꾼 위경도 — 옛 카드·좌표 없는 병원은 없거나 0 */
+  lat?: number;
+  lon?: number;
 }
 
 interface VetData {
@@ -52,14 +57,22 @@ const STATUS_LABEL: Record<Lang, Record<string, string>> = {
   fr: { [API_OPEN]: 'Ouvert', [API_OPEN_NOW]: 'Ouvert', [API_CLOSED]: 'Fermé' },
 };
 
-const kakaoMapUrl = (name: string, address: string) =>
-  `https://map.kakao.com/link/search/${encodeURIComponent(name + ' ' + address.split(' ').slice(0, 3).join(' '))}`;
+// 좌표가 있으면 그 위치로, 없으면(옛 카드·좌표 없는 병원) 이름+주소 검색으로
+const kakaoMapUrl = (v: Vet) => isMappable(v.lat, v.lon)
+  ? `https://map.kakao.com/link/map/${encodeURIComponent(v.name)},${v.lat},${v.lon}`
+  : `https://map.kakao.com/link/search/${encodeURIComponent(v.name + ' ' + v.address.split(' ').slice(0, 3).join(' '))}`;
+
+// 지도 핀 — 참조가 렌더마다 바뀌면 지도가 범위를 다시 맞추므로 모듈 상수로 둔다
+const PIN_COLOR = '#14b8a6';
+const EMPTY_VETS: Vet[] = [];
+const pinTitle = (x: Vet) => x.name;
 
 export const VetRenderer: React.FC<VetRendererProps> = ({ data, language = 'ko' }) => {
   const lang: Lang = (['ko', 'en', 'es', 'fr'].includes(language as string) ? language : 'ko') as Lang;
   const tt = T[lang];
   const statusLabel = (raw: string) => STATUS_LABEL[lang][raw] ?? raw;
   const [page, setPage] = useState(0);
+  const pin = usePagePlaces(data?.vets ?? EMPTY_VETS, page, PAGE_SIZE, PIN_COLOR, pinTitle);
 
   const handlePhoneClick = (e: React.MouseEvent<HTMLAnchorElement>, phone: string) => {
     e.stopPropagation();
@@ -109,7 +122,8 @@ export const VetRenderer: React.FC<VetRendererProps> = ({ data, language = 'ko' 
       )}
 
       {/* 카드 */}
-      <div className="flex flex-col gap-2 w-full">
+      <PlaceMap places={pin.places} activeKey={pin.activeKey} onSelect={pin.select} panTarget={pin.panTarget} ariaLabel={`${data.query} ${tt.search}`} />
+      <div ref={pin.listRef} className="flex flex-col gap-2 w-full">
         {pageItems.map((v, i) => {
           const isOpen = v.status === API_OPEN || v.status === API_OPEN_NOW;
           const isClosed = v.status.includes(API_CLOSED) || v.status_detail.includes(API_CLOSED);
@@ -117,7 +131,10 @@ export const VetRenderer: React.FC<VetRendererProps> = ({ data, language = 'ko' 
           return (
             <div
               key={`${v.name}-${i}`}
-              className="relative w-full rounded-2xl border border-white/10 dark:border-white/[0.06] bg-white/60 dark:bg-white/[0.04] backdrop-blur-xl overflow-hidden"
+              className={`relative w-full rounded-2xl border border-white/10 dark:border-white/[0.06] bg-white/60 dark:bg-white/[0.04] backdrop-blur-xl overflow-hidden ${pin.isActive(i) ? 'ring-2 ring-indigo-400/70' : ''}`}
+              data-place-key={pin.keyFor(i)}
+              onMouseEnter={() => pin.hover(i)}
+              onClick={() => pin.focus(i)}
             >
               {/* 왼쪽 강조 띠 */}
               <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl ${
@@ -130,6 +147,7 @@ export const VetRenderer: React.FC<VetRendererProps> = ({ data, language = 'ko' 
                   <div className="min-w-0 flex-1">
                     {/* 이름 + 상태 배지 */}
                     <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                      <PinBadge label={pin.labelFor(i)} color={PIN_COLOR} />
                       <span className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-white truncate max-w-[160px] sm:max-w-[320px] lg:max-w-[540px]">
                         {v.name}
                       </span>
@@ -176,7 +194,7 @@ export const VetRenderer: React.FC<VetRendererProps> = ({ data, language = 'ko' 
                     )}
                     {v.address && (
                       <a
-                        href={kakaoMapUrl(v.name, v.address)}
+                        href={kakaoMapUrl(v)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-yellow-400/10 hover:text-yellow-500 text-slate-500 dark:text-slate-400 transition-colors"

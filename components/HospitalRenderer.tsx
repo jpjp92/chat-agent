@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PlaceMap, { usePagePlaces, PinBadge } from './PlaceMap';
 
 interface Hospital {
   name: string;
@@ -71,11 +72,17 @@ const getTypeStyle = (type: string) =>
 const kakaoMapUrl = (lat: number, lon: number, name: string) =>
   `https://map.kakao.com/link/map/${encodeURIComponent(name)},${lat},${lon}`;
 
+// 지도 핀 — 참조가 렌더마다 바뀌면 지도가 범위를 다시 맞추므로 모듈 상수로 둔다
+const PIN_COLOR = '#3b82f6';
+const EMPTY_HOSPITALS: Hospital[] = [];
+const pinTitle = (x: Hospital) => x.name;
+
 export const HospitalRenderer: React.FC<HospitalRendererProps> = ({ data, language = 'ko' }) => {
   const lang: Lang = (['ko', 'en', 'es', 'fr'].includes(language as string) ? language : 'ko') as Lang;
   const tt = T[lang];
   const typeLabel = (raw: string) => TYPE_LABEL[lang][raw] ?? raw;
   const [page, setPage] = useState(0);
+  const pin = usePagePlaces(data?.hospitals ?? EMPTY_HOSPITALS, page, PAGE_SIZE, PIN_COLOR, pinTitle);
 
   const handlePhoneClick = (e: React.MouseEvent<HTMLAnchorElement>, phone: string) => {
     e.stopPropagation();
@@ -119,7 +126,8 @@ export const HospitalRenderer: React.FC<HospitalRendererProps> = ({ data, langua
       </div>
 
       {/* 카드 */}
-      <div className="flex flex-col gap-2 w-full">
+      <PlaceMap places={pin.places} activeKey={pin.activeKey} onSelect={pin.select} panTarget={pin.panTarget} ariaLabel={`${data.query} ${tt.search}`} />
+      <div ref={pin.listRef} className="flex flex-col gap-2 w-full">
         {pageItems.map((h, i) => {
           const typeStyle = getTypeStyle(h.type);
           const hasCoords = h.lat !== 0 && h.lon !== 0;
@@ -127,7 +135,10 @@ export const HospitalRenderer: React.FC<HospitalRendererProps> = ({ data, langua
           return (
             <div
               key={`${h.name}-${i}`}
-              className="relative w-full rounded-2xl border border-white/10 dark:border-white/[0.06] bg-white/60 dark:bg-white/[0.04] backdrop-blur-xl overflow-hidden"
+              className={`relative w-full rounded-2xl border border-white/10 dark:border-white/[0.06] bg-white/60 dark:bg-white/[0.04] backdrop-blur-xl overflow-hidden ${pin.isActive(i) ? 'ring-2 ring-indigo-400/70' : ''}`}
+              data-place-key={pin.keyFor(i)}
+              onMouseEnter={() => pin.hover(i)}
+              onClick={() => pin.focus(i)}
             >
               {/* 종별 왼쪽 강조 띠 */}
               <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl ${
@@ -142,6 +153,7 @@ export const HospitalRenderer: React.FC<HospitalRendererProps> = ({ data, langua
                   <div className="min-w-0 flex-1">
                     {/* 이름 + 종별 배지 */}
                     <div className="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                      <PinBadge label={pin.labelFor(i)} color={PIN_COLOR} />
                       <span className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-white truncate max-w-[160px] sm:max-w-[320px] lg:max-w-[540px]">
                         {h.name}
                       </span>

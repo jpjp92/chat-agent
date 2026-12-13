@@ -1,6 +1,9 @@
 'use client';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CHAINS, flatBranches, branchUrl, type ChainKey, type Branch } from '../lib/theaters';
+import { theaterCoords } from '../lib/theater-coords';
+import PlaceMap from './PlaceMap';
+import type { MapPlace } from '../lib/geo/places';
 import { setChainShowtimes } from '../lib/movie-context';
 import { authedFetch } from '../services/geminiService';
 import { reportClientError } from '../src/lib/client-error';
@@ -33,7 +36,7 @@ const T: Record<Lang, Record<string, string>> = {
   ko: {
     pickBranch: '지점 선택', collapse: '접기', moreChips: '더보기 +{n}', moreMovies: '영화 {n}개 더보기',
     fetchFail: '조회 실패', loading: '{branch} 조회 중', noShowtimes: '상영 회차 없음 (오늘/내일 모두)', noSearch: '검색 결과 없음', tomorrow: '내일',
-    noBranchShort: "'{region}'에는 지점이 없습니다", noBranchShortBare: '지점이 없습니다',
+    mapLabel: '영화관 위치 지도', noBranchShort: "'{region}'에는 지점이 없습니다", noBranchShortBare: '지점이 없습니다',
     noBranchLong: "{chain}는 '{region}' 지역에 지점이 없습니다. 위 목록에서 다른 지점을 선택할 수 있어요.",
     noBranchLongBare: '{chain}는 이 지역에 지점이 없습니다. 위 목록에서 다른 지점을 선택할 수 있어요.',
     summary: '영화 {movies} · 회차 {total}', at: '{at} 조회',
@@ -41,7 +44,7 @@ const T: Record<Lang, Record<string, string>> = {
   en: {
     pickBranch: 'Select a location', collapse: 'Collapse', moreChips: 'More +{n}', moreMovies: 'Show {n} more films',
     fetchFail: 'Lookup failed', loading: 'Loading {branch}', noShowtimes: 'No showtimes (today or tomorrow)', noSearch: 'No results', tomorrow: 'Tomorrow',
-    noBranchShort: "No location in '{region}'", noBranchShortBare: 'No location',
+    mapLabel: 'Theater map', noBranchShort: "No location in '{region}'", noBranchShortBare: 'No location',
     noBranchLong: "{chain} has no location in '{region}'. Pick another one from the list above.",
     noBranchLongBare: '{chain} has no location in this area. Pick another one from the list above.',
     summary: '{movies} films · {total} showings', at: 'as of {at}',
@@ -49,7 +52,7 @@ const T: Record<Lang, Record<string, string>> = {
   es: {
     pickBranch: 'Elegir sede', collapse: 'Contraer', moreChips: 'Más +{n}', moreMovies: 'Ver {n} películas más',
     fetchFail: 'Error de consulta', loading: 'Cargando {branch}', noShowtimes: 'Sin funciones (hoy ni mañana)', noSearch: 'Sin resultados', tomorrow: 'Mañana',
-    noBranchShort: "Sin sedes en '{region}'", noBranchShortBare: 'Sin sedes',
+    mapLabel: 'Mapa de cines', noBranchShort: "Sin sedes en '{region}'", noBranchShortBare: 'Sin sedes',
     noBranchLong: "{chain} no tiene sedes en '{region}'. Elige otra en la lista de arriba.",
     noBranchLongBare: '{chain} no tiene sedes en esta zona. Elige otra en la lista de arriba.',
     summary: '{movies} películas · {total} funciones', at: 'consultado {at}',
@@ -57,7 +60,7 @@ const T: Record<Lang, Record<string, string>> = {
   fr: {
     pickBranch: 'Choisir un cinéma', collapse: 'Réduire', moreChips: 'Plus +{n}', moreMovies: 'Voir {n} films de plus',
     fetchFail: 'Échec de la requête', loading: 'Chargement de {branch}', noShowtimes: "Aucune séance (ni aujourd'hui ni demain)", noSearch: 'Aucun résultat', tomorrow: 'Demain',
-    noBranchShort: "Aucun cinéma à '{region}'", noBranchShortBare: 'Aucun cinéma',
+    mapLabel: 'Carte des cinémas', noBranchShort: "Aucun cinéma à '{region}'", noBranchShortBare: 'Aucun cinéma',
     noBranchLong: "{chain} n'a aucun cinéma à '{region}'. Choisissez-en un autre dans la liste ci-dessus.",
     noBranchLongBare: "{chain} n'a aucun cinéma dans cette zone. Choisissez-en un autre dans la liste ci-dessus.",
     summary: '{movies} films · {total} séances', at: 'consulté {at}',
@@ -223,7 +226,7 @@ const SkeletonCard: React.FC = () => (
 // initial === null 은 "사용자가 말한 지역에 이 체인 지점이 없다"는 신호다(defaultsForRegion).
 // 조회를 건너뛰고 그 사실을 표시한다 — 다른 동네 기본 지점을 조회하면 그 지역 시간표처럼 읽힌다.
 // 드롭다운은 남겨 사용자가 직접 고를 수 있다.
-const ChainSection: React.FC<{ chainKey: ChainKey; nm: string; color: string; initial?: Branch | null; region?: string; tt: Record<string, string> }> = ({ chainKey, nm, color, initial, region, tt }) => {
+const ChainSection: React.FC<{ chainKey: ChainKey; nm: string; color: string; initial?: Branch | null; region?: string; tt: Record<string, string>; onBranch?: (chain: ChainKey, b: Branch | null) => void }> = ({ chainKey, nm, color, initial, region, tt, onBranch }) => {
   const list = useMemo(() => flatBranches(chainKey), [chainKey]);
   const noBranchForRegion = initial === null;
   const start = useMemo(() => initial?.code ? initial : (list[0] || { code: '', nm: '' }), [initial, list]);
@@ -232,6 +235,9 @@ const ChainSection: React.FC<{ chainKey: ChainKey; nm: string; color: string; in
   const [loading, setLoading] = useState(true);
   const [showAllMovies, setShowAllMovies] = useState(false);
   const reqId = useRef(0);
+
+  // 고른 지점을 위로 알린다 — 카드 위 지도 핀이 드롭다운을 따라간다
+  useEffect(() => { onBranch?.(chainKey, branch); }, [chainKey, branch, onBranch]);
 
   useEffect(() => {
     let alive = true;
@@ -324,12 +330,26 @@ const ChainSection: React.FC<{ chainKey: ChainKey; nm: string; color: string; in
   );
 };
 
+// 지도 핀 머리글자 — 체인 색과 함께 구분
+const PIN_LABEL: Record<ChainKey, string> = { cgv: 'C', lotte: 'L', mega: 'M' };
+
 export const MovieRenderer: React.FC<{ data: MovieData; language?: Lang }> = ({ data, language = 'ko' }) => {
   const tt = T[pickLang(language)];
+  const [picked, setPicked] = useState<Partial<Record<ChainKey, Branch | null>>>({});
+  const onBranch = useCallback((chain: ChainKey, b: Branch | null) => {
+    setPicked((prev) => (prev[chain]?.code === b?.code ? prev : { ...prev, [chain]: b }));
+  }, []);
+  // 체인별 고른 지점 하나씩 — 좌표표에 있는 것만 핀(없으면 지도 자체가 안 뜬다)
+  const places = useMemo<MapPlace[]>(() => CHAINS.flatMap((ch) => {
+    const b = picked[ch.key];
+    const c = theaterCoords(ch.key, b?.code);
+    return b && c ? [{ ...c, label: PIN_LABEL[ch.key], title: `${ch.nm} ${b.nm}`, color: ch.color, key: ch.key }] : [];
+  }), [picked]);
   return (
     <div className="my-4 flex flex-col gap-3.5">
+      <PlaceMap places={places} height={220} ariaLabel={data?.region ? `${data.region} ${tt.mapLabel}` : tt.mapLabel} />
       {CHAINS.map((ch) => (
-        <ChainSection key={ch.key} chainKey={ch.key} nm={ch.nm} color={ch.color} initial={data?.defaults?.[ch.key]} region={data?.region} tt={tt} />
+        <ChainSection key={ch.key} chainKey={ch.key} nm={ch.nm} color={ch.color} initial={data?.defaults?.[ch.key]} region={data?.region} tt={tt} onBranch={onBranch} />
       ))}
     </div>
   );

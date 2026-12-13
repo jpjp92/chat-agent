@@ -31,7 +31,7 @@
 ## 3. 구현
 - **좌표 변환** `lib/geo/tm.ts` — EPSG:5174 TM → WGS84 순수 함수(의존성 없이, proj4 결과와 1e-5° 이내). `vet-tool` 이 `CRD_INFO_X/Y` 를 `lat`·`lon` 으로 넘긴다(없거나 이상하면 0 → 지도에서 빠짐).
 - **지도 컴포넌트** `components/PlaceMap.tsx`
-  - 키는 서버 env `KAKAO_JS_API_KEY` 를 `/api/map-key` 가 실행 시점에 내려준다(빌드 묶음에 넣지 않음, 키 교체에 재배포 불필요). SDK 주소(`appkey=`)로 브라우저엔 보이는 값이라 막는 건 콘솔의 JavaScript SDK 도메인 제한. 키가 없으면 아무것도 그리지 않는다(지금처럼 링크만) — 키 등록 전에도 화면이 깨지지 않는다.
+  - 키는 서버 env `KAKAO_JS_API_KEY` 를 `/api/map-key` 가 실행 시점에, 로그인(게스트 포함) 확인 뒤 내려준다(`test-route-auth` 규칙 — 아무나 주소로 긁어 가지 못하게; 빌드 묶음에 넣지 않음, 키 교체에 재배포 불필요). SDK 주소(`appkey=`)로 브라우저엔 보이는 값이라 막는 건 콘솔의 JavaScript SDK 도메인 제한. 키가 없으면 아무것도 그리지 않는다(지금처럼 링크만) — 키 등록 전에도 화면이 깨지지 않는다.
   - 카드가 화면에 들어올 때만 SDK 를 한 번 불러온다(`autoload=false` + `kakao.maps.load`) — 첫 화면 JS·Lighthouse 영향 없음, 서버 호출·응답 지연 없음.
   - 핀은 번호·색 라벨(CustomOverlay, 이미지 파일 없음). 모든 핀이 보이게 범위 맞춤. 고른 핀(목록 hover·핀/항목 누름)은 색 뒤집기(흰 바탕·색 테두리·색 숫자) + 나머지 흐리게, **누르면** 그 핀으로 `panTo`(확대 그대로, hover 는 이동 없음).
   - 좌표 판정·범위 계산은 `lib/geo/places.ts` 순수 함수(하니스).

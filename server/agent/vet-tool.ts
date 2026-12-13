@@ -1,6 +1,7 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
+import { tm5174ToWgs84 } from "../../lib/geo/tm";
 
 // 행정안전부_동물_동물병원 조회서비스
 // 엔드포인트: /1741000/animal_hospitals/info
@@ -45,6 +46,11 @@ function extractItems(data: any): any[] {
     const raw = data?.response?.body?.items?.item;
     if (!raw) return [];
     return Array.isArray(raw) ? raw : [raw];
+}
+
+function vetLatLon(x: unknown, y: unknown): { lat: number; lon: number } {
+    const p = tm5174ToWgs84(parseFloat(String(x ?? '')), parseFloat(String(y ?? '')));
+    return p ? { lat: Number(p.lat.toFixed(6)), lon: Number(p.lon.toFixed(6)) } : { lat: 0, lon: 0 };
 }
 
 type AddressField = 'ROAD_NM_ADDR' | 'LOTNO_ADDR';
@@ -196,6 +202,8 @@ export const vetTool = tool(
                     status: h.SALS_STTS_NM || '',
                     status_detail: h.DTL_SALS_STTS_NM || '',
                     license_date: licenseDate,
+                    // 인허가 좌표는 EPSG:5174 TM(미터) — 카드 지도용 위경도로 바꾼다. 없거나 범위 밖이면 0(지도에서 빠짐)
+                    ...vetLatLon(h.CRD_INFO_X, h.CRD_INFO_Y),
                 };
             });
 

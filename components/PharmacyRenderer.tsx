@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import PlaceMap, { usePagePlaces, PinBadge } from './PlaceMap';
 
 interface PharmacyHours {
   mon: string; tue: string; wed: string; thu: string;
@@ -91,12 +92,18 @@ const checkIsOpen = (hoursToday: string | undefined, fallback: boolean): boolean
   return cur >= start && cur <= end;
 };
 
+// 지도 핀 — 참조가 렌더마다 바뀌면 지도가 범위를 다시 맞추므로 모듈 상수로 둔다
+const PIN_COLOR = '#10b981';
+const EMPTY_PHARMACIES: Pharmacy[] = [];
+const pinTitle = (x: Pharmacy) => x.name;
+
 export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, language = 'ko' }) => {
   const lang: Lang = (['ko', 'en', 'es', 'fr'].includes(language as string) ? language : 'ko') as Lang;
   const tt = T[lang];
   const [page, setPage] = useState(0);
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const todayKey = getTodayKey();
+  const pin = usePagePlaces(data?.pharmacies ?? EMPTY_PHARMACIES, page, PAGE_SIZE, PIN_COLOR, pinTitle);
 
   if (!data?.pharmacies?.length) {
     return (
@@ -159,7 +166,8 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
       )}
 
       {/* 카드 — w-full 로 내용 길이와 무관하게 폭 고정 */}
-      <div className="flex flex-col gap-2 w-full">
+      <PlaceMap places={pin.places} activeKey={pin.activeKey} onSelect={pin.select} panTarget={pin.panTarget} ariaLabel={`${data.query} ${tt.search}`} />
+      <div ref={pin.listRef} className="flex flex-col gap-2 w-full">
         {pageItems.map((p, i) => {
           const isExpanded = expandedIdx === i;
           const hasHours = !!p.hours;
@@ -169,7 +177,10 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
           return (
             <div
               key={`${p.name}-${i}`}
-              className="group relative w-full rounded-2xl border border-white/10 dark:border-white/[0.06] bg-white/60 dark:bg-white/[0.04] backdrop-blur-xl overflow-hidden transition-all duration-200 hover:border-emerald-400/30"
+              className={`group relative w-full rounded-2xl border border-white/10 dark:border-white/[0.06] bg-white/60 dark:bg-white/[0.04] backdrop-blur-xl overflow-hidden transition-all duration-200 hover:border-emerald-400/30 ${pin.isActive(i) ? 'ring-2 ring-indigo-400/70' : ''}`}
+              data-place-key={pin.keyFor(i)}
+              onMouseEnter={() => pin.hover(i)}
+              onClick={() => pin.focus(i)}
             >
               {/* 영업/종료 띠 */}
               <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-2xl ${isOpen ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`} />
@@ -183,6 +194,7 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
                   {/* 왼쪽 */}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 mb-0.5">
+                      <PinBadge label={pin.labelFor(i)} color={PIN_COLOR} />
                       <span className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-white truncate max-w-[140px] sm:max-w-[300px] lg:max-w-[520px] xl:max-w-[680px]">{p.name}</span>
                       <span className={`shrink-0 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full ${
                         isOpen

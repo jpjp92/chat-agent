@@ -6,7 +6,7 @@ import { CRYSTAL_SAMPLES, CRYSTAL_STORED_BLOCKS } from '../../../lib/crystal/sam
 import { Role, type Language, type Message } from '../../../types';
 
 // 표본 — 대표 입력(lib/crystal/samples)은 JSON 으로 직렬화, 저장 블록은 모델이 낸 원문 그대로. 사용자 대화 아님
-type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio'; block: string };
+type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio' | 'pharmacy' | 'hospital' | 'vet' | 'movie'; block: string };
 // 분자 — 크기별(원자 수 작은 것 → 큰 것). 그림이 카드 폭에 맞춰 늘어나 작은 분자가 지나치게 커지는지 본다
 const MOLECULES: [string, string, string][] = [
     ['acetone', '아세톤', 'CC(=O)C'],
@@ -16,6 +16,20 @@ const MOLECULES: [string, string, string][] = [
     ['cholesterol', '콜레스테롤', 'CC(C)CCCC(C)C1CCC2C1(CCC3C2CC=C4C3(CCC(C4)O)C)C'],
     ['atp', 'ATP', 'C1=NC(=C2C(=N1)N(C=N2)C3C(C(C(O3)COP(=O)(O)OP(=O)(O)OP(=O)(O)O)O)O)N'],
     ['paclitaxel', '파클리탁셀', 'CC1=C2C(C(=O)C3(C(CC4C(C3C(C(C2(C)C)(CC1OC(=O)C(C(C5=CC=CC=C5)NC(=O)C6=CC=CC=C6)O)O)OC(=O)C7=CC=CC=C7)(CO4)OC(=O)C)O)C)OC(=O)C'],
+];
+const PT: [number, number][] = [[37.4979, 127.0276], [37.5006, 127.0262], [37.4952, 127.0292], [37.5013, 127.0300], [37.4968, 127.0241]];
+const PLACE_SAMPLES: [string, Sample['kind'], string, unknown][] = [
+    ['pharmacy', 'pharmacy', '장소 약국 5곳', { query: '강남역 약국', pharmacies: PT.map(([lat, lon], i) => ({
+        name: `미리보기약국 ${i + 1}`, address: `서울 강남구 테헤란로 ${100 + i * 7}`, phone: '02-000-0000', lat, lon,
+        hours_today: '09:00~21:00', is_open_now: i !== 3 })) }],
+    ['hospital', 'hospital', '장소 병원 5곳', { query: '강남역 내과', count: 5, hospitals: PT.map(([lat, lon], i) => ({
+        name: `미리보기내과의원 ${i + 1}`, address: `서울 강남구 강남대로 ${300 + i * 9}`, phone: '02-000-0000', url: '', type: '의원',
+        doctor_count: 1 + i, established: '2015-03-02', lat, lon })) }],
+    // 4번째는 좌표 없음(옛 카드) — 번호·핀 없이 목록에만
+    ['vet', 'vet', '장소 동물병원 5곳(1곳 좌표 없음)', { query: '강남 동물병원', count: 5, vets: PT.map(([lat, lon], i) => ({
+        name: `미리보기동물병원 ${i + 1}`, address: `서울 강남구 역삼동 ${800 + i}`, phone: '02-000-0000', status: '영업/정상', status_detail: '정상',
+        license_date: '2018-05-01', ...(i === 3 ? {} : { lat, lon }) })) }],
+    ['movie', 'movie', '장소 영화관 강남', { region: '강남', defaults: { cgv: { code: '0056', nm: '강남' }, lotte: { code: '1|1|1023', nm: '도곡' }, mega: { code: '1372', nm: '강남' } } }],
 ];
 const SAMPLES: Record<string, Sample> = {
     ...Object.fromEntries(Object.entries(CRYSTAL_SAMPLES).map(([k, v]) => [k, { note: `결정 ${v.title} — 대표 입력`, kind: 'crystal', block: JSON.stringify(v, null, 2) }])),
@@ -33,6 +47,8 @@ const SAMPLES: Record<string, Sample> = {
     // 생물 3D 는 RCSB 에서 받아 그린다(네트워크 필요) — 첫 시점 확인용: DNA(긴 나선)·헤모글로빈(구형)·콜라겐(아주 긴 막대)
     ...Object.fromEntries(([['dna', '1BNA', 'B-DNA Dodecamer'], ['hemoglobin', '4HHB', 'Hemoglobin'], ['collagen', '1BKV', 'Collagen'], ['insulin', '4INS', 'Insulin']] as const)
         .map(([k, pdbId, name]) => [`bio-${k}`, { note: `생물 3D ${name}`, kind: 'bio', block: JSON.stringify({ type: 'pdb', title: name, data: { pdbId, name } }, null, 2) }])),
+    // 장소 카드 인라인 지도(PLAN_INLINE_MAP_261213) — 가상의 장소·좌표(강남역 근처). 지도는 서버 env KAKAO_JS_API_KEY + 도메인 등록이 있어야 뜬다
+    ...Object.fromEntries(PLACE_SAMPLES.map(([k, kind, note, data]) => [`place-${k}`, { note, kind, block: JSON.stringify(data, null, 2) }])),
 };
 
 // 본문 길이 — 말풍선은 내용 폭으로 줄어든다. none(카드만)·short·long(최대 폭) 에서 카드 폭이 같아야 한다(hasFixedCard)
