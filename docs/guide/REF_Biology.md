@@ -84,18 +84,20 @@ Biological processes (action potential …) use `json:biosim` — see [the secti
 
 ---
 
-## json:biosim — 생물 과정 시뮬레이션 (2026-12-04)
+## json:biosim — 생물 과정 시뮬레이션 (2026-12-04, 12-13 type 3개)
 
-`json:bio` 는 분자(PDB·서열), `json:biosim` 은 모형으로 계산하는 과정. LLM 은 `type`·`parameters` 만 내고 숫자는 렌더러가 계산한다. 계획: [PLAN_BIO_DIAGRAM_261129](../plans/PLAN_BIO_DIAGRAM_261129.md) §6.
+`json:bio` 는 분자(PDB·서열), `json:biosim` 은 모형으로 계산하는 과정. LLM 은 `type`·`parameters` 만 내고 숫자는 렌더러가 계산한다. 계획: [PLAN_BIO_DIAGRAM_261129](../plans/PLAN_BIO_DIAGRAM_261129.md) §6 · 2단계 [PLAN_BIOSIM_POPGEN_261213](../plans/PLAN_BIOSIM_POPGEN_261213.md).
+
+구현된 type(`BIOSIM_TYPES`): `hodgkin-huxley` · `hardy-weinberg` · `selection`. 라우팅: 집단유전 모형(HW 유전자형·보인자 빈도, 관찰 수 평형 검정, 한 유전자 선택)은 보여 달라는 말이 없어도 `biology`(카드가 계산값을 보여 준다), 한 가족 안의 유전(교배·자녀 형질 확률)은 `general` — [REF_ROUTER_LABELS](REF_ROUTER_LABELS.md).
 
 | 단계 | 파일 |
 |---|---|
 | 프롬프트 조각 | `server/agent/prompt.ts` `biosim` (생물 의도에만 — `biology: ['bio','biosim','smiles']`) |
 | 형식 판정 | `lib/biosim/params.ts` `normalizeBioSim` — 모르는 type 은 null(그리지 않음), 숫자는 범위로 자름 |
-| 계산 | `lib/biosim/hodgkin-huxley.ts` |
+| 계산 | `lib/biosim/hodgkin-huxley.ts` · `hardy-weinberg.ts` · `selection.ts` |
 | 렌더러 | `components/BioSimRenderer.tsx` — 공통 블록 틀(제목·요약 숫자 3칸·그림·조작·계산 근거) |
-| 하니스 | `tests/test-biosim.mts` — HH 수치·관찰 시간 동기화·카드 상한 상수와 프롬프트 대조·**규칙 표 9개**(웹 테스트에서 깨졌던 행동마다 핵심어)·biosim 조각 3,000자 상한(덧대기 누적 방지 — 넘으면 압축부터) |
-| 실측 | `tests/manual/probe-biosim-generation.mts`(실호출 A/B — 기준 커밋 vs 작업 트리 조각, 두 조각이 같으면 멈춤, `BIOSIM_CASES`·`BIOSIM_MODEL=gemini-…`) · `tests/manual/audit-biosim-blocks.mjs [시작 ISO]`(호출 0 — DB 에 저장된 블록의 type·매개변수만) |
+| 하니스 | `tests/test-biosim.mts` — HH 수치·관찰 시간 동기화·카드 상한 상수와 프롬프트 대조·**규칙 표 14개**(웹 테스트·실측에서 깨졌던 행동마다 핵심어)·biosim 조각 4,200자 상한(type 3개 기준, 덧대기 누적 방지 — 넘으면 압축부터)·HW·선택 계산 검산 |
+| 실측 | `tests/manual/probe-biosim-generation.mts`(실호출 A/B — 기준 커밋 vs 작업 트리 조각, 두 조각이 같으면 멈춤, `BIOSIM_CASES`·`BIOSIM_MODEL=gemini-…`) · `tests/manual/audit-biosim-blocks.mjs [시작 ISO]`(호출 0 — DB 에 저장된 블록의 type·매개변수만) · `tests/manual/probe-biosim-popgen.mts`(HW·선택 4모델, `POPGEN_ROUTER=1` 이면 라우터만) |
 
 ### hodgkin-huxley
 ```json:biosim
@@ -109,6 +111,27 @@ Biological processes (action potential …) use `json:biosim` — see [the secti
 - **기본은 카드 하나.** 사용자가 비교할 조건을 나열할 때만 조건마다 블록 하나, 제목에 조건 이름 — 한 카드 안 겹쳐 그리기(Compare 모드)는 아직 없음.
 - **카드 상한 3 — 화면에서 건다**(`MAX_BIOSIM_CARDS`, `lib/biosim/params.ts`): 프롬프트의 "최대 3"은 GPT 에서 지켜지지 않아(전류 4조건 3/5·2/5 실패, Gemini 는 지킴) `ChatMessage` 가 4번째 자리에 한 줄 안내(4개 언어)를 두고 이후 블록은 그리지 않는다.
 - 본문(프롬프트 TEXT): 카드가 HH 로 계산했다고 말하고 정점·발화 수 같은 값은 쓰지 않는다(카드 숫자를 보라), "계산할 수 없다" 금지, 모든 카드의 총 시간을 한 값으로 단정 금지, 블록 이름(`json:biosim`) 대신 "카드". 카드 사용법만 물으면 새 블록 없이 설명.
-- 미구현 과정(자연선택·하디–바인베르크·피셔 등): type 을 지어내지 않고 "아직 지원하지 않는다" + 글 설명 — ASCII 그림·지어낸 데이터 금지, 이름 붙은 모형은 그 모형의 기전으로. 경위: DEV_261204 §7~12, DEV_261205 §3~4.
+- 미구현 과정(유전적 부동·포식자–피식자·피셔 성비·보상 회로 등): type 을 지어내지 않고 "아직 지원하지 않는다" + 글 설명 — ASCII 그림·지어낸 데이터 금지, 이름 붙은 모형은 그 모형의 기전으로. 경위: DEV_261204 §7~12, DEV_261205 §3~4.
 
 테스트 프롬프트: "활동전위가 생길 때 나트륨·칼륨 통로는 어떻게 움직여?", "TTX 를 처리하면 활동전위가 어떻게 돼?", "자극을 길게 주면 뉴런이 어떻게 발화해?"
+
+### hardy-weinberg
+```json:biosim
+{ "type": "hardy-weinberg", "title": "열성 유전병 1만 명 중 1명", "parameters": { "q2": 0.0001 } }
+```
+- 입력은 하나만(우선순위 `observed` > `p` > `q2`): `p` = A 빈도(0.001–0.999, 소수 넷째 자리) · `q2` = 열성 표현형 aa 빈도(p = 1 − √q2) · `observed: {AA, Aa, aa}` 개체 수(→ p̂ = (2AA + Aa)/2N, 합 0 이면 관찰 모드 아님).
+- 평형 모드: 지표 AA·Aa·aa 비율(1% 미만은 유효숫자 2자리 — 0.010%), 100명 격자(최대 나머지 반올림으로 합 100) + p²·2pq·q² 곡선·현재 p 커서, **p 슬라이더**.
+- 관찰 모드: 지표 p̂·χ²(자유도 1)·p 값(erfc(√(χ²/2))), 유전자형별 관찰(채움)·기대(점선) 막대 + 곡선, 판정 한 줄(p < 0.05 "평형에서 벗어남"), 기대 수 5 미만 칸이 있으면 계산 근거에 경고. 슬라이더 없음.
+- 본문: p·q·p²·2pq·q² 산수는 블록과 같은 값으로 써도 됨(보인자 = 2pq), χ²·p 값은 카드에 맡김. 숫자만 묻는 질문에도 풀이와 함께 카드.
+
+### selection
+```json:biosim
+{ "type": "selection", "title": "해로운 열성 대립유전자", "parameters": { "p0": 0.1, "fitness": { "AA": 1, "Aa": 1, "aa": 0.8 }, "generations": 100 } }
+```
+- 한 유전자 생존 선택, 무한 집단(부동·돌연변이·이동 없음): p' = (p²·w_AA + pq·w_Aa) / w̄. 적합도는 최댓값 1 로 정규화(0.001 눈금 — 0.995 같은 약한 선택 보존), 셋 다 0 이면 기본값, `generations` 10–1000(기본 100).
+- 판정: 중립(셋 같음) · 방향성(이형접합이 사이 — 유리한 쪽 고정, 99% 도달 세대) · 초우성(이형접합 최대 — 안정 p* = (w_Aa − w_aa)/(2w_Aa − w_AA − w_aa)) · 저우성(이형접합 최소 — 불안정 p*, 시작점이 p* 위면 A·아래면 a 고정).
+- 카드: 지표 마지막 세대 A 빈도·결과·평균 적합도 w̄, 세대별 p(A)·q(a) 곡선 + p* 점선(불안정은 점점선), **처음 빈도·적합도 3개 슬라이더**.
+- 본문: 방향(어느 대립유전자가 느는지, 안정 공존, 불안정 갈림)만, 세대 수·특정 세대 빈도는 쓰지 않음(카드가 보여 줌).
+- 실측(12-13): 선택 카드 8/8·매개변수 질문과 일치. HW 는 라우터 정의 보강 뒤 의도 24/24·카드 21/24(시각화 요청 12/12, 계산형 9/12 — luna 가 가끔 글로만) — [DEV_261213 §11](../logs/2026/12/DEV_261213.md).
+
+테스트 프롬프트(2단계): "하디-바인베르크에서 A 빈도가 0.3이면 유전자형 빈도는?", "열성 유전병이 1만 명 중 1명이면 보인자 비율은?", "MM 298명, MN 489명, NN 213명이 관찰됐어. 평형인지 검정해줘", "해로운 열성 대립유전자가 자연선택으로 어떻게 줄어드는지 보여줘", "겸상적혈구처럼 이형접합이 유리하면 빈도가 어떻게 유지돼?"

@@ -1,6 +1,6 @@
 # PLAN: 수학 시각화 — 표 안 수식 결함(P0) + 수학 전용 그래프 블록 `json:mathplot`
 
-> 작성일: 2026-12-13 · **상태: P0·Phase 1 구현(미커밋) — 모델 실측·사용자 TC 전**
+> 작성일: 2026-12-13 · **상태: P0·Phase 1 커밋(5ad71d4·461d9af, 보안 보강 841e3ac·e3a05c6) — 배포 뒤 사용자 TC·Phase 2 남음** · 현재 동작: [REF_Math](../guide/REF_Math.md)
 > 계기: 사용자 — dev 에서 "절대값 함수 표로 정리" 답의 표가 `$$y=` | `x` 로 깨짐, 함수 그래프가 범용 꺾은선 차트로 나옴. 외부(GPT) 정리안 "Chat Agent 수학 시각화 이슈 및 개선 계획"(MathPlot) 검토.
 > 관련: [PLAN_PHYSICS_SIM_261205](PLAN_PHYSICS_SIM_261205.md)(물리 도해 — LLM 은 매개변수만, 계산은 순수 함수) · [PLAN_BIO_DIAGRAM_261129](PLAN_BIO_DIAGRAM_261129.md)(json:biosim 슬라이더) · [DEV_261213](../logs/2026/12/DEV_261213.md) §9
 

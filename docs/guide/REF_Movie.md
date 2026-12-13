@@ -155,4 +155,5 @@ node scripts/test-branch-list.mjs   # 로컬 전용 — data/theater-branches.js
 - **좌석 부족 강조**: 잔여/총석 15% 미만이면 칩 테두리·좌석수 적색.
 - **오늘 0건 시 내일 폴백**: 오늘 상영 회차 없으면 자동으로 내일 조회 후 `내일` 배지 표시.
 - **지점 데이터**: `data/theater-branches.json`(CGV 173 · 롯데 132 · 메가박스 111 = **416지점**, 2026-10-18) 빌드 타임 번들 → 드롭다운 즉시 표시(추가 요청 없음). 갱신은 로컬 전용 `scripts/test-branch-list.mjs` 재스크랩 후 복사.
+- **인라인 지도**(12-13, [PLAN_INLINE_MAP_261213](../plans/PLAN_INLINE_MAP_261213.md)): 세 체인에서 고른 지점을 체인 색 핀으로, 드롭다운을 바꾸면 핀·범위가 따라간다. 좌표는 `data/theater-coords.json`(**399/416곳**, 네이버 지역 검색으로 만든 표 — 생성 스크립트 `docs/guide/db/sync-theater-coords.mjs`, 앱은 파일만 읽음) · `lib/theater-coords.ts`. 표에 없는 지점은 지도에서만 빠진다
 - **서울 리전**: `/api/showtimes`는 `preferredRegion='icn1'` — 한국 극장 API 접근(law-tool과 동일 이유).

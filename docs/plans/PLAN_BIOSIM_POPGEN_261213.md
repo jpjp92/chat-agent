@@ -1,6 +1,6 @@
 # PLAN_BIOSIM_POPGEN_261213 — 생물 2단계: 하디-바인베르크·자연선택 카드
 
-> 작성: 2026-12-13 · 상태: **구현·하니스 완료(미커밋) — 모델 실측·사용자 TC 전** · 계기: 사용자 결정(12-13, [PLAN_BIOSIM_ORGAN_261213](PLAN_BIOSIM_ORGAN_261213.md) §7 — 심장 주기보다 먼저) · 앞선 계획: [PLAN_BIO_DIAGRAM_261129](PLAN_BIO_DIAGRAM_261129.md) §6(2단계 = `selection`·`hardy-weinberg`)
+> 작성: 2026-12-13 · 상태: **커밋(a10a407) — 배포 뒤 사용자 TC(폰 폭 포함)** · 현재 동작: [REF_Biology](../guide/REF_Biology.md) · 계기: 사용자 결정(12-13, [PLAN_BIOSIM_ORGAN_261213](PLAN_BIOSIM_ORGAN_261213.md) §7 — 심장 주기보다 먼저) · 앞선 계획: [PLAN_BIO_DIAGRAM_261129](PLAN_BIO_DIAGRAM_261129.md) §6(2단계 = `selection`·`hardy-weinberg`)
 > 지금: 두 과정은 프롬프트가 "카드 없음, 글·표로" 로 막아 둠(12-05 모델이 `natural-selection` type 을 지어낸 뒤).
 
 ## 1. 결론

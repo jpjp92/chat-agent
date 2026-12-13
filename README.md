@@ -3,7 +3,7 @@
 **AXVI Agent (액스비 에이전트)** — *Axiom × Visual Intelligence*
 > Reasoning Beyond Conversation.
 
-A multi-provider AI agent built on Gemini and OpenAI. A LangGraph.js agent routes each message to web search, public-data tools, or one of 15 interactive renderers, and streams the answer back with numbered citations. Scientific answers come with computed, interactive visuals — physics diagrams, a neuron simulation, crystal and protein structures, molecules and sky maps.
+A multi-provider AI agent built on Gemini and OpenAI. A LangGraph.js agent routes each message to web search, public-data tools, or one of 16 interactive renderers, and streams the answer back with numbered citations. Scientific answers come with computed, interactive visuals — function graphs with sliders, physics diagrams, neuron and population-genetics simulations, crystal and protein structures, molecules and sky maps.
 
 - **Two providers, one chat**: Gemini 3.8 / 3.6 Flash and GPT-6 luna / GPT-5.6 luna, switchable per conversation
 - **Grounded answers**: web search with clickable `[N]` citations, decided per turn by a tiered search policy
@@ -64,22 +64,23 @@ Naming, colors and logo usage: [REF_Brand](docs/guide/REF_Brand.md)
 Routing, tool binding, model policy and streaming: [REF_Architecture](docs/guide/REF_Architecture.md)
 Which intent a message should get (the rules behind the router tests and golden set): [REF_ROUTER_LABELS](docs/guide/REF_ROUTER_LABELS.md)
 
-### 1-3. Renderers (15)
+### 1-3. Renderers (16)
 
 | Renderer | Shows | Data source |
 | --- | --- | --- |
 | 💊 Drug | Pill identification, drug info | MFDS pill DB + ConnectDI |
-| 🏥 Pharmacy | Nearby pharmacies, open now | Public Data Portal pharmacy API |
-| 🏨 Hospital | Hospitals, treatment hours, ER | HIRA hospital + detail services |
-| 🐾 Vet | Animal hospitals | MOIS animal hospital service |
+| 🏥 Pharmacy | Nearby pharmacies, open now, numbered pins on an inline map | Public Data Portal pharmacy API (Kakao Local search when it is down) + Kakao Maps |
+| 🏨 Hospital | Hospitals, treatment hours, ER, numbered pins on an inline map | HIRA hospital + detail services (Kakao Local search when HIRA is down) + Kakao Maps |
+| 🐾 Vet | Animal hospitals, numbered pins on an inline map | MOIS animal hospital service (TM → lat/lon in code) + Kakao Maps |
 | ⚖️ Law | Statutes and articles | Korea Law Information Center API |
 | 📄 Paper | Research papers | PubMed + CrossRef, arXiv |
-| 🎬 Movie | Today's showtimes | Lotte / Megabox / CGV |
+| 🎬 Movie | Today's showtimes, chosen branches on an inline map | Lotte / Megabox / CGV + theater coordinate table (399/416) |
 | 🌦️ Weather | Current + 5-day forecast | KMA (Korea), OpenWeather (global) |
 | 🧪 Chemistry | 2D molecule structures, checked against PubChem before drawing (cached in the browser); polymers drawn as a bracketed repeat unit | smiles-drawer + PubChem |
 | 💎 Crystal | Ideal cubic crystal structures — perovskite, rock salt, CsCl, fcc, bcc; coordinates, coordination and Z computed in code | NGL Viewer + `lib/crystal` |
 | 🧬 Biology | 3D protein structures | NGL Viewer (PDB) |
-| 🧫 Biology simulation | Interactive models of biological processes — neuron action potential (Hodgkin–Huxley); values computed in code | SVG + `lib/biosim` |
+| 🧫 Biology simulation | Interactive models of biological processes — neuron action potential (Hodgkin–Huxley), Hardy–Weinberg (incl. χ² test of observed counts), natural selection on one gene; values computed in code | SVG + `lib/biosim` |
+| 📈 Math graph | Function graphs from expressions — sliders for parameters, cuts at asymptotes and jumps, π ticks; points computed in the browser (no eval) | SVG + `lib/mathplot` |
 | 📐 Physics | Interactive diagrams — incline, projectile (with ▶ playback), collision, free-body (values computed in code) | SVG + `lib/physics` |
 | ✨ Astronomy | Constellations and sky maps | Canvas + astronomy-engine |
 | 📊 Chart | 9 chart types · source-kind labels (official / secondary) | ApexCharts |
@@ -90,7 +91,8 @@ Per-renderer schemas and test prompts: [docs/guide/](docs/guide/README.md)
 
 - **Lighthouse**: Performance 91 · Best Practices 100 · CLS 0.00 — JS 365 KB gzip
 - **Uploads**: presigned URLs, token required, files isolated per user by Storage RLS
-- **URL fetching**: SSRF protection on every server-side fetch (IP checks, DNS answers, per-redirect re-check) → [DEV_261010](docs/logs/2026/10/DEV_261010.md)
+- **URL fetching**: SSRF protection on every server-side fetch (IP checks, DNS answers, per-redirect re-check) → [DEV_261010](docs/logs/2026/10/DEV_261010.md). Token, signed and account URLs are kept out of the shared URL cache
+- **Image proxy**: allow-listed hosts (final redirect host too), format decided from the bytes (no SVG/HTML), 10 MB cap. API responses are `private, no-store` → [PLAN_SECURITY_CACHE](docs/plans/PLAN_SECURITY_CACHE_261204.md)
 - **Errors**: internal messages never reach the browser. Users see a localized notice; the chat route logs codes, fixed markers and the turn ID instead of the original text. All error and result codes are listed in one place → [REF_ErrorCodes](docs/guide/REF_ErrorCodes.md)
 - **Per-turn log**: one `[turn]` JSON line per request — allowlisted fields and enum values only (intent, model, search, timings, outcome, error code). No question, answer, URL, user or session ID
 - **Turn ID**: a random per-turn UUID links the `[turn]` line, the LangSmith root run and the saved message rows (`chat_messages.trace_id`). It is not tied to a user or session → [PLAN_TRACE_ID_261108](docs/plans/PLAN_TRACE_ID_261108.md)
@@ -182,7 +184,7 @@ npm run dev      # http://localhost:3000
 
 ```bash
 npm run verify   # strict typecheck + ESLint errors + knip + harnesses — run before every commit
-npm test         # 66 harnesses, no network or secrets needed
+npm test         # 70 harnesses, no network or secrets needed
 ```
 
 Harness list and how to add one: [tests/README.md](tests/README.md)
@@ -198,17 +200,17 @@ Harness list and how to add one: [tests/README.md](tests/README.md)
 │   ├── page.tsx, layout.tsx
 │   ├── privacy/, terms/ # legal pages
 │   └── api/            # chat (SSE), fetch-url, speech, sessions, showtimes, parse-document,
-│                       # create-signed-url, proxy-image, sync-drug-image, summarize-title, client-log
+│                       # create-signed-url, proxy-image, sync-drug-image, summarize-title, client-log, map-key
 ├── server/
 │   ├── agent/          # LangGraph graph, router, generator, tools, search policy, prompts
 │   ├── openai/         # OpenAI Responses adapter
 │   ├── tts/            # TTS split, retry, synthesis
 │   └── ...             # model registry, key rotation, SSRF guard, PDF detection
-├── components/         # UI and the 15 renderers
+├── components/         # UI and the 16 renderers
 ├── src/
 │   ├── hooks/          # useAuthSession, useChatSessions, useChatStream
 │   └── lib/            # client model registry, loading status, error reporting
-├── lib/              # pure calculation for renderers (physics, biosim, crystal, polymer), PubChem, Supabase client
+├── lib/              # pure calculation for renderers (physics, biosim, crystal, polymer, mathplot, geo), PubChem, Supabase client
 ├── utils/            # astronomy math, math normalization, streaming markdown
 ├── services/           # client API layer
 ├── tests/              # regression harnesses (npm test); manual/ holds live-provider probes

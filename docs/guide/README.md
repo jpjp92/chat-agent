@@ -1,6 +1,6 @@
 # Guide Index
 
-> 최종 점검: 2026-11-13
+> 최종 점검: 2026-12-14
 
 현재 동작을 설명하는 레퍼런스와 기능별 테스트 프롬프트의 진입점이다. 전체 프로젝트 현황은 [docs/README](../README.md), 구현 이력은 [DEV_HISTORY](../DEV_HISTORY.md), 실행 순서는 [PLAN_INDEX](../plans/PLAN_INDEX.md)를 따른다.
 
@@ -29,7 +29,7 @@
 | 의약품·약국·병원·동물병원 | [Drug](REF_Drug.md), [이미지 약 식별](REF_PillIdentify.md), [Pharmacy](REF_Pharmacy.md), [Hospital](REF_Hospital.md), [Vet](REF_Vet.md) |
 | 법령 | [Law](REF_Law.md) |
 | 논문·근거 (PubMed·arXiv) | [Paper](REF_Paper.md) — **arXiv 검색어 3계약**(AND 조립 · 범용어 금지 · 제목 구절 폴백)과 로컬 확인 체크리스트 A~K · 실측 기록 |
-| 차트·과학 시각화 | [Chart](REF_Chart.md), [Biology](REF_Biology.md), [Chemistry](REF_Chemistry.md), [Physics](REF_Physics.md), [Constellation](REF_Constellation.md) |
+| 차트·과학 시각화 | [Chart](REF_Chart.md), [Math](REF_Math.md)(수학 의도·함수 그래프·표 안 수식), [Biology](REF_Biology.md)(3D·활동전위·하디-바인베르크·자연선택), [Chemistry](REF_Chemistry.md), [Physics](REF_Physics.md), [Constellation](REF_Constellation.md) |
 
 ## 설계 참고자료
 

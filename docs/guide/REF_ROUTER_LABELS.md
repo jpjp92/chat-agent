@@ -2,7 +2,7 @@
 
 > 라우터 시험 세트·골든셋의 기대값을 정하는 기준. 사람과 LLM judge(`tests/manual/probe-router-judge.mts`)가 같은 문서를 본다.
 > 라우터 프롬프트(`server/agent/nodes/router.ts`)를 그대로 옮긴 것이 아니라 **사용자가 받아야 할 결과** 기준이다.
-> 결정 경위: [PLAN_DECISION_ROUTER_261019 §16·§18](../plans/PLAN_DECISION_ROUTER_261019.md). 최종 갱신 2026-10-23.
+> 결정 경위: [PLAN_DECISION_ROUTER_261019 §16·§18](../plans/PLAN_DECISION_ROUTER_261019.md). 최종 갱신 2026-12-14(`math` 의도·집단유전 경계).
 
 ## 원칙
 
@@ -24,7 +24,9 @@
 | `weather` | 장소의 현재 날씨·단기 예보 | 계절·현상(장마·태풍·미세먼지) → general+검색 · 날씨 단어가 든 노래·관용구 → general |
 | `paper_search` | 논문·연구를 찾아 달라 — 생체·의학 분야(pubmed) | 논문 쓰는 법·인용 형식 → general · 특정 회사·인물이 **무엇을 하는지**("뉴럴링크 BCI 최근 연구 동향") → general(그들의 논문 요청은 유지) · 인문·역사·법 분야 논문 → general(두 DB 밖) |
 | `arxiv_search` | 논문을 찾아 달라 — 수학·물리·컴퓨팅·공학 분야 | 공부 순서·강의 추천 → general |
+| `math` | 수학 **그 자체** — 개념·정리, 문제 단계 풀이·검산, 함수 모양·계수에 따른 이동(12-13) | 실세계 수치 차트 → data_viz · 생활 계산(더치페이·세금·단위) → general · 힘·운동 도해 → physics · **다른 과학 안의 공식**(유전자형·보인자 빈도, 반응량, 물리량)은 숫자만 물어도 그 과학 |
 | `biology` · `chemistry` · `physics` · `astronomy` · `data_viz` | 구조·분자·시뮬레이션·하늘 지도·차트를 **보여 달라**. astronomy 는 **오늘 밤 하늘 어디에 보이는지**(별자리·행성 위치)도 포함 | 같은 주제의 설명·이유 → general. 분자 수준 현상의 이유(소금이 녹는 이유)는 `alt: chemistry` |
+| `biology`(집단유전, 12-13) | 하디-바인베르크 유전자형·보인자 빈도, 관찰 유전자형 수의 평형 검정, 한 유전자 자연선택 — **보여 달라는 말이 없어도**(카드가 계산값을 보여 준다). 이 값들을 "시각화" 해 달라는 것도 data_viz 가 아니라 biology | 한 가족 안의 유전(교배 결과·자녀 혈액형 확률) → general · 유전적 부동·포식자-피식자 등 카드 없는 모형 설명 → general |
 | `general` | 나머지 전부 — 코드·글쓰기·추천·상식·잡담 | |
 
 ## 카드 후속 (follow_up)

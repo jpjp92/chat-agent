@@ -64,7 +64,8 @@ Reference prompts for testing the `json:vet` renderer and the animal hospital se
 ## Tips
 
 - **영업상태 뱃지**: 영업중(틸) · 휴업(앰버) · 폐업(슬레이트)
-- **좌표계 제약**: API가 EPSG:5174 좌표 반환 → WGS84 변환 불가 → 병원명+주소 텍스트 기반 카카오지도 검색 링크
+- **좌표 변환**(12-13): API 의 EPSG:5174 TM 좌표(`CRD_INFO_X/Y`)를 `lib/geo/tm.ts` 가 위경도로 바꿔 `lat`·`lon` 으로 넘긴다(proj4 결과와 1e-5° 이내, 없거나 이상하면 0 → 지도에서 빠짐). 링크는 여전히 병원명+주소 검색
+- **인라인 지도**(12-13, [PLAN_INLINE_MAP_261213](../plans/PLAN_INLINE_MAP_261213.md)): 카드 안 카카오맵에 현재 페이지 항목을 목록과 같은 번호 핀으로(`components/PlaceMap.tsx`). 고른 핀(목록 hover·핀/항목 누름)은 색 뒤집기 + 나머지 흐리게, 누르면 그 핀으로 이동. 좌표 없는 항목은 핀·번호 없이 목록에만. 키는 서버 env `KAKAO_JS_API_KEY` 를 `/api/map-key` 가 내려주고, 없으면 지도 없이 링크만. SDK 는 카드가 화면에 들어올 때만
 - **전화번호**: 모바일 `tel:` 링크 / 데스크톱 클립보드 복사 + Toast
 - **인허가일자**: 병원 개원 연혁 표시 (`license_date`)
 - **0건 시 동작**: 영업중 조건 → 전체 상태로 자동 재조회

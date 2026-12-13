@@ -44,7 +44,7 @@
 **이번 턴에 새 이미지가 없고**, 히스토리에 이미지가 있고, 검색 신호가 있으면 미디어를 빼고 검색을 켠다.
 
 - 대상: `general` · `medical_qa`
-- **제외: 렌더러 5종**(`astronomy`·`biology`·`chemistry`·`physics`·`data_viz`) — 히스토리 이미지가
+- **제외: 렌더러 의도**(`astronomy`·`biology`·`chemistry`·`physics`·`data_viz`, 12-13 부터 `math` 도 — 검색 off 집합 `rendererIntents`) — 히스토리 이미지가
   답의 **대상**일 수 있고(`이 사진 속 분자 구조 그려줘`) tier 200 으로 어차피 off 다
 
 ### 1-3. 논문이냐 소프트웨어 산출물이냐

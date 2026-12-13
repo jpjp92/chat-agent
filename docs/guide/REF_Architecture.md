@@ -28,7 +28,7 @@ flowchart TB
     subgraph Frontend ["Frontend (React 19 + Next.js App Router)"]
         UI[Main UI]
         Stream[useChatStream]
-        Renderers["Renderers (15)"]
+        Renderers["Renderers (16)"]
     end
 
     subgraph FetchAPI ["/api/fetch-url"]
@@ -249,7 +249,7 @@ flowchart TB
 - Wikidocs(Cloudflare): Direct 생략 → ScrapingBee render_js/premium/KR → browserless → FAILED
 - OpenAI Web Search는 기본 OFF. `OPENAI_URL_FALLBACK_ENABLED=true`일 때 허용 호스트에서만 최후단 보조 폴백
 - ScraperAPI는 2026-08-22 실측 500/55.8s 후 체인에서 제외
-- 성공 응답은 `url_cache`에 upsert (14-day TTL)
+- 성공 응답은 `url_cache`에 upsert (14-day TTL) — 단 토큰·서명·계정 URL(쿼리의 token·sig·key 류 등)은 공유 캐시에 넣지 않고(`lib/url-cache-policy.ts`), 만료 행은 정리(12-13, [PLAN_SECURITY_CACHE §4](../plans/PLAN_SECURITY_CACHE_261204.md))
 
 **2026-08-23 실측:** GeekNews는 Chrome/141 direct 200·169ms·7,604자로 유료 호출 없이 끝난다. Brunch 실주소는 direct redirect loop 후 ScrapingBee static 200·8.89s·4,507자, Wikidocs 신규 글은 ScrapingBee render/premium/KR 200·5.66s·12,460자로 확인했다. 세부 표는 [DEV_260823](../logs/2026/08/DEV_260823.md)을 따른다.
 
@@ -322,8 +322,8 @@ DB 스키마 상세: [REF_DB.md](REF_DB.md) · 로그인(게스트 → Google·�
 |--------|------|-------|
 | `drug_id` (image) | Router fast-path → Vision → direct DB lookup → exact card / candidate table | Vision: `ROLE_MODEL` |
 | `drug_info` | Gemini: LangChain+Google/DDG · GPT: strict function→MFDS→OpenAI web search→GPT 합성 | 선택 공급자 |
-| `pharmacy_search` | 공급자별 function calling + pharmacy public API fast-pass | 선택 공급자 |
-| `hospital_search` | 공급자별 function calling + HIRA hospital API fast-pass | 선택 공급자 |
+| `pharmacy_search` | 공급자별 function calling + pharmacy public API fast-pass(무응답이면 카카오 로컬 검색, 3분 차단기 — [REF_Pharmacy](REF_Pharmacy.md)) | 선택 공급자 |
+| `hospital_search` | 공급자별 function calling + HIRA hospital API fast-pass(무응답이면 카카오 로컬 검색, 3분 차단기 — [REF_Hospital](REF_Hospital.md)) | 선택 공급자 |
 | `vet_search` | 공급자별 function calling + animal hospital API fast-pass | 선택 공급자 |
 | `law_search` | 공급자별 function calling + 국가법령 Open API fast-pass | 선택 공급자 |
 | `law_*` **문서 후속** | 첨부 문서 본문이 실린 턴(`[EXTRACTED_CONTENT:`/`[PREVIOUSLY_UPLOADED_DOCUMENT_CONTENT:`)에서 LLM 이 `law_*` 를 골라도, 규칙 law_search(법령 직접 언급)도 법령 카드도 없으면 라우터 Doc guard 가 `general` 로 되돌린다 — 문서 대신 법령 카드가 나가던 회귀(DEV_261014 §9) | — |
@@ -334,6 +334,7 @@ DB 스키마 상세: [REF_DB.md](REF_DB.md) · 로그인(게스트 → Google·�
 | `arxiv_search` | 같은 카드·다른 출처. 라우터가 고르지 않고 `paper_source` 에서 파생된다 | 선택 공급자 |
 | `medical_qa` | 선택 공급자 일반 생성 + 필요 시 검색 | 선택 모델; Gemini는 모델별 search capability 적용 |
 | `biology` / `chemistry` / `physics` / `astronomy` / `data_viz` | 선택 공급자 renderer 경로 | 선택 모델; Search 기본 OFF — 단 `data_viz` 는 라우터 `needs_search` 를 따른다(실제 통계는 검색, 11-05) |
+| `math` | 선택 공급자 renderer 경로(`mathplot` 조각만, 단계 풀이·검산 정책) — [REF_Math](REF_Math.md) | 선택 모델; Search OFF |
 | `general` | 선택 공급자 생성 + `needsSearch` 3-gate classifier | 선택 모델 |
 
 ### 🔴 도구 정의는 **두 벌**이다 — 한쪽만 고치면 조용히 반쪽이 된다
@@ -436,7 +437,7 @@ base 는 [route.ts](../../app/api/chat/route.ts) 가 `getSystemInstruction(langN
 그렇지 않아, 게이트로 쓰면 카드 후속의 "표로 정리해줘"에서 날조 금지 규칙이 사라진다.
 
 조립 결과는 `tests/test-prompt-assembly.mts` 가 **의도 19개 × 턴 8종 × base 4조합 × 언어 4개**
-골든으로 고정한다(2026-09-28 현재 검사 152개). 턴 골든에 `urlSummary`·`youtubeVideo` 가 있는 이유는
+골든으로 고정한다(2026-12-13 현재 검사 153개, 의도 19개에 `math` 포함). 턴 골든에 `urlSummary`·`youtubeVideo` 가 있는 이유는
 그전까지 **모든 턴 골든이 `webContent: ''`** 여서 본문 조항이 실린 프롬프트를 sha 로 보는 검사가
 하나도 없었기 때문이다 — 줄 하나를 옮긴 돌연변이가 그 구멍으로 전부 통과했다(DEV_260925 §11-3).
 
@@ -461,7 +462,7 @@ Gemini SDK·OpenAI·LangChain 세 경로가 모두 지나는 유일한 지점이
 뒤이므로 **덧붙이기만 가능하다**. 모델 호출 0회·지연 0. 발생을 줄이지는 않는다(DEV_260928 §14).
 
 - 예전엔 렌더러 스펙 전부가 base 에 상주해 모든 턴에 주입됐다. **비용 문제가 아니라 문맥 오염 문제**였다 — base 의 `[WEATHER FORMATTING]`("날씨 정보엔 ALWAYS 5일 표")이 날씨와 무관한 `general` 턴까지 오염시켜 후속 대화에서 표가 재출력됐다(DEV_260731 §3-3). 암묵 캐싱 할인(78~98%)이 있어 길이 자체는 문제가 아니었다.
-- `INTENT_RENDERERS` 가 의도 → 조각 목록을 결정한다. 예: `physics` → `diagram`(SVG 카드 — LLM 은 물리량만, [REF_Physics](REF_Physics.md)) + `chart`, `biology` → `bio`(분자 3D·서열) + `biosim`(과정 시뮬레이션 — LLM 은 `type`·매개변수만, [REF_Biology](REF_Biology.md#jsonbiosim--생물-과정-시뮬레이션-2026-12-04)) + `smiles`, `chemistry` → `smiles`(분자 2D) + `crystal`(입방정 결정 5유형 — LLM 은 유형·원소만, 좌표는 `lib/crystal`, [REF_Chemistry](REF_Chemistry.md)) + `chart`, `astronomy` → `constellation`, 약국·병원·법령 → **없음**(fast-pass 라 모델이 렌더러 블록을 쓸 일이 없다).
+- `INTENT_RENDERERS` 가 의도 → 조각 목록을 결정한다. 예: `physics` → `diagram`(SVG 카드 — LLM 은 물리량만, [REF_Physics](REF_Physics.md)) + `chart`, `biology` → `bio`(분자 3D·서열) + `biosim`(과정 시뮬레이션 — 활동전위·하디-바인베르크·자연선택, LLM 은 `type`·매개변수만, [REF_Biology](REF_Biology.md)) + `smiles`, `math` → `mathplot`(함수 그래프 — LLM 은 식·매개변수만, 좌표는 `lib/mathplot`, [REF_Math](REF_Math.md)), `chemistry` → `smiles`(분자 2D) + `crystal`(입방정 결정 5유형 — LLM 은 유형·원소만, 좌표는 `lib/crystal`, [REF_Chemistry](REF_Chemistry.md)) + `chart`, `astronomy` → `constellation`, 약국·병원·법령 → **없음**(fast-pass 라 모델이 렌더러 블록을 쓸 일이 없다).
 - `[TOOL AVAILABILITY]` — "ALWAYS use google_search" 류 지시가 도구를 바인딩하지 않는 렌더러 의도에까지 걸려 2.5가 `finishReason: UNEXPECTED_TOOL_CALL` 로 **빈 응답**을 냈다. 사용 가능한 도구를 의도별로 명시해 해결(DEV_260801 §8-3).
 
 ### 언어 표현 단일화
@@ -586,6 +587,10 @@ flowchart LR
 | 경계 | 방어 | 위치 |
 |---|---|---|
 | 서버가 대신 가져오는 URL(`fetch-url`, `proxy-image`) | SSRF — IP 리터럴 바이트 판정(대괄호 IPv6·IPv4-mapped·NAT64 포함), DNS 응답 전부 검사, 리다이렉트 hop 마다 재검사. 남은 구멍: 검사↔연결 사이 DNS 재바인딩 | [server/ssrf.ts](../../server/ssrf.ts) · [DEV_261010](../logs/2026/10/DEV_261010.md) |
+| 이미지 프록시 `proxy-image` | 약 이미지 호스트 허용 목록(리다이렉트 **최종** 호스트도 검사, `server/drug-image-hosts.ts`), 상류 Content-Type 을 버리고 **바이트 시그니처로 판별**(JPEG·PNG·GIF·WebP 만, SVG·HTML 422), 10MB 상한(413), 본문 읽기까지 10초 | [proxy-image](../../app/api/proxy-image/route.ts) · [lib/image-bytes.ts](../../lib/image-bytes.ts) |
+| API 응답 캐시 | `/api/*` 전부 `Cache-Control: private, no-store`(`next.config.ts` headers — `proxy-image`·`map-key` 제외), 채팅 SSE·음성도 같음 | [next.config.ts](../../next.config.ts) |
+| 지도 키 | 카카오 JS 키는 서버 env `KAKAO_JS_API_KEY` → `/api/map-key` 가 로그인(게스트 포함) 확인 뒤 내려줌. 브라우저 SDK 주소엔 보이는 값이라 실제 방어는 콘솔의 JS SDK 도메인 제한 | [map-key](../../app/api/map-key/route.ts) |
+| 모델이 낸 수식(`json:mathplot`) | eval·new Function 없는 파서, 허용 이름만·길이·깊이·노드 상한, 좌표 ±1e6·눈금 100개 상한(브라우저 멈춤 방지) | [REF_Math](REF_Math.md) |
 | 업로드 | 서명 URL + Bearer 필수, `${uid}/` prefix, `storage.objects` RLS | [REF_DB](REF_DB.md) |
 | 모델·도구 오류 | 클라에는 현지화 안내 문구만. 채팅 라우트 로그는 원문 대신 코드·고정 표지·길이·`traceId`(11-13) — 그 밖 서버 로그는 아직 원문 일부가 남는다(TODO) | [chat-error-policy.ts](../../server/chat-error-policy.ts) |
 | 브라우저 쪽 오류(업로드 PUT·로그인) | 콘솔에는 `[scope] failed` 만, 원본은 `sendBeacon` → `/api/client-log` → Vercel 로그 `[client-error]`. 수신은 scope 허용 목록·2KB 상한·줄바꿈 제거 | [client-error.ts](../../src/lib/client-error.ts) · [client-log](../../app/api/client-log/route.ts) |
