@@ -54,6 +54,8 @@ export function sampleCurve(node: Node, scope: Record<string, number>, xMin: num
 }
 
 /** y 범위 자동 — 위아래 2% 를 버려 점근선 근처의 큰 값이 화면을 납작하게 만들지 않게, 10% 여백 */
+const Y_MAX = 1e6;
+
 export function autoYRange(ys: number[]): [number, number] {
     const v = ys.filter(Number.isFinite).sort((a, b) => a - b);
     if (!v.length) return [-5, 5];
@@ -65,11 +67,16 @@ export function autoYRange(ys: number[]): [number, number] {
     // 축이 가까우면 원점이 보이게 넓힌다 — 수학 그래프는 x축 위치가 읽는 기준이다
     if (lo > 0 && lo < (hi - lo) * 0.5) lo = -pad;
     if (hi < 0 && -hi < (hi - lo) * 0.5) hi = pad;
+    // view 끝 좌표 상한(params COORD_MAX)과 같게 — 큰 값 함수도 눈금 간격이 정밀도 안에 든다
+    lo = Math.max(-Y_MAX, Math.min(Y_MAX - 1, lo)); hi = Math.min(Y_MAX, Math.max(lo + 1, hi));
     return [lo, hi];
 }
 
 /** 눈금 개수 상한 — 정상 범위는 13개 안, 넘으면 계산이 이상한 것 */
 const MAX_TICKS = 100;
+// 개수로 돈다 — 인덱스가 2^53 을 넘으면 k++ 가 값을 바꾸지 못해 루프가 끝나지 않는다
+const tickCountOk = (k0: number, k1: number) =>
+    Number.isSafeInteger(k0) && Number.isSafeInteger(k1) && k1 - k0 >= 0 && k1 - k0 <= MAX_TICKS;
 
 /** 1·2·5 × 10ⁿ 눈금 */
 export function niceTicks(min: number, max: number, target = 6): number[] {
@@ -79,9 +86,9 @@ export function niceTicks(min: number, max: number, target = 6): number[] {
     const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => span / s <= target + 1) ?? 10 * mag;
     // 인덱스로 센다 — 값이 아주 크면(1e300 근처) t += step 이 부동소수 정밀도 아래라 멈추지 않는다
     const k0 = Math.ceil(min / step), k1 = Math.floor(max / step + 1e-9);
-    if (!Number.isFinite(k0) || !Number.isFinite(k1) || k1 - k0 > MAX_TICKS) return [min, max];
+    if (!tickCountOk(k0, k1)) return [min, max];
     const out: number[] = [];
-    for (let k = k0; k <= k1; k++) { const t = k * step; out.push(Math.abs(t) < step * 1e-9 ? 0 : Number(t.toPrecision(12))); }
+    for (let i = 0; i <= k1 - k0; i++) { const t = (k0 + i) * step; out.push(Math.abs(t) < step * 1e-9 ? 0 : Number(t.toPrecision(12))); }
     return out;
 }
 
@@ -90,9 +97,10 @@ export function piTicks(min: number, max: number, maxTicks = 13): { v: number; l
     const half = Math.PI / 2;
     const step = (max - min) / half > maxTicks - 1 ? Math.PI : half;
     const k0 = Math.ceil(min / step), k1 = Math.floor((max + 1e-9) / step);
-    if (!Number.isFinite(k0) || !Number.isFinite(k1) || k1 - k0 > MAX_TICKS) return [];
+    if (!tickCountOk(k0, k1)) return [];
     const out: { v: number; label: string }[] = [];
-    for (let k = k0; k <= k1; k++) {
+    for (let i = 0; i <= k1 - k0; i++) {
+        const k = k0 + i;
         const halves = Math.round((k * step) / half);
         out.push({ v: k * step, label: piLabel(halves) });
     }

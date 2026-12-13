@@ -72,6 +72,11 @@ check('π 눈금: 좁은 화면은 π 단위', piTicks(-2 * Math.PI, 2 * Math.PI
     check('큰 view: x 끝은 ±1e6 안·y 범위는 버리고 자동', !!huge && Math.abs(huge.view.xMin) <= 1e6 + 1 && Math.abs(huge.view.xMax) <= 1e6 + 1 && huge.view.yMin === undefined, huge?.view);
     const t0 = Date.now();
     const a = niceTicks(1e300, 1e300 * (1 + 1e-15)), b = piTicks(1e300, 1e300 * (1 + 1e-15)), c = niceTicks(-1e300, 1e300);
+    // 인덱스가 2^53 을 넘는 경우(min/step ≈ 1e17) — k++ 가 멈추던 두 번째 지적
+    const d = niceTicks(1e17, 1e17 + 50), e = piTicks(1e17, 1e17 + 10);
+    check('인덱스 2^53 초과도 끝난다', d.length <= 101 && e.length <= 101, `${d.length}·${e.length}`);
+    const [ylo, yhi] = autoYRange([1e300, 1e300, 2e300]);
+    check('자동 y 범위 ±1e6 안', ylo >= -1e6 && yhi <= 1e6 && yhi > ylo, `${ylo}~${yhi}`);
     check('아주 큰 값 눈금도 끝난다(100개 상한)', a.length <= 101 && b.length <= 101 && c.length <= 101 && Date.now() - t0 < 1000, `${a.length}·${b.length}·${c.length}`);
 }
 check('π 눈금 라벨', piTicks(-Math.PI, Math.PI).map(t => t.label).join(' ') === '−π −π/2 0 π/2 π' && piLabel(-3) === '−3π/2' && piLabel(4) === '2π');
