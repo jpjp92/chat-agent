@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
         return new Response(stream, {
             headers: {
                 'Content-Type': 'audio/pcm',
-                'Cache-Control': 'no-store',
+                'Cache-Control': 'private, no-store',
                 'X-Audio-Sample-Rate': '24000',
                 'X-TTS-Provider': provider,
                 'X-TTS-Chunks': String(chunks),

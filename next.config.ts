@@ -45,6 +45,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // 인증 응답(대화·세션·서명 URL 등)은 어떤 캐시에도 남기지 않는다 — Vercel CDN 은 지금도 저장하지 않지만 방어선을 명시한다.
+        // 자기 캐시 정책이 있는 공개 이미지 프록시·지도 키는 뺀다(PLAN_SECURITY_CACHE_261204 §3 C)
+        source: '/api/((?!proxy-image|map-key).*)',
+        headers: [{ key: 'Cache-Control', value: 'private, no-store' }],
+      },
     ];
   },
 };

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { BROWSER_UA } from '../../../server/browser-ua';
-import { assertPublicUrl, safeFetch } from '../../../server/ssrf';
-import { isDrugImageHost } from '../../../server/drug-image-hosts';
+import { assertPublicUrl } from '../../../server/ssrf';
+import { drugFetch, isDrugImageHost } from '../../../server/drug-image-hosts';
+import { ImageTooLargeError, readCapped, sniffImageType } from '../../../lib/image-bytes';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,38 +58,45 @@ export async function GET(req: NextRequest) {
             referer = 'https://nedrug.mfds.go.kr/';
         }
 
+        // 10초 상한이 본문 읽기까지 덮게 타이머는 읽은 뒤에 푼다 — 헤더만 빨리 주고 본문을 끄는 상류에 함수가 묶이지 않게
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 10000);
-        let response: Response;
+        let bytes: Uint8Array;
         try {
-            response = await safeFetch(finalUrl, {
+            // 리다이렉트 뒤 최종 호스트도 약품 허용 목록이어야 한다(drugFetch)
+            const response = await drugFetch(finalUrl, {
                 signal: controller.signal,
                 headers: {
                     Referer: referer,
                     'User-Agent': BROWSER_UA,
                 },
             });
+            if (!response.ok) {
+                await response.body?.cancel().catch(() => {});
+                return NextResponse.json({ error: 'Failed to fetch external image' }, { status: response.status });
+            }
+            bytes = await readCapped(response);
         } finally {
             clearTimeout(timeout);
         }
 
-        if (!response.ok) {
-            return NextResponse.json({ error: 'Failed to fetch external image' }, { status: response.status });
+        // 형식은 바이트로 정하고 Content-Type 도 그것으로 다시 쓴다 — 상류가 image/svg+xml·text/html 을 주면
+        // 우리 도메인에서 스크립트가 도는 문서가 된다(PLAN_SECURITY_CACHE_261204 §3 A)
+        const contentType = sniffImageType(bytes);
+        if (!contentType) {
+            return NextResponse.json({ error: 'URL did not return an image' }, { status: 422 });
         }
 
-        const contentType = response.headers.get('content-type') || '';
-        if (!contentType.includes('image/') && !contentType.includes('application/octet-stream')) {
-            return NextResponse.json({ error: 'URL did not return an image', contentType }, { status: 422 });
-        }
-
-        const buffer = await response.arrayBuffer();
-        return new Response(buffer, {
+        return new Response(bytes as BodyInit, {
             headers: {
                 'Content-Type': contentType,
+                'X-Content-Type-Options': 'nosniff',
                 'Cache-Control': 'public, max-age=86400, s-maxage=86400',
             },
         });
     } catch (error: any) {
+        if (error instanceof ImageTooLargeError) return NextResponse.json({ error: 'Image too large' }, { status: 413 });
+        if (/redirected outside/.test(String(error?.message))) return NextResponse.json({ error: 'Host not allowed' }, { status: 403 });
         console.error('[Proxy] Error:', error.message);
         return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
     }

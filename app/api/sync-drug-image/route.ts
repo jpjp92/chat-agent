@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase, supabaseAdmin } from '../../../server/supabase';
 import { requireProfile } from '../../../lib/supabase/route';
-import { isDrugImageHost } from '../../../server/drug-image-hosts';
+import { drugFetch, isAllowedDrugUrl, isDrugImageHost } from '../../../server/drug-image-hosts';
+import { MAX_IMAGE_BYTES, readCapped, sniffImageType } from '../../../lib/image-bytes';
 import crypto from 'crypto';
 import { BROWSER_UA } from '../../../server/browser-ua';
-import { safeFetch } from '../../../server/ssrf';
 import { consumeAuxQuota } from '../../../server/aux-quota';
 
 /**
@@ -204,7 +204,7 @@ export async function POST(req: NextRequest) {
                 } finally { clearTimeout(sTimeout); }
 
                 if (scrapedResponse.ok) {
-                    const buf = Buffer.from(await scrapedResponse.arrayBuffer());
+                    const buf = Buffer.from(await readCapped(scrapedResponse));
                     const result = await uploadAndReturn(buf, fileName);
                     let pillVisual = null;
                     if (isConnectDIEntry) {
@@ -230,7 +230,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'URL did not return an image', contentType }, { status: 422 });
         }
 
-        const buffer = Buffer.from(await externalResponse.arrayBuffer());
+        const buffer = Buffer.from(await readCapped(externalResponse));
         const result = await uploadAndReturn(buffer, fileName);
         let pillVisual = null;
         if (isConnectDIEntry) {
@@ -304,7 +304,7 @@ async function tryConnectDIFallback(drugName: string, fileName: string): Promise
         try { imgResponse = await drugFetch(best.imgUrl!, { signal: iCtrl.signal, headers: { Referer: 'https://www.connectdi.com/', 'User-Agent': 'Mozilla/5.0' } }); }
         finally { clearTimeout(it); }
         if (!imgResponse.ok) return null;
-        const result = await uploadAndReturn(Buffer.from(await imgResponse.arrayBuffer()), fileName);
+        const result = await uploadAndReturn(Buffer.from(await readCapped(imgResponse)), fileName);
         let pillVisual = null;
         try { const dHtml = await fetchConnectDIDetailHTML(best.detailUrl); if (dHtml) pillVisual = extractPillVisual(dHtml); } catch {}
         return { ...result, pillVisual };
@@ -357,34 +357,6 @@ function extractPillVisual(html: string) {
         return Object.keys(pillVisual).length > 0 ? pillVisual : null;
     } catch { return null; }
 }
-const isAllowedDrugUrl = (raw: string): boolean => {
-    try { return isDrugImageHost(new URL(raw)); } catch { return false; }
-};
-
-/**
- * 외부 요청은 전부 이걸로 — safeFetch 가 hop 마다 내부 주소를 막고, 마지막 도착지도 약품 허용목록 안이어야 한다.
- * 첫 URL 만 보던 검사는 허용 호스트의 리다이렉트로 우회됐다(PLAN_SECURITY_REVIEW_261023 #2).
- */
-async function drugFetch(url: string, init: RequestInit): Promise<Response> {
-    const res = await safeFetch(url, init);
-    if (res.url && !isAllowedDrugUrl(res.url)) {
-        await res.body?.cancel().catch(() => {});
-        throw new Error('redirected outside drug image hosts');
-    }
-    return res;
-}
-
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-
-/** 헤더 대신 바이트로 형식을 정한다 — content-type 은 원본 서버가 아무렇게나 줄 수 있다. */
-function sniffImageType(b: Buffer): string | null {
-    if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
-    if (b.length >= 8 && b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png';
-    if (b.length >= 6 && /^GIF8[79]a$/.test(b.subarray(0, 6).toString('latin1'))) return 'image/gif';
-    if (b.length >= 12 && b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
-    return null;
-}
-
 async function uploadAndReturn(buffer: Buffer, fileName: string) {
     if (buffer.length > MAX_IMAGE_BYTES) throw new Error('image too large');
     const contentType = sniffImageType(buffer);

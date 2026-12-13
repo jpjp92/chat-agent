@@ -9,6 +9,7 @@ import { supabase, supabaseAdmin } from '../../../server/supabase';
 import { requireProfile } from '../../../lib/supabase/route';
 import { consumeAuxQuota } from '../../../server/aux-quota';
 import { BROWSER_UA } from '../../../server/browser-ua';
+import { isShareableCacheUrl } from '../../../lib/url-cache-policy';
 import { fetchUrlContentWithOpenAI, isOpenAIUrlFallbackHost } from '../../../server/openai/url-fetch';
 
 export const runtime = 'nodejs';
@@ -78,7 +79,8 @@ const normalizeKey = (u: string) => {
  *   - `getCached`: 오류와 미스를 구분해 기록
  *   - `setCached`: upsert 반환 `error` 를 기록 → DEV_260817
  */
-const getCached = async (key: string): Promise<string | null> => {
+const getCached = async (key: string | null): Promise<string | null> => {
+    if (!key) return null;
     try {
         const { data, error } = await db.from('url_cache').select('content, fetched_at').eq('url_key', key).maybeSingle();
         if (error) {
@@ -94,8 +96,15 @@ const getCached = async (key: string): Promise<string | null> => {
     }
 };
 
-const setCached = async (key: string, content: string, provider: string): Promise<void> => {
+const setCached = async (key: string | null, content: string, provider: string): Promise<void> => {
+    if (!key) return;
     try {
+        // 만료 행은 지울 곳이 없었다 — 쓰기 50번에 한 번 꼴로 14일 지난 행을 정리한다(요청 지연은 무시할 수준, 실패는 로그만)
+        if (Math.random() < 0.02) {
+            const cutoff = new Date(Date.now() - CACHE_TTL_MS).toISOString();
+            const { error: purgeError } = await db.from('url_cache').delete().lt('fetched_at', cutoff);
+            if (purgeError) console.warn('[fetch-url] 만료 캐시 정리 실패:', purgeError.message);
+        }
         const { error } = await db.from('url_cache').upsert(
             { url_key: key, content, status: 'ok', provider, fetched_at: new Date().toISOString() },
             { onConflict: 'url_key' },
@@ -196,7 +205,8 @@ export async function POST(req: NextRequest) {
         }
         const targetHostname = new URL(targetUrl).hostname.toLowerCase();
         const useCloudflareUnblock = isWikidocsHost(targetHostname);
-        const cacheKey = normalizeKey(targetUrl);
+        // 토큰·서명·계정이 붙은 URL 은 공유 캐시에 읽지도 쓰지도 않는다(PLAN_SECURITY_CACHE_261204 §3 B)
+        const cacheKey = isShareableCacheUrl(targetUrl) ? normalizeKey(targetUrl) : null;
 
         // 1) 캐시 조회 — HIT면 즉시 반환 (browserless/scraper unit 절약)
         const cached = await getCached(cacheKey);
