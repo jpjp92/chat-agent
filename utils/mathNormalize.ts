@@ -37,6 +37,9 @@ export const splitInlineDisplayMath = (text: string): string => {
       close = buf.indexOf('$$');
     }
     if (close < 0) { out.push(line); continue; }        // 못 닫음(스트리밍 중 등) — 그대로 둔다
+    // 같은 줄에서 닫히면 remark-math 가 이미 문장 속 인라인 수식으로 읽는다 — 쪼개면 `$$\sin x$$ 와 …` 의
+    // 짧은 식이 따로 떨어진 블록이 되고 문장이 다음 줄로 밀린다(PLAN_MATHPLOT_261213 §8). 삼키는 건 여러 줄일 때뿐.
+    if (j === i) { out.push(line); continue; }
 
     const expr = buf.slice(0, close).trim();
     const rest = buf.slice(close + 2);
@@ -97,4 +100,34 @@ export const uprightChemFormulas = (text: string): string => {
       return isChemFormula(body) ? `$$${sign}\\mathrm{${body}}$$` : m;
     })).join('`');
   }).join('\n');
+};
+
+/** GFM 표 구분 줄(`|---|:--:|`) */
+const TABLE_DELIM = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+
+/**
+ * 표 줄 안 `$$…$$` 의 `|` → `\vert ` (PLAN_MATHPLOT_261213 §1).
+ * remark-gfm 은 표를 수식보다 먼저 나눠, `$$y=|x|$$` 의 `|` 를 칸 구분자로 읽는다 → `["$$y=", "x"]` 로 깨진다
+ * (절대값·조건부 확률 `P(A|B)`·`\left|…\right|`). `\|`(노름)는 표 문법이 이스케이프로 넘겨 이미 맞게 그려지므로 둔다.
+ * 표 밖 수식과 코드 펜스·인라인 코드는 건드리지 않는다. 닫히지 않은 `$$`(스트리밍 중)도 그대로 둔다.
+ */
+export const escapeTableMathPipes = (text: string): string => {
+  const lines = text.split('\n');
+  const inTable = new Array<boolean>(lines.length).fill(false);
+  let inCodeFence = false;
+  const fenced = lines.map(line => {
+    if (/^\s*(```|~~~)/.test(line)) { inCodeFence = !inCodeFence; return true; }
+    return inCodeFence;
+  });
+  for (let i = 0; i + 1 < lines.length; i++) {
+    if (fenced[i] || fenced[i + 1] || !lines[i].includes('|') || !TABLE_DELIM.test(lines[i + 1])) continue;
+    inTable[i] = inTable[i + 1] = true;
+    let j = i + 2;
+    for (; j < lines.length && !fenced[j] && lines[j].trim() && lines[j].includes('|'); j++) inTable[j] = true;
+    i = j - 1;
+  }
+  return lines.map((line, k) => !inTable[k] || !line.includes('$$') ? line
+    : line.split('`').map((seg, n) => n % 2 ? seg
+      : seg.replace(/\$\$([^$\n]+?)\$\$/g, (_m, expr: string) => `$$${expr.replace(/(?<!\\)\|/g, '\\vert ')}$$`)).join('`'),
+  ).join('\n');
 };

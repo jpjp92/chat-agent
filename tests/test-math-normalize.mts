@@ -12,9 +12,10 @@
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkMath from 'remark-math';
+import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import rehypeKatex from 'rehype-katex';
-import { splitInlineDisplayMath, promoteTexInlineMath, uprightChemFormulas } from '../utils/mathNormalize.js';
+import { splitInlineDisplayMath, promoteTexInlineMath, uprightChemFormulas, escapeTableMathPipes } from '../utils/mathNormalize.js';
 
 let pass = 0, fail = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -205,6 +206,61 @@ const appPipe = (md: string) => splitInlineDisplayMath(promoteTexInlineMath(md))
         ['디스플레이 블록', '$$\nC_6H_{12}O_6\n$$'],
     ];
     for (const [name, md] of keep) check(`화학식 아님 — ${name} 그대로`, chem(md) === appPipe(md), chem(md));
+}
+
+// ── 줄 첫머리 `$$식$$ 문장` 이 같은 줄에서 닫히면 쪼개지 않는다(PLAN_MATHPLOT_261213 §8 — GPT-6 luna 삼각함수·풀이 답)
+//    remark-math 는 이미 인라인으로 읽는다. 쪼개면 짧은 식이 따로 떨어진 블록이 되고 문장이 다음 줄로 밀린다.
+for (const md of ['$$\\sin x$$ 와 $$\\cos x$$는 값이 −1과 1 사이에서 오르내립니다.', '$$x^2-4x+3=(x-1)(x-3)=0$$ 이므로 $$x=1$$ 또는 $$x=3$$ 입니다.']) {
+    check(`한 줄에서 닫힘 — 그대로: ${md.slice(0, 20)}`, splitInlineDisplayMath(md) === md, splitInlineDisplayMath(md));
+    const r = render(splitInlineDisplayMath(md));
+    check(`한 줄에서 닫힘 — 오류 없이 문장이 수식 밖에 남음: ${md.slice(0, 20)}`, r.errors === 0 && /사이에서|이므로/.test(r.proseText), JSON.stringify(r));
+}
+
+// ── 표 안 수식의 `|` (PLAN_MATHPLOT_261213 §1) — 앱과 같은 체인(gfm + math, 단일 $ 끔)으로 칸을 센다
+{
+    const fullPipe = (t: string) => escapeTableMathPipes(splitInlineDisplayMath(uprightChemFormulas(promoteTexInlineMath(t))));
+    const cellText = (n: any): string => n.type === 'text' ? n.value
+        : n.tagName === 'annotation' ? `[TeX:${(n.children || []).map(cellText).join('')}]`
+        : n.properties?.className?.includes?.('katex-html') ? ''
+        : n.properties?.className?.includes?.('katex-error') ? '[ERR]'
+        : (n.children || []).map(cellText).join('');
+    const rows = (md: string, fix: boolean) => {
+        const proc = unified().use(remarkParse).use(remarkGfm).use(remarkMath, { singleDollarTextMath: false }).use(remarkRehype).use(rehypeKatex);
+        const tree: any = proc.runSync(proc.parse(fix ? fullPipe(md) : md));
+        const out: string[][] = [];
+        const walk = (n: any) => {
+            if (n.tagName === 'tr') out.push(n.children.filter((c: any) => c.tagName === 'td').map((c: any) => cellText(c).trim()));
+            (n.children || []).forEach(walk);
+        };
+        walk(tree);
+        return out.filter(r => r.length);
+    };
+    const T = (body: string) => `| 식 | 뜻 |\n|---|---|\n${body}`;
+    // [이름, 입력, 고친 뒤 첫 칸 TeX 시작, 둘째 칸 글자]
+    const cases: [string, string, string, string][] = [
+        ['절대값', T('| $$y=|x|$$ | 기본 V자 |'), 'y=\\vert x\\vert', '기본 V자'],
+        ['평행이동', T('| $$y=|x-2|+1$$ | 오른쪽 2 |'), 'y=\\vert x-2\\vert +1', '오른쪽 2'],
+        ['조건부 확률', T('| $$P(A|B)$$ | 조건부 |'), 'P(A\\vert B)', '조건부'],
+        ['\\left| \\right|', T('| $$\\left|x\\right|$$ | 크기 |'), '\\left\\vert x\\right\\vert', '크기'],
+        ['행렬식·노름 섞임', T('| $$|A|$$ 와 $$\\|v\\|$$ | 둘 |'), '\\vert A\\vert', '둘'],
+    ];
+    for (const [name, md, tex, second] of cases) {
+        const before = rows(md, false), after = rows(md, true);
+        check(`표 수식 ${name} — 고치기 전엔 칸이 깨짐(재현)`, before[0]?.[1] !== second, JSON.stringify(before));
+        check(`표 수식 ${name} — 2칸·수식 한 덩어리·오류 없음`,
+            after.length === 1 && after[0].length === 2 && after[0][0].includes(`[TeX:${tex}`) && after[0][1] === second && !after[0][0].includes('[ERR]'),
+            JSON.stringify(after));
+    }
+    // 건드리지 않아야 하는 것
+    const same = (name: string, md: string) => check(`그대로 — ${name}`, escapeTableMathPipes(md) === md, escapeTableMathPipes(md));
+    same('표 밖 수식', '$$y=|x|$$ 는 V자');
+    same('표 안 노름 \\|', T('| $$\\|v\\|$$ | 노름 |'));
+    same('코드 펜스 안 표', '```\n| $$y=|x|$$ | a |\n|---|---|\n```');
+    same('인라인 코드', T('| `$$y=|x|$$` | 코드 |'));
+    same('닫히지 않은 $$(스트리밍)', T('| $$y=|x'));
+    same('구분 줄 없는 파이프 문장', 'a | b 이고 $$y=|x|$$');
+    check('여러 행·표 뒤 문단은 표 끝에서 멈춤',
+        escapeTableMathPipes(T('| $$|a|$$ | 1 |\n| $$|b|$$ | 2 |') + '\n\n$$|c|$$') === T('| $$\\vert a\\vert $$ | 1 |\n| $$\\vert b\\vert $$ | 2 |') + '\n\n$$|c|$$');
 }
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
