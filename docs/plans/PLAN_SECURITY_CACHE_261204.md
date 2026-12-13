@@ -1,7 +1,7 @@
 # PLAN_SECURITY_CACHE_261204 — CDN·캐싱 보안 점검(외부 리뷰) 확인
 
 > 작성: 2026-12-04 · 원본: 외부 리뷰 "보안 중심 CDN·캐싱 전략 종합 점검"(2026-12-03, dev `12b26f0` 정적 분석) · 경위: [DEV_261204](../logs/2026/12/DEV_261204.md) §5
-> 상태: 확인 완료 · 수정은 아직(우선순위만 정함)
+> 상태: **A~C 구현(12-13)** · 첨부 공개 버킷은 보류 유지(AWS 이전 때)
 
 ## 1. 판정 요약
 
@@ -46,3 +46,10 @@
 - 하니스로 라우트 파일이 헤더를 갖는지 정적 검사(기존 `test-route-auth` 방식).
 
 순서: A → B → C. 각각 실제 호출 없이 하니스로 확인 가능(비용 0).
+
+## 4. 결과(2026-12-13)
+- **A 이미지 프록시**: `drugFetch` 를 `server/drug-image-hosts.ts` 로 옮겨 프록시도 사용(리다이렉트 최종 호스트 검사). 바이트 판별·상한 읽기는 `lib/image-bytes.ts`(`sniffImageType`·`readCapped`, 10MB) 공용 — 프록시는 **상류 Content-Type 을 버리고 시그니처로 다시 씀**(JPEG·PNG·GIF·WebP 만, SVG·HTML 422), 10초 타이머가 본문 읽기까지 덮음, 크기 초과 413, `nosniff` 명시(전역 헤더에도 이미 있음). `sync-drug-image` 도 `arrayBuffer()` 통째 읽기 → `readCapped`.
+- **B URL 본문 캐시**: `lib/url-cache-policy.ts` `isShareableCacheUrl` — 계정(`user:pass@`)·토큰·서명·세션·OAuth `code` 매개변수가 있으면 키를 만들지 않음(읽기·쓰기 둘 다). 쓰기 50번에 한 번 꼴로 14일 지난 행 삭제(실패는 로그만).
+- **C 응답 헤더**: `next.config.ts` 에 `/api/*`(프록시·지도 키 제외) `Cache-Control: private, no-store`, chat SSE·speech 도 같은 값.
+- 하니스 `tests/test-security-cache.mts` 28/28(네트워크 없음).
+- 보류: 의존성 `kordoc`(안의 markdown-it DoS·zod 3) 업데이트는 사용자 결정으로 보류(4.13→4.24 큰 폭).
