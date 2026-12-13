@@ -22,6 +22,8 @@ interface PharmacyData {
   pharmacies: Pharmacy[];
   summary?: string;
   notice?: string;
+  /** 약국 API 장애로 카카오 로컬 검색에서 온 목록 — 영업시간이 없어 영업중/종료를 표시하지 않는다(PLAN_PLACE_FALLBACK_261213) */
+  source?: 'kakao';
 }
 
 type Lang = 'ko' | 'en' | 'es' | 'fr';
@@ -62,10 +64,10 @@ const DAY_LABEL: Record<Lang, Record<string, string>> = {
 };
 
 const T: Record<Lang, Record<string, string>> = {
-  ko: { notFound: '약국 정보를 찾을 수 없습니다.', search: '약국 검색', totalOf: '총 {n}개 중 영업중', openCount: '{n}개', open: '영업중', closed: '종료', dayOff: '휴무', hoursTitle: '주간 · 공휴일 운영시간', prev: '이전', next: '다음', mapTitle: '카카오지도에서 보기', phone: '전화번호' },
-  en: { notFound: 'No pharmacies found.', search: 'pharmacy search', totalOf: '{n} found · open now', openCount: '{n}', open: 'Open', closed: 'Closed', dayOff: 'Closed', hoursTitle: 'Weekly · holiday hours', prev: 'Prev', next: 'Next', mapTitle: 'View on Kakao Map', phone: 'Phone' },
-  es: { notFound: 'No se encontraron farmacias.', search: 'búsqueda de farmacias', totalOf: '{n} encontradas · abiertas ahora', openCount: '{n}', open: 'Abierta', closed: 'Cerrada', dayOff: 'Cerrado', hoursTitle: 'Horario semanal · festivos', prev: 'Anterior', next: 'Siguiente', mapTitle: 'Ver en Kakao Map', phone: 'Teléfono' },
-  fr: { notFound: 'Aucune pharmacie trouvée.', search: 'recherche de pharmacies', totalOf: '{n} trouvées · ouvertes', openCount: '{n}', open: 'Ouverte', closed: 'Fermée', dayOff: 'Fermé', hoursTitle: 'Horaires hebdo · jours fériés', prev: 'Précédent', next: 'Suivant', mapTitle: 'Voir sur Kakao Map', phone: 'Téléphone' },
+  ko: { notFound: '약국 정보를 찾을 수 없습니다.', search: '약국 검색', totalOf: '총 {n}개 중 영업중', openCount: '{n}개', open: '영업중', closed: '종료', dayOff: '휴무', hoursTitle: '주간 · 공휴일 운영시간', prev: '이전', next: '다음', mapTitle: '카카오지도에서 보기', phone: '전화번호', totalKakao: '총 {n}개 · 카카오 지도 검색' },
+  en: { notFound: 'No pharmacies found.', search: 'pharmacy search', totalOf: '{n} found · open now', openCount: '{n}', open: 'Open', closed: 'Closed', dayOff: 'Closed', hoursTitle: 'Weekly · holiday hours', prev: 'Prev', next: 'Next', mapTitle: 'View on Kakao Map', phone: 'Phone', totalKakao: '{n} found · Kakao Map search' },
+  es: { notFound: 'No se encontraron farmacias.', search: 'búsqueda de farmacias', totalOf: '{n} encontradas · abiertas ahora', openCount: '{n}', open: 'Abierta', closed: 'Cerrada', dayOff: 'Cerrado', hoursTitle: 'Horario semanal · festivos', prev: 'Anterior', next: 'Siguiente', mapTitle: 'Ver en Kakao Map', phone: 'Teléfono', totalKakao: '{n} encontradas · búsqueda en Kakao Map' },
+  fr: { notFound: 'Aucune pharmacie trouvée.', search: 'recherche de pharmacies', totalOf: '{n} trouvées · ouvertes', openCount: '{n}', open: 'Ouverte', closed: 'Fermée', dayOff: 'Fermé', hoursTitle: 'Horaires hebdo · jours fériés', prev: 'Précédent', next: 'Suivant', mapTitle: 'Voir sur Kakao Map', phone: 'Téléphone', totalKakao: '{n} trouvées · recherche Kakao Map' },
 };
 
 const fill = (tpl: string, vars: Record<string, string | number>) =>
@@ -117,6 +119,7 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
   const totalPages = Math.ceil(data.pharmacies.length / PAGE_SIZE);
   const pageItems = data.pharmacies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
   const openCount = data.pharmacies.filter(p => p.is_open_now).length;
+  const viaKakao = data.source === 'kakao';
 
   const kakaoMapUrl = (lat: number, lon: number, name: string) =>
     `https://map.kakao.com/link/map/${encodeURIComponent(name)},${lat},${lon}`;
@@ -151,8 +154,10 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
               {data.query} {tt.search}
             </h3>
             <p className="text-[11px] text-slate-400">
-              {fill(tt.totalOf, { n: data.pharmacies.length })}
-              <span className="ml-1 font-bold text-emerald-500">{fill(tt.openCount, { n: openCount })}</span>
+              {viaKakao ? fill(tt.totalKakao, { n: data.pharmacies.length }) : <>
+                {fill(tt.totalOf, { n: data.pharmacies.length })}
+                <span className="ml-1 font-bold text-emerald-500">{fill(tt.openCount, { n: openCount })}</span>
+              </>}
             </p>
           </div>
         </div>
@@ -196,7 +201,7 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
                     <div className="flex items-center gap-1.5 mb-0.5">
                       <PinBadge label={pin.labelFor(i)} color={PIN_COLOR} />
                       <span className="text-sm sm:text-[15px] font-bold text-slate-900 dark:text-white truncate max-w-[140px] sm:max-w-[300px] lg:max-w-[520px] xl:max-w-[680px]">{p.name}</span>
-                      <span className={`shrink-0 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full ${
+                      {!viaKakao && <span className={`shrink-0 inline-flex items-center gap-0.5 px-1 py-0.5 rounded-full ${
                         isOpen
                           ? 'bg-emerald-500/10 border border-emerald-500/20'
                           : 'bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10'
@@ -205,7 +210,7 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
                         <span className={`text-[8px] font-bold leading-none ${isOpen ? 'text-emerald-500' : 'text-slate-400'}`}>
                           {isOpen ? tt.open : tt.closed}
                         </span>
-                      </span>
+                      </span>}
                     </div>
                     <p className="text-[11px] sm:text-[12px] text-slate-500 dark:text-slate-400 truncate leading-snug w-full">
                       {p.address.replace(/^서울특별시 /, '')}

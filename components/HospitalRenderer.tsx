@@ -18,6 +18,8 @@ interface HospitalData {
   count: number;
   hospitals: Hospital[];
   notice?: string;
+  /** 심평원 장애로 카카오 로컬 검색에서 온 목록 — 의사 수·개설일이 없어 정렬 기준 문구를 바꾼다(PLAN_PLACE_FALLBACK_261213) */
+  source?: 'kakao';
 }
 
 interface HospitalRendererProps {
@@ -49,10 +51,10 @@ const TYPE_LABEL: Record<Lang, Record<string, string>> = {
 };
 
 const T: Record<Lang, Record<string, string>> = {
-  ko: { notFound: '병원 정보를 찾을 수 없습니다.', search: '병원 검색', top: '상위', results: '결과 (의사수 기준)', count: '개', doctors: '의사 {n}명', established: '{d} 개설', prev: '이전', next: '다음', mapTitle: '카카오지도에서 보기', siteTitle: '병원 홈페이지', phone: '전화번호' },
-  en: { notFound: 'No hospitals found.', search: 'hospital search', top: 'Top', results: 'results (by doctor count)', count: '', doctors: '{n} doctors', established: 'est. {d}', prev: 'Prev', next: 'Next', mapTitle: 'View on Kakao Map', siteTitle: 'Hospital website', phone: 'Phone' },
-  es: { notFound: 'No se encontraron hospitales.', search: 'búsqueda de hospitales', top: 'Top', results: 'resultados (por número de médicos)', count: '', doctors: '{n} médicos', established: 'fund. {d}', prev: 'Anterior', next: 'Siguiente', mapTitle: 'Ver en Kakao Map', siteTitle: 'Sitio web del hospital', phone: 'Teléfono' },
-  fr: { notFound: 'Aucun hôpital trouvé.', search: "recherche d'hôpitaux", top: 'Top', results: 'résultats (par nombre de médecins)', count: '', doctors: '{n} médecins', established: 'créé {d}', prev: 'Précédent', next: 'Suivant', mapTitle: 'Voir sur Kakao Map', siteTitle: "Site web de l'hôpital", phone: 'Téléphone' },
+  ko: { notFound: '병원 정보를 찾을 수 없습니다.', search: '병원 검색', top: '상위', results: '결과 (의사수 기준)', count: '개', doctors: '의사 {n}명', established: '{d} 개설', prev: '이전', next: '다음', mapTitle: '카카오지도에서 보기', siteTitle: '병원 홈페이지', phone: '전화번호', resultsKakao: '결과 (카카오 지도 검색)' },
+  en: { notFound: 'No hospitals found.', search: 'hospital search', top: 'Top', results: 'results (by doctor count)', count: '', doctors: '{n} doctors', established: 'est. {d}', prev: 'Prev', next: 'Next', mapTitle: 'View on Kakao Map', siteTitle: 'Hospital website', phone: 'Phone', resultsKakao: 'results (Kakao Map search)' },
+  es: { notFound: 'No se encontraron hospitales.', search: 'búsqueda de hospitales', top: 'Top', results: 'resultados (por número de médicos)', count: '', doctors: '{n} médicos', established: 'fund. {d}', prev: 'Anterior', next: 'Siguiente', mapTitle: 'Ver en Kakao Map', siteTitle: 'Sitio web del hospital', phone: 'Teléfono', resultsKakao: 'resultados (búsqueda en Kakao Map)' },
+  fr: { notFound: 'Aucun hôpital trouvé.', search: "recherche d'hôpitaux", top: 'Top', results: 'résultats (par nombre de médecins)', count: '', doctors: '{n} médecins', established: 'créé {d}', prev: 'Précédent', next: 'Suivant', mapTitle: 'Voir sur Kakao Map', siteTitle: "Site web de l'hôpital", phone: 'Téléphone', resultsKakao: 'résultats (recherche Kakao Map)' },
 };
 
 const fill = (tpl: string, vars: Record<string, string | number>) =>
@@ -120,10 +122,13 @@ export const HospitalRenderer: React.FC<HospitalRendererProps> = ({ data, langua
             {data.query} {tt.search}
           </h3>
           <p className="text-[11px] text-slate-400">
-            {tt.top} <span className="font-bold text-blue-400">{data.hospitals.length}{tt.count}</span> {tt.results}
+            {tt.top} <span className="font-bold text-blue-400">{data.hospitals.length}{tt.count}</span> {data.source === 'kakao' ? tt.resultsKakao : tt.results}
           </p>
         </div>
       </div>
+      {data.notice && (
+        <p className="-mt-2 mb-3 text-[11px] text-slate-400">{data.notice}</p>
+      )}
 
       {/* 카드 */}
       <PlaceMap places={pin.places} activeKey={pin.activeKey} onSelect={pin.select} panTarget={pin.panTarget} ariaLabel={`${data.query} ${tt.search}`} />
@@ -167,8 +172,8 @@ export const HospitalRenderer: React.FC<HospitalRendererProps> = ({ data, langua
                       {h.address.replace(/^서울특별시 /, '').replace(/^부산광역시 /, '').replace(/^대구광역시 /, '').replace(/^인천광역시 /, '')}
                     </p>
 
-                    {/* 의사 수 + 개설일 */}
-                    <div className="mt-1 flex items-center gap-3">
+                    {/* 의사 수 + 개설일 — 카카오 대체 목록엔 둘 다 없다 */}
+                    {(h.doctor_count > 0 || !!h.established) && <div className="mt-1 flex items-center gap-3">
                       {h.doctor_count > 0 && (
                         <div className="flex items-center gap-1">
                           <i className="fa-solid fa-user-doctor text-[9px] sm:text-[10px] text-blue-400" />
@@ -185,7 +190,7 @@ export const HospitalRenderer: React.FC<HospitalRendererProps> = ({ data, langua
                           </span>
                         </div>
                       )}
-                    </div>
+                    </div>}
                   </div>
 
                   {/* 오른쪽: 동작 버튼 */}

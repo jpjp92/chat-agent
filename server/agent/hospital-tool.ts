@@ -1,6 +1,33 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
+import { breakerFail, breakerOk, breakerOpen } from "../upstream-breaker";
+import { inArea, kakaoKeywordSearch, kakaoLocalEnabled, toHospital } from "../kakao-local";
+
+const HIRA = 'hira';
+const FAIL_NOTICE = '병원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+const KAKAO_NOTICE = '심평원 조회가 응답하지 않아 카카오 지도 검색 결과로 보여 드립니다(의사 수·개설일 없음).';
+
+/**
+ * 심평원이 응답하지 않을 때 카카오 로컬 검색으로 같은 카드를 만든다(PLAN_PLACE_FALLBACK_261213).
+ * 못 찾거나 키가 없으면 null — 호출한 쪽이 지금처럼 실패 안내를 낸다.
+ */
+async function kakaoHospitalCard(query: string, area: string, sigungu: string | undefined, dong: string | undefined, term: string): Promise<string | null> {
+    if (!kakaoLocalEnabled()) return null;
+    try {
+        const q = [area, dong, term || '병원'].filter(Boolean).join(' ');
+        const docs = (await kakaoKeywordSearch(q, 'HP8'))
+            .filter((d) => inArea(d, sigungu))
+            .filter((d) => !dong || `${d.address_name ?? ''} ${d.road_address_name ?? ''}`.includes(dong.trim()));
+        if (!docs.length) return null;
+        const hospitals = docs.slice(0, 10).map(toHospital);
+        console.warn('[HospitalTool] kakao fallback:', hospitals.length);
+        return buildCardToolOutput('hospital', { query, count: hospitals.length, hospitals, source: 'kakao', notice: KAKAO_NOTICE });
+    } catch (e) {
+        console.warn('[HospitalTool] kakao fallback failed:', (e as Error)?.message);
+        return null;
+    }
+}
 
 // 건강보험심사평가원_병원정보서비스 getHospBasisList
 // Note: B551182 백엔드는 https 모듈에서 타임아웃 발생 → native fetch 사용
@@ -341,8 +368,25 @@ export const hospitalTool = tool(
             if (clCd) baseQs.clCd = clCd;
             if (dgsbjtCd) baseQs.dgsbjtCd = dgsbjtCd;
 
+            const label = [sido_name, sigungu_name, dong_name, hospital_name, subjectLabel, typeLabel].filter(Boolean).join(' ');
+            const viaKakao = () => kakaoHospitalCard(label, sigungu_name?.trim() || sido_name, sigungu_name, dong_name,
+                hospital_name || subjectLabel || typeLabel || '');
+            // 방금 실패한 심평원은 건너뛴다 — 장애 동안 사용자마다 50초씩 기다리지 않게
+            if (breakerOpen(HIRA)) {
+                const card = await viaKakao();
+                if (card) return card;
+            }
+
             const url = `https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList?serviceKey=${HOSP_KEY}&${new URLSearchParams(baseQs)}`;
-            const xml = await fetchXml(url);
+            let xml: string;
+            try {
+                xml = await fetchXml(url);
+            } catch (e) {
+                breakerFail(HIRA);
+                const card = await viaKakao();
+                if (card) return card;
+                throw e;
+            }
 
             // `<totalCount>`가 없으면 정상 응답이 아니다 — 0건이 아니라 **조회 실패**다.
             // 심평원 백엔드가 느려지면 200 + 빈 본문(errMsg 없음)을 돌려준다. 일시적 장애를 "그런 병원이 없다"로
@@ -352,11 +396,12 @@ export const hospitalTool = tool(
             const errMatch = xml.match(/<errMsg>(.*?)<\/errMsg>/) ?? xml.match(/<resultMsg>(.*?)<\/resultMsg>/);
             if (!xml.includes('<totalCount>')) {
                 console.warn('[HospitalTool] API error or empty body:', errMatch?.[1]?.slice(0, 160) ?? `len=${xml.length}`);
-                return buildCardToolOutput('hospital', {
-                    query: [sido_name, sigungu_name, dong_name, hospital_name, subjectLabel, typeLabel].filter(Boolean).join(' '),
-                    count: 0, hospitals: [], notice: '병원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
-                });
+                breakerFail(HIRA);
+                const card = await viaKakao();
+                if (card) return card;
+                return buildCardToolOutput('hospital', { query: label, count: 0, hospitals: [], notice: FAIL_NOTICE });
             }
+            breakerOk(HIRA);
 
             let { items: allItems } = parseXmlItems(xml);
 
@@ -421,7 +466,7 @@ export const hospitalTool = tool(
             console.error('[HospitalTool] Exception:', error);
             return buildCardToolOutput('hospital', {
                 query: [sido_name, sigungu_name, dong_name, hospital_name, hospital_type].filter(Boolean).join(' '),
-                count: 0, hospitals: [], notice: '병원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                count: 0, hospitals: [], notice: FAIL_NOTICE,
             });
         }
     },

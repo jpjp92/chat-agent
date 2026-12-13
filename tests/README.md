@@ -262,6 +262,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수) + ESLint 오류 
 | `test-biosim.mts` | **생물 시각화 계산** — Hodgkin–Huxley 정점(+30~45 mV)·과분극·문턱 아래 무발화·TTX·긴 자극 연속 발화·gNa/Vm/gK 정점 순서·0/0 지점 유한, `json:biosim` 형식 판정(모르는 type 거부·범위 자르기·기본값)(PLAN_BIO_DIAGRAM_261129 §6) |
 | `test-pdb-id.mts` | **생물 3D pdbId 형식** — 4자리·wwPDB 확장 ID만(대소문자·공백 정리), 경로·쿼리 섞인 값 거부, 렌더러가 검사한 ID만 RCSB 주소에 넣고 틀린 ID 는 로딩 없이 오류 문구(DEV_261211) |
 | `test-place-map.mts` | **장소 카드 인라인 지도** — 동물병원 인허가 좌표(EPSG:5174 TM) → 위경도가 proj4 결과와 1e-5° 이내, 지도에 찍을 좌표 판정(0·한국 밖 제외), 영화관 좌표표 조회, 카드 4종이 `PlaceMap` 을 쓰고 키 없으면 지도를 안 그리며 SDK 는 화면에 들어올 때만(PLAN_INLINE_MAP_261213) |
+| `test-place-fallback.mts` | **병원·약국 공공 API 장애 대체** — 심평원 무응답이면 카카오 로컬 검색으로 같은 카드(`source: 'kakao'`, 구 밖 제외), 한 번 실패한 API 는 3분 건너뜀, 키 없으면 기존 실패 안내, 카카오 약국은 영업 여부 모름(후속 사실 블록이 "닫음" 으로 세지 않음), 카드 출처 표시(PLAN_PLACE_FALLBACK_261213) |
 | `test-polymer.mts` | **고분자 반복 단위 카드** — `*` 정확히 2개면 반복 단위(0·1·3개는 일반 분자), 괄호 위치(결합 55% 지점·수직·갈고리 안쪽)·n 자리, 렌더러가 PubChem 조회 안 함·괄호는 여백 자르기 전·저장 이미지에도·배지 4개 언어(PLAN_POLYMER_REPEAT_UNIT_261212) |
 | `test-smiles-guard.mts` | **깨진 json:smiles 블록 걷어내기** — 닫히지 않은 루프 블록은 끝까지·상한(1,500자) 넘는 블록은 그 블록만 제거, 정상 긴 SMILES(반코마이신)·이름만 블록은 그대로, 최종 메시지·SDK 완성본 콜백 둘 다 배선(PLAN_SMILES_LOOP_GUARD_261212) |
 | `test-weather-summary.mts` | **날씨 카드 한 줄 설명** — 카드 데이터로 만든 문장 형식, 한국어 연결형·조사, 4개 언어, 오류 카드 제외, 여러 도시에서 각 카드 아래에 짝지어 붙는지, 실제 SSE 루프에서 문장이 카드 뒤인지(DEV_261015 · 아래로 옮김 DEV_261125 §11-7) |

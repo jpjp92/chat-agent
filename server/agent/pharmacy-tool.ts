@@ -2,6 +2,32 @@ import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import https from "https";
 import { buildCardToolOutput } from "./card-tool-output";
+import { breakerFail, breakerOk, breakerOpen } from "../upstream-breaker";
+import { inArea, kakaoKeywordSearch, kakaoLocalEnabled, toPharmacy } from "../kakao-local";
+
+const PHARM = 'pharmacy';
+const FAIL_NOTICE = '약국 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+const KAKAO_NOTICE = '약국 조회가 응답하지 않아 카카오 지도 검색 결과로 보여 드립니다(영업시간 없음 — 방문 전 전화로 확인하세요).';
+
+/** 약국 API 가 응답하지 않을 때 카카오 로컬 검색으로 같은 카드(PLAN_PLACE_FALLBACK_261213). 영업시간은 지어내지 않는다 */
+async function kakaoPharmacyCard(query: string, checkedAt: string, area: string, sigungu: string | undefined, keyword: string | undefined): Promise<string | null> {
+    if (!kakaoLocalEnabled()) return null;
+    try {
+        const inGu = (await kakaoKeywordSearch([area, keyword, '약국'].filter(Boolean).join(' '), 'PM9'))
+            .filter((d) => inArea(d, sigungu));
+        // 동·도로명·약국명은 기존 경로처럼 이름·주소에서 거른다. 카카오 검색어가 이미 담고 있어 비면 거르기 전 목록을 쓴다
+        const kw = keyword?.trim();
+        const hit = kw ? inGu.filter((d) => `${d.place_name} ${d.address_name ?? ''} ${d.road_address_name ?? ''}`.includes(kw)) : inGu;
+        const docs = hit.length ? hit : inGu;
+        if (!docs.length) return null;
+        const pharmacies = docs.slice(0, 10).map(toPharmacy);
+        console.warn('[PharmacyTool] kakao fallback:', pharmacies.length);
+        return buildCardToolOutput('pharmacy', { query, checked_at: checkedAt, count: pharmacies.length, pharmacies, source: 'kakao', notice: KAKAO_NOTICE });
+    } catch (e) {
+        console.warn('[PharmacyTool] kakao fallback failed:', (e as Error)?.message);
+        return null;
+    }
+}
 
 // 국립중앙의료원 전국약국정보조회서비스
 // Endpoint: getParmacyListInfoInqire (시도/시군구 기반 목록 조회)
@@ -71,18 +97,34 @@ export const pharmacyTool = tool(
             };
             const url = `https://apis.data.go.kr/B552657/ErmctInsttInfoInqireService/getParmacyListInfoInqire?serviceKey=${PHARM_KEY}&${new URLSearchParams(baseQs)}`;
 
-            const xmlResponse = await httpsGet(url);
+            const label = `${sido} ${sigungu || ''} ${keyword || ''}`.trim();
+            const viaKakao = () => kakaoPharmacyCard(label, checkedAt, cleanSigungu || sido, cleanSigungu, keyword);
+            // 방금 실패한 약국 API 는 잠시 건너뛴다
+            if (breakerOpen(PHARM)) {
+                const card = await viaKakao();
+                if (card) return card;
+            }
+
+            let xmlResponse: string;
+            try {
+                xmlResponse = await httpsGet(url);
+            } catch (e) {
+                breakerFail(PHARM);
+                const card = await viaKakao();
+                if (card) return card;
+                throw e;
+            }
             // `<totalCount>`가 없으면 정상 응답이 아니다 — 0건이 아니라 **조회 실패**다.
             // 공공데이터 백엔드가 느려지면 200 + 빈 본문을 돌려준다(병원 도구와 같은 경우).
             // 일시적 장애를 "그런 약국이 없다"로 보고하지 않는다.
             if (!xmlResponse.includes('<totalCount>')) {
                 console.warn('[PharmacyTool] API error or empty body: len=', xmlResponse.length);
-                return buildCardToolOutput('pharmacy', {
-                    query: `${sido} ${sigungu || ''} ${keyword || ''}`.trim(), checked_at: checkedAt,
-                    count: 0, pharmacies: [],
-                    notice: '약국 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
-                });
+                breakerFail(PHARM);
+                const card = await viaKakao();
+                if (card) return card;
+                return buildCardToolOutput('pharmacy', { query: label, checked_at: checkedAt, count: 0, pharmacies: [], notice: FAIL_NOTICE });
             }
+            breakerOk(PHARM);
             let { items: allItems } = parseXmlItems(xmlResponse);
 
             // 키워드(동, 약국명 등) 필터링
@@ -162,7 +204,7 @@ export const pharmacyTool = tool(
             console.error('[PharmacyTool] Exception:', error);
             return buildCardToolOutput('pharmacy', {
                 query: [sido, sigungu, keyword].filter(Boolean).join(' '), checked_at: new Date().toISOString(), count: 0, pharmacies: [],
-                notice: '약국 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
+                notice: FAIL_NOTICE,
             });
         }
     },

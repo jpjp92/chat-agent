@@ -1,0 +1,88 @@
+/**
+ * 병원·약국 공공 API 장애 대체 하니스 — `npx tsx tests/test-place-fallback.mts`
+ *
+ * 심평원·약국 API 가 응답하지 않으면 카카오 로컬 검색으로 같은 카드를 만드는지, 한 번 실패한 API 는 3분 건너뛰는지,
+ * 카카오 결과는 출처를 밝히고 영업 여부를 지어내지 않는지(PLAN_PLACE_FALLBACK_261213). 네트워크는 fetch 를 바꿔 끼워 흉내 낸다.
+ */
+import { readFileSync } from 'node:fs';
+
+process.env.KAKAO_REST_API_KEY = 'test-key';
+const { breakerFail, breakerOk, breakerOpen } = await import('../server/upstream-breaker');
+const { inArea, placeKind, toHospital, toPharmacy } = await import('../server/kakao-local');
+const { hospitalTool } = await import('../server/agent/hospital-tool');
+const { buildCardFollowupFacts } = await import('../server/agent/card-followup');
+
+let pass = 0, fail = 0;
+const check = (name: string, ok: boolean, got?: unknown) => { ok ? pass++ : fail++; console.log(`${ok ? '✅' : '❌'} ${name}${ok ? '' : `  → ${JSON.stringify(got)}`}`); };
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+// 1. 변환
+const DOC = {
+    place_name: '광진연세내과의원', category_name: '의료,건강 > 병원 > 내과', phone: '02-000-0000',
+    address_name: '서울 광진구 자양동 1', road_address_name: '서울 광진구 아차산로 1', x: '127.0822001234', y: '37.5384009876',
+    place_url: 'http://place.map.kakao.com/1',
+};
+const h = toHospital(DOC);
+check('병원 변환: 도로명 주소·위경도(소수 6자리)·종류·의사 수 0·홈페이지 없음(장소 페이지는 넣지 않음)', h.address === '서울 광진구 아차산로 1' && h.lat === 37.538401 && h.lon === 127.0822 && h.type === '내과' && h.doctor_count === 0 && h.url === '', h);
+const ph = toPharmacy({ ...DOC, place_name: '자양약국', category_name: '의료,건강 > 약국' });
+check('약국 변환: 영업시간 비움, is_open_now 없음(모름)', ph.hours_today === '' && !('is_open_now' in ph), ph);
+check('종류: 셋째 칸(체인 상호 대신 진료과), 모자라면 마지막', placeKind('의료,건강 > 병원 > 내과') === '내과' && placeKind('의료,건강 > 병원 > 피부과 > 유앤아이의원') === '피부과' && placeKind('의료,건강 > 병원') === '병원' && placeKind(undefined) === '');
+check('지역 거르기: 구 이름이 주소에', inArea(DOC, '광진구') && !inArea(DOC, '성동구') && inArea(DOC, undefined) && inArea(DOC, '서울 광진구'));
+
+// 2. 차단기
+const t0 = 1_000_000;
+breakerFail('x', t0);
+check('차단기: 실패 뒤 3분 열림', breakerOpen('x', t0 + 179_000) && !breakerOpen('x', t0 + 181_000));
+breakerOk('x');
+check('차단기: 성공하면 바로 닫힘', !breakerOpen('x', t0 + 1000));
+
+// 3. 병원 도구 — 심평원 무응답 → 카카오 카드, 두 번째는 심평원을 건너뜀
+let hiraCalls = 0, kakaoCalls = 0;
+const realFetch = globalThis.fetch;
+globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.includes('apis.data.go.kr')) { hiraCalls++; throw new DOMException('timeout', 'AbortError'); }
+    if (url.includes('dapi.kakao.com/v2/local')) {
+        kakaoCalls++;
+        const page = new URL(url).searchParams.get('page');
+        const docs = page === '1'
+            ? [DOC, { ...DOC, place_name: '성수내과', address_name: '서울 성동구 성수동 1', road_address_name: '서울 성동구 왕십리로 1' }]
+            : [{ ...DOC, place_name: '자양내과', x: '127.07', y: '37.53' }];
+        return new Response(JSON.stringify({ documents: docs }), { status: 200 });
+    }
+    throw new Error(`unexpected ${url}`);
+}) as typeof fetch;
+
+const parse = (out: string) => JSON.parse(out.replace(/^```json:hospital\n/, '').replace(/\n```$/, ''));
+const out1 = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구', subject: '내과' }));
+check('병원: 심평원 실패 → 카카오 카드(source·안내)', out1.source === 'kakao' && /카카오 지도 검색/.test(out1.notice) && out1.count === 2, out1);
+check('병원: 다른 구(성동구)는 걸러짐', out1.hospitals.every((x: { address: string }) => x.address.includes('광진구')), out1.hospitals);
+check('병원: 심평원은 2회 시도 뒤 포기', hiraCalls === 2, hiraCalls);
+const before = hiraCalls;
+const out2 = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구' }));
+check('병원: 차단 중엔 심평원을 건너뛰고 바로 카카오', hiraCalls === before && out2.source === 'kakao', { hiraCalls, src: out2.source });
+check('병원: 카카오는 2쪽 병렬', kakaoCalls === 4, kakaoCalls);
+
+// 키가 없으면 대체하지 않는다(지금과 같음)
+breakerOk('hira');
+delete process.env.KAKAO_REST_API_KEY;
+const out3 = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구' }));
+check('병원: 카카오 키 없으면 기존 실패 안내', out3.count === 0 && !out3.source && /불러오지 못했습니다/.test(out3.notice), out3);
+globalThis.fetch = realFetch;
+
+// 4. 약국 도구 배선(https 모듈이라 소스로)
+const pharm = read('server/agent/pharmacy-tool.ts');
+check('약국: 실패·빈 본문·차단 중 → 카카오(PM9)', /breakerOpen\(PHARM\)/.test(pharm) && (pharm.match(/breakerFail\(PHARM\)/g) ?? []).length === 2 && /'PM9'/.test(pharm) && /breakerOk\(PHARM\)/.test(pharm));
+
+// 5. 후속 답변 사실 블록 — 카카오 약국을 "닫음" 으로 세지 않는다
+const facts = buildCardFollowupFacts('pharmacy', '```json:pharmacy\n' + JSON.stringify({ pharmacies: [ph, { ...ph, name: 'b' }] }) + '\n```', 'Korean');
+check('후속 사실: 카카오 약국은 상태 모름 2', /0\D*\(.*\)\n.*0\D*\(.*\)\n.*2/.test(facts), facts);
+
+// 6. 카드
+const pr = read('components/PharmacyRenderer.tsx'), hr = read('components/HospitalRenderer.tsx');
+check('약국 카드: 카카오면 영업중/종료 배지·영업중 수 감춤', /const viaKakao = data\.source === 'kakao'/.test(pr) && /\{!viaKakao && <span/.test(pr) && (pr.match(/totalKakao:/g) ?? []).length === 4);
+check('병원 카드: 카카오면 "의사수 기준" 대신 출처, 안내 문구 표시', /data\.source === 'kakao' \? tt\.resultsKakao : tt\.results/.test(hr) && (hr.match(/resultsKakao:/g) ?? []).length === 4 && /\{data\.notice && \(/.test(hr));
+check('.env.example 에 KAKAO_REST_API_KEY', /^KAKAO_REST_API_KEY=/m.test(read('.env.example')));
+
+console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
+process.exit(fail ? 1 : 0);
