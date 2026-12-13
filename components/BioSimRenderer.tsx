@@ -1,7 +1,9 @@
 'use client';
 import React, { useEffect, useMemo, useState } from 'react';
 import { hodgkinHuxley, type HHParams } from '../lib/biosim/hodgkin-huxley';
-import { HH_RANGE, MAX_BIOSIM_CARDS, maxDur, withObserveTime, type BioSimData } from '../lib/biosim/params';
+import { HH_RANGE, MAX_BIOSIM_CARDS, P_RANGE, maxDur, withObserveTime, type BioSimData } from '../lib/biosim/params';
+import { genotypeGrid, hwFreqs, hwTest, type HWParams } from '../lib/biosim/hardy-weinberg';
+import { generationsTo, selection, type Fitness, type SelParams } from '../lib/biosim/selection';
 
 /**
  * 생물 시각화 json:biosim — 공통 블록 틀(제목·요약 숫자·그림·조작·계산 근거) + 모델별 SVG.
@@ -17,6 +19,17 @@ const I18N = {
         peak: '최고 막전위', min: '최저 막전위', spikes: '활동전위', times: (n: number) => `${n}회`, none: '없음',
         vm: '막전위 Vm (mV)', g: '컨덕턴스 (mS/cm²)', time: '시간 (ms)',
         hhBasis: 'HH(1952) 표준 매개변수 · 휴지 −65 mV · 오일러 dt 0.01 ms',
+        hwTitle: '하디-바인베르크 평형', hwSub: '한 유전자 · 두 대립유전자 A·a', pA: 'A 빈도 p',
+        hwGrid: '100명 중', obs: '관찰', exp: '기대', pHat: 'A 빈도 p̂', chi2: 'χ² (자유도 1)', pVal: 'p 값',
+        inEq: '평형에서 벗어났다고 보기 어려움 (p ≥ 0.05)', outEq: '평형에서 벗어남 (p < 0.05)',
+        hwBasis: 'p² + 2pq + q² = 1 · 무작위 교배·선택·이동·돌연변이 없음·큰 집단 가정',
+        hwTestBasis: 'χ² = Σ(관찰 − 기대)²/기대, 자유도 1(유전자형 3 − 1 − 추정한 p 1)',
+        smallExp: '기대 수 5 미만인 칸이 있어 χ² 근사가 부정확할 수 있음',
+        selTitle: '자연선택과 대립유전자 빈도', selSub: '한 유전자 · 세대별 변화', p0: '처음 A 빈도', fit: (g: string) => `적합도 ${g}`,
+        after: (g: number) => `${g}세대 뒤 A 빈도`, outcome: '결과', wbar: '평균 적합도 w̄', gen: '세대',
+        neutral: '변화 없음(중립)', fixTo: (a: string, g: number | null) => (g === null ? `${a} 쪽으로 증가` : `${a} 99% · ${g}세대`),
+        stableEq: (p: string) => `안정 평형 p* = ${p}`, unstableEq: (p: string, a: string) => `p* ${p} 불안정 → ${a} 고정`, unstable: '불안정',
+        selBasis: "p' = (p²·w_AA + pq·w_Aa) / w̄ · 상대 적합도(최댓값 1) · 무한 집단(부동·돌연변이·이동 없음)",
     },
     en: {
         hhTitle: 'Neuron action potential', hhSub: 'Hodgkin–Huxley model', reset: 'Reset', basis: 'How it is computed',
@@ -24,6 +37,17 @@ const I18N = {
         peak: 'Peak Vm', min: 'Lowest Vm', spikes: 'Action potentials', times: (n: number) => `${n}`, none: 'none',
         vm: 'Membrane potential Vm (mV)', g: 'Conductance (mS/cm²)', time: 'Time (ms)',
         hhBasis: 'HH (1952) standard parameters · rest −65 mV · Euler dt 0.01 ms',
+        hwTitle: 'Hardy–Weinberg equilibrium', hwSub: 'One gene · two alleles A, a', pA: 'Frequency of A (p)',
+        hwGrid: 'Out of 100', obs: 'observed', exp: 'expected', pHat: 'Frequency of A (p̂)', chi2: 'χ² (df 1)', pVal: 'p-value',
+        inEq: 'No evidence of departure from equilibrium (p ≥ 0.05)', outEq: 'Departs from equilibrium (p < 0.05)',
+        hwBasis: 'p² + 2pq + q² = 1 · random mating, no selection, migration or mutation, large population',
+        hwTestBasis: 'χ² = Σ(observed − expected)²/expected, df 1 (3 genotypes − 1 − estimated p)',
+        smallExp: 'An expected count is below 5, so the χ² approximation may be poor',
+        selTitle: 'Natural selection and allele frequency', selSub: 'One gene · change over generations', p0: 'Starting frequency of A', fit: (g: string) => `Fitness ${g}`,
+        after: (g: number) => `A after ${g} generations`, outcome: 'Outcome', wbar: 'Mean fitness w̄', gen: 'Generation',
+        neutral: 'No change (neutral)', fixTo: (a: string, g: number | null) => (g === null ? `${a} increasing` : `${a} 99% · gen ${g}`),
+        stableEq: (p: string) => `Stable equilibrium p* = ${p}`, unstableEq: (p: string, a: string) => `Unstable p* ${p} → ${a} fixes`, unstable: 'unstable',
+        selBasis: "p' = (p²·w_AA + pq·w_Aa) / w̄ · relative fitness (max 1) · infinite population (no drift, mutation or migration)",
     },
 };
 type T = typeof I18N.ko;
@@ -44,13 +68,13 @@ const useNarrow = () => {
     return narrow;
 };
 
-const Slider: React.FC<{ label: string; value: number; range: readonly [number, number]; step: number; unit: string; onChange: (n: number) => void }> =
-    ({ label, value, range, step, unit, onChange }) => (
+const Slider: React.FC<{ label: string; value: number; range: readonly [number, number]; step: number; unit: string; onChange: (n: number) => void; fmt?: (n: number) => string }> =
+    ({ label, value, range, step, unit, onChange, fmt }) => (
     <label className="grid grid-cols-[5rem_minmax(0,1fr)_4.5rem] sm:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-[11px] sm:text-[13px] min-h-9 min-w-0">
         <span className="text-slate-600 dark:text-slate-300">{label}</span>
         <input type="range" min={range[0]} max={range[1]} step={step} value={value} aria-label={label} onChange={e => onChange(Number(e.target.value))}
             className="w-full min-w-0 accent-indigo-500" />
-        <b className="tabular-nums text-right text-slate-800 dark:text-slate-100">{value}{unit}</b>
+        <b className="tabular-nums text-right text-slate-800 dark:text-slate-100">{fmt ? fmt(value) : value}{unit}</b>
     </label>
 );
 
@@ -129,18 +153,145 @@ const HHView: React.FC<{ init: HHParams; title?: string; t: T }> = ({ init, titl
     );
 };
 
+const GT = { AA: '#6366f1', Aa: '#22b8cf', aa: '#e8963c' } as const;
+const GKEYS = ['AA', 'Aa', 'aa'] as const;
+// 1% 아래(희귀 열성 질환)는 유효숫자 2자리 — 0.0% 로 보이면 보인자 계산의 요점이 사라진다
+const pct = (v: number) => (v * 100 >= 1 || v === 0 ? `${(v * 100).toFixed(1)}%` : `${(v * 100).toPrecision(2)}%`);
+const f3 = (v: number) => v.toFixed(3);
+
+/** p 에 따른 p²·2pq·q² 곡선과 현재 p 커서 — 평형 모드·관찰 모드가 같이 쓴다 */
+const HWCurves: React.FC<{ x0: number; y0: number; w: number; h: number; p: number; fs: number; label: string }> = ({ x0, y0, w, h, p, fs, label }) => {
+    const X = (v: number) => x0 + w * v, Y = (v: number) => y0 + h * (1 - v);
+    const curve = (fn: (v: number) => number) => Array.from({ length: 101 }, (_, i) => i / 100).map((v, i) => `${i ? 'L' : 'M'}${X(v).toFixed(1)} ${Y(fn(v)).toFixed(1)}`).join('');
+    const f = hwFreqs(p);
+    const fns = { AA: (v: number) => v * v, Aa: (v: number) => 2 * v * (1 - v), aa: (v: number) => (1 - v) ** 2 };
+    const name = { AA: 'AA p²', Aa: 'Aa 2pq', aa: 'aa q²' };
+    return (
+        <g>
+            {[0, 0.5, 1].map(v => <g key={v}>
+                <line x1={x0} x2={x0 + w} y1={Y(v)} y2={Y(v)} stroke="currentColor" strokeOpacity={0.18} />
+                <text x={x0 - 5} y={Y(v) + 4} fontSize={fs} textAnchor="end" fill="currentColor">{v}</text>
+                <text x={X(v)} y={y0 + h + 14} fontSize={fs} textAnchor="middle" fill="currentColor">{v}</text></g>)}
+            {GKEYS.map(k => <path key={k} d={curve(fns[k])} fill="none" stroke={GT[k]} strokeWidth={2} />)}
+            <line x1={X(p)} x2={X(p)} y1={y0} y2={y0 + h} stroke="currentColor" strokeDasharray="3 3" />
+            {GKEYS.map(k => <circle key={k} cx={X(p)} cy={Y(f[k])} r={4} fill={GT[k]} />)}
+            <g fontSize={fs}>{GKEYS.map((k, i) => <text key={k} x={x0 + 4 + i * (w / 3)} y={y0 - 6} fill={GT[k]}>{name[k]}</text>)}</g>
+            <text x={x0 + w / 2} y={y0 + h + 28} fontSize={fs} textAnchor="middle" fill="currentColor">{label}</text>
+        </g>
+    );
+};
+
+const HWView: React.FC<{ init: HWParams; title?: string; t: T }> = ({ init, title, t }) => {
+    const [p, setP] = useState(init.p);
+    const narrow = useNarrow();
+    const fs = narrow ? 13 : 11;
+    const obs = init.observed;
+    const test = useMemo(() => (obs ? hwTest(obs) : null), [obs]);
+    const pp = test ? test.p : p;
+    const f = hwFreqs(pp);
+    const grid = genotypeGrid(f);
+    // 넓은 화면은 왼쪽 격자(또는 막대)·오른쪽 곡선, 폰은 위아래
+    const W = narrow ? 440 : 640, H = narrow ? 470 : 260;
+    const left = { x: narrow ? 120 : 24, y: 26, size: 200 };
+    const curveBox = narrow ? { x0: 48, y0: 270, w: 370, h: 150 } : { x0: 290, y0: 30, w: 330, h: 180 };
+    const cells = GKEYS.flatMap(k => Array.from({ length: grid[k] }, () => k));
+    const small = test ? GKEYS.some(k => test.expected[k] < 5) : false;
+    const metrics: [string, string][] = test
+        ? [[t.pHat, f3(test.p)], [t.chi2, test.chi2.toFixed(2)], [t.pVal, test.pValue < 0.001 ? '< 0.001' : test.pValue.toFixed(3)]]
+        : [['AA (p²)', pct(f.AA)], ['Aa (2pq)', pct(f.Aa)], ['aa (q²)', pct(f.aa)]];
+    const maxBar = test ? Math.max(...GKEYS.flatMap(k => [obs![k], test.expected[k]]), 1) : 1;
+    return (
+        <Block title={title || t.hwTitle} sub={t.hwSub} t={t} onReset={() => setP(init.p)} metrics={metrics}
+            basis={test ? `${t.hwBasis} · ${t.hwTestBasis}${small ? ` · ${t.smallExp}` : ''}` : t.hwBasis}
+            controls={test
+                ? <p className={`text-[11px] sm:text-[13px] font-semibold ${test.pValue < 0.05 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`}>{test.pValue < 0.05 ? t.outEq : t.inEq}</p>
+                : <Slider label={t.pA} value={p} range={P_RANGE} step={0.001} unit="" fmt={f3} onChange={setP} />}>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t.hwTitle}: ${metrics.map(m => m.join(' ')).join(', ')}`} className="w-full h-auto text-slate-500 dark:text-slate-400">
+                {test ? (
+                    <g>
+                        {GKEYS.map((k, i) => {
+                            const gx = left.x + i * 70, bh = (v: number) => (left.size - 20) * v / maxBar, base = left.y + left.size - 10;
+                            return <g key={k}>
+                                <rect x={gx} y={base - bh(obs![k])} width={26} height={bh(obs![k])} fill={GT[k]} />
+                                <rect x={gx + 28} y={base - bh(test.expected[k])} width={26} height={bh(test.expected[k])} fill="none" stroke={GT[k]} strokeWidth={1.5} strokeDasharray="3 2" />
+                                <text x={gx + 27} y={base + 14} fontSize={fs} textAnchor="middle" fill="currentColor">{k}</text>
+                                <text x={gx + 13} y={base - bh(obs![k]) - 3} fontSize={fs - 2} textAnchor="middle" fill="currentColor">{obs![k]}</text>
+                                <text x={gx + 41} y={base - bh(test.expected[k]) - 3} fontSize={fs - 2} textAnchor="middle" fill="currentColor">{test.expected[k].toFixed(1)}</text>
+                            </g>;
+                        })}
+                        <text x={left.x} y={left.y - 8} fontSize={fs} fill="currentColor">■ {t.obs} · ▭ {t.exp}</text>
+                    </g>
+                ) : (
+                    <g>
+                        <text x={left.x} y={left.y - 8} fontSize={fs} fill="currentColor">{t.hwGrid}: AA {grid.AA} · Aa {grid.Aa} · aa {grid.aa}</text>
+                        {cells.map((k, i) => <circle key={i} cx={left.x + 10 + (i % 10) * 20} cy={left.y + 10 + Math.floor(i / 10) * 20} r={8} fill={GT[k]} />)}
+                    </g>
+                )}
+                <HWCurves {...curveBox} p={pp} fs={fs} label={t.pA} />
+            </svg>
+        </Block>
+    );
+};
+
+const SelectionView: React.FC<{ init: SelParams; title?: string; t: T }> = ({ init, title, t }) => {
+    const [p0, setP0] = useState(init.p0);
+    const [w, setW] = useState<Fitness>(init.fitness);
+    const narrow = useNarrow();
+    const W = narrow ? 440 : 640, H = 260, fs = narrow ? 13 : 11;
+    const G = init.generations;
+    const r = useMemo(() => selection({ p0, fitness: w, generations: G }), [p0, w, G]);
+    const last = r.p[r.p.length - 1];
+    const x0 = 44, y0 = 24, pw = W - x0 - 16, ph = H - y0 - 44;
+    const X = (g: number) => x0 + pw * g / G, Y = (v: number) => y0 + ph * (1 - v);
+    const line = (fn: (v: number) => number) => r.p.map((v, g) => `${g ? 'L' : 'M'}${X(g).toFixed(1)} ${Y(fn(v)).toFixed(1)}`).join('');
+    const eq = r.equilibrium && r.equilibrium.p > 0 && r.equilibrium.p < 1 ? r.equilibrium : null;
+    const outcome = r.kind === 'neutral' ? t.neutral
+        : r.kind === 'directional' ? t.fixTo(r.favored!, generationsTo(r.p, 0.99, r.favored!))
+                // 저우성은 시작점이 p* 의 어느 쪽이냐로 고정되는 대립유전자가 갈린다
+        : eq ? (eq.stable ? t.stableEq(f3(eq.p)) : t.unstableEq(f3(eq.p), p0 > eq.p ? 'A' : 'a')) : t.neutral;
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(v => Math.round(G * v));
+    return (
+        <Block title={title || t.selTitle} sub={t.selSub} t={t} basis={t.selBasis} onReset={() => { setP0(init.p0); setW(init.fitness); }}
+            metrics={[[t.after(G), f3(last)], [t.outcome, outcome], [t.wbar, f3(r.wbar[r.wbar.length - 1])]]}
+            controls={<>
+                <Slider label={t.p0} value={p0} range={[0.01, 0.99]} step={0.01} unit="" fmt={v => v.toFixed(2)} onChange={setP0} />
+                {GKEYS.map(k => <Slider key={k} label={t.fit(k)} value={w[k]} range={[0, 1]} step={0.01} unit="" fmt={f3} onChange={v => setW({ ...w, [k]: v })} />)}
+            </>}>
+            <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t.selTitle}: ${t.after(G)} ${f3(last)}, ${outcome}`} className="w-full h-auto text-slate-500 dark:text-slate-400">
+                {[0, 0.5, 1].map(v => <g key={v}>
+                    <line x1={x0} x2={x0 + pw} y1={Y(v)} y2={Y(v)} stroke="currentColor" strokeOpacity={0.18} />
+                    <text x={x0 - 6} y={Y(v) + 4} fontSize={fs} textAnchor="end" fill="currentColor">{v}</text></g>)}
+                {eq && <g>
+                    <line x1={x0} x2={x0 + pw} y1={Y(eq.p)} y2={Y(eq.p)} stroke="currentColor" strokeDasharray={eq.stable ? '6 4' : '2 4'} />
+                    <text x={x0 + pw - 2} y={Y(eq.p) - 4} fontSize={fs} textAnchor="end" fill="currentColor">p* {f3(eq.p)}{eq.stable ? '' : ` (${t.unstable})`}</text>
+                </g>}
+                <path d={line(v => 1 - v)} fill="none" stroke={GT.aa} strokeWidth={1.5} strokeOpacity={0.7} />
+                <path d={line(v => v)} fill="none" stroke={GT.AA} strokeWidth={2.5} />
+                <g fontSize={fs}>
+                    <line x1={x0 + 4} x2={x0 + 20} y1={y0 - 10} y2={y0 - 10} stroke={GT.AA} strokeWidth={2.5} /><text x={x0 + 24} y={y0 - 6} fill={GT.AA}>A (p)</text>
+                    <line x1={x0 + 74} x2={x0 + 90} y1={y0 - 10} y2={y0 - 10} stroke={GT.aa} strokeWidth={1.5} /><text x={x0 + 94} y={y0 - 6} fill={GT.aa}>a (q)</text>
+                </g>
+                {ticks.map(v => <text key={v} x={X(v)} y={y0 + ph + 15} fontSize={fs} textAnchor="middle" fill="currentColor">{v}</text>)}
+                <text x={x0 + pw / 2} y={H - 4} fontSize={fs} textAnchor="middle" fill="currentColor">{t.gen}</text>
+            </svg>
+        </Block>
+    );
+};
+
 const BioSimRenderer: React.FC<{ data: BioSimData; language?: Lang }> = ({ data, language = 'ko' }) => {
     const t = pick(language);
     if (data.type === 'hodgkin-huxley') return <HHView init={data.parameters} title={data.title} t={t} />;
+    if (data.type === 'hardy-weinberg') return <HWView init={data.parameters} title={data.title} t={t} />;
+    if (data.type === 'selection') return <SelectionView init={data.parameters} title={data.title} t={t} />;
     return null;
 };
 
 /** 그릴 수 없는 블록(모르는 type) — 본문이 "슬라이더로 조절해 보세요"라고 했어도 빈자리로 두지 않고 지원 범위를 알린다 */
 const UNSUPPORTED: Record<Lang, string> = {
-    ko: '이 시뮬레이션은 아직 지원하지 않아요. 지금은 뉴런 활동전위(Hodgkin–Huxley)만 그릴 수 있어요.',
-    en: 'This simulation is not supported yet. Only the neuron action potential (Hodgkin–Huxley) can be drawn for now.',
-    es: 'Esta simulación aún no está disponible. Por ahora solo se puede dibujar el potencial de acción neuronal (Hodgkin–Huxley).',
-    fr: 'Cette simulation n’est pas encore prise en charge. Seul le potentiel d’action neuronal (Hodgkin–Huxley) peut être tracé pour l’instant.',
+    ko: '이 시뮬레이션은 아직 지원하지 않아요. 지금은 뉴런 활동전위·하디-바인베르크·자연선택만 그릴 수 있어요.',
+    en: 'This simulation is not supported yet. For now: neuron action potential, Hardy–Weinberg, and natural selection.',
+    es: 'Esta simulación aún no está disponible. Por ahora: potencial de acción neuronal, Hardy–Weinberg y selección natural.',
+    fr: 'Cette simulation n’est pas encore prise en charge. Pour l’instant : potentiel d’action neuronal, Hardy–Weinberg et sélection naturelle.',
 };
 export const BioSimUnsupportedNotice: React.FC<{ language?: Lang }> = ({ language = 'ko' }) => (
     <div className="w-full my-4 rounded-2xl border border-dashed border-slate-300 dark:border-white/10 px-4 py-3 text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">

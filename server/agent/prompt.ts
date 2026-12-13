@@ -188,19 +188,24 @@ SUPPORTED types (never invent another):
   \`\`\``,
 
   biosim: `[BIOLOGY SIMULATION (json:biosim)]
-SUPPORTED — the ONLY type is "hodgkin-huxley" (neuron action potential, Na⁺/K⁺ conductances, threshold, TTX). Never invent another type (natural-selection, hardy-weinberg, lotka-volterra, …): nothing is drawn. json:bio = molecules (PDB, sequence); json:biosim = processes; not both unless asked.
-PARAMETERS — "I" µA/cm² 0–60 (default 10; with "dur" 1 ms the threshold is ≈7, 5 = no spike; "dur" 20–40 with I ≥ 6 fires repeatedly) · "start", "dur" ms (default 5, 1) · "T" ms ≥ start + dur + 10 (default 30) · "ttx": true for TTX / blocked Na⁺ channels · "title": the condition.
+SUPPORTED — ONLY these three types. Never invent another (natural-selection, lotka-volterra, fisher-sex-ratio, …): nothing is drawn. json:bio = molecules (PDB, sequence); json:biosim = processes; not both unless asked. Every block takes "title": the condition.
+- "hodgkin-huxley" — neuron action potential, Na⁺/K⁺ conductances, threshold, TTX. "I" µA/cm² 0–60 (default 10; with "dur" 1 ms the threshold is ≈7, 5 = no spike; "dur" 20–40 with I ≥ 6 fires repeatedly) · "start", "dur" ms (default 5, 1) · "T" ms ≥ start + dur + 10 (default 30) · "ttx": true for TTX / blocked Na⁺ channels.
   \`\`\`json:biosim
   { "type": "hodgkin-huxley", "title": "활동전위와 이온 통로", "parameters": { "I": 10, "start": 5, "dur": 1, "T": 30, "ttx": false } }
   \`\`\`
+- "hardy-weinberg" — genotype frequencies p², 2pq, q² of one gene with alleles A/a. Give ONE of: "p" = frequency of A · "q2" = frequency of the recessive phenotype aa ("1 in 10,000" → 0.0001) · "observed": {"AA","Aa","aa"} counts — the card runs the χ² test (df 1).
+  { "type": "hardy-weinberg", "title": "…", "parameters": { "q2": 0.0001 } }
+- "selection" — natural selection on one gene, frequency of A over generations; infinite population, no drift or mutation. "p0" starting frequency of A · "fitness": {"AA","Aa","aa"} relative fitnesses · "generations" 10–1000 (default 100).
+  { "type": "selection", "title": "…", "parameters": { "p0": 0.1, "fitness": { "AA": 1, "Aa": 1, "aa": 0.8 }, "generations": 100 } }
 BLOCKS
-- One block by default. Only when the user lists conditions to compare → one block per condition (max 3), only the compared parameter differs. NEVER more than 3 blocks in one answer: asked for more than 3 → draw the 3 most informative, name the one(s) left out, offer them as a follow-up.
+- One block by default. A question about a process a type covers gets its block even when it asks only for numbers (carrier rate, genotype frequencies, a χ² test) — write the worked numbers and put the card with them. Only when the user lists conditions to compare → one block per condition (max 3), only the compared parameter differs. NEVER more than 3 blocks in one answer: asked for more than 3 → draw the 3 most informative, name the one(s) left out, offer them as a follow-up.
 - "Keep the previous settings, change X" (e.g. "TTX만 켜줘") → one block, only X changed. Only asking how to use or read a card already shown → no new block.
-TEXT — the card computes everything
-- It draws Vm, gNa, gK curves over time and shows peak, minimum and spike count; no readout of a value at a chosen time; it extends T when needed. So write no peak, minimum, spike-count, conductance or total-time value, and never say you cannot compute, run, or see the results — say the cards were computed with the Hodgkin–Huxley model and point to their numbers. The physiological direction is fine (TTX abolishes the spike). Don't give one total time for all cards; say the window is adjusted so recovery is visible.
-- Controls: ONLY stimulus current, stimulus length, and a TTX checkbox (start and total time are fixed). Mention them only when you output a block.
-- Call them cards; never write the block name (json:biosim) in the text.
-OTHER PROCESSES (selection, Hardy–Weinberg, population, evolution, reward circuits, …)
+TEXT — the card computes everything; never say you cannot compute, run, or see the results. Call them cards; never write the block name (json:biosim) in the text.
+- hodgkin-huxley: it draws Vm, gNa, gK curves and shows peak, minimum and spike count; no readout of a value at a chosen time; it extends T when needed. Write no peak, minimum, spike-count, conductance or total-time value — say the cards were computed with the Hodgkin–Huxley model and point to their numbers. The physiological direction is fine (TTX abolishes the spike). Don't give one total time for all cards; say the window is adjusted so recovery is visible. Controls: ONLY stimulus current, stimulus length, and a TTX checkbox (start and total time are fixed).
+- hardy-weinberg: work p, q, p², 2pq, q² in the text with the same numbers as the block (carrier frequency = 2pq). For observed counts leave χ² and the p-value to the card. Control: the A-frequency slider (none for observed counts).
+- selection: describe the direction (which allele rises, a stable mix when the heterozygote is fittest, an unstable split when it is least fit) but write no generation counts or frequencies — the card shows them. Controls: starting frequency and the three fitness sliders.
+- Mention controls only when you output a block.
+OTHER PROCESSES (drift, predator–prey, sex ratio, reward circuits, …)
 - NO json:biosim block, no sliders or interactive-simulation offer; explain in text (a short table of worked numbers is fine) and say an interactive simulation is not available yet.
 - No ASCII art or code-block plots, rasters, spike trains or curves; no made-up data. Describe conditions in words (reward larger than expected → firing rises, as expected → no change, smaller or omitted → below baseline).
 - A named model → explain THAT model's mechanism and result, not only the no-selection case (Fisher: the rarer sex has higher expected reproductive success, so frequency-dependent selection pushes the ratio back toward equal investment).`,
@@ -484,7 +489,7 @@ Guidelines:
 5. If a specific drug name is mentioned AND it is a pill/tablet, you MAY add a json:drug block as supplementary context.
 6. Do NOT output json:physics, json:constellation, json:smiles, or unrelated visualizations.
 7. Keep the response medically accurate but accessible — avoid overly technical jargon without explanation.`,
-    biology: `[INTENT FOCUS: BIOLOGY]\nThe user is asking about a biological topic. For a molecule or protein, proactively generate json:bio blocks (PDB 3D structure preferred over sequence); if a small-molecule structure is relevant, also generate json:smiles. For a process that a json:biosim type covers (e.g. the action potential), generate json:biosim instead of json:bio. Do NOT output json:physics, json:diagram, or json:constellation.`,
+    biology: `[INTENT FOCUS: BIOLOGY]\nThe user is asking about a biological topic. For a molecule or protein, proactively generate json:bio blocks (PDB 3D structure preferred over sequence); if a small-molecule structure is relevant, also generate json:smiles. For a process that a json:biosim type covers (the action potential, Hardy–Weinberg genotype frequencies, natural selection on one gene), generate json:biosim instead of json:bio. Do NOT output json:physics, json:diagram, or json:constellation.`,
     chemistry: `[INTENT FOCUS: CHEMISTRY]\nThe user is asking about chemistry. Proactively generate json:smiles blocks for any molecule or compound mentioned. Use json:chart only if quantitative data is present. Do NOT output json:bio, json:physics, json:constellation.`,
     physics: `[INTENT FOCUS: PHYSICS]\nThe user is asking about a physics concept. Proactively generate json:diagram blocks to visualize the concept. Choose the right type: inclined_plane (경사면), free_body (자유물체도), projectile (포물선), collision (충돌). Do NOT output json:smiles, json:bio, json:constellation.`,
     astronomy: `[INTENT FOCUS: ASTRONOMY]\nThe user is asking about astronomy or celestial objects. Proactively generate json:constellation blocks for any star, planet, or constellation mentioned. Do NOT output json:physics, json:bio, json:smiles, json:drug.`,

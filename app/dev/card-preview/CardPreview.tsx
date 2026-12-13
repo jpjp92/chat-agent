@@ -6,7 +6,7 @@ import { CRYSTAL_SAMPLES, CRYSTAL_STORED_BLOCKS } from '../../../lib/crystal/sam
 import { Role, type Language, type Message } from '../../../types';
 
 // 표본 — 대표 입력(lib/crystal/samples)은 JSON 으로 직렬화, 저장 블록은 모델이 낸 원문 그대로. 사용자 대화 아님
-type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio' | 'pharmacy' | 'hospital' | 'vet' | 'movie' | 'mathplot'; block: string };
+type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio' | 'pharmacy' | 'hospital' | 'vet' | 'movie' | 'mathplot' | 'biosim'; block: string };
 // 수학 그래프(PLAN_MATHPLOT_261213) — 슬라이더·π 눈금·점근선·계단 끊김·못 읽는 식 안내
 const MATH_SAMPLES: [string, string, unknown][] = [
     ['abs', '수학 절대값 변환(슬라이더)', { title: '절대값 함수의 평행이동', expressions: [{ expr: '|x|', label: 'y = |x|' }, { expr: 'a|x - h| + k', label: 'y = a|x − h| + k' }],
@@ -16,6 +16,17 @@ const MATH_SAMPLES: [string, string, unknown][] = [
         params: [{ name: 'A', value: 1, min: 0.5, max: 3, step: 0.5 }, { name: 'B', value: 1, min: 0.5, max: 4, step: 0.5 }, { name: 'p', value: 0, min: -3.14, max: 3.14, step: 0.1 }], view: { yMin: -3.5, yMax: 3.5 } }],
     ['rational', '수학 유리함수·계단', { title: '불연속 함수', expressions: [{ expr: '1/x', label: 'y = 1/x' }, { expr: 'floor(x)', label: 'y = ⌊x⌋' }] }],
     ['poly', '수학 다항식 + 못 읽는 식', { title: '다항함수', expressions: [{ expr: 'x^3 - 3x', label: 'y = x³ − 3x' }, { expr: 'x^2/4', label: 'y = x²/4' }, { expr: 'gamma(x)', label: 'y = Γ(x)' }], view: { xMin: -3, xMax: 3 } }],
+];
+// 생물 시뮬레이션(PLAN_BIOSIM_POPGEN_261213) — HH 회귀 + 하디-바인베르크(p·q2·관찰 χ²) + 자연선택(방향성·초우성·저우성)
+const BIOSIM_SAMPLES: [string, string, unknown][] = [
+    ['hh', '생물 활동전위(HH)', { type: 'hodgkin-huxley', title: '활동전위와 이온 통로', parameters: { I: 10, start: 5, dur: 1, T: 30, ttx: false } }],
+    ['hw', '생물 하디-바인베르크 p=0.3', { type: 'hardy-weinberg', title: 'A 빈도 0.3 집단', parameters: { p: 0.3 } }],
+    ['hw-rare', '생물 하디-바인베르크 열성 1/10000', { type: 'hardy-weinberg', title: '열성 유전병 1만 명 중 1명', parameters: { q2: 0.0001 } }],
+    ['hw-obs', '생물 하디-바인베르크 관찰 χ²', { type: 'hardy-weinberg', title: 'MN 혈액형 관찰', parameters: { observed: { AA: 298, Aa: 489, aa: 213 } } }],
+    ['hw-obs-off', '생물 하디-바인베르크 관찰(벗어남)', { type: 'hardy-weinberg', title: '이형접합 결핍', parameters: { observed: { AA: 40, Aa: 20, aa: 40 } } }],
+    ['sel', '생물 자연선택 방향성(열성 해로움)', { type: 'selection', title: '해로운 열성 대립유전자', parameters: { p0: 0.1, fitness: { AA: 1, Aa: 1, aa: 0.8 }, generations: 100 } }],
+    ['sel-over', '생물 자연선택 초우성(겸상)', { type: 'selection', title: '이형접합 우세', parameters: { p0: 0.05, fitness: { AA: 0.8, Aa: 1, aa: 0.2 }, generations: 60 } }],
+    ['sel-under', '생물 자연선택 저우성', { type: 'selection', title: '이형접합 불리', parameters: { p0: 0.55, fitness: { AA: 1, Aa: 0.7, aa: 1 }, generations: 100 } }],
 ];
 // 분자 — 크기별(원자 수 작은 것 → 큰 것). 그림이 카드 폭에 맞춰 늘어나 작은 분자가 지나치게 커지는지 본다
 const MOLECULES: [string, string, string][] = [
@@ -63,6 +74,7 @@ const SAMPLES: Record<string, Sample> = {
     ...Object.fromEntries(([['dna', '1BNA', 'B-DNA Dodecamer'], ['hemoglobin', '4HHB', 'Hemoglobin'], ['collagen', '1BKV', 'Collagen'], ['insulin', '4INS', 'Insulin']] as const)
         .map(([k, pdbId, name]) => [`bio-${k}`, { note: `생물 3D ${name}`, kind: 'bio', block: JSON.stringify({ type: 'pdb', title: name, data: { pdbId, name } }, null, 2) }])),
     // 장소 카드 인라인 지도(PLAN_INLINE_MAP_261213) — 가상의 장소·좌표(강남역 근처). 지도는 서버 env KAKAO_JS_API_KEY + 도메인 등록이 있어야 뜬다
+    ...Object.fromEntries(BIOSIM_SAMPLES.map(([k, note, data]) => [`biosim-${k}`, { note, kind: 'biosim' as const, block: JSON.stringify(data, null, 2) }])),
     ...Object.fromEntries(MATH_SAMPLES.map(([k, note, data]) => [`math-${k}`, { note, kind: 'mathplot' as const, block: JSON.stringify(data, null, 2) }])),
     ...Object.fromEntries(PLACE_SAMPLES.map(([k, kind, note, data]) => [`place-${k}`, { note, kind, block: JSON.stringify(data, null, 2) }])),
 };

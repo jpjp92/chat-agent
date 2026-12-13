@@ -4,7 +4,9 @@
  * 모형이 가진 성질(문턱, TTX, 긴 자극의 연속 발화)을 본다.
  */
 import { hodgkinHuxley } from '../lib/biosim/hodgkin-huxley.js';
-import { normalizeBioSim, HH_DEFAULT, withObserveTime, maxDur, BIOSIM_TYPES, MAX_BIOSIM_CARDS } from '../lib/biosim/params.js';
+import { normalizeBioSim, HH_DEFAULT, withObserveTime, maxDur, BIOSIM_TYPES, MAX_BIOSIM_CARDS, SEL_DEFAULT } from '../lib/biosim/params.js';
+import { hwFreqs, hwTest, genotypeGrid, pFromRecessive, erfc } from '../lib/biosim/hardy-weinberg.js';
+import { selection, classify, generationsTo, relFitness } from '../lib/biosim/selection.js';
 import { getRendererSections } from '../server/agent/prompt.js';
 
 let fail = 0;
@@ -64,8 +66,72 @@ ok('자극 0~60 µA 전 구간 유한', sweep.every(r => r.samples.every(s => Nu
 ok('정상 블록', normalizeBioSim({ type: 'hodgkin-huxley', parameters: { I: 15, start: 2, dur: 1, T: 20 } })?.parameters.I === 15);
 ok('모르는 type → null', normalizeBioSim({ type: 'krebs-cycle', parameters: {} }) === null);
 // 12-05 웹 테스트: 자연선택 질문에 모델이 `natural-selection` 을 지어냈다 — 계획에만 있는 type 도 구현 전엔 그리지 않는다
-ok('미구현 type(natural-selection·selection·hardy-weinberg·lotka-volterra·fisher-sex-ratio) → null',
-    ['natural-selection', 'selection', 'hardy-weinberg', 'lotka-volterra', 'fisher-sex-ratio'].every(type => normalizeBioSim({ type, parameters: { initialFrequency: 0.2 } }) === null));
+ok('미구현 type(natural-selection·lotka-volterra·fisher-sex-ratio) → null',
+    ['natural-selection', 'lotka-volterra', 'fisher-sex-ratio'].every(type => normalizeBioSim({ type, parameters: { initialFrequency: 0.2 } }) === null));
+
+// ── 하디-바인베르크 ──
+{
+    const f = hwFreqs(0.3);
+    ok('HW p=0.3 → AA 0.09 · Aa 0.42 · aa 0.49, 합 1', Math.abs(f.AA - 0.09) < 1e-12 && Math.abs(f.Aa - 0.42) < 1e-12 && Math.abs(f.aa - 0.49) < 1e-12);
+    ok('q²=1/10000 → p 0.99, 보인자 2pq ≈ 1.98%', Math.abs(pFromRecessive(1e-4) - 0.99) < 1e-12 && Math.abs(hwFreqs(0.99).Aa - 0.0198) < 1e-12);
+    ok('erfc 알려진 값(erfc 0 = 1, erfc 1 ≈ 0.157299, erfc −1 ≈ 1.842701)', Math.abs(erfc(0) - 1) < 1e-6 && Math.abs(erfc(1) - 0.157299) < 1e-6 && Math.abs(erfc(-1) - 1.842701) < 1e-6);
+    // 자유도 1 의 5% 임계값 3.841 → p 0.05
+    ok('χ²=3.841 → p 값 0.05', Math.abs(erfc(Math.sqrt(3.841 / 2)) - 0.05) < 1e-3);
+    // 기대값과 똑같은 관찰(p=0.5, N=100: 25·50·25) → χ² 0, p 1
+    const eq = hwTest({ AA: 25, Aa: 50, aa: 25 });
+    ok('평형 관찰 25·50·25 → χ² 0 · p 값 1', eq.chi2 < 1e-12 && Math.abs(eq.pValue - 1) < 1e-6);
+    // 이형접합 결핍: 50·0·50 → p̂ 0.5, 기대 25·50·25, χ² = 25+50+25 = 100
+    const def = hwTest({ AA: 50, Aa: 0, aa: 50 });
+    ok('이형접합 없음 50·0·50 → χ² 100, p < 0.001', Math.abs(def.chi2 - 100) < 1e-9 && def.pValue < 1e-3, `χ² ${def.chi2}`);
+    // 교과서 예(MN 혈액형 형식): 298·489·213 → p̂ = (596+489)/2000 = 0.5425
+    const mn = hwTest({ AA: 298, Aa: 489, aa: 213 });
+    ok('관찰 298·489·213 → p̂ 0.5425 · 기대 합 = N', Math.abs(mn.p - 0.5425) < 1e-12 && Math.abs(mn.expected.AA + mn.expected.Aa + mn.expected.aa - 1000) < 1e-9);
+    ok('격자 합은 늘 100(최대 나머지)', [0.001, 0.1, 0.333, 0.5, 0.77, 0.99].every(p => { const g = genotypeGrid(hwFreqs(p)); return g.AA + g.Aa + g.aa === 100; }));
+    const g = genotypeGrid(hwFreqs(0.3));
+    ok('격자 p=0.3 → 9·42·49', g.AA === 9 && g.Aa === 42 && g.aa === 49);
+    const n1 = normalizeBioSim({ type: 'hardy-weinberg', parameters: { q2: 0.0001 } });
+    ok('정규화: q2 → p 0.99', n1?.type === 'hardy-weinberg' && n1.parameters.p === 0.99, JSON.stringify(n1?.parameters));
+    const n2 = normalizeBioSim({ type: 'hardy-weinberg', parameters: { p: 0.3, q2: 0.5 } });
+    ok('정규화: p 가 q2 보다 먼저', n2?.parameters.p === 0.3);
+    const n3 = normalizeBioSim({ type: 'hardy-weinberg', parameters: { observed: { AA: 298, Aa: 489, aa: 213 } } });
+    ok('정규화: 관찰 수 → p̂·observed 보존', n3?.type === 'hardy-weinberg' && n3.parameters.p === 0.5425 && n3.parameters.observed?.Aa === 489);
+    const n4 = normalizeBioSim({ type: 'hardy-weinberg', parameters: { p: 1.5 } });
+    ok('정규화: p 범위(0.001~0.999)로 자름·없으면 0.5', n4?.parameters.p === 0.999 && normalizeBioSim({ type: 'hardy-weinberg' })?.parameters.p === 0.5);
+    const n5 = normalizeBioSim({ type: 'hardy-weinberg', parameters: { observed: { AA: 0, Aa: 0, aa: 0 }, p: 0.2 } });
+    ok('정규화: 관찰 수 합 0 이면 관찰 모드 아님', n5?.parameters.observed === undefined && n5?.parameters.p === 0.2);
+}
+
+// ── 자연선택 ──
+{
+    const neutral = selection({ p0: 0.3, fitness: { AA: 0.9, Aa: 0.9, aa: 0.9 }, generations: 50 });
+    ok('중립 — 빈도 불변', neutral.kind === 'neutral' && neutral.p.every(v => Math.abs(v - 0.3) < 1e-12));
+    const dir = selection({ p0: 0.1, fitness: { AA: 1, Aa: 0.95, aa: 0.9 }, generations: 300 });
+    ok('방향성(A 유리) — 단조 증가·고정 쪽', dir.kind === 'directional' && dir.favored === 'A' && dir.p.every((v, i) => i === 0 || v >= dir.p[i - 1]) && dir.p.at(-1)! > 0.99);
+    // 해로운 열성(aa 만 불리) 은 a 가 드물어지면 거의 이형접합 속에 숨어 느리게 준다 — 같은 s 의 우성 해로움보다 a 가 많이 남는다
+    const rec = selection({ p0: 0.5, fitness: { AA: 1, Aa: 1, aa: 0.8 }, generations: 200 });
+    const dom = selection({ p0: 0.5, fitness: { AA: 1, Aa: 0.8, aa: 0.8 }, generations: 200 });
+    ok('해로운 열성은 우성보다 느리게 사라진다', 1 - rec.p.at(-1)! > 1 - dom.p.at(-1)! && 1 - rec.p.at(-1)! > 0.01, `q 열성 ${(1 - rec.p.at(-1)!).toFixed(4)} · 우성 ${(1 - dom.p.at(-1)!).toExponential(1)}`);
+    // 초우성(겸상 형식: AA 0.8·Aa 1·aa 0.2) → p* = (1 − 0.2)/(2 − 0.8 − 0.2) = 0.8, 양쪽 시작점에서 수렴
+    const lo = selection({ p0: 0.05, fitness: { AA: 0.8, Aa: 1, aa: 0.2 }, generations: 200 });
+    const hi = selection({ p0: 0.98, fitness: { AA: 0.8, Aa: 1, aa: 0.2 }, generations: 200 });
+    ok('초우성 — 안정 평형 p* 0.8, 양쪽에서 수렴', lo.kind === 'overdominance' && lo.equilibrium!.stable && Math.abs(lo.equilibrium!.p - 0.8) < 1e-12
+        && Math.abs(lo.p.at(-1)! - 0.8) < 1e-3 && Math.abs(hi.p.at(-1)! - 0.8) < 1e-3, `${lo.p.at(-1)!.toFixed(4)} · ${hi.p.at(-1)!.toFixed(4)}`);
+    // 저우성: AA 1·Aa 0.7·aa 1 → p* 0.5 불안정, 0.45 → a 고정, 0.55 → A 고정
+    const u1 = selection({ p0: 0.45, fitness: { AA: 1, Aa: 0.7, aa: 1 }, generations: 300 });
+    const u2 = selection({ p0: 0.55, fitness: { AA: 1, Aa: 0.7, aa: 1 }, generations: 300 });
+    ok('저우성 — 불안정 p* 0.5, 시작점에 따라 갈림', u1.kind === 'underdominance' && !u1.equilibrium!.stable && u1.p.at(-1)! < 0.01 && u2.p.at(-1)! > 0.99);
+    ok('평균 적합도는 방향성 선택에서 줄지 않는다(피셔 정리)', dir.wbar.every((v, i) => i === 0 || v >= dir.wbar[i - 1] - 1e-12));
+    ok('적합도는 비만 중요 — ×2 해도 같은 궤적', JSON.stringify(selection({ ...SEL_DEFAULT, fitness: { AA: 2, Aa: 2, aa: 1.6 } }).p) === JSON.stringify(selection(SEL_DEFAULT).p));
+    ok('relFitness — 최댓값 1, 모두 0 이면 중립', relFitness({ AA: 2, Aa: 1, aa: 0 }).AA === 1 && classify(relFitness({ AA: 0, Aa: 0, aa: 0 })).kind === 'neutral');
+    ok('generationsTo — 도달 세대·못 가면 null', generationsTo([0.5, 0.9, 0.995], 0.99, 'A') === 2 && generationsTo([0.5, 0.6], 0.99, 'A') === null && generationsTo([0.5, 0.005], 0.99, 'a') === 1);
+    ok('길이 = 세대 + 1, 값 모두 0~1', dir.p.length === 301 && dir.wbar.length === 301 && [dir, rec, lo, u1].every(r => r.p.every(v => v >= 0 && v <= 1)));
+    const s1 = normalizeBioSim({ type: 'selection', parameters: { p0: 0.2, fitness: { AA: 2, Aa: 1.5, aa: 1 }, generations: 5000 } });
+    ok('정규화: 적합도 최댓값 1·세대 1000 상한', s1?.type === 'selection' && s1.parameters.fitness.AA === 1 && s1.parameters.fitness.Aa === 0.75 && s1.parameters.fitness.aa === 0.5 && s1.parameters.generations === 1000, JSON.stringify(s1?.parameters));
+    const s2 = normalizeBioSim({ type: 'selection', parameters: { fitness: { AA: 0, Aa: 0, aa: 0 } } });
+    ok('정규화: 적합도 모두 0 → 기본값, 빠진 값 기본', JSON.stringify(s2?.parameters) === JSON.stringify(SEL_DEFAULT), JSON.stringify(s2?.parameters));
+    const s3 = normalizeBioSim({ type: 'selection', parameters: { p0: 0.5, fitness: { AA: 1, Aa: 1, aa: 0.995 } } });
+    ok('정규화: 약한 선택(0.995)이 중립으로 뭉개지지 않음', s3?.type === 'selection' && s3.parameters.fitness.aa === 0.995);
+}
 ok('객체 아님 → null', normalizeBioSim('x') === null && normalizeBioSim(null) === null);
 {
     const n = normalizeBioSim({ type: 'hodgkin-huxley', parameters: { I: 500, dur: -3, T: 'x' } });
@@ -92,20 +158,24 @@ ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'ho
     // 화면 상한(ChatMessage)과 프롬프트 숫자가 어긋나면 본문은 4개를 말하고 화면은 3개만 그린다
     ok('프롬프트 카드 상한 = MAX_BIOSIM_CARDS', sec.includes(`(max ${MAX_BIOSIM_CARDS})`) && sec.includes(`more than ${MAX_BIOSIM_CARDS} blocks`));
     const RULES: [string, RegExp[]][] = [
-        ['미구현 type 지어내기 금지(natural-selection 생성)', [/ONLY type is "hodgkin-huxley"/, /Never invent another type/, /natural-selection/]],
+        ['미구현 type 지어내기 금지(natural-selection 생성)', [/ONLY these three types/, /Never invent another/, /natural-selection/]],
         ['본문에 블록 이름 쓰지 않기("json:biosim 은 최대 3개")', [/never write the block name/]],
         ['기본 카드 하나·조건 나열 때만 조건마다(묻지 않은 비교 3장)', [/One block by default/, /lists conditions to compare/]],
         ['비교는 조건마다 블록·최대 3·4개 이상은 3개만(TTX 전후 거절·4조건)', [/one block per condition \(max 3\)/, /more than 3/]],
-        ['"계산 못 한다" 금지·수치 직접 쓰기 금지', [/never say you cannot compute/, /write no peak, minimum, spike-count/]],
+        ['"계산 못 한다" 금지·수치 직접 쓰기 금지', [/never say you cannot compute/, /Write no peak, minimum, spike-count/]],
         ['조작 항목은 전류·자극 길이·TTX 뿐(없는 시작·총 시간 슬라이더 안내)', [/ONLY stimulus current, stimulus length, and a TTX checkbox/]],
         ['T ≥ start+dur+10·총 시간 한 값 단정 금지(세 카드 50ms)', [/≥ start \+ dur \+ 10/, /one total time/]],
         ['곡선은 있고 시점 값 읽기는 없음(전도도 안 보인다)', [/no readout of a value at a chosen time/]],
         ['사용법 질문엔 새 블록 없음·하나만 바꾸기는 블록 하나', [/no new block/, /one block, only X changed/]],
         ['미구현 과정은 글·표, ASCII 그림·지어낸 데이터 금지(도파민 래스터)', [/NO json:biosim block/, /No ASCII art/, /no made-up data/, /not available yet/]],
         ['이름 붙은 모형은 그 기전으로(피셔 30% 유지만)', [/named model/, /frequency-dependent selection/]],
+        ['HW 본문 산수는 블록과 같은 값·χ² 는 카드에(관찰 수)', [/same numbers as the block/, /leave χ² and the p-value to the card/]],
+        ['선택 본문엔 세대 수·빈도 없이 방향만', [/write no generation counts or frequencies/]],
+        ['숫자만 묻는 HW 질문에도 카드(12-13 실측 biology 2건 중 1건 글로만)', [/gets its block even when it asks only for numbers/]],
     ];
     for (const [rule, res] of RULES) ok(`프롬프트 규칙: ${rule}`, res.every(r => r.test(sec)), res.filter(r => !r.test(sec)).map(String).join(' '));
-    ok('biosim 조각 길이 상한 3,000자(덧대기 누적 방지 — 넘으면 압축부터)', sec.length <= 3000, `${sec.length}자`);
+    // 12-13 type 3개(HW·선택 추가)로 4,200자 — type 하나 늘 때마다 ~600자, 그 이상 늘면 압축부터
+    ok('biosim 조각 길이 상한 4,200자(덧대기 누적 방지 — 넘으면 압축부터)', sec.length <= 4200, `${sec.length}자`);
 }
 
 console.log(`\n${fail ? '🔴' : '✅'} 생물 시각화 계산 — 실패 ${fail}`);

@@ -252,12 +252,13 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-12: biology·chemistry +398자 — smiles 조각에 고분자 반복 단위 줄(양 끝 `*`, 카드가 괄호 + n — PLAN_POLYMER_REPEAT_UNIT_261212). 다른 의도는 불변.
 // 2026-12-12: biology·chemistry +184자 — 큰 분자(비수소 원자 ~60 이상)는 smiles 비우고 name 만(앱이 PubChem 구조 — 긴 SMILES 생성 루프 방지, PLAN_SMILES_LOOP_GUARD_261212).
 // 2026-12-13: math 새 의도 20,519자 — mathplot 조각(식만, 좌표는 앱) + 수학 INTENT FOCUS(단계 풀이·멀티턴 이어 설명·학생 풀이 첫 오류, PLAN_MATHPLOT_261213). general 보다 짧다(chart 조각 대신 mathplot). 다른 의도는 불변.
+// 2026-12-13: biology 24,848자(+1,474) — biosim type 에 hardy-weinberg·selection 추가(매개변수·예시·본문 규칙) + 숫자만 묻는 질문에도 카드(PLAN_BIOSIM_POPGEN_261213). 다른 의도 불변.
 // 2026-12-13: math 20,846자(+327) — 한 줄에 한 단계·마지막 줄 "검산:"·매개변수 카드면 슬라이더 한 문장(luna 실측: 검산 1/3·0/3 → 3/3·3/3).
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 24272, sha: '312d8120de653e72' },
     drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
     medical_qa:      { len: 30337, sha: '49159a601244d026' },
-    biology:         { len: 23374, sha: 'bb1d45de112d35b8' },
+    biology:         { len: 24848, sha: '11ddf785d348e0ab' },
     chemistry:       { len: 26609, sha: '34d82951a4f0cf6d' },
     physics:         { len: 28648, sha: '4d05171d4f8e997e' },
     astronomy:       { len: 19942, sha: 'a5cf2c9c756949e1' },
