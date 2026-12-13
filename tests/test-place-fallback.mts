@@ -57,7 +57,7 @@ const parse = (out: string) => JSON.parse(out.replace(/^```json:hospital\n/, '')
 const out1 = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구', subject: '내과' }));
 check('병원: 심평원 실패 → 카카오 카드(source·안내)', out1.source === 'kakao' && /카카오 지도 검색/.test(out1.notice) && out1.count === 2, out1);
 check('병원: 다른 구(성동구)는 걸러짐', out1.hospitals.every((x: { address: string }) => x.address.includes('광진구')), out1.hospitals);
-check('병원: 심평원은 2회 시도 뒤 포기', hiraCalls === 2, hiraCalls);
+check('병원: 카카오가 있으면 심평원은 1회만(재시도 없이 25초 뒤 카카오)', hiraCalls === 1, hiraCalls);
 const before = hiraCalls;
 const out2 = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구' }));
 check('병원: 차단 중엔 심평원을 건너뛰고 바로 카카오', hiraCalls === before && out2.source === 'kakao', { hiraCalls, src: out2.source });
@@ -66,8 +66,9 @@ check('병원: 카카오는 2쪽 병렬', kakaoCalls === 4, kakaoCalls);
 // 키가 없으면 대체하지 않는다(지금과 같음)
 breakerOk('hira');
 delete process.env.KAKAO_REST_API_KEY;
+const hiraBefore3 = hiraCalls;
 const out3 = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구' }));
-check('병원: 카카오 키 없으면 기존 실패 안내', out3.count === 0 && !out3.source && /불러오지 못했습니다/.test(out3.notice), out3);
+check('병원: 카카오 키 없으면 기존 실패 안내·2회 시도', out3.count === 0 && !out3.source && /불러오지 못했습니다/.test(out3.notice) && hiraCalls - hiraBefore3 === 2, { out3, n: hiraCalls - hiraBefore3 });
 globalThis.fetch = realFetch;
 
 // 4. 약국 도구 배선(https 모듈이라 소스로)

@@ -324,7 +324,8 @@ for (const [label, code] of [['의원', '31'], ['치과병원', '41'], ['치과�
                              ['종합병원', '11'], ['요양병원', '28']] as const) {
     check(`종별 코드 ${label}=${code}`, new RegExp(`'${label}':\\s*'${code}'`).test(hospitalSource), true);
 }
-check('병원 조회는 짧게 끊고 재시도', hospitalSource.includes('attempt <= 2'), true);
+// 카카오 대체가 있으면 재시도 대신 바로 카카오(PLAN_PLACE_FALLBACK_261213) — 키가 없을 때는 지금처럼 2회
+check('병원 조회는 짧게 끊고 재시도(카카오 대체가 있으면 1회)', hospitalSource.includes('attempts = 2') && hospitalSource.includes('attempt <= attempts') && hospitalSource.includes('fetchXml(url, kakaoLocalEnabled() ? 1 : 2)'), true);
 // 13000 은 절반이 잘렸다 — 실측 8회 중 3회가 13초 초과(중앙 12.5s · 최대 16.5s).
 //   §6.16 으로 "의원" 조회가 5건·4KB → 986건·166KB 로 정직해지면서 무거워진 결과다.
 check('무거워진 응답을 자르지 않는 attempt 타임아웃', hospitalSource.includes('HOSP_ATTEMPT_TIMEOUT_MS = 25000'), true);

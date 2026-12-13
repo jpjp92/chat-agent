@@ -44,23 +44,24 @@ const HOSP_KEY = process.env.PHARM_KEY || '';
  * 맞는 종별 코드로 조회하면 응답이 크고(구 단위 의원 ~1,000건·166KB) 느리다(측정 중앙 12.5s · 최대 16.5s).
  * 13초로 자르면 정상 응답의 상당수가 abort 된다. 최대 측정값 + 여유로 25초를 준다
  * (2회 시도라 최악 50초, maxDuration 300s 안이다) → DEV_260831 §6.16
+ * 카카오 대체가 있으면 재시도하지 않는다 — 멈춘 호출을 건지려 25초를 더 기다리느니 바로 카카오 카드(PLAN_PLACE_FALLBACK_261213 §6).
  */
 const HOSP_ATTEMPT_TIMEOUT_MS = 25000;
 
-async function fetchXml(url: string): Promise<string> {
+async function fetchXml(url: string, attempts = 2): Promise<string> {
     let lastError: unknown;
-    for (let attempt = 1; attempt <= 2; attempt++) {
+    for (let attempt = 1; attempt <= attempts; attempt++) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), HOSP_ATTEMPT_TIMEOUT_MS);
         try {
             const res = await fetch(url, { signal: controller.signal });
             const text = await res.text();
             // 200이어도 본문이 비어 오는 경우가 있다 — 그것도 실패로 보고 재시도한다.
-            if (text.includes('<totalCount>') || attempt === 2) return text;
+            if (text.includes('<totalCount>') || attempt === attempts) return text;
             console.warn('[HospitalTool] empty body, retrying');
         } catch (error) {
             lastError = error;
-            if (attempt === 2) throw error;
+            if (attempt === attempts) throw error;
             console.warn('[HospitalTool] attempt 1 failed, retrying:', (error as Error)?.name);
         } finally {
             clearTimeout(timer);
@@ -380,7 +381,7 @@ export const hospitalTool = tool(
             const url = `https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList?serviceKey=${HOSP_KEY}&${new URLSearchParams(baseQs)}`;
             let xml: string;
             try {
-                xml = await fetchXml(url);
+                xml = await fetchXml(url, kakaoLocalEnabled() ? 1 : 2);
             } catch (e) {
                 breakerFail(HIRA);
                 const card = await viaKakao();
