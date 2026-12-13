@@ -1,4 +1,6 @@
-# Chat Agent 문서
+# AXVI Agent 문서
+
+> AXVI Agent(액스비 에이전트) — 옛 개발명 Chat-Agent. 저장소·배포 프로젝트 이름(`chat-agent`, `chat-agent-dev`)은 그대로다.
 
 > 최종 갱신: 2026-11-15
 

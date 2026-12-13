@@ -1,12 +1,21 @@
-# Chat Agent
+# AXVI Agent
 
-A multi-provider AI messenger built on Gemini and OpenAI. A LangGraph.js agent routes each message to web search, public-data tools, or one of 15 interactive renderers, and streams the answer back with numbered citations.
+**AXVI Agent (액스비 에이전트)** — *Axiom × Visual Intelligence*
+> Reasoning Beyond Conversation.
+
+A multi-provider AI agent built on Gemini and OpenAI. A LangGraph.js agent routes each message to web search, public-data tools, or one of 15 interactive renderers, and streams the answer back with numbered citations. Scientific answers come with computed, interactive visuals — physics diagrams, a neuron simulation, crystal and protein structures, molecules and sky maps.
 
 - **Two providers, one chat**: Gemini 3.8 / 3.6 Flash and GPT-6 luna / GPT-5.6 luna, switchable per conversation
 - **Grounded answers**: web search with clickable `[N]` citations, decided per turn by a tiered search policy
 - **Reads what you give it**: images, PDFs (including download links), video, YouTube, Office files, HWP/HWPX
 - **Answers as cards**: drugs, pharmacies, hospitals, vets, laws, papers, movies, weather, chemistry, 3D proteins, charts and more
 - **Read aloud**: streaming TTS for members
+
+| | |
+| --- | --- |
+| Official name | AXVI Agent · 액스비 에이전트 (short: AXVI) |
+| Package | `axvi-agent` 0.1.0 |
+| Former name | Chat-Agent — the GitHub repository (`chat-agent`), Vercel and Supabase projects, environment variables and storage keys keep their original identifiers |
 
 ---
 
@@ -19,6 +28,7 @@ A multi-provider AI messenger built on Gemini and OpenAI. A LangGraph.js agent r
 5. [Project Structure](#5-project-structure)
 6. [Documentation](#6-documentation)
 7. [Operations](#7-operations)
+8. [License](#8-license)
 
 ---
 
@@ -52,7 +62,7 @@ A multi-provider AI messenger built on Gemini and OpenAI. A LangGraph.js agent r
 Routing, tool binding, model policy and streaming: [REF_Architecture](docs/guide/REF_Architecture.md)
 Which intent a message should get (the rules behind the router tests and golden set): [REF_ROUTER_LABELS](docs/guide/REF_ROUTER_LABELS.md)
 
-### 1-3. Renderers (14)
+### 1-3. Renderers (15)
 
 | Renderer | Shows | Data source |
 | --- | --- | --- |
@@ -64,7 +74,7 @@ Which intent a message should get (the rules behind the router tests and golden 
 | 📄 Paper | Research papers | PubMed + CrossRef, arXiv |
 | 🎬 Movie | Today's showtimes | Lotte / Megabox / CGV |
 | 🌦️ Weather | Current + 5-day forecast | KMA (Korea), OpenWeather (global) |
-| 🧪 Chemistry | 2D molecule structures | smiles-drawer |
+| 🧪 Chemistry | 2D molecule structures, checked against PubChem before drawing (cached in the browser); polymers drawn as a bracketed repeat unit | smiles-drawer + PubChem |
 | 💎 Crystal | Ideal cubic crystal structures — perovskite, rock salt, CsCl, fcc, bcc; coordinates, coordination and Z computed in code | NGL Viewer + `lib/crystal` |
 | 🧬 Biology | 3D protein structures | NGL Viewer (PDB) |
 | 🧫 Biology simulation | Interactive models of biological processes — neuron action potential (Hodgkin–Huxley); values computed in code | SVG + `lib/biosim` |
@@ -170,7 +180,7 @@ npm run dev      # http://localhost:3000
 
 ```bash
 npm run verify   # strict typecheck + ESLint errors + knip + harnesses — run before every commit
-npm test         # 48 harnesses, no network or secrets needed
+npm test         # 66 harnesses, no network or secrets needed
 ```
 
 Harness list and how to add one: [tests/README.md](tests/README.md)
@@ -184,6 +194,7 @@ Harness list and how to add one: [tests/README.md](tests/README.md)
 ```
 ├── app/
 │   ├── page.tsx, layout.tsx
+│   ├── privacy/, terms/ # legal pages
 │   └── api/            # chat (SSE), fetch-url, speech, sessions, showtimes, parse-document,
 │                       # create-signed-url, proxy-image, sync-drug-image, summarize-title, client-log
 ├── server/
@@ -195,7 +206,8 @@ Harness list and how to add one: [tests/README.md](tests/README.md)
 ├── src/
 │   ├── hooks/          # useAuthSession, useChatSessions, useChatStream
 │   └── lib/            # client model registry, loading status, error reporting
-├── lib/ · utils/       # shared helpers (Supabase client, math normalization, streaming markdown)
+├── lib/              # pure calculation for renderers (physics, biosim, crystal, polymer), PubChem, Supabase client
+├── utils/            # astronomy math, math normalization, streaming markdown
 ├── services/           # client API layer
 ├── tests/              # regression harnesses (npm test); manual/ holds live-provider probes
 ├── docs/               # guides, plans, dated work logs, DB schema
@@ -241,3 +253,11 @@ Set `CHAT_TRACING=true` and `LANGSMITH_API_KEY` to send sanitized traces (keep `
 ### Logs
 
 Production builds strip `console.log/info/debug/warn`, server and client alike. Set `KEEP_LOGS=1` on Vercel and redeploy to diagnose, then remove it.
+
+---
+
+## 8. License
+
+This repository has no open-source license file, so no reuse rights are granted beyond viewing it on GitHub.
+
+Third-party packages are used as npm dependencies and stay under their own licenses (`package.json`). Note that ApexCharts 5.x uses its own dual license (free Community License, with separate terms for OEM / redistribution) rather than MIT.

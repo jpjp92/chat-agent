@@ -48,7 +48,7 @@ flowchart TB
 | | Google | 카카오 |
 |---|---|---|
 | 방식 | **GIS ID 토큰**(앱 안) → `signInWithIdToken` / `linkIdentity({ token, nonce })` | **리다이렉트 OAuth** → `signInWithOAuth` / `linkIdentity({ provider })` |
-| 왜 | 리다이렉트면 계정 선택 화면에 **"…supabase.co(으)로 이동"** 이 뜬다 | 카카오 동의 화면엔 **앱 이름·아이콘**("Chat Agent")이 뜬다 — 바꿀 이유 없음 |
+| 왜 | 리다이렉트면 계정 선택 화면에 **"…supabase.co(으)로 이동"** 이 뜬다 | 카카오 동의 화면엔 **앱 이름·아이콘**("AXVI Agent")이 뜬다 — 바꿀 이유 없음 |
 | nonce | Google 에 SHA-256 hex, Supabase 에 원문. Supabase "Skip nonce checks" **끔** | — |
 | scopes | (GIS 기본) | `profile_nickname profile_image account_email` **명시** — 생략 시 사진이 안 왔다(10-11 실측) |
 | 버튼 | 공식 GIS 버튼(`outline` 흰 단색, large pill 40px). 브라우저에 Google 로그인이 있으면 개인화("○○ 계정 사용") | 디자인 가이드 #FEE500 · 검정 말풍선 · "카카오 로그인" · 40px |
@@ -78,11 +78,13 @@ Authentication → Providers:
 - 승인된 리디렉션 URI: 위 두 Supabase 콜백(리다이렉트 폴백).
 - 브랜딩(앱 이름·로고)·브랜드 인증: 미완 — 팝업에 앱 이름을 띄우려면 필요.
 
-### 4-3. Kakao Developers — 앱 **Chat Agent**(ID 1604228) 하나로 dev·prod 공용
+### 4-3. Kakao Developers — 앱 **AXVI Agent**(ID 1604228, 옛 이름 Chat Agent) 하나로 dev·prod 공용
+
+> 2026-12-13 앱 이름·회사명을 **AXVI Agent** 로 바꿈(콘솔). 아이콘은 아직 옛 "Chat Agent" 글자 그림 — 로고 확정 뒤 교체. Google 동의 화면 앱 이름도 같은 날 **AXVI Agent** 로 바꿈(Google 인증 플랫폼 → 브랜딩, 로고는 비워 둠 — 올리면 인증 검토 대상). OAuth 클라이언트 이름 `chat-agent-web` 은 콘솔 식별용이라 그대로([DEV_261213](../logs/2026/12/DEV_261213.md)).
 
 | 메뉴 | 설정 |
 |---|---|
-| 앱 → 일반 | 앱 이름 Chat Agent · 아이콘 · 회사명 `jpjp92` · 카테고리 · 대표 도메인(임시 dev — prod 전환 시 `https://chat-gem.vercel.app`) |
+| 앱 → 일반 | 앱 이름 AXVI Agent · 아이콘(옛 Chat Agent 그림) · 회사명 AXVI Agent · 카테고리 · 대표 도메인(임시 dev — prod 전환 시 `https://chat-gem.vercel.app`) |
 | 비즈니스 인증 | **개인 개발자 비즈 앱**(본인인증) — 이메일 필수 동의에 필요. `biz_account_email` 항목은 쓰지 않음 |
 | 카카오 로그인 → 일반 | 사용 설정 **ON** · OpenID Connect **OFF**(리다이렉트라 불필요) |
 | 카카오 로그인 → 동의항목 | 닉네임 `profile_nickname` **필수** · 프로필 사진 `profile_image` **선택** · 카카오계정(이메일) `account_email` **필수[수집]** |
