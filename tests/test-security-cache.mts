@@ -62,5 +62,10 @@ const cfg = read('next.config.ts');
 check('next.config: /api/* private, no-store(프록시·지도 키 제외)', /source: '\/api\/\(\(\?!proxy-image\|map-key\)\.\*\)'/.test(cfg) && /value: 'private, no-store'/.test(cfg));
 check('chat SSE·speech 도 private, no-store', /'Cache-Control': 'private, no-store'/.test(read('app/api/chat/route.ts')) && /'Cache-Control': 'private, no-store'/.test(read('app/api/speech/route.ts')));
 
+// D. 오류 응답에 내부 원문을 싣지 않는다(설정 이름·상류 응답 조각·파서 내부)
+const st = read('app/api/showtimes/route.ts'), pd = read('app/api/parse-document/route.ts');
+check('showtimes: 예외 원문은 로그에만, 응답은 짧은 문구', !/error: e\?\.message/.test(st) && /error: '잠시 후 다시 시도해 주세요'/.test(st));
+check('parse-document: 저장소·예외 원문을 응답에 넣지 않음', !/Storage download failed: \$\{/.test(pd) && !/error: err\?\.message/.test(pd));
+
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

@@ -105,10 +105,8 @@ export async function POST(req: NextRequest) {
     }
     const { data, error } = await db.storage.from(STORAGE_BUCKET).download(filePath);
     if (error || !data) {
-      return NextResponse.json(
-        { error: `Storage download failed: ${error?.message || 'no data'}` },
-        { status: 502 },
-      );
+      console.error('[parse-document] storage download failed:', error?.message || 'no data');
+      return NextResponse.json({ error: 'Storage download failed' }, { status: 502 });
     }
 
     // 주의: 보안: 라우트에서 service-role `remove()`를 호출하지 않는다.
@@ -119,7 +117,8 @@ export async function POST(req: NextRequest) {
     const result = await parseBuffer(buffer);
     return buildResponse(result);
   } catch (err: any) {
+    // 예상 못 한 예외의 원문(파서 내부·스택 단서)은 로그에만. 파서가 알려 주는 실패 이유(buildResponse)는 그대로 둔다
     console.error('[parse-document] failed:', err);
-    return NextResponse.json({ error: err?.message || 'Internal error' }, { status: 500 });
+    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
   }
 }

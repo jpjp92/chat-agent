@@ -221,6 +221,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(payload);
   } catch (e: any) {
     console.error('[showtimes]', chain, code, e?.message);
-    return NextResponse.json({ error: e?.message || '조회 실패', chain, code, list: [], movies: 0, total: 0 }, { status: 200 });
+    // 원문(설정 이름·상류 응답 조각)은 로그에만 — 카드가 이 값을 "조회 실패: …" 로 그대로 보여 준다
+    return NextResponse.json({ error: '잠시 후 다시 시도해 주세요', chain, code, list: [], movies: 0, total: 0 }, { status: 200 });
   }
 }
