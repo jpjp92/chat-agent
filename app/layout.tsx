@@ -3,8 +3,15 @@ import Script from 'next/script';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Chat Agent',
-  description: 'AI messenger',
+  title: 'AXVI Agent',
+  description: 'AXVI Agent — Reasoning Beyond Conversation.',
+  applicationName: 'AXVI Agent',
+  openGraph: {
+    title: 'AXVI Agent',
+    description: 'Reasoning Beyond Conversation.',
+    siteName: 'AXVI Agent',
+    type: 'website',
+  },
 };
 
 export const viewport: Viewport = {

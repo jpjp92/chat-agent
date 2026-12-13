@@ -220,7 +220,7 @@ export const useAuthSession = () => {
   }, []);
 
   // ── 카카오 — 리다이렉트 OAuth (DEV_261011 §6) ─────────────────────────────
-  // Google 과 달리 리다이렉트로 둔다: 카카오 동의 화면에는 Supabase 주소가 아니라 **앱 이름**("Chat Agent")이 뜬다.
+  // Google 과 달리 리다이렉트로 둔다: 카카오 동의 화면에는 Supabase 주소가 아니라 **앱 이름**("AXVI Agent")이 뜬다.
   // link/signIn 기준은 Google 과 같다(호출부 shouldLinkGuest). 충돌은 돌아온 URL 의 error_code 로 오므로
   // 어느 공급자로 시도했는지 남겨 둔다 → 충돌 화면의 "기존 계정으로 로그인" 이 같은 공급자로 간다.
 

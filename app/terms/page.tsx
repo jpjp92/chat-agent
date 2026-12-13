@@ -9,19 +9,19 @@ import type { Metadata } from 'next';
 import { LegalPage, Section, Bullets, Notice, CONTACT_EMAIL } from '../legal/LegalPage';
 
 export const metadata: Metadata = {
-    title: '이용약관 | Chat Agent',
-    description: 'Chat Agent Terms of Service',
+    title: '이용약관 | AXVI Agent',
+    description: 'AXVI Agent Terms of Service',
 };
 
 export default function TermsPage() {
     return (
         <LegalPage title="이용약관" titleEn="Terms of Service">
             <p>
-                이 약관은 Chat Agent(이하 &ldquo;서비스&rdquo;) 이용에 적용됩니다. 서비스를 사용하면 이
+                이 약관은 AXVI Agent(액스비 에이전트, 이하 &ldquo;서비스&rdquo;) 이용에 적용됩니다. 서비스를 사용하면 이
                 약관에 동의한 것으로 봅니다.
             </p>
             <p className="text-slate-500 dark:text-slate-400">
-                These terms apply to your use of Chat Agent. The Korean text is authoritative.
+                These terms apply to your use of AXVI Agent. The Korean text is authoritative.
             </p>
 
             <Section n={1} title="서비스의 성격" titleEn="Nature of the service">

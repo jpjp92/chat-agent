@@ -32,7 +32,7 @@ export function LegalPage({
                     href="/"
                     className="inline-flex items-center gap-2 text-sm text-indigo-600 hover:underline dark:text-indigo-400"
                 >
-                    ← Chat Agent
+                    ← AXVI Agent
                 </Link>
 
                 <h1 className="mt-6 text-2xl font-bold sm:text-3xl">{title}</h1>

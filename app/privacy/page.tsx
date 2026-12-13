@@ -12,19 +12,19 @@ import type { Metadata } from 'next';
 import { LegalPage, Section, Bullets, Notice, CONTACT_EMAIL } from '../legal/LegalPage';
 
 export const metadata: Metadata = {
-    title: '개인정보처리방침 | Chat Agent',
-    description: 'Chat Agent Privacy Policy',
+    title: '개인정보처리방침 | AXVI Agent',
+    description: 'AXVI Agent Privacy Policy',
 };
 
 export default function PrivacyPage() {
     return (
         <LegalPage title="개인정보처리방침" titleEn="Privacy Policy">
             <p>
-                Chat Agent(이하 &ldquo;서비스&rdquo;)는 개인이 운영하는 비상업적 AI 메신저 프로젝트입니다.
+                AXVI Agent(액스비 에이전트, 이하 &ldquo;서비스&rdquo;)는 개인이 운영하는 비상업적 AI 메신저 프로젝트입니다.
                 이 문서는 서비스가 어떤 정보를 수집하고, 어디로 보내며, 어떻게 보관하는지를 설명합니다.
             </p>
             <p className="text-slate-500 dark:text-slate-400">
-                Chat Agent is a non-commercial, individually operated AI messenger. This policy explains what
+                AXVI Agent is a non-commercial, individually operated AI messenger. This policy explains what
                 data we collect, where it is sent, and how it is stored. The Korean text is authoritative.
             </p>
 
