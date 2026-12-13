@@ -21,6 +21,7 @@ import { playSpeechStream, stopAudio, initAudioContext, TtsError, type TtsErrorK
 import { toSpeakableText } from '../lib/tts-speakable';
 import { normalizePhysics } from '../lib/physics/params';
 import { normalizeBioSim, MAX_BIOSIM_CARDS } from '../lib/biosim/params';
+import { normalizeMathPlot } from '../lib/mathplot/params';
 import { hasDrawableSmiles } from '../lib/pubchem';
 import { normalizeCrystal } from '../lib/crystal/params';
 import { splitInlineDisplayMath, promoteTexInlineMath, uprightChemFormulas, escapeTableMathPipes } from '../utils/mathNormalize';
@@ -35,6 +36,8 @@ const ChemicalRenderer = lazy(() => import('./ChemicalRenderer'));
 const BioRenderer = lazy(() => import('./BioRenderer'));
 const CrystalRenderer = lazy(() => import('./CrystalRenderer'));
 const BioSimRenderer = lazy(() => import('./BioSimRenderer'));
+const MathPlotRenderer = lazy(() => import('./MathPlotRenderer'));
+const MathPlotUnsupportedNotice = lazy(() => import('./MathPlotRenderer').then(module => ({ default: module.MathPlotUnsupportedNotice })));
 const BioSimUnsupportedNotice = lazy(() => import('./BioSimRenderer').then(module => ({ default: module.BioSimUnsupportedNotice })));
 const BioSimLimitNotice = lazy(() => import('./BioSimRenderer').then(module => ({ default: module.BioSimLimitNotice })));
 const PhysicsDiagram = lazy(() => import('./PhysicsDiagram').then(module => ({ default: module.PhysicsDiagram })));
@@ -560,8 +563,8 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
 
   const renderContent = (content: string) => {
     // 시각화 블록 기준으로 나누기
-    const parts: { type: 'text' | 'chart' | 'chemical' | 'bio' | 'constellation' | 'diagram' | 'biosim' | 'crystal' | 'drug' | 'pharmacy' | 'hospital' | 'vet' | 'law' | 'movie' | 'paper' | 'weather' | 'chart_loading'; content?: string; data?: any }[] = [];
-    const blockRegex = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|crystal|drug|pharmacy|hospital|vet|law|movie|paper|weather)\s*\n([\s\S]*?)\n```/gi;
+    const parts: { type: 'text' | 'chart' | 'chemical' | 'bio' | 'constellation' | 'diagram' | 'biosim' | 'mathplot' | 'crystal' | 'drug' | 'pharmacy' | 'hospital' | 'vet' | 'law' | 'movie' | 'paper' | 'weather' | 'chart_loading'; content?: string; data?: any }[] = [];
+    const blockRegex = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|mathplot|crystal|drug|pharmacy|hospital|vet|law|movie|paper|weather)\s*\n([\s\S]*?)\n```/gi;
     let lastIndex = 0;
     let match;
 
@@ -610,6 +613,8 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
           parts.push({ type: 'diagram', data: jsonData });
         } else if (blockType === 'biosim') {
           parts.push({ type: 'biosim', data: jsonData });
+        } else if (blockType === 'mathplot') {
+          parts.push({ type: 'mathplot', data: jsonData });
         } else if (blockType === 'crystal') {
           // 모르는 type·원소면 그리지 않는다 — 좌표는 코드가 계산하므로 형식이 맞아야만 카드가 된다
           const crystal = normalizeCrystal(jsonData);
@@ -644,13 +649,13 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
       const remainingText = gateStreamingTables(content.substring(lastIndex), isStreaming);
 
       // 미완성 시각화 블록·닫히지 않은 수식 블록 확인 (스트리밍)
-      const hasIncompleteViz = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|crystal|drug|pharmacy|hospital|vet|law|movie|weather)/i.test(remainingText);
+      const hasIncompleteViz = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|mathplot|crystal|drug|pharmacy|hospital|vet|law|movie|weather)/i.test(remainingText);
       const hasUnclosedMath = (remainingText.match(/\$\$/g) || []).length % 2 !== 0;
 
       if (hasIncompleteViz || hasUnclosedMath) {
         let visibleText = remainingText;
         if (hasIncompleteViz) {
-          visibleText = visibleText.split(/```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|crystal|drug|pharmacy|hospital|vet|law|movie|weather)/i)[0];
+          visibleText = visibleText.split(/```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|mathplot|crystal|drug|pharmacy|hospital|vet|law|movie|weather)/i)[0];
         } else if (hasUnclosedMath) {
           visibleText = visibleText.substring(0, visibleText.lastIndexOf('$$'));
         }
@@ -779,6 +784,17 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
               </ErrorBoundary>
             );
           }
+          if (part.type === 'mathplot') {
+            // 식을 못 읽으면 빈자리 대신 한 줄 — 좌표는 모델이 아니라 lib/mathplot 이 계산한다(PLAN_MATHPLOT_261213)
+            const plot = normalizeMathPlot(part.data);
+            return (
+              <ErrorBoundary key={idx}>
+                <Suspense fallback={<LoadingFallback />}>
+                  {plot ? <MathPlotRenderer data={plot} language={language} /> : <MathPlotUnsupportedNotice language={language} />}
+                </Suspense>
+              </ErrorBoundary>
+            );
+          }
           if (part.type === 'biosim') {
             // 프롬프트의 "최대 3개"를 모델이 자주 넘긴다(A/B 실측) — 넘친 카드는 그리지 않고 첫 자리에 한 줄만 알린다
             const ordinal = parts.slice(0, idx).filter(p => p.type === 'biosim').length;
@@ -899,7 +915,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
   };
 
   // 카드는 고정 폭 말풍선 — 말풍선이 내용에 맞춰 줄면 본문 길이(없을 때도 있음)에 따라 같은 카드도 크기가 바뀐다
-  const hasFixedCard = !isUser && !!message.content?.match(/```json\s*:\s*(chart|treemap|smiles|bio|biosim|diagram|constellation|crystal|drug|paper|pharmacy|hospital|vet|law)\b/i);
+  const hasFixedCard = !isUser && !!message.content?.match(/```json\s*:\s*(chart|treemap|smiles|bio|biosim|mathplot|diagram|constellation|crystal|drug|paper|pharmacy|hospital|vet|law)\b/i);
   // 영화 카드: 데스크톱에서만 넓힌다(칩 2열에 폭 필요). 모바일은 기본 95%
   const hasMovieBlock = !isUser && !!message.content?.match(/```json\s*:\s*movie/i);
   // Weather cards: 카드 자체가 sm:max-w-[480px]로 상한을 갖는다. 말풍선이 좁으면 그 상한이

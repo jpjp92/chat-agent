@@ -9,7 +9,7 @@ import { findMixedScriptWords } from './language-guard';
  * 모델이 쓴 펜스 이름·공급자 오류 문구를 그대로 찍으면 로그 주입(가짜 `[turn]` 줄)과 내용 유출 통로가 된다.
  * 사용자 질문·답 본문·URL·출처·세션 ID 는 받지도 않는다(입력 타입에 없다).
  */
-const INTENTS = ['drug_id', 'drug_info', 'medical_qa', 'biology', 'chemistry', 'physics', 'astronomy', 'data_viz',
+const INTENTS = ['drug_id', 'drug_info', 'medical_qa', 'biology', 'chemistry', 'physics', 'astronomy', 'data_viz', 'math',
     'pharmacy_search', 'hospital_search', 'vet_search', 'law_search', 'law_qa', 'movie_search', 'weather',
     'paper_search', 'arxiv_search', 'general'] as const;
 const INTENT_FROM = ['router', 'rule', 'guard', 'shortcut'] as const;

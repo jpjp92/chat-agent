@@ -155,7 +155,7 @@ const logRawWhy = () => {
  * 병명·사정을 못 가리고, 새로 생기는 의도도 기본은 숨김이어야 한다(제외 목록이면 새 의도가 원문으로 샌다).
  * 첨부(이미지·문서)가 있는 턴도 내용을 가릴 방법이 없어 숨김.
  */
-const RAW_ALLOWED_INTENTS = new Set(['general', 'data_viz', 'biology', 'chemistry', 'physics', 'astronomy',
+const RAW_ALLOWED_INTENTS = new Set(['general', 'data_viz', 'math', 'biology', 'chemistry', 'physics', 'astronomy',
     'weather', 'movie_search', 'paper_search', 'arxiv_search']);
 export const rawAllowedForTurn = (root: unknown): boolean => {
     if (!root || typeof root !== 'object') return false;

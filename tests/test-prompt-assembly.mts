@@ -161,7 +161,7 @@ check('카드 규칙: 두 분기가 섞이지 않는다',
 console.log('\n── 렌더러/의도 경계 ──');
 const ALL_INTENTS: IntentType[] = [
     'drug_id', 'drug_info', 'medical_qa', 'biology', 'chemistry', 'physics', 'astronomy',
-    'data_viz', 'pharmacy_search', 'hospital_search', 'vet_search', 'law_search', 'law_qa',
+    'data_viz', 'math', 'pharmacy_search', 'hospital_search', 'vet_search', 'law_search', 'law_qa',
     'movie_search', 'weather', 'paper_search', 'arxiv_search', 'general',
 ];
 const orphans: string[] = [];
@@ -251,6 +251,8 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-11: biology·chemistry +256자 — smiles 조각에 "name"(PubChem 조회용 영어 이름) 필드, text 는 답 언어 표시명(PLAN_PUBCHEM_ENGLISH_NAME_261211). 다른 의도는 불변.
 // 2026-12-12: biology·chemistry +398자 — smiles 조각에 고분자 반복 단위 줄(양 끝 `*`, 카드가 괄호 + n — PLAN_POLYMER_REPEAT_UNIT_261212). 다른 의도는 불변.
 // 2026-12-12: biology·chemistry +184자 — 큰 분자(비수소 원자 ~60 이상)는 smiles 비우고 name 만(앱이 PubChem 구조 — 긴 SMILES 생성 루프 방지, PLAN_SMILES_LOOP_GUARD_261212).
+// 2026-12-13: math 새 의도 20,519자 — mathplot 조각(식만, 좌표는 앱) + 수학 INTENT FOCUS(단계 풀이·멀티턴 이어 설명·학생 풀이 첫 오류, PLAN_MATHPLOT_261213). general 보다 짧다(chart 조각 대신 mathplot). 다른 의도는 불변.
+// 2026-12-13: math 20,846자(+327) — 한 줄에 한 단계·마지막 줄 "검산:"·매개변수 카드면 슬라이더 한 문장(luna 실측: 검산 1/3·0/3 → 3/3·3/3).
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 24272, sha: '312d8120de653e72' },
     drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
@@ -260,6 +262,7 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     physics:         { len: 28648, sha: '4d05171d4f8e997e' },
     astronomy:       { len: 19942, sha: 'a5cf2c9c756949e1' },
     data_viz:        { len: 23551, sha: '31d5c63ed2f8d59f' },
+    math:            { len: 20846, sha: 'f37377ee81836c86' },
     pharmacy_search: { len: 18162, sha: '7dc3110cc4327a20' },
     hospital_search: { len: 17856, sha: '36f601fec232b256' },
     vet_search:      { len: 17867, sha: 'c598184bd14f06c3' },

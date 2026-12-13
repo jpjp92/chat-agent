@@ -107,7 +107,7 @@ check('이상적 모형임을 본문에 밝히게 한다', /IDEAL cubic model/.t
 check('smiles 조각: 결정엔 SMILES 금지 유지', /output NO json:smiles block for them/.test(chemP));
 const cm = readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8');
 check('ChatMessage: 형식 판정을 통과한 블록만 카드로', /const crystal = normalizeCrystal\(jsonData\);\s*if \(crystal\) parts\.push/.test(cm));
-check('ChatMessage: 블록 정규식 3곳에 crystal', (cm.match(/biosim\|crystal\|drug/g) ?? []).length === 3);
+check('ChatMessage: 블록 정규식 3곳에 crystal', (cm.match(/biosim\|(?:mathplot\|)?crystal\|drug/g) ?? []).length === 3);
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

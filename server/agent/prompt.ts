@@ -205,6 +205,25 @@ OTHER PROCESSES (selection, Hardy–Weinberg, population, evolution, reward circ
 - No ASCII art or code-block plots, rasters, spike trains or curves; no made-up data. Describe conditions in words (reward larger than expected → firing rises, as expected → no change, smaller or omitted → below baseline).
 - A named model → explain THAT model's mechanism and result, not only the no-selection case (Fisher: the rarer sex has higher expected reproductive success, so frequency-dependent selection pushes the ratio back toward equal investment).`,
 
+  mathplot: `[MATH GRAPH (json:mathplot)]
+A function of x is drawn from its EXPRESSION — the app computes every point, cuts the curve at asymptotes and jumps, and turns each parameter into a slider. Never list (x, y) values and never use json:chart for a function.
+  \`\`\`json:mathplot
+  {
+    "title": "이차함수의 평행이동",
+    "expressions": [
+      { "expr": "x^2", "label": "y = x²" },
+      { "expr": "a*(x - h)^2 + k", "label": "y = a(x − h)² + k" }
+    ],
+    "params": [ { "name": "a", "value": 1, "min": -3, "max": 3, "step": 0.5 }, { "name": "h", "value": 2, "min": -5, "max": 5, "step": 1 }, { "name": "k", "value": -1, "min": -5, "max": 5, "step": 1 } ],
+    "view": { "xMin": -6, "xMax": 6, "yMin": -6, "yMax": 6 }
+  }
+  \`\`\`
+- "expr": plain math in x only — + - * / ^, parentheses, abs(x) or |x|, sqrt, exp, ln (natural log), log (base 10), log(b, x), sin cos tan (radians), asin acos atan, floor, min, max, pi, e. Juxtaposition multiplies (2x, 3(x+1)). One curve per expression, at most 6.
+- "label": the expression as a student writes it.
+- "params" (optional, at most 4): letters other than x whose effect the lesson is about — slope, shift, amplitude, period. Each becomes a slider; "value" is the starting value.
+- "view" (optional): an x range that shows the interesting part (vertex, intercepts, one or two periods). Give yMin/yMax only when automatic scaling would hide it.
+- Functions being compared go in ONE card; a second card only when the user asks for separate graphs.`,
+
   diagram: `[PHYSICS DIAGRAMS (Diagram-Viz)]
 - Use \`json:diagram\` blocks for all physics illustrations. Four types available:
 
@@ -411,6 +430,7 @@ import { PAPER_SEARCH_POLICY, ARXIV_SEARCH_POLICY } from "./intent-policy-paper"
 const INTENT_RENDERERS: Partial<Record<IntentType, string[]>> = {
     general: ['chart'],
     data_viz: ['chart'],
+    math: ['mathplot'],
     chemistry: ['smiles', 'crystal', 'chart'],
     biology: ['bio', 'biosim', 'smiles'],
     physics: ['diagram', 'chart'],
@@ -469,6 +489,14 @@ Guidelines:
     physics: `[INTENT FOCUS: PHYSICS]\nThe user is asking about a physics concept. Proactively generate json:diagram blocks to visualize the concept. Choose the right type: inclined_plane (경사면), free_body (자유물체도), projectile (포물선), collision (충돌). Do NOT output json:smiles, json:bio, json:constellation.`,
     astronomy: `[INTENT FOCUS: ASTRONOMY]\nThe user is asking about astronomy or celestial objects. Proactively generate json:constellation blocks for any star, planet, or constellation mentioned. Do NOT output json:physics, json:bio, json:smiles, json:drug.`,
     data_viz: `[INTENT FOCUS: DATA VISUALIZATION]\nThe user wants a chart or data visualization. Your PRIMARY output should be a json:chart block. Choose the most appropriate chart type. When you use search results, still output the json:chart block built from them — a table or prose alone does not answer a chart request. Do NOT output json:bio, json:smiles, json:physics, json:constellation, json:drug.`,
+    math: `[INTENT FOCUS: MATH]
+The user is learning or doing mathematics. Teach the idea, not only the answer.
+- Work step by step, one step per line: what is given, the rule or idea used, each step with its reason, the result. A solve or compute answer ends with a check line that starts with "검산:" ("Check:" in other languages) — substitute the result back, try a special case, or read it off the graph. A short problem keeps this shape with short steps. Write math in $$…$$.
+- When seeing a function helps (shape, intercepts, vertex, asymptotes, period, how a parameter moves the graph), add ONE json:mathplot card and point to what it shows. When the card has params, close the answer with one sentence that names a slider and what to watch ("move the h slider right — the vertex follows"). No graph for plain arithmetic, proofs, or counting where it adds nothing.
+- Any number you state about a plotted function (vertex, intercepts, period, a value) must follow from the same expressions you put in the card.
+- In follow-up turns, continue from the earlier explanation and card in this conversation: refer back to them, keep the same letters and notation, and change only what the user asked (a new parameter value, one more function). When the user is stuck or asks why, explain that step a different way — a smaller step, a simpler example, or the graph — instead of repeating the same words. When a slider in a card already shows what they ask (here or earlier in the conversation), say which one to move and what they will see.
+- When the user shows their own attempt, find the first step that goes wrong and say why, then give the correct path.
+- Real-world numbers or statistics to chart belong in json:chart; a function of x always goes in json:mathplot. Do NOT output json:smiles, json:bio, json:diagram, json:constellation, json:drug.`,
     pharmacy_search: `[INTENT FOCUS: PHARMACY SEARCH]\nThe user is looking for a pharmacy. You MUST call the pharmacyTool immediately with the extracted sido and sigungu. The tool supports a keyword for a road name, street address, neighborhood, or pharmacy name (for example, "안덕원로"); preserve that detail in keyword. NEVER claim that only city/district searches are supported. A road-name result is an address match, not a verified nearest-distance ranking unless the user's coordinates and distance data are available. Do NOT answer from memory. Do NOT say you cannot help. Output the tool result exactly as returned — do not modify or summarize it.`,
     hospital_search: `[INTENT FOCUS: HOSPITAL SEARCH]\nThe user is looking for a hospital or clinic. You MUST call the hospitalTool immediately with the extracted sido_name and optional sigungu_name / hospital_type. Do NOT answer from memory. Do NOT say you cannot help. Output the tool result exactly as returned — do not modify or summarize it.`,
     vet_search: `[INTENT FOCUS: VETERINARY HOSPITAL SEARCH]\nThe user is looking for an animal hospital or veterinary clinic. You MUST call the vetTool immediately with the extracted sido, sigungu, and optional dong_name. Do NOT answer from memory. Do NOT say you cannot help. Output the tool result exactly as returned — do not modify or summarize it.`,

@@ -6,7 +6,17 @@ import { CRYSTAL_SAMPLES, CRYSTAL_STORED_BLOCKS } from '../../../lib/crystal/sam
 import { Role, type Language, type Message } from '../../../types';
 
 // 표본 — 대표 입력(lib/crystal/samples)은 JSON 으로 직렬화, 저장 블록은 모델이 낸 원문 그대로. 사용자 대화 아님
-type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio' | 'pharmacy' | 'hospital' | 'vet' | 'movie'; block: string };
+type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio' | 'pharmacy' | 'hospital' | 'vet' | 'movie' | 'mathplot'; block: string };
+// 수학 그래프(PLAN_MATHPLOT_261213) — 슬라이더·π 눈금·점근선·계단 끊김·못 읽는 식 안내
+const MATH_SAMPLES: [string, string, unknown][] = [
+    ['abs', '수학 절대값 변환(슬라이더)', { title: '절대값 함수의 평행이동', expressions: [{ expr: '|x|', label: 'y = |x|' }, { expr: 'a|x - h| + k', label: 'y = a|x − h| + k' }],
+        params: [{ name: 'a', value: 1, min: -3, max: 3, step: 0.5 }, { name: 'h', value: 2, min: -5, max: 5, step: 1 }, { name: 'k', value: 1, min: -5, max: 5, step: 1 }], view: { xMin: -6, xMax: 6, yMin: -6, yMax: 6 } }],
+    ['trig', '수학 sin·cos·tan', { title: '삼각함수 비교', expressions: [{ expr: 'sin(x)', label: 'y = sin x' }, { expr: 'cos(x)', label: 'y = cos x' }, { expr: 'tan(x)', label: 'y = tan x' }], view: { yMin: -3, yMax: 3 } }],
+    ['wave', '수학 진폭·주기(슬라이더)', { title: 'y = A sin(Bx + φ)', expressions: [{ expr: 'A*sin(B*x + p)', label: 'y = A sin(Bx + φ)' }],
+        params: [{ name: 'A', value: 1, min: 0.5, max: 3, step: 0.5 }, { name: 'B', value: 1, min: 0.5, max: 4, step: 0.5 }, { name: 'p', value: 0, min: -3.14, max: 3.14, step: 0.1 }], view: { yMin: -3.5, yMax: 3.5 } }],
+    ['rational', '수학 유리함수·계단', { title: '불연속 함수', expressions: [{ expr: '1/x', label: 'y = 1/x' }, { expr: 'floor(x)', label: 'y = ⌊x⌋' }] }],
+    ['poly', '수학 다항식 + 못 읽는 식', { title: '다항함수', expressions: [{ expr: 'x^3 - 3x', label: 'y = x³ − 3x' }, { expr: 'x^2/4', label: 'y = x²/4' }, { expr: 'gamma(x)', label: 'y = Γ(x)' }], view: { xMin: -3, xMax: 3 } }],
+];
 // 분자 — 크기별(원자 수 작은 것 → 큰 것). 그림이 카드 폭에 맞춰 늘어나 작은 분자가 지나치게 커지는지 본다
 const MOLECULES: [string, string, string][] = [
     ['acetone', '아세톤', 'CC(=O)C'],
@@ -53,6 +63,7 @@ const SAMPLES: Record<string, Sample> = {
     ...Object.fromEntries(([['dna', '1BNA', 'B-DNA Dodecamer'], ['hemoglobin', '4HHB', 'Hemoglobin'], ['collagen', '1BKV', 'Collagen'], ['insulin', '4INS', 'Insulin']] as const)
         .map(([k, pdbId, name]) => [`bio-${k}`, { note: `생물 3D ${name}`, kind: 'bio', block: JSON.stringify({ type: 'pdb', title: name, data: { pdbId, name } }, null, 2) }])),
     // 장소 카드 인라인 지도(PLAN_INLINE_MAP_261213) — 가상의 장소·좌표(강남역 근처). 지도는 서버 env KAKAO_JS_API_KEY + 도메인 등록이 있어야 뜬다
+    ...Object.fromEntries(MATH_SAMPLES.map(([k, note, data]) => [`math-${k}`, { note, kind: 'mathplot' as const, block: JSON.stringify(data, null, 2) }])),
     ...Object.fromEntries(PLACE_SAMPLES.map(([k, kind, note, data]) => [`place-${k}`, { note, kind, block: JSON.stringify(data, null, 2) }])),
 };
 

@@ -71,7 +71,7 @@ export const decideGoogleSearch = (ctx: {
     const hasDocContent = webContent.includes('[EXTRACTED_CONTENT:')
         || webContent.includes('[PREVIOUSLY_UPLOADED_DOCUMENT_CONTENT:');
 
-    const rendererIntents = new Set(['astronomy', 'biology', 'chemistry', 'physics', 'data_viz']);
+    const rendererIntents = new Set(['astronomy', 'biology', 'chemistry', 'physics', 'data_viz', 'math']);
     // 근거 밖 추가 검증 요구 — renderer·첨부문서 게이트의 탈출구(기존 넓은 정규식의 역할).
     const explicitSearchRequested = wantsExternalVerification(latestUserText);
 
