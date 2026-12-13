@@ -7,6 +7,8 @@ import { MathExprError, isFunctionName, parseExpr, usedVars, type Node } from '.
 const MAX_CURVES = 6;
 const MAX_PARAMS = 4;
 const SPAN = { min: 1e-3, max: 1e6 } as const;
+/** 화면 끝 좌표 상한 — 1e300 같은 값은 폭을 줄여도 눈금 간격이 부동소수 정밀도 아래가 된다 */
+const COORD_MAX = 1e6;
 
 export interface MathParam { name: string; value: number; min: number; max: number; step: number }
 export interface MathCurve { label: string; expr: string; node?: Node; error?: string }
@@ -52,10 +54,11 @@ function normView(raw: unknown, trig: boolean): MathView {
     let xMin = num(o.xMin) ?? -dx, xMax = num(o.xMax) ?? dx;
     if (xMin > xMax) [xMin, xMax] = [xMax, xMin];
     const span = Math.min(SPAN.max, Math.max(SPAN.min, xMax - xMin));
-    if (xMax - xMin !== span) { const c = (xMin + xMax) / 2; xMin = c - span / 2; xMax = c + span / 2; }
+    const mid = Math.min(COORD_MAX, Math.max(-COORD_MAX, (xMin + xMax) / 2));
+    if (xMax - xMin !== span || Math.abs(xMin) > COORD_MAX || Math.abs(xMax) > COORD_MAX) { xMin = mid - span / 2; xMax = mid + span / 2; }
     const view: MathView = { xMin, xMax };
     const yMin = num(o.yMin), yMax = num(o.yMax);
-    if (yMin !== undefined && yMax !== undefined && yMax - yMin >= SPAN.min && yMax - yMin <= SPAN.max) {
+    if (yMin !== undefined && yMax !== undefined && yMax - yMin >= SPAN.min && yMax - yMin <= SPAN.max && Math.abs(yMin) <= COORD_MAX && Math.abs(yMax) <= COORD_MAX) {
         view.yMin = yMin; view.yMax = yMax;
     }
     return view;

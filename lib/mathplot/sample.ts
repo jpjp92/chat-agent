@@ -68,14 +68,20 @@ export function autoYRange(ys: number[]): [number, number] {
     return [lo, hi];
 }
 
+/** 눈금 개수 상한 — 정상 범위는 13개 안, 넘으면 계산이 이상한 것 */
+const MAX_TICKS = 100;
+
 /** 1·2·5 × 10ⁿ 눈금 */
 export function niceTicks(min: number, max: number, target = 6): number[] {
     const span = max - min;
     if (!(span > 0)) return [min];
     const raw = span / target, mag = 10 ** Math.floor(Math.log10(raw));
     const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => span / s <= target + 1) ?? 10 * mag;
+    // 인덱스로 센다 — 값이 아주 크면(1e300 근처) t += step 이 부동소수 정밀도 아래라 멈추지 않는다
+    const k0 = Math.ceil(min / step), k1 = Math.floor(max / step + 1e-9);
+    if (!Number.isFinite(k0) || !Number.isFinite(k1) || k1 - k0 > MAX_TICKS) return [min, max];
     const out: number[] = [];
-    for (let t = Math.ceil(min / step) * step; t <= max + step * 1e-9; t += step) out.push(Math.abs(t) < step * 1e-9 ? 0 : Number(t.toPrecision(12)));
+    for (let k = k0; k <= k1; k++) { const t = k * step; out.push(Math.abs(t) < step * 1e-9 ? 0 : Number(t.toPrecision(12))); }
     return out;
 }
 
@@ -83,8 +89,10 @@ export function niceTicks(min: number, max: number, target = 6): number[] {
 export function piTicks(min: number, max: number, maxTicks = 13): { v: number; label: string }[] {
     const half = Math.PI / 2;
     const step = (max - min) / half > maxTicks - 1 ? Math.PI : half;
+    const k0 = Math.ceil(min / step), k1 = Math.floor((max + 1e-9) / step);
+    if (!Number.isFinite(k0) || !Number.isFinite(k1) || k1 - k0 > MAX_TICKS) return [];
     const out: { v: number; label: string }[] = [];
-    for (let k = Math.ceil(min / step); k * step <= max + 1e-9; k++) {
+    for (let k = k0; k <= k1; k++) {
         const halves = Math.round((k * step) / half);
         out.push({ v: k * step, label: piLabel(halves) });
     }
