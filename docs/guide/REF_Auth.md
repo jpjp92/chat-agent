@@ -80,11 +80,11 @@ Authentication → Providers:
 
 ### 4-3. Kakao Developers — 앱 **AXVI Agent**(ID 1604228, 옛 이름 Chat Agent) 하나로 dev·prod 공용
 
-> 2026-12-13 앱 이름·회사명을 **AXVI Agent** 로 바꿈(콘솔). 아이콘은 아직 옛 "Chat Agent" 글자 그림 — 로고 확정 뒤 교체. Google 동의 화면 앱 이름도 같은 날 **AXVI Agent** 로 바꿈(Google 인증 플랫폼 → 브랜딩, 로고는 비워 둠 — 올리면 인증 검토 대상). OAuth 클라이언트 이름 `chat-agent-web` 은 콘솔 식별용이라 그대로([DEV_261213](../logs/2026/12/DEV_261213.md)).
+> 2026-12-13 앱 이름·회사명을 **AXVI Agent** 로 바꿈(콘솔). 아이콘도 같은 날 AXVI 정사각형 심볼(512px PNG, 213KB)로 교체. Google 동의 화면 앱 이름도 같은 날 **AXVI Agent** 로 바꿈(Google 인증 플랫폼 → 브랜딩, 로고는 비워 둠 — 올리면 인증 검토 대상). OAuth 클라이언트 이름 `chat-agent-web` 은 콘솔 식별용이라 그대로([DEV_261213](../logs/2026/12/DEV_261213.md)).
 
 | 메뉴 | 설정 |
 |---|---|
-| 앱 → 일반 | 앱 이름 AXVI Agent · 아이콘(옛 Chat Agent 그림) · 회사명 AXVI Agent · 카테고리 · 대표 도메인(임시 dev — prod 전환 시 `https://chat-gem.vercel.app`) |
+| 앱 → 일반 | 앱 이름 AXVI Agent · 아이콘(AXVI 정사각형 심볼) · 회사명 AXVI Agent · 카테고리 · 대표 도메인(임시 dev — prod 전환 시 `https://chat-gem.vercel.app`) |
 | 비즈니스 인증 | **개인 개발자 비즈 앱**(본인인증) — 이메일 필수 동의에 필요. `biz_account_email` 항목은 쓰지 않음 |
 | 카카오 로그인 → 일반 | 사용 설정 **ON** · OpenID Connect **OFF**(리다이렉트라 불필요) |
 | 카카오 로그인 → 동의항목 | 닉네임 `profile_nickname` **필수** · 프로필 사진 `profile_image` **선택** · 카카오계정(이메일) `account_email` **필수[수집]** |

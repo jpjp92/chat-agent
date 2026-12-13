@@ -17,6 +17,8 @@ A multi-provider AI agent built on Gemini and OpenAI. A LangGraph.js agent route
 | Package | `axvi-agent` 0.1.0 |
 | Former name | Chat-Agent — the GitHub repository (`chat-agent`), Vercel and Supabase projects, environment variables and storage keys keep their original identifiers |
 
+Naming, colors and logo usage: [REF_Brand](docs/guide/REF_Brand.md)
+
 ---
 
 ## Contents
