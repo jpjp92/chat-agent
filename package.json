@@ -29,7 +29,7 @@
     "@langchain/langgraph": "^1.4.4",
     "@supabase/supabase-js": "^2.90.1",
     "@types/react-syntax-highlighter": "^15.5.13",
-    "apexcharts": "^5.3.6",
+    "apexcharts": "4.7.0",
     "astronomy-engine": "^2.1.19",
     "dotenv": "^17.2.3",
     "framer-motion": "^12.29.2",

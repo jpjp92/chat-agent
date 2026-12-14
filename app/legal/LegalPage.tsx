@@ -58,6 +58,10 @@ export function LegalPage({
                         <Link className="text-indigo-600 hover:underline dark:text-indigo-400" href="/terms">
                             이용약관
                         </Link>
+                        {' · '}
+                        <a className="text-indigo-600 hover:underline dark:text-indigo-400" href="/licenses/apexcharts-4.7.0.txt">
+                            ApexCharts MIT License
+                        </a>
                     </p>
                 </footer>
             </div>

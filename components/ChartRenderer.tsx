@@ -436,15 +436,21 @@ const ChartRenderer: React.FC<ChartRendererProps> = ({ chartData, language = 'ko
 
     const handleDownload = async () => {
         if (!chartInstance.current) return;
+        const link = document.createElement('a');
         try {
-            const { imgURI } = await (chartInstance.current as any).dataURI();
-            const a = document.createElement('a');
-            a.href = imgURI;
-            a.download = `${title || 'chart'}.png`;
-            a.click();
+            const image = await chartInstance.current.dataURI();
+            if (!('imgURI' in image)) return;
+            link.href = image.imgURI;
+            link.download = `${title || 'chart'}.png`;
         } catch {
-            (chartInstance.current as any).exportToSVG();
+            // 4.7.0의 SVG 내보내기는 차트 인스턴스의 공개 메서드가 아니다.
+            const svg = chartRef.current?.querySelector('svg.apexcharts-svg');
+            if (!svg) return;
+            const markup = new XMLSerializer().serializeToString(svg);
+            link.href = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+            link.download = `${title || 'chart'}.svg`;
         }
+        link.click();
     };
 
     if (series.length === 0) return null;
