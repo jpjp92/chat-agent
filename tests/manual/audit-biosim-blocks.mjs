@@ -15,7 +15,9 @@ const env = Object.fromEntries(readFileSync('.env.local', 'utf-8').split('\n').f
     .map(l => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]));
 const db = createClient(env.SUPABASE_URL, env.SUPABASE_KEY);
 const since = process.argv[2] ?? new Date(Date.now() - 24 * 3600e3).toISOString();
-const KNOWN = new Set(['hodgkin-huxley']);
+// 구현 type 은 params.ts 의 BIOSIM_TYPES 에서 읽는다 — 손으로 적어 두면 type 이 늘 때 진짜 블록을 "미구현" 으로 표시한다
+const KNOWN = new Set([...(readFileSync('lib/biosim/params.ts', 'utf-8').match(/BIOSIM_TYPES = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'([a-z-]+)'/g)].map(m => m[1]));
+if (!KNOWN.size) throw new Error('BIOSIM_TYPES 를 params.ts 에서 못 읽음');
 
 const { data, error } = await db.from('chat_messages').select('created_at, content')
     .eq('role', 'assistant').ilike('content', '%json:biosim%').gte('created_at', since).order('created_at');
