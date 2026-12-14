@@ -8,7 +8,7 @@ interface ChatSidebarProps {
   language: Language;
   isOpen?: boolean;
   onClose?: () => void;
-  onLanguageChange: (lang: Language) => void;
+  account: React.ReactNode;
   onSelectSession: (id: string) => void;
   onNewSession: () => void;
   onDeleteSession: (id: string) => void;
@@ -37,7 +37,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
   isCollapsed,
   onClose,
   toggleCollapse,
-  onLanguageChange,
+  account,
   onSelectSession,
   onNewSession,
   onDeleteSession,
@@ -48,12 +48,11 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
   hasMore = false,
   onLoadMore,
 }) => {
-  const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const focusSearch = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -120,13 +119,6 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [openMenuId]);
 
-  const languages: { code: Language; name: string; label: string }[] = [
-    { code: 'ko', name: '한국어', label: 'Korean' },
-    { code: 'en', name: 'English', label: 'US' },
-    { code: 'es', name: 'Español', label: 'Spanish' },
-    { code: 'fr', name: 'Français', label: 'French' },
-  ];
-
   const i18n = {
     ko: {
       newChat: "새 채팅",
@@ -134,7 +126,6 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
       deleteTitle: "채팅방 삭제",
       deleteMsg: "이 채팅방을 정말 삭제하시겠습니까?\n삭제된 기록은 복구할 수 없습니다.",
       doubleClick: "더블 클릭하여 수정",
-      languageLabel: "언어 설정",
       searchPlaceholder: "채팅 검색",
       edit: "편집",
       delete: "삭제",
@@ -146,7 +137,6 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
       deleteTitle: "Delete Chat",
       deleteMsg: "Are you sure you want to delete this chat?\nThis cannot be undone.",
       doubleClick: "Double-click to edit",
-      languageLabel: "Language",
       searchPlaceholder: "Search chats",
       edit: "Edit",
       delete: "Delete",
@@ -158,7 +148,6 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
       deleteTitle: "Eliminar Chat",
       deleteMsg: "¿Estás seguro de que quieres eliminar este chat?\nNo se puede deshacer.",
       doubleClick: "Doble clic para editar",
-      languageLabel: "Idioma",
       searchPlaceholder: "Buscar chats",
       edit: "Editar",
       delete: "Eliminar",
@@ -170,7 +159,6 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
       deleteTitle: "Supprimer le Chat",
       deleteMsg: "Êtes-vous sûr de vouloir supprimer ce chat ?\nCette action est irréversible.",
       doubleClick: "Double-cliquez pour modifier",
-      languageLabel: "Langue",
       searchPlaceholder: "Rechercher",
       edit: "Modifier",
       delete: "Supprimer",
@@ -179,21 +167,10 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
   };
 
   const t = i18n[language] || i18n.ko;
-  const currentLang = languages.find(l => l.code === language) || languages[0];
 
   const filteredSessions = sessions.filter(s =>
     s.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsLangMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   return (
     <>
@@ -211,8 +188,8 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
         style={{ '--sidebar-w': `${width}px` } as React.CSSProperties}
         className={`fixed md:relative inset-y-0 left-0 h-full ease-in-out z-[70] flex flex-col md:p-3
         ${isResizing ? 'transition-none' : 'transition-all duration-300'}
-        ${isOpen ? 'translate-x-0 p-0' : '-translate-x-full md:translate-x-0'} 
-        ${isCollapsed ? 'md:w-[84px]' : 'w-[260px] sm:w-[272px] md:w-[var(--sidebar-w)]'}`}>
+        ${isOpen ? 'translate-x-0 p-0' : 'invisible -translate-x-full md:visible md:translate-x-0'}
+        w-[min(86vw,272px)] ${isCollapsed ? 'md:w-[84px]' : 'md:w-[var(--sidebar-w)]'}`}>
         <div className="h-full flex flex-col bg-white/60 dark:bg-white/[0.07] backdrop-blur-2xl border-r border-indigo-200/40 dark:border-white/0 md:border md:border-indigo-200/50 md:dark:border-white/[0.12] md:rounded-3xl md:shadow-2xl md:shadow-indigo-500/8 dark:md:shadow-black/40 overflow-hidden">
 
         {/* 헤더 동작 영역 */}
@@ -230,10 +207,18 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
             {isCollapsed && (
               <button
                 onClick={onNewSession}
+                aria-label={t.newChat}
                 title={t.newChat}
                 className="hidden md:flex items-center justify-center w-10 h-10 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-white/5 transition-all active:scale-95"
               >
                 <i className="fa-regular fa-pen-to-square text-[17px]"></i>
+              </button>
+            )}
+            {isCollapsed && (
+              <button type="button" aria-label={t.searchPlaceholder} title={t.searchPlaceholder}
+                onClick={() => { focusSearch.current = true; toggleCollapse?.(); }}
+                className="hidden h-10 w-10 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/60 dark:text-slate-400 dark:hover:bg-white/5 md:flex">
+                <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
               </button>
             )}
           </div>
@@ -265,6 +250,12 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                 <input
                   type="text"
                   placeholder={t.searchPlaceholder}
+                  aria-label={t.searchPlaceholder}
+                  ref={element => {
+                    if (!element || !focusSearch.current) return;
+                    focusSearch.current = false;
+                    element.focus();
+                  }}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full h-9 bg-transparent border-none rounded-xl py-0 pl-12 pr-4 text-[13px] font-medium text-slate-800 dark:text-slate-100 focus:ring-0 hover:bg-slate-200/60 dark:hover:bg-white/5 outline-none transition-all placeholder:text-slate-500 dark:placeholder:text-slate-400"
@@ -272,8 +263,6 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
               </div>
             </div>
           )}
-
-          {/* Action Part: Collapsed Icons (Only for Desktop) — 새채팅은 헤더로 이동했으므로 제거 */}
 
           {/* 스크롤 목록: 접으면 숨김 */}
           {(!isCollapsed || isOpen) && (
@@ -434,52 +423,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
           )}
         </div>
 
-        {/* 하단 고정 언어 선택 */}
-        <div className={`p-3 ${(isCollapsed && !isOpen) ? 'md:flex md:justify-center' : ''}`}>
-          {(!isCollapsed || isOpen) ? (
-            <div className="relative" ref={dropdownRef}>
-              {isLangMenuOpen && (
-                <div className="absolute bottom-full left-0 w-full mb-2 bg-white dark:bg-slate-900/95 border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden motion-enabled animate-in fade-in slide-in-from-bottom-2 z-[60]">
-                  {languages.map((lang) => (
-                    <button
-                      key={lang.code}
-                      onClick={() => {
-                        onLanguageChange(lang.code);
-                        setIsLangMenuOpen(false);
-                      }}
-                      className={`w-full flex items-center px-4 py-3 text-sm transition-colors ${language === lang.code
-                        ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-300 font-bold'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50'
-                        }`}
-                    >
-                      <span className="flex-1 text-left">{lang.name}</span>
-                      {language === lang.code && <i className="fa-solid fa-check text-xs"></i>}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <button
-                onClick={() => setIsLangMenuOpen(!isLangMenuOpen)}
-                className="w-full flex items-center justify-between hover:bg-slate-200/80 dark:hover:bg-white/5 rounded-xl px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-slate-400 transition-colors"
-              >
-                <div className="flex items-center">
-                  <i className="fa-solid fa-globe-asia mr-2.5 text-primary-500"></i>
-                  <span>{currentLang.name}</span>
-                </div>
-                <i className={`fa-solid fa-chevron-up text-[10px] transition-transform ${isLangMenuOpen ? 'rotate-180' : ''}`}></i>
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={toggleCollapse}
-              className="hidden md:flex w-10 h-10 items-center justify-center rounded-xl text-primary-500 hover:bg-slate-200/50 dark:hover:bg-white/5 transition-all active:scale-95"
-              title="Change Language"
-            >
-              <i className="fa-solid fa-globe-asia text-[17px]"></i>
-            </button>
-          )}
-        </div>
+        {account}
         </div>
         {/* 폭 조절 손잡이 — 데스크톱·펼친 상태에서만. 더블클릭은 기본 폭 */}
         {!isCollapsed && (

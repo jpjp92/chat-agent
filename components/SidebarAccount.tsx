@@ -1,0 +1,261 @@
+import { useRef, useState, type ChangeEvent } from 'react';
+import type { Language, UserProfile } from '../types';
+
+interface SidebarAccountProps {
+  userProfile: UserProfile;
+  onUpdateProfile: (profile: UserProfile) => void;
+  showToast: (message: string, type?: 'error' | 'success' | 'info') => void;
+  isGuest: boolean;
+  userEmail?: string | null;
+  onLogin: () => void;
+  onSignOut: () => void;
+  language: Language;
+  onLanguageChange: (language: Language) => void;
+  compact: boolean;
+  mobileTrigger?: boolean;
+}
+
+const languages = { ko: '한국어', en: 'English', es: 'Español', fr: 'Français' } as const;
+const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm md:text-[13px] font-medium hover:bg-indigo-100/60 dark:hover:bg-indigo-300/[0.08]';
+
+export default function SidebarAccount({ userProfile, onUpdateProfile, showToast, isGuest, userEmail,
+  onLogin, onSignOut, language, onLanguageChange, compact, mobileTrigger = false }: SidebarAccountProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const [draft, setDraft] = useState<UserProfile | null>(null);
+  const i18n = {
+    ko: {
+      accountLabels: ["계정과 설정", "프로필 편집", "언어", "테마", "다크", "라이트", "닫기"],
+      displayName: "표시 이름",
+      save: "저장",
+      cancel: "취소",
+      changePhoto: "이미지 변경",
+      photoDesc: "정사각형 이미지, 최대 10MB",
+      placeholder: "이름을 입력하세요",
+      sizeError: "용량 초과 (최대 10MB)",
+      signIn: "로그인",
+      signOut: "로그아웃",
+      guestLabel: "게스트",
+    },
+    en: {
+      accountLabels: ["Account and settings", "Edit profile", "Language", "Theme", "Dark", "Light", "Close"],
+      displayName: "Display Name",
+      save: "Save Changes",
+      cancel: "Cancel",
+      changePhoto: "Change Photo",
+      photoDesc: "Square image, max 10MB",
+      placeholder: "Enter your name",
+      sizeError: "File too large (Max 10MB)",
+      signIn: "Sign in",
+      signOut: "Sign out",
+      guestLabel: "Guest",
+    },
+    es: {
+      accountLabels: ["Cuenta y ajustes", "Editar perfil", "Idioma", "Tema", "Oscuro", "Claro", "Cerrar"],
+      displayName: "Nombre",
+      save: "Guardar",
+      cancel: "Cancelar",
+      changePhoto: "Cambiar foto",
+      photoDesc: "Imagen cuadrada, máx 10MB",
+      placeholder: "Introduce tu nombre",
+      sizeError: "Archivo muy grande (Máx 10MB)",
+      signIn: "Iniciar sesión",
+      signOut: "Cerrar sesión",
+      guestLabel: "Invitado",
+    },
+    fr: {
+      accountLabels: ["Compte et paramètres", "Modifier le profil", "Langue", "Thème", "Sombre", "Clair", "Fermer"],
+      displayName: "Nom",
+      save: "Enregistrer",
+      cancel: "Annuler",
+      changePhoto: "Changer la photo",
+      photoDesc: "Image carrée, max 10Mo",
+      placeholder: "Entrez votre nom",
+      sizeError: "Fichier trop lourd (Max 10Mo)",
+      signIn: "Se connecter",
+      signOut: "Se déconnecter",
+      guestLabel: "Invité",
+    }
+  };
+
+
+  const t = i18n[language];
+  const [accountLabel, editLabel, languageLabel, themeLabel, darkLabel, lightLabel, closeLabel] = t.accountLabels;
+  const name = isGuest ? t.guestLabel : userProfile.name;
+
+  function closeAccount() {
+    const element = dialog.current;
+    if (!element) return;
+    if (element.matches(':popover-open')) element.hidePopover();
+    else element.close();
+    trigger.current?.focus();
+  }
+
+  function openAccount() {
+    setDraft(null);
+    setLanguageOpen(false);
+    setIsDarkMode(document.documentElement.classList.contains('dark'));
+    const element = dialog.current;
+    if (!element) return;
+    element.style.removeProperty('left');
+    element.style.removeProperty('bottom');
+    element.style.removeProperty('width');
+    element.style.removeProperty('top');
+    element.style.removeProperty('border-radius');
+    element.style.removeProperty('margin');
+    element.style.removeProperty('transform');
+    if (mobileTrigger) {
+      element.style.left = '50%';
+      element.style.top = '50%';
+      element.style.bottom = 'auto';
+      element.style.width = `${Math.min(304, window.innerWidth - 32)}px`;
+      element.style.borderRadius = '20px';
+      element.style.transform = 'translate(-50%, -50%)';
+      element.showModal();
+      return;
+    }
+    if (window.innerWidth >= 768 && trigger.current) {
+      const bounds = trigger.current.getBoundingClientRect();
+      element.style.left = `${compact ? bounds.right + 12 : bounds.left}px`;
+      element.style.bottom = `${window.innerHeight - bounds.top + 8}px`;
+      element.style.width = `${compact ? 248 : bounds.width}px`;
+      element.showPopover();
+      element.querySelector<HTMLButtonElement>('button')?.focus();
+      return;
+    }
+    element.showModal();
+  }
+
+  function toggleTheme() {
+    const dark = document.documentElement.classList.toggle('dark');
+    setIsDarkMode(dark);
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch { /* 저장소가 차단돼도 전환은 유지한다. */ }
+  }
+
+  function onPhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      showToast(t.sizeError, 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const avatarUrl = reader.result;
+      if (typeof avatarUrl === 'string') setDraft(current => current && { ...current, avatarUrl });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  return (
+    <div className={mobileTrigger ? 'md:hidden' : 'mx-3 hidden shrink-0 border-t border-indigo-200/50 py-3 dark:border-white/10 md:block'}>
+      <button ref={trigger} type="button" aria-haspopup="dialog" aria-label={accountLabel} title={accountLabel}
+        onClick={openAccount} className={mobileTrigger ? 'flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10' : `${row} ${compact ? 'justify-center px-0' : ''}`}>
+        <img src={userProfile.avatarUrl} alt="" className="h-9 w-9 shrink-0 rounded-full bg-indigo-100 object-cover dark:bg-indigo-900" />
+        {!compact && !mobileTrigger && <><span className="min-w-0 flex-1 truncate">{name}</span><i className="fa-solid fa-ellipsis" aria-hidden="true" /></>}
+      </button>
+      <dialog ref={dialog} popover="auto" aria-labelledby="sidebar-account-title"
+        onKeyDown={event => {
+          if (event.key === 'Escape' && dialog.current?.matches(':popover-open')) {
+            event.preventDefault();
+            closeAccount();
+          }
+        }}
+        onClick={event => { if (event.target === event.currentTarget) closeAccount(); }}
+        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-indigo-200/60 bg-[#f5f6ff]/95 p-0 text-slate-800 shadow-[0_16px_48px_rgba(49,46,129,0.15)] backdrop-blur-2xl backdrop:bg-slate-950/45 dark:border-indigo-200/15 dark:bg-[#1b2340]/95 dark:text-slate-100 dark:shadow-[0_16px_48px_rgba(2,6,23,0.4)] md:right-auto md:rounded-xl md:text-[13px] md:backdrop:bg-transparent z-[80]">
+        <div className="space-y-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:space-y-1 md:p-2">
+          <div className="flex items-center gap-3 border-b border-indigo-200/50 pb-3 dark:border-indigo-200/10">
+            <img src={userProfile.avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+            <div className="min-w-0 flex-1">
+              <h2 id="sidebar-account-title" className="truncate text-sm font-semibold">{draft ? editLabel : name}</h2>
+              {!isGuest && userEmail && <p className="truncate text-xs text-slate-500 dark:text-slate-400">{userEmail}</p>}
+            </div>
+            <button type="button" aria-label={closeLabel} onClick={closeAccount} className="h-9 w-9 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10">
+              <i className="fa-solid fa-xmark" aria-hidden="true" />
+            </button>
+          </div>
+          {draft ? (
+            <form className="space-y-3 pt-2" onSubmit={event => {
+              event.preventDefault();
+              onUpdateProfile(draft);
+              setDraft(null);
+            }}>
+              <div className="flex items-center gap-3">
+                <img src={draft.avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
+                <div>
+                  <button type="button" onClick={() => fileInput.current?.click()} className="text-sm font-semibold text-indigo-700 dark:text-indigo-300">{t.changePhoto}</button>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t.photoDesc}</p>
+                  <input ref={fileInput} type="file" accept="image/*" onChange={onPhotoChange} hidden />
+                </div>
+              </div>
+              <label className="block space-y-1 text-sm">
+                <span>{t.displayName}</span>
+                <input value={draft.name} placeholder={t.placeholder} onChange={event => setDraft({ ...draft, name: event.target.value })}
+                  className="block w-full rounded-lg border border-slate-200 bg-transparent px-3 py-2 dark:border-white/15" />
+              </label>
+              <div className="flex justify-end gap-2">
+                <button type="button" className="rounded-lg px-3 py-2 text-sm" onClick={() => setDraft(null)}>{t.cancel}</button>
+                <button type="submit" className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">{t.save}</button>
+              </div>
+            </form>
+          ) : (
+            <div>
+              <button type="button" className={row} onClick={() => setDraft(userProfile)}>
+                <i className="fa-solid fa-user-pen w-4" aria-hidden="true" />{editLabel}
+              </button>
+              <div>
+                <button type="button" className={row} aria-expanded={languageOpen} aria-controls="account-languages"
+                  onClick={() => setLanguageOpen(!languageOpen)}>
+                  <i className="fa-solid fa-globe w-4" aria-hidden="true" />
+                  <span className="flex-1">{languageLabel}</span>
+                  <span className="text-slate-600 dark:text-slate-300">{languages[language]}</span>
+                  <i className={`fa-solid fa-chevron-down text-[10px] transition-transform ${languageOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </button>
+                {languageOpen && (
+                  <div id="account-languages" className="mx-2 mb-2 space-y-0.5 rounded-xl border border-indigo-200/40 bg-white/45 p-1 dark:border-indigo-200/10 dark:bg-[#111a32]/45"
+                    onKeyDown={event => {
+                      const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
+                      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+                      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                        event.preventDefault();
+                        buttons[(index + (event.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length]?.focus();
+                      }
+                      if (event.key === 'Escape') {
+                        event.stopPropagation();
+                        setLanguageOpen(false);
+                        event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('button')?.focus();
+                      }
+                    }}>
+                    {(Object.keys(languages) as Language[]).map(code => (
+                      <button key={code} type="button" aria-pressed={language === code}
+                        onClick={() => { onLanguageChange(code); setLanguageOpen(false); }}
+                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] transition-colors ${language === code
+                          ? 'bg-gradient-to-r from-indigo-100 to-violet-100/70 font-semibold text-indigo-800 dark:from-indigo-400/20 dark:to-violet-400/10 dark:text-violet-200'
+                          : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-white/5'}`}>
+                        <span>{languages[code]}</span>
+                        {language === code && <i className="fa-solid fa-check text-[10px]" aria-hidden="true" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button type="button" className={row} onClick={toggleTheme}>
+                <i className={`fa-solid w-4 ${isDarkMode ? 'fa-moon' : 'fa-sun'}`} aria-hidden="true" />
+                <span className="flex-1">{themeLabel}</span><span className="text-slate-600 dark:text-slate-400">{isDarkMode ? darkLabel : lightLabel}</span>
+              </button>
+              <div className="mt-2 border-t border-indigo-200/50 pt-2 dark:border-indigo-200/10">
+                <button type="button" className={row} onClick={() => { closeAccount(); if (isGuest) onLogin(); else onSignOut(); }}>
+                  <i className={`fa-solid w-4 ${isGuest ? 'fa-right-to-bracket' : 'fa-arrow-right-from-bracket'}`} aria-hidden="true" />
+                  {isGuest ? t.signIn : t.signOut}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </dialog>
+    </div>
+  );
+}

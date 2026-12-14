@@ -3,7 +3,8 @@ import mammoth from "mammoth";
 import * as XLSX from 'xlsx';
 import JSZip from 'jszip';
 import { MessageAttachment, Language } from '../types';
-import { CHAT_MODEL_OPTIONS, CHAT_MODEL_SECTIONS, pickLabel, type ChatModelId } from '../src/lib/models';
+import type { ChatModelId } from '../src/lib/models';
+import ModelSelect from './ModelSelect';
 import { authedFetch } from '../services/geminiService';
 import { extractPdfText } from '../lib/pdf-text';
 
@@ -102,23 +103,18 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
   const [isListening, setIsListening] = useState(false);
   const [isSTTSupported, setIsSTTSupported] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [isModelMenuOpen, setIsModelMenuOpen] = useState(false);
   // 데스크톱은 한 줄(버튼과 나란히)로 시작해 글이 줄을 넘기면 두 줄(입력란 전체 폭)로 — 기본 높이를 줄이면서 긴 글은 넓게 쓴다. 비우면 다시 한 줄
   const [multiline, setMultiline] = useState(false);
   // 고정 상한(60vh)만 두면 확대 화면에서 메뉴가 화면 밖으로 잘려 내부 스크롤이 안 생긴다 — 열 때 실제 남은 공간으로 상한을 잡는다
-  const [modelMenuMaxH, setModelMenuMaxH] = useState<number | undefined>(undefined);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
   const finalTranscriptRef = useRef('');
   const submitTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const rafRef = useRef<number | null>(null);
-  const modelMenuRef = useRef<HTMLDivElement>(null);
 
 
   const t = i18n[language] || i18n.ko;
-
-  const selectedModelOption = CHAT_MODEL_OPTIONS.find(o => o.id === selectedModel) ?? CHAT_MODEL_OPTIONS[0];
 
   const adjustHeight = () => {
     // 이전에 예약된 rAF가 있으면 취소 (빠른 연속 타이핑 시 누적 방지)
@@ -179,15 +175,6 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefill?.ts]);
-
-  // 모델 드롭다운 바깥 클릭 시 닫기
-  useEffect(() => {
-    const onDown = (e: MouseEvent) => {
-      if (modelMenuRef.current && !modelMenuRef.current.contains(e.target as Node)) setIsModelMenuOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, []);
 
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -663,47 +650,13 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
             overflowWrap: 'anywhere',
             wordBreak: 'normal'
           }}
-          className={`flex-1 min-w-0 ${multiline ? 'sm:basis-full sm:order-first' : ''} bg-transparent px-2 sm:px-3 py-1 outline-none resize-none text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 min-h-[32px] max-h-[140px] sm:max-h-[180px] leading-relaxed block overflow-y-auto scrollbar-hide font-medium whitespace-pre-wrap`}
+          className={`flex-1 min-w-0 ${multiline ? 'sm:basis-full sm:order-first py-1' : 'py-1 md:pt-[7px] md:pb-px'} bg-transparent px-2 sm:px-3 outline-none resize-none text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 min-h-[32px] max-h-[140px] sm:max-h-[180px] leading-relaxed block overflow-y-auto scrollbar-hide font-medium whitespace-pre-wrap`}
         />
 
         {/* 컨트롤 — 한 줄일 때 textarea 오른쪽 / 데스크톱 여러 줄: flex-wrap으로 둘째 줄 오른쪽 */}
         <div className="flex-shrink-0 flex items-center gap-0.5 sm:gap-1">
-            {/* 모델 선택기 — 데스크톱 전용(입력창 통합). 모바일은 헤더에 표시(md:hidden ↔ hidden md:block) */}
-            <div ref={modelMenuRef} className="hidden md:block relative">
-              <button
-                type="button"
-                onClick={(e) => {
-                  const r = e.currentTarget.getBoundingClientRect();
-                  const space = welcome ? window.innerHeight - r.bottom : r.top;
-                  setModelMenuMaxH(Math.max(120, Math.min(304, space - 16)));
-                  setIsModelMenuOpen(prev => !prev);
-                }}
-                className="flex items-center gap-1 pl-2.5 pr-2 py-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 transition"
-              >
-                <span className="text-[13px] font-semibold bg-gradient-to-r from-indigo-500 to-purple-500 dark:from-indigo-400 dark:to-purple-400 bg-clip-text text-transparent">{pickLabel(selectedModelOption.label, language)}</span>
-                <i className={`fa-solid fa-chevron-down text-[10px] text-indigo-400/70 dark:text-indigo-400/60 transition-transform ${isModelMenuOpen ? 'rotate-180' : ''}`}></i>
-              </button>
-              {isModelMenuOpen && (
-                <div style={{ maxHeight: modelMenuMaxH }} className={`model-menu-scrollbar absolute right-0 w-60 sm:w-64 max-h-[min(19rem,60vh)] overflow-y-auto overscroll-contain bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-white/10 py-1 z-50 ${welcome ? 'top-full mt-2' : 'bottom-full mb-2'}`}>
-                  {CHAT_MODEL_SECTIONS.map((section, sectionIndex) => (
-                    <div key={section.id} className={sectionIndex > 0 ? 'border-t border-slate-100 dark:border-white/10' : ''}>
-                      <div className={`px-4 pt-2.5 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] flex items-center gap-1.5 ${section.id === 'gemini' ? 'text-indigo-500/75 dark:text-indigo-300/65' : section.id === 'openai' ? 'text-emerald-600/75 dark:text-emerald-300/65' : 'text-slate-400 dark:text-white/35'}`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${section.id === 'gemini' ? 'bg-indigo-400/80' : section.id === 'openai' ? 'bg-emerald-400/80' : 'bg-slate-300/80 dark:bg-slate-500/70'}`} />
-                        {pickLabel(section.label, language)}
-                      </div>
-                      {CHAT_MODEL_OPTIONS.filter(option => option.section === section.id).map(option => (
-                        <button type="button" key={option.id} onClick={() => { onModelChange(option.id); setIsModelMenuOpen(false); }} className={`w-full px-4 py-2.5 flex justify-between items-center gap-3 text-left transition-colors ${section.id === 'gemini' ? 'hover:bg-indigo-50/60 dark:hover:bg-indigo-400/5' : section.id === 'openai' ? 'hover:bg-emerald-50/60 dark:hover:bg-emerald-400/5' : 'hover:bg-slate-50 dark:hover:bg-white/5'}`}>
-                          <span className="min-w-0">
-                            <span className="block font-semibold text-sm text-slate-800 dark:text-white/90">{pickLabel(option.label, language)}</span>
-                            <span className="block text-[10px] sm:text-xs font-medium text-slate-500 dark:text-white/40 mt-0.5 tracking-wide">{pickLabel(option.description, language)}</span>
-                          </span>
-                          {selectedModel === option.id && <i className={`fa-solid fa-check shrink-0 ${section.id === 'gemini' ? 'text-indigo-500 dark:text-indigo-300' : section.id === 'openai' ? 'text-emerald-600 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-300'}`}></i>}
-                        </button>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              )}
+            <div className="hidden md:block">
+              <ModelSelect language={language} selectedModel={selectedModel} onModelChange={onModelChange} opensDown={welcome} />
             </div>
 
             {isSTTSupported && (

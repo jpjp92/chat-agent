@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
-import Header from './components/Header';
+import SidebarAccount from './components/SidebarAccount';
+import ModelSelect from './components/ModelSelect';
 import ChatSidebar from './components/ChatSidebar';
 import ChatInput from './components/ChatInput';
 import Dialog from './components/Dialog';
@@ -315,7 +316,18 @@ const App: React.FC = () => {
         onLoadMore={loadMoreSessions}
         onClose={() => setIsSidebarOpen(false)}
         toggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-        onLanguageChange={handleLanguageChange}
+        account={<SidebarAccount
+          userProfile={userProfile}
+          onUpdateProfile={handleUpdateProfile}
+          showToast={showToast}
+          isGuest={currentUser?.is_guest ?? true}
+          userEmail={currentUser?.email}
+          onLogin={() => { setIsSidebarOpen(false); setAuthModalReason('save'); }}
+          onSignOut={signOut}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          compact={isSidebarCollapsed && !isSidebarOpen}
+        />}
         onSelectSession={handleSelectSession}
         onNewSession={() => handleNewSession()}
         onDeleteSession={handleDeleteSession}
@@ -324,20 +336,29 @@ const App: React.FC = () => {
       />
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full relative overflow-hidden">
-        <Header
-          userProfile={userProfile}
-          onUpdateProfile={handleUpdateProfile}
-          onMenuClick={() => setIsSidebarOpen(true)}
-          showToast={showToast}
-          isGuest={currentUser?.is_guest ?? true}
-          userEmail={currentUser?.email}
-          onLogin={() => setAuthModalReason('save')}
-          onSignOut={signOut}
-          language={language}
-          selectedModel={selectedModel}
-          onModelChange={handleModelChange}
-        />
-
+        <header className="relative z-40 grid shrink-0 grid-cols-[2.75rem_1fr_2.75rem] items-center px-3 pt-3 text-slate-700 dark:text-slate-200 md:hidden">
+          <button type="button" onClick={() => setIsSidebarOpen(true)}
+            aria-label={{ ko: '사이드바 열기', en: 'Open sidebar', es: 'Abrir barra lateral', fr: 'Ouvrir la barre latérale' }[language]}
+            className="h-11 w-11 rounded-xl hover:bg-slate-200/60 dark:hover:bg-white/10">
+            <i className="fa-solid fa-bars" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 justify-self-start">
+            <ModelSelect language={language} selectedModel={selectedModel} onModelChange={handleModelChange} opensDown alignStart />
+          </div>
+          <SidebarAccount
+            userProfile={userProfile}
+            onUpdateProfile={handleUpdateProfile}
+            showToast={showToast}
+            isGuest={currentUser?.is_guest ?? true}
+            userEmail={currentUser?.email}
+            onLogin={() => { setIsSidebarOpen(false); setAuthModalReason('save'); }}
+            onSignOut={signOut}
+            language={language}
+            onLanguageChange={handleLanguageChange}
+            compact
+            mobileTrigger
+          />
+        </header>
 
         <main className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-10 lg:px-20 custom-scrollbar flex flex-col">
           <div className="flex-1 min-h-0 max-w-3xl w-full mx-auto flex flex-col relative">
@@ -363,11 +384,9 @@ const App: React.FC = () => {
             {/* 본문 — 로딩 중엔 흐리게 */}
             <div className={`flex-1 flex flex-col transition-all duration-300 ${isLoadingMessages ? 'opacity-25 blur-[1.5px] pointer-events-none select-none' : 'opacity-100 blur-0'}`}>
               {isWelcome ? (
-                /* 웰컴: 그리팅 → (데스크톱)입력창 중앙 → 칩. 모바일은 입력창을 하단(footer)에 둠 */
-                <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-6 sm:gap-9 py-4">
+                <div className="flex-1 flex flex-col items-center justify-center gap-6 sm:gap-9 py-4">
                   <WelcomeMessage language={language} />
-                  {/* 데스크톱만 중앙 입력창 (모바일은 footer 하단) */}
-                  <div className="hidden md:block w-full max-w-3xl px-1 sm:px-2 mt-4 sm:mt-7">
+                  <div className="hidden w-full max-w-3xl sm:px-2 sm:mt-7 md:block">
                     <ChatInput
                       onSend={handleSendWithPrefillReset}
                       disabled={isTyping || isAuthLoading}
@@ -380,7 +399,9 @@ const App: React.FC = () => {
                       prefill={prefill}
                     />
                   </div>
-                  <SuggestChips language={language} onSelect={(s, attach) => setPrefill({ text: s, ts: Date.now(), attach })} />
+                  <div className="hidden w-full md:block">
+                    <SuggestChips language={language} onSelect={(s, attach) => setPrefill({ text: s, ts: Date.now(), attach })} />
+                  </div>
                 </div>
               ) : (
                 <ChatArea
@@ -398,9 +419,8 @@ const App: React.FC = () => {
           </div>
         </main>
 
-        <footer className="w-full max-w-3xl mx-auto p-2 sm:p-4 pt-0">
-          {/* 입력창 하단 — 대화중: 항상 / 웰컴: 모바일만(데스크톱은 main 중앙이라 md:hidden) */}
-          <div className={isWelcome ? 'md:hidden' : ''}>
+        <footer className="w-full max-w-3xl mx-auto shrink-0 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className={isWelcome ? 'md:hidden' : undefined}>
             <ChatInput
               onSend={handleSendWithPrefillReset}
               disabled={isTyping || isAuthLoading}

@@ -1,7 +1,7 @@
 /**
  * 모델 선택 UI 문자열 회귀 하니스 — **리팩터링 전후 동작 동일성 계약**.
  *
- * 예전엔 모델 라벨/설명이 `Header.tsx`(모바일)와 `ChatInput.tsx`(데스크톱) **양쪽에**
+ * 예전엔 모델 라벨/설명이 모바일 헤더와 데스크톱 입력창 양쪽에
  * 4개 언어 × 15키로 중복돼 있었다. 2026-08-29 에 문자열을 `src/lib/models.ts` 레지스트리로
  * 합치면서, 그 이전에 화면에 나가던 값을 GOLDEN 으로 먼저 고정하고 리팩터링했다.
  *
@@ -76,7 +76,7 @@ const GOLDEN_MODELS: Record<string, { section: string; label: L10n; description:
 //   (리팩터링 전에는 컴포넌트 소스를 파싱했다. 이 두 함수만 바뀌었다.)
 // ────────────────────────────────────────────────────────────────────────────
 
-const UI_FILES = ['components/Header.tsx', 'components/ChatInput.tsx'] as const;
+const UI_FILES = ['components/ModelSelect.tsx'] as const;
 
 const readSectionLabel = (sectionId: string, lang: Language): string | undefined => {
     const section = CHAT_MODEL_SECTIONS.find(s => s.id === sectionId);

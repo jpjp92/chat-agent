@@ -45,8 +45,8 @@ const app = fs.readFileSync('App.tsx', 'utf8');
 check('🔴 link 는 게스트에게만 — 정식 계정에 다른 신원을 붙이지 않는다',
     /shouldLinkGuest = \(currentUser\?\.is_guest \?\? true\) && guestHasData;/.test(app));
 check('onLink·onCredential 이 같은 기준', app.includes('onLink={shouldLinkGuest ? linkGoogle : signInWithGoogle}') && app.includes('onCredential={shouldLinkGuest ? linkGoogleIdToken : signInGoogleIdToken}'));
-const header = fs.readFileSync('components/Header.tsx', 'utf8');
-check('헤더에 "다른 계정으로 로그인" 없음(로그아웃만)', !/onSwitchAccount|switchAccount/.test(header) && !/onSwitchAccount/.test(app));
+const accountMenu = fs.readFileSync('components/SidebarAccount.tsx', 'utf8');
+check('계정 메뉴에 "다른 계정으로 로그인" 없음(로그아웃만)', !/onSwitchAccount|switchAccount/.test(accountMenu) && !/onSwitchAccount/.test(app));
 check('CSP frame-src 에 accounts.google.com', /frame-src[^"]*https:\/\/accounts\.google\.com/.test(fs.readFileSync('next.config.ts', 'utf8')));
 
 console.log('\n── ④ 카카오(리다이렉트 OAuth) ──');

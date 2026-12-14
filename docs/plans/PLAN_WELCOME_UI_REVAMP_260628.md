@@ -3,7 +3,7 @@
 > 작성일: 2026-06-28
 > **상태: 구현 완료 (2026-06-28, [DEV_260628](../logs/2026/06/DEV_260628.md)).** 아래 결정표 일부는 구현·검토 중 갱신됨(반응형 배치·웰컴 문구·칩 모바일 숨김·입력창 폭 통일).
 > 프로토타입: `reference/render_ui/test_proposal.html` (현행 앱 클래스 그대로 재현, 데모 토글 포함)
-> 관련 코드: [App.tsx](../../App.tsx) · [components/Header.tsx](../../components/Header.tsx) · [components/ChatInput.tsx](../../components/ChatInput.tsx) · [components/WelcomeMessage.tsx](../../components/WelcomeMessage.tsx) · [components/SuggestChips.tsx](../../components/SuggestChips.tsx) · [src/lib/models.ts](../../src/lib/models.ts)
+> 관련 코드: [App.tsx](../../App.tsx) · `components/Header.tsx` · [components/ChatInput.tsx](../../components/ChatInput.tsx) · [components/WelcomeMessage.tsx](../../components/WelcomeMessage.tsx) · [components/SuggestChips.tsx](../../components/SuggestChips.tsx) · [src/lib/models.ts](../../src/lib/models.ts)
 
 ---
 
@@ -61,7 +61,7 @@
 ### 1. [src/lib/models.ts](../../src/lib/models.ts)
 - 변경 없음. `CHAT_MODEL_OPTIONS`가 이미 3.5·2.5만(Lite 주석).
 
-### 2. [components/Header.tsx](../../components/Header.tsx)
+### 2. `components/Header.tsx`
 - 모델 선택기 마크업·상태(`isModelMenuOpen`, `modelMenuRef`, click-outside) **제거**.
 - props `selectedModel`/`onModelChange` 제거. 모델 관련 i18n 키(`model35Flash` 등)는 ChatInput로 이동.
 - 헤더를 **bare 플로팅**으로: 좌측 햄버거(모바일 `md:hidden`), 우측 아바타/프로필(현행 모달 트리거 유지). 현행 pill 배경 컨테이너 제거(프로토타입 claude 레이아웃 참고).
