@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useId, useRef, useState, type ChangeEvent } from 'react';
 import type { Language, UserProfile } from '../types';
 
 interface SidebarAccountProps {
@@ -20,6 +20,9 @@ const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left tex
 
 export default function SidebarAccount({ userProfile, onUpdateProfile, showToast, isGuest, userEmail,
   onLogin, onSignOut, language, onLanguageChange, compact, mobileTrigger = false }: SidebarAccountProps) {
+  const baseId = useId();
+  const titleId = `${baseId}-title`;
+  const languagesId = `${baseId}-languages`;
   const dialog = useRef<HTMLDialogElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -157,7 +160,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
         <img src={userProfile.avatarUrl} alt="" className="h-9 w-9 shrink-0 rounded-full bg-indigo-100 object-cover dark:bg-indigo-900" />
         {!compact && !mobileTrigger && <><span className="min-w-0 flex-1 truncate">{name}</span><i className="fa-solid fa-ellipsis" aria-hidden="true" /></>}
       </button>
-      <dialog ref={dialog} popover="auto" aria-labelledby="sidebar-account-title"
+      <dialog ref={dialog} popover="auto" aria-labelledby={titleId}
         onKeyDown={event => {
           if (event.key === 'Escape' && dialog.current?.matches(':popover-open')) {
             event.preventDefault();
@@ -170,7 +173,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
           <div className="flex items-center gap-3 border-b border-indigo-200/50 pb-3 dark:border-indigo-200/10">
             <img src={userProfile.avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
             <div className="min-w-0 flex-1">
-              <h2 id="sidebar-account-title" className="truncate text-sm font-semibold">{draft ? editLabel : name}</h2>
+              <h2 id={titleId} className="truncate text-sm font-semibold">{draft ? editLabel : name}</h2>
               {!isGuest && userEmail && <p className="truncate text-xs text-slate-500 dark:text-slate-400">{userEmail}</p>}
             </div>
             <button type="button" aria-label={closeLabel} onClick={closeAccount} className="h-9 w-9 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10">
@@ -207,7 +210,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
                 <i className="fa-solid fa-user-pen w-4" aria-hidden="true" />{editLabel}
               </button>
               <div>
-                <button type="button" className={row} aria-expanded={languageOpen} aria-controls="account-languages"
+                <button type="button" className={row} aria-expanded={languageOpen} aria-controls={languagesId}
                   onClick={() => setLanguageOpen(!languageOpen)}>
                   <i className="fa-solid fa-globe w-4" aria-hidden="true" />
                   <span className="flex-1">{languageLabel}</span>
@@ -215,7 +218,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
                   <i className={`fa-solid fa-chevron-down text-[10px] transition-transform ${languageOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </button>
                 {languageOpen && (
-                  <div id="account-languages" className="mx-2 mb-2 space-y-0.5 rounded-xl border border-indigo-200/40 bg-white/45 p-1 dark:border-indigo-200/10 dark:bg-[#111a32]/45"
+                  <div id={languagesId} className="mx-2 mb-2 space-y-0.5 rounded-xl border border-indigo-200/40 bg-white/45 p-1 dark:border-indigo-200/10 dark:bg-[#111a32]/45"
                     onKeyDown={event => {
                       const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
                       const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
