@@ -168,7 +168,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
           }
         }}
         onClick={event => { if (event.target === event.currentTarget) closeAccount(); }}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-indigo-200/60 bg-[#f5f6ff]/95 p-0 text-slate-800 shadow-[0_16px_48px_rgba(49,46,129,0.15)] backdrop-blur-2xl backdrop:bg-slate-950/45 dark:border-indigo-200/15 dark:bg-[#1b2340]/95 dark:text-slate-100 dark:shadow-[0_16px_48px_rgba(2,6,23,0.4)] md:right-auto md:rounded-xl md:text-[13px] md:backdrop:bg-transparent z-[80]">
+        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-indigo-200/90 bg-white/95 p-0 text-slate-800 shadow-[0_18px_48px_rgba(49,46,129,0.2)] backdrop-blur-2xl backdrop:bg-slate-950/45 dark:border-indigo-300/25 dark:bg-[#232d52]/95 dark:text-slate-100 dark:shadow-[0_20px_56px_rgba(2,6,23,0.72)] md:right-auto md:rounded-xl md:text-[13px] md:backdrop:bg-transparent z-[80]">
         <div className="space-y-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:space-y-1 md:p-2">
           <div className="flex items-center gap-3 border-b border-indigo-200/50 pb-3 dark:border-indigo-200/10">
             <img src={userProfile.avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
@@ -218,7 +218,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
                   <i className={`fa-solid fa-chevron-down text-[10px] transition-transform ${languageOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                 </button>
                 {languageOpen && (
-                  <div id={languagesId} className="mx-2 mb-2 space-y-0.5 rounded-xl border border-indigo-200/40 bg-white/45 p-1 dark:border-indigo-200/10 dark:bg-[#111a32]/45"
+                  <div id={languagesId} className="mx-2 mb-2 space-y-0.5 rounded-xl border border-indigo-200/50 bg-indigo-50/55 p-1 dark:border-indigo-300/15 dark:bg-[#161e38]/75"
                     onKeyDown={event => {
                       const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
                       const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -247,7 +247,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
               </div>
               <button type="button" className={row} onClick={toggleTheme}>
                 <i className={`fa-solid w-4 ${isDarkMode ? 'fa-moon' : 'fa-sun'}`} aria-hidden="true" />
-                <span className="flex-1">{themeLabel}</span><span className="text-slate-600 dark:text-slate-400">{isDarkMode ? darkLabel : lightLabel}</span>
+                <span className="flex-1">{themeLabel}</span><span className="text-slate-600 dark:text-indigo-200/80">{isDarkMode ? darkLabel : lightLabel}</span>
               </button>
               <div className="mt-2 border-t border-indigo-200/50 pt-2 dark:border-indigo-200/10">
                 <button type="button" className={row} onClick={() => { closeAccount(); if (isGuest) onLogin(); else onSignOut(); }}>
