@@ -1,5 +1,7 @@
 # Plan Index
 
+- [연구 질문 목적 분류·검색 경로](PLAN_RESEARCH_SEARCH_261215.md) · `research_goal` + `identify→general` 단일 매핑·`intentFrom` 보정 구현, 라우터 A/B(44/48→47/48)·2모델 종단 실측(9/10) 완료.
+
 - [출처 미리보기 UI 개선](PLAN_SOURCE_PREVIEW_261215.md) · 모바일 미니 바텀시트(Phase 1) + PC AXVI 테마 Hover 팝오버(Phase 2) 구현·`/dev/source-bar-preview` 확장 완료.
 - [dev 보안 안정화](PLAN_SECURITY_HARDENING_261215.md) · 전이 의존성 패치·외부 응답 본문 제한·로그 정제, 검증 중.
 
