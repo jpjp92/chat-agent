@@ -3,6 +3,8 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import ErrorBoundary from './ErrorBoundary';
 import SourceBar from './SourceBar';
+import SourcePreviewSheet from './SourcePreviewSheet';
+import SourcePreviewPopover from './SourcePreviewPopover';
 import ImageLightbox from './ImageLightbox';
 import 'katex/dist/katex.min.css';
 import ReactMarkdown from 'react-markdown';
@@ -15,7 +17,8 @@ import remarkCjkFriendly from 'remark-cjk-friendly';
 import rehypeKatex from 'rehype-katex';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { Role, Message, UserProfile } from '../types';
+import { Role, Message, UserProfile, type GroundingSource } from '../types';
+import { isMobilePreviewViewport } from '../lib/source-meta';
 import { gateStreamingTables } from '../utils/streamingMarkdown';
 import { playSpeechStream, stopAudio, initAudioContext, TtsError, type TtsErrorKind } from '../services/geminiService';
 import { toSpeakableText } from '../lib/tts-speakable';
@@ -221,7 +224,28 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
   const [isCopied, setIsCopied] = useState(false);
   const [contextMenu, setContextMenu] = useState<{ x: number, y: number, visible: boolean }>({ x: 0, y: 0, visible: false });
   const [zoomSrc, setZoomSrc] = useState<string | null>(null);
+  const [previewSource, setPreviewSource] = useState<GroundingSource | null>(null);
+  const [hoverPreview, setHoverPreview] = useState<{ source: GroundingSource; rect: DOMRect } | null>(null);
+  const [openAllSourcesSignal, setOpenAllSourcesSignal] = useState(0);
+  const hoverOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [longPressTimer, setLongPressTimer] = useState<NodeJS.Timeout | null>(null);
+
+  const clearHoverTimers = () => {
+    if (hoverOpenTimerRef.current) { clearTimeout(hoverOpenTimerRef.current); hoverOpenTimerRef.current = null; }
+    if (hoverCloseTimerRef.current) { clearTimeout(hoverCloseTimerRef.current); hoverCloseTimerRef.current = null; }
+  };
+  const scheduleOpenHover = (source: GroundingSource, el: HTMLElement, delayMs: number) => {
+    clearHoverTimers();
+    const rect = el.getBoundingClientRect();
+    if (delayMs === 0) { setHoverPreview({ source, rect }); return; }
+    hoverOpenTimerRef.current = setTimeout(() => setHoverPreview({ source, rect }), delayMs);
+  };
+  const scheduleCloseHover = () => {
+    clearHoverTimers();
+    hoverCloseTimerRef.current = setTimeout(() => setHoverPreview(null), 160);
+  };
+  useEffect(() => () => clearHoverTimers(), []);
 
   const i18n_menu = {
     ko: { copy: '복사', edit: '수정' },
@@ -397,7 +421,28 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`출처 ${label}: ${source.title}`}
-            title={source.title}
+            onMouseEnter={(e) => {
+              if (!isMobilePreviewViewport()) scheduleOpenHover(source, e.currentTarget, 180);
+            }}
+            onMouseLeave={() => {
+              if (!isMobilePreviewViewport()) scheduleCloseHover();
+            }}
+            onFocus={(e) => {
+              if (!isMobilePreviewViewport()) scheduleOpenHover(source, e.currentTarget, 0);
+            }}
+            onBlur={() => {
+              if (!isMobilePreviewViewport()) scheduleCloseHover();
+            }}
+            onClick={(e) => {
+              // 모바일·터치에서는 새 탭 즉시 이동 대신 미니 바텀시트로 출처를 먼저 보여준다(PLAN_SOURCE_PREVIEW_261215).
+              if (isMobilePreviewViewport()) {
+                e.preventDefault();
+                setPreviewSource(source);
+              } else {
+                clearHoverTimers();
+                setHoverPreview(null);
+              }
+            }}
             className="relative -top-0.5 mx-0.5 inline-flex min-w-5 h-5 items-center justify-center rounded-md border border-primary-300/70 dark:border-primary-500/40 bg-primary-50 dark:bg-primary-500/10 px-1 text-[10px] font-bold leading-none text-primary-700 dark:text-primary-300 no-underline hover:bg-primary-100 dark:hover:bg-primary-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
             {...props}
           >
@@ -1020,7 +1065,31 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
             return (
               <div className="mt-6 flex flex-wrap gap-2 animate-in fade-in">
                 {/* 출처 성격 라벨은 차트 답변에만 — 범위가 "차트 수치의 근거" 다(PLAN_CHART_SOURCE_261106 §5) */}
-                {hasGrounding && <SourceBar sources={message.groundingSources!} language={language} showKinds={/```json\s*:\s*chart/i.test(message.content || '')} />}
+                {hasGrounding && (
+                  <SourceBar
+                    sources={message.groundingSources!}
+                    language={language}
+                    showKinds={/```json\s*:\s*chart/i.test(message.content || '')}
+                    openAllSignal={openAllSourcesSignal}
+                  />
+                )}
+                <SourcePreviewSheet
+                  source={previewSource}
+                  language={language}
+                  totalCount={message.groundingSources?.length ?? 0}
+                  onClose={() => setPreviewSource(null)}
+                  onOpenAll={hasGrounding ? () => setOpenAllSourcesSignal(n => n + 1) : undefined}
+                />
+                <SourcePreviewPopover
+                  source={hoverPreview?.source ?? null}
+                  anchorRect={hoverPreview?.rect ?? null}
+                  language={language}
+                  totalCount={message.groundingSources?.length ?? 0}
+                  onMouseEnter={clearHoverTimers}
+                  onMouseLeave={scheduleCloseHover}
+                  onClose={() => { clearHoverTimers(); setHoverPreview(null); }}
+                  onOpenAll={hasGrounding ? () => setOpenAllSourcesSignal(n => n + 1) : undefined}
+                />
                 {drugChips.map((chip, idx) => {
                   const normName = chip.name
                     .replace(/\(.*?\)/g, '')

@@ -1,5 +1,6 @@
 # Plan Index
 
+- [출처 미리보기 UI 개선](PLAN_SOURCE_PREVIEW_261215.md) · 모바일 미니 바텀시트(Phase 1) + PC AXVI 테마 Hover 팝오버(Phase 2) 구현·`/dev/source-bar-preview` 확장 완료.
 - [dev 보안 안정화](PLAN_SECURITY_HARDENING_261215.md) · 전이 의존성 패치·외부 응답 본문 제한·로그 정제, 검증 중.
 
 > 작성일: 2026-06-03 (갱신: 2026-09-23)

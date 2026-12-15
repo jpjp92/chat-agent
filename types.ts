@@ -25,6 +25,10 @@ export interface GroundingSource {
   /** 본문 내 클릭 가능한 인용 번호. 검색만 했지만 인용하지 않은 출처에는 없다. */
   citationNumber?: number;
   cited?: boolean;
+  /** 선택적 미리보기 메타데이터(기존 저장 대화에는 없어도 정상 동작) */
+  snippet?: string;
+  siteName?: string;
+  publishedAt?: string;
 }
 
 export interface Message {
