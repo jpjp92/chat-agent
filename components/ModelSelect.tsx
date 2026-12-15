@@ -27,6 +27,11 @@ export default function ModelSelect({ language, selectedModel, onModelChange, op
     : selectedModelOption.section === 'openai'
       ? 'text-violet-800 dark:text-violet-200/80'
       : 'text-slate-700 dark:text-slate-300';
+  const mobileGradient = selectedModelOption.section === 'gemini'
+    ? 'from-sky-700 to-indigo-600 dark:from-sky-200 dark:to-indigo-300'
+    : selectedModelOption.section === 'openai'
+      ? 'from-violet-700 to-fuchsia-700 dark:from-violet-200 dark:to-fuchsia-300'
+      : 'from-slate-700 to-slate-500 dark:from-slate-200 dark:to-slate-400';
   const modelStyle = alignStart
     ? `bg-transparent hover:bg-slate-200/40 dark:hover:bg-white/5 ${mobileAccent}`
     : `bg-gradient-to-r hover:brightness-95 dark:hover:brightness-125 ${accent} ${highlight}`;
@@ -54,7 +59,7 @@ export default function ModelSelect({ language, selectedModel, onModelChange, op
         title={pickLabel(selectedModelOption.label, language)}
         className={`flex max-w-full items-center gap-1 rounded-full px-2 py-1.5 transition ${modelStyle}`}
       >
-        <span className={`truncate ${alignStart ? 'text-[15px] font-bold tracking-tight' : 'text-xs font-semibold sm:text-[13px]'}`}>{pickLabel(selectedModelOption.label, language)}</span>
+        <span className={`truncate ${alignStart ? `bg-gradient-to-r bg-clip-text text-transparent text-[15px] font-bold tracking-tight ${mobileGradient}` : 'text-xs font-semibold sm:text-[13px]'}`}>{pickLabel(selectedModelOption.label, language)}</span>
         <i className={`fa-solid fa-chevron-down text-[10px] opacity-65 transition-transform ${isModelMenuOpen ? 'rotate-180' : ''}`}></i>
       </button>
       {isModelMenuOpen && (
