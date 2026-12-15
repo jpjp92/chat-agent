@@ -23,6 +23,8 @@ export type IntentType =
     | "arxiv_search"  // 물리·수학·전산·공학·계량경제 논문 조회 (arXiv). 라우터가 paper_source 에서 파생시킨다
     | "general";     // 나머지 모든 것
 
+export type ResearchGoal = "concept" | "literature" | "identify" | "verify" | "none";
+
 /**
  * LangGraph.js AgentState 정의
  * 대화 기록·사용자 첨부·추출 결과·라우팅 흐름을 담는다.
@@ -151,6 +153,12 @@ export const GraphState = Annotation.Root({
     intent: Annotation<IntentType>({
         reducer: (x, y) => y ?? x,
         default: () => "general",
+    }),
+
+    // 연구 질문 목적 분류 — 라우터가 정하고 도구·검색 경로 및 관측에 쓴다(PLAN_RESEARCH_SEARCH_261215).
+    researchGoal: Annotation<ResearchGoal>({
+        reducer: (x, y) => y ?? x,
+        default: () => "none",
     }),
 
     // 최종 의도를 누가 정했는지 — [turn] 로그 전용(router·rule·guard·shortcut). 라우팅에는 쓰지 않는다

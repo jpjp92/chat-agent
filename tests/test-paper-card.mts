@@ -496,10 +496,12 @@ console.log('\n§4c 비의생명 강등 — PubMed 밖 주제는 카드를 만�
     check('라우터가 paper_source 를 요구한다', /"paper_source"/.test(routerSrc));
     // 3분기다. "의생명이 아니면 arXiv" 가 아니다 — arXiv 도 어떤 질의에든 그럴듯한 결과를
     // 돌려주므로(한국어 통사론 → astro-ph 전파망원경) 문학·역사·법학은 카드 없이 가야 한다.
-    check('pubmed 는 PubMed 도구로 간다', /source === "arxiv"/.test(routerSrc));
-    check('arxiv 는 arxiv_search 로 파생된다', /intent = "arxiv_search"/.test(routerSrc));
+    const researchRoutingSrc = fs.readFileSync('server/agent/research-routing.ts', 'utf8');
+    check('라우터가 applyResearchRouting 을 호출한다', /applyResearchRouting/.test(routerSrc));
+    check('pubmed 는 PubMed 도구로 간다', /paperSource === 'arxiv'/.test(researchRoutingSrc));
+    check('arxiv 는 arxiv_search 로 파생된다', /intent = 'arxiv_search'/.test(researchRoutingSrc));
     check('둘 다 아니면 general 로 강등한다',
-        /source !== "pubmed"/.test(routerSrc) && /intent = "general"/.test(routerSrc));
+        /paperSource !== 'pubmed'/.test(researchRoutingSrc) && /intent = 'general'/.test(researchRoutingSrc));
     check('세 번째 갈래(none)가 규칙으로 정의돼 있다 — 텍스트·작품·사건·제도',
         /HUMAN RECORD/.test(routerSrc) && /"none"/.test(routerSrc));
     check('arXiv 갈래도 규칙이다 — 형식·물리·계산 체계',
