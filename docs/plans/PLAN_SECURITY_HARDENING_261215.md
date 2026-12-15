@@ -22,4 +22,4 @@
 
 ## 남은 범위
 
-공개 Storage 전환·DNS 연결 주소 고정·DB 권한·운영 배포는 기존 계획과 결정에 따른다.
+Next.js 16.5.x 공식 보안 패치(공개 대기 중) · 공개 Storage 전환 · DB 권한 · 운영 배포는 기존 계획과 결정에 따른다. (DNS 연결 주소 고정/TOCTOU 방어는 `undici` `connect.lookup` 핀닝으로 12-15 완료.)

@@ -7,10 +7,13 @@
  *   · `[::ffff:127.0.0.1]` 은 URL 이 `[::ffff:7f00:1]` 로 정규화 → 점 표기 정규식에 안 걸림
  *   · 공인 도메인이 사설 IP 로 해석되거나(DNS), 공인 URL 이 사설 주소로 **리다이렉트**하면 통과
  * → IP 리터럴은 바이트 단위로 판정, 호스트명은 DNS 해석 결과 전부 판정, 리다이렉트는 hop 마다 재검사.
- * 남는 것: 검사와 연결 사이 DNS 재바인딩(TOCTOU). 막으려면 해석된 IP 로 직접 연결해야 해 범위 밖.
+ * → 소켓 연결 시점에도 undici Agent 의 커스텀 lookup 으로 해석 IP 를 다시 검증·고정해
+ *    검사와 연결 사이 DNS 재바인딩(TOCTOU)을 차단한다.
  */
 import { isIP } from 'node:net';
+import type { LookupAddress, LookupOptions } from 'node:dns';
 import { lookup } from 'node:dns/promises';
+import { Agent, fetch as undiciFetch, type RequestInit as UndiciRequestInit } from 'undici';
 
 const parseV4 = (s: string): number[] | null => {
     const p = s.split('.');
@@ -98,17 +101,66 @@ export const assertPublicUrl = async (raw: string | URL): Promise<URL> => {
     return u;
 };
 
+type DnsResolver = (hostname: string, options: { all: true }) => Promise<LookupAddress[]>;
+
 /**
- * fetch 대체 — 시작 URL 과 **모든 리다이렉트 대상**을 assertPublicUrl 로 검사한다.
+ * 소켓 연결 시점 DNS 검증 콜백(undici Agent connect.lookup 용).
+ * 검사한 IP 를 그대로 소켓 연결에 넘겨 DNS 재바인딩(TOCTOU)을 막고, TLS SNI·Host 헤더는 유지한다.
+ */
+export const createSafeLookup = (resolve: DnsResolver = lookup) =>
+    (
+        hostname: string,
+        options: LookupOptions,
+        callback: (err: NodeJS.ErrnoException | null, address: string | LookupAddress[], family?: number) => void,
+    ) => {
+        const clean = hostname.replace(/^\[|\]$/g, '');
+        if (isBlockedHostname(clean)) {
+            callback(new SsrfError('blocked host') as NodeJS.ErrnoException, '');
+            return;
+        }
+        const ipKind = isIP(clean.split('%')[0]);
+        if (ipKind) {
+            if (isBlockedIp(clean)) {
+                callback(new SsrfError('blocked ip') as NodeJS.ErrnoException, '');
+                return;
+            }
+            if (options.all) callback(null, [{ address: clean, family: ipKind }]);
+            else callback(null, clean, ipKind);
+            return;
+        }
+        resolve(clean, { all: true })
+            .then(addrs => {
+                if (!addrs.length || addrs.some(a => isBlockedIp(a.address))) {
+                    callback(new SsrfError('resolves to blocked address') as NodeJS.ErrnoException, '');
+                    return;
+                }
+                const filtered = options.family ? addrs.filter(a => a.family === options.family) : addrs;
+                const picked = filtered.length ? filtered : addrs;
+                if (options.all) callback(null, picked);
+                else callback(null, picked[0].address, picked[0].family);
+            })
+            .catch(() => {
+                callback(new SsrfError('dns') as NodeJS.ErrnoException, '');
+            });
+    };
+
+export const createSafeAgent = (resolve: DnsResolver = lookup) =>
+    new Agent({ connect: { lookup: createSafeLookup(resolve) } });
+
+const safeAgent = createSafeAgent();
+
+/**
+ * fetch 대체 — 시작 URL 과 **모든 리다이렉트 대상**을 assertPublicUrl 로 검사하고,
+ * 소켓 연결 시점에도 safeAgent(connect.lookup)로 DNS 재바인딩(TOCTOU)을 차단한다.
  * 리다이렉트는 수동으로 따라간다(최대 5회). 303 또는 POST 의 301/302 는 GET 으로 바꾼다(브라우저 규칙).
  */
 export const safeFetch = async (raw: string, init: RequestInit = {}, maxHops = 5): Promise<Response> => {
     let url = (await assertPublicUrl(raw)).toString();
-    let opts: RequestInit = { ...init, redirect: 'manual' };
+    let opts: UndiciRequestInit = { ...(init as UndiciRequestInit), redirect: 'manual', dispatcher: safeAgent };
     for (let hop = 0; ; hop++) {
-        const res = await fetch(url, opts);
+        const res = await undiciFetch(url, opts);
         const loc = res.headers.get('location');
-        if (res.status < 300 || res.status >= 400 || !loc) return res;
+        if (res.status < 300 || res.status >= 400 || !loc) return res as unknown as Response;
         if (hop >= maxHops) throw new SsrfError('too many redirects');
         await res.body?.cancel().catch(() => {});
         url = (await assertPublicUrl(new URL(loc, url))).toString();

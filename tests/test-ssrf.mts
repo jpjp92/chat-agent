@@ -6,7 +6,8 @@
  */
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { isBlockedIp, isBlockedHostname, assertPublicUrl, safeFetch } from '../server/ssrf.js';
+import { fetch as undiciFetch } from 'undici';
+import { isBlockedIp, isBlockedHostname, assertPublicUrl, safeFetch, createSafeLookup, createSafeAgent } from '../server/ssrf.js';
 
 let pass = 0, fail = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -59,6 +60,43 @@ check('서버가 302 + 내부 Location 을 준다(재현 전제)', status === 30
 check('그 Location 은 assertPublicUrl 에서 거부', await rejects(assertPublicUrl(new URL(headers.get('location')!, `http://127.0.0.1:${port}/`))));
 const meta = await fetch(`http://127.0.0.1:${port}/to-meta`, { redirect: 'manual' });
 check('메타데이터 주소로의 301 도 거부', await rejects(assertPublicUrl(meta.headers.get('location')!)));
+
+// ── ⑤ DNS 재바인딩(TOCTOU) — 소켓 연결 시점 커스텀 lookup 검증 ───────────────────
+console.log('\n── ⑤ DNS 재바인딩(TOCTOU) 연결 시점 검증 ──');
+const runLookup = (
+    fn: ReturnType<typeof createSafeLookup>,
+    host: string,
+    all = false,
+) => new Promise<{ err: Error | null; address?: unknown; family?: number }>(resolve => {
+    fn(host, { all }, (err, address, family) => resolve({ err, address, family }));
+});
+
+const pubLookup = createSafeLookup(async () => [{ address: '93.184.216.34', family: 4 }]);
+const pubRes = await runLookup(pubLookup, 'example.com');
+check('연결 lookup: 공인 IP 통과·고정 반환', !pubRes.err && pubRes.address === '93.184.216.34' && pubRes.family === 4);
+
+const privLookup = createSafeLookup(async () => [{ address: '127.0.0.1', family: 4 }]);
+const privRes = await runLookup(privLookup, 'rebind.example');
+check('연결 lookup: 내부 IP 반환 시 거부', Boolean(privRes.err));
+
+const mixedLookup = createSafeLookup(async () => [
+    { address: '8.8.8.8', family: 4 },
+    { address: '169.254.169.254', family: 4 },
+]);
+const mixedRes = await runLookup(mixedLookup, 'mixed.example', true);
+check('연결 lookup: 공인+메타데이터 혼합 레코드 거부', Boolean(mixedRes.err));
+
+// 실제 소켓 연결 재현: 2차 조회가 127.0.0.1 로 재바인딩돼도 서버에 패킷이 닿기 전에 차단
+let rebindHits = 0;
+const rebindSrv = createServer((_req, res) => { rebindHits++; res.writeHead(200); res.end('secret'); });
+await new Promise<void>(r => rebindSrv.listen(0, '127.0.0.1', r));
+const rebindPort = (rebindSrv.address() as AddressInfo).port;
+const rebindAgent = createSafeAgent(async () => [{ address: '127.0.0.1', family: 4 }]);
+const rebindBlocked = await rejects(undiciFetch(`http://rebind.example:${rebindPort}/`, { dispatcher: rebindAgent }));
+await rebindAgent.close();
+rebindSrv.close();
+check('소켓 연결 재현: 재바인딩(127.0.0.1) 시 연결 전 차단·서버 도달 0회', rebindBlocked && rebindHits === 0);
+
 srv.close();
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
