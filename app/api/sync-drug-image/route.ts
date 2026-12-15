@@ -4,6 +4,7 @@ import { requireProfile } from '../../../lib/supabase/route';
 import { drugFetch, isAllowedDrugUrl, isDrugImageHost } from '../../../server/drug-image-hosts';
 import { MAX_IMAGE_BYTES, readCapped, sniffImageType } from '../../../lib/image-bytes';
 import crypto from 'crypto';
+import { logErrorCode } from '../../../lib/safe-log';
 import { BROWSER_UA } from '../../../server/browser-ua';
 import { consumeAuxQuota } from '../../../server/aux-quota';
 
@@ -44,6 +45,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Image URL is required' }, { status: 400 });
     }
 
+    // 배포 함수의 기존 실행 예산 안에서 fallback도 같은 외부 요청 기한을 공유한다.
+    const deadline = AbortSignal.timeout(maxDuration * 1000);
     let fileName: string | undefined;
     let resolveInflight: ((v: { publicUrl: string; pillVisual: any } | null) => void) | undefined;
     // 이 요청이 맵에 넣은 항목만 정리한다 — 남의 진행 중 항목을 지우면 중복 다운로드가 다시 생긴다.
@@ -95,7 +98,7 @@ export async function POST(req: NextRequest) {
                 if (headCheck.ok && (cachedType.includes('image/') || cachedType.includes('application/octet-stream'))) {
                     let pillVisual = null;
                     if (repairedUrl.includes('connectdi.com')) {
-                        const html = await fetchConnectDIDetailHTML(repairedUrl);
+                        const html = await fetchConnectDIDetailHTML(repairedUrl, deadline);
                         if (html) pillVisual = extractPillVisual(html);
                     }
                     const cached = { publicUrl: publicUrlData.publicUrl, pillVisual };
@@ -134,7 +137,7 @@ export async function POST(req: NextRequest) {
         const fetchWithRetry = async (retries = 1): Promise<Response> => {
             const ctrl = new AbortController();
             const t = setTimeout(() => ctrl.abort(), 12000);
-            try { return await drugFetch(finalUrl, { headers: fetchHeaders, signal: ctrl.signal }); }
+            try { return await downloadDrugResponse(finalUrl, { headers: fetchHeaders, signal: AbortSignal.any([ctrl.signal, deadline]) }); }
             catch (e: any) {
                 if (retries > 0 && e.name !== 'AbortError' && (e.code === 'ECONNRESET' || e.message?.includes('fetch failed'))) {
                     await new Promise(r => setTimeout(r, 800));
@@ -147,7 +150,7 @@ export async function POST(req: NextRequest) {
 
         if (!externalResponse.ok) {
             if (finalUrl.includes('nedrug.mfds.go.kr') && drug_name) {
-                const fallbackResult = await tryConnectDIFallback(drug_name, fileName!);
+                const fallbackResult = await tryConnectDIFallback(drug_name, fileName!, deadline);
                 if (fallbackResult) { completeInflight(fallbackResult); return NextResponse.json(fallbackResult); }
             }
             completeInflight(null);
@@ -197,8 +200,8 @@ export async function POST(req: NextRequest) {
                 const sTimeout = setTimeout(() => sCtrl.abort(), 8000);
                 let scrapedResponse: Response;
                 try {
-                    scrapedResponse = await drugFetch(targetScrapedUrl, {
-                        signal: sCtrl.signal,
+                    scrapedResponse = await downloadDrugResponse(targetScrapedUrl, {
+                        signal: AbortSignal.any([sCtrl.signal, deadline]),
                         headers: { Referer: isNaverEntry ? 'https://terms.naver.com/' : 'https://www.connectdi.com/', 'User-Agent': fetchHeaders['User-Agent'] },
                     });
                 } finally { clearTimeout(sTimeout); }
@@ -208,7 +211,7 @@ export async function POST(req: NextRequest) {
                     const result = await uploadAndReturn(buf, fileName);
                     let pillVisual = null;
                     if (isConnectDIEntry) {
-                        const dHtml = await fetchConnectDIDetailHTML(finalUrl);
+                        const dHtml = await fetchConnectDIDetailHTML(finalUrl, deadline);
                         if (dHtml) pillVisual = extractPillVisual(dHtml);
                     }
                     const payload = { ...result, pillVisual };
@@ -223,7 +226,7 @@ export async function POST(req: NextRequest) {
 
         if (!contentType.includes('image/') && !contentType.includes('application/octet-stream')) {
             if (finalUrl.includes('nedrug.mfds.go.kr') && drug_name) {
-                const fallbackResult = await tryConnectDIFallback(drug_name, fileName!);
+                const fallbackResult = await tryConnectDIFallback(drug_name, fileName!, deadline);
                 if (fallbackResult) { completeInflight(fallbackResult); return NextResponse.json(fallbackResult); }
             }
             completeInflight(null);
@@ -234,7 +237,7 @@ export async function POST(req: NextRequest) {
         const result = await uploadAndReturn(buffer, fileName);
         let pillVisual = null;
         if (isConnectDIEntry) {
-            const dHtml = await fetchConnectDIDetailHTML(finalUrl);
+            const dHtml = await fetchConnectDIDetailHTML(finalUrl, deadline);
             if (dHtml) pillVisual = extractPillVisual(dHtml);
         }
         const payload = { ...result, pillVisual };
@@ -242,10 +245,10 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(payload);
 
     } catch (error: any) {
-        console.error('[Sync] Fatal error:', error);
+        console.error('[Sync] Fatal error:', logErrorCode(error));
         if (drug_name && fileName) {
             try {
-                const fallbackResult = await tryConnectDIFallback(drug_name, fileName);
+                const fallbackResult = await tryConnectDIFallback(drug_name, fileName, deadline);
                 if (fallbackResult) { completeInflight(fallbackResult); return NextResponse.json(fallbackResult); }
             } catch {}
         }
@@ -258,6 +261,21 @@ export async function POST(req: NextRequest) {
 }
 
 // ─── 헬퍼 ──────────────────────────────────────
+
+async function downloadDrugResponse(url: string, init: RequestInit): Promise<Response> {
+    const response = await drugFetch(url, init);
+    try {
+        if (!response.ok || !response.body) return new Response(null, { status: response.status, headers: response.headers });
+        const bytes = await readCapped(response);
+        const headers = new Headers(response.headers);
+        // 압축 해제된 바이트로 응답을 재구성하므로 전송 계층 길이를 재사용하지 않는다.
+        headers.delete('content-encoding');
+        headers.delete('content-length');
+        return new Response(bytes, { status: response.status, statusText: response.statusText, headers });
+    } finally {
+        await response.body?.cancel().catch(() => {});
+    }
+}
 
 function extractBaseName(name: string) {
     return name.replace(/\(.*?\)/g, '').replace(/[\d.]+\s*(밀리그램|밀리그람|마이크로그램|마이크로그람|그램|그람|mg|mcg|g)/gi, '').replace(/\s+/g, '').trim();
@@ -286,12 +304,12 @@ function parseMedList(html: string): MedListItem[] {
     }
     return items;
 }
-async function tryConnectDIFallback(drugName: string, fileName: string): Promise<{ publicUrl: string; pillVisual: any } | null> {
+async function tryConnectDIFallback(drugName: string, fileName: string, deadline: AbortSignal): Promise<{ publicUrl: string; pillVisual: any } | null> {
     try {
         const baseName = extractBaseName(drugName);
         const sCtrl = new AbortController(); const st = setTimeout(() => sCtrl.abort(), 10000);
         let searchResponse: Response;
-        try { searchResponse = await drugFetch(`https://www.connectdi.com/mobile/drug/?pap=search_result&search_keyword_type=all&search_keyword=${encodeURIComponent(baseName)}`, { signal: sCtrl.signal, headers: { Referer: 'https://www.connectdi.com/', 'User-Agent': 'Mozilla/5.0', Accept: 'text/html', 'Accept-Language': 'ko-KR,ko;q=0.9' } }); }
+        try { searchResponse = await downloadDrugResponse(`https://www.connectdi.com/mobile/drug/?pap=search_result&search_keyword_type=all&search_keyword=${encodeURIComponent(baseName)}`, { signal: AbortSignal.any([sCtrl.signal, deadline]), headers: { Referer: 'https://www.connectdi.com/', 'User-Agent': 'Mozilla/5.0', Accept: 'text/html', 'Accept-Language': 'ko-KR,ko;q=0.9' } }); }
         finally { clearTimeout(st); }
         if (!searchResponse.ok) return null;
         const items = parseMedList(await searchResponse.text());
@@ -301,20 +319,20 @@ async function tryConnectDIFallback(drugName: string, fileName: string): Promise
         if (!best || best.score < 40) return null;
         const iCtrl = new AbortController(); const it = setTimeout(() => iCtrl.abort(), 8000);
         let imgResponse: Response;
-        try { imgResponse = await drugFetch(best.imgUrl!, { signal: iCtrl.signal, headers: { Referer: 'https://www.connectdi.com/', 'User-Agent': 'Mozilla/5.0' } }); }
+        try { imgResponse = await downloadDrugResponse(best.imgUrl!, { signal: AbortSignal.any([iCtrl.signal, deadline]), headers: { Referer: 'https://www.connectdi.com/', 'User-Agent': 'Mozilla/5.0' } }); }
         finally { clearTimeout(it); }
         if (!imgResponse.ok) return null;
         const result = await uploadAndReturn(Buffer.from(await readCapped(imgResponse)), fileName);
         let pillVisual = null;
-        try { const dHtml = await fetchConnectDIDetailHTML(best.detailUrl); if (dHtml) pillVisual = extractPillVisual(dHtml); } catch {}
+        try { const dHtml = await fetchConnectDIDetailHTML(best.detailUrl, deadline); if (dHtml) pillVisual = extractPillVisual(dHtml); } catch {}
         return { ...result, pillVisual };
     } catch { return null; }
 }
-async function fetchConnectDIDetailHTML(url: string): Promise<string | null> {
+async function fetchConnectDIDetailHTML(url: string, deadline: AbortSignal): Promise<string | null> {
     try {
         const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 8000);
         let res: Response;
-        try { res = await drugFetch(url, { signal: ctrl.signal, headers: { Referer: 'https://www.connectdi.com/', 'User-Agent': 'Mozilla/5.0' } }); }
+        try { res = await downloadDrugResponse(url, { signal: AbortSignal.any([ctrl.signal, deadline]), headers: { Referer: 'https://www.connectdi.com/', 'User-Agent': 'Mozilla/5.0' } }); }
         finally { clearTimeout(t); }
         if (!res.ok) return null;
         let html = await res.text();
@@ -325,7 +343,7 @@ async function fetchConnectDIDetailHTML(url: string): Promise<string | null> {
                 const detailUrl = dp.startsWith('http') ? dp : `https://www.connectdi.com${dp.startsWith('/') ? '' : '/mobile/drug/'}${dp}`;
                 const dCtrl = new AbortController(); const dt = setTimeout(() => dCtrl.abort(), 8000);
                 let dRes: Response;
-                try { dRes = await drugFetch(detailUrl, { signal: dCtrl.signal, headers: { Referer: 'https://www.connectdi.com/', 'User-Agent': 'Mozilla/5.0' } }); }
+                try { dRes = await downloadDrugResponse(detailUrl, { signal: AbortSignal.any([dCtrl.signal, deadline]), headers: { Referer: 'https://www.connectdi.com/', 'User-Agent': 'Mozilla/5.0' } }); }
                 finally { clearTimeout(dt); }
                 if (dRes.ok) html = await dRes.text();
             }

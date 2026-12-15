@@ -1,5 +1,7 @@
 # Plan Index
 
+- [dev 보안 안정화](PLAN_SECURITY_HARDENING_261215.md) · 전이 의존성 패치·외부 응답 본문 제한·로그 정제, 검증 중.
+
 > 작성일: 2026-06-03 (갱신: 2026-09-23)
 > 상태: Living index — active priorities, historical plans, and backlog references  
 > Purpose: separate active work, completed historical plans, and backlog references.

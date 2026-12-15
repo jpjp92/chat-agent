@@ -1,3 +1,5 @@
+import { logUrlHost, logErrorCode } from '../../../lib/safe-log';
+import { readCapped as readBoundedBody } from '../../../lib/image-bytes';
 import { NextRequest, NextResponse } from 'next/server';
 import { assertPublicUrl, safeFetch, SsrfError } from '../../../server/ssrf';
 import { isPdfResponse, isPdfText } from '../../../server/pdf-sniff';
@@ -48,15 +50,16 @@ const isSecurityBlock = (text: string) => {
  * 본문이 없는 것과 크레딧이 없는 것을 같은 문장으로 찍으면 원인을 엉뚱한 데서 찾게 된다.
  * 폴백으로 흘러가 동작은 멀쩡해 보이므로 상태코드를 그대로 드러낸다 → DEV_260822
  */
-const logProviderAuthFailure = (provider: string, status: number, body: string, url: string): boolean => {
+const logProviderAuthFailure = (provider: string, status: number, url: string): boolean => {
     if (status !== 401 && status !== 402 && status !== 429) return false;
     const reason = status === 401 ? '인증/쿼터' : status === 402 ? '결제·크레딧' : '레이트리밋';
     console.error(`[fetch-url] 🔴 ${provider} ${status} (${reason}) — 사이트 차단이 아니라 **우리 계정 문제**다:`,
-        body.slice(0, 200), { url });
+        { hostname: logUrlHost(url) });
     return true;
 };
 
 const isWikidocsHost = (hostname: string) => hostname === 'wikidocs.net' || hostname.endsWith('.wikidocs.net');
+const isYouTubeHost = (hostname: string) => hostname === 'youtube.com' || hostname.endsWith('.youtube.com') || hostname === 'youtu.be';
 
 // 본문 없이 푸터·약관·robots 공지만 추출된 경우(SPA 정적 셸·embed 카드 등) 판정.
 // 예: fotmob /embed/news는 React SPA라 직접 fetch가 © Copyright/Terms/"robots, crawler not permitted"
@@ -84,14 +87,14 @@ const getCached = async (key: string | null): Promise<string | null> => {
     try {
         const { data, error } = await db.from('url_cache').select('content, fetched_at').eq('url_key', key).maybeSingle();
         if (error) {
-            console.error('[fetch-url] 캐시 조회 실패 — 매번 스크래퍼를 태우게 된다:', error.message, error.code ?? '');
+            console.error('[fetch-url] 캐시 조회 실패 — 매번 스크래퍼를 태우게 된다:', logErrorCode(error));
             return null;
         }
         if (!data) return null;   // 진짜 미스
         if (Date.now() - new Date(data.fetched_at).getTime() > CACHE_TTL_MS) return null;
         return data.content as string;
     } catch (e) {
-        console.error('[fetch-url] 캐시 조회 예외:', e instanceof Error ? e.message : e);
+        console.error('[fetch-url] 캐시 조회 예외:', logErrorCode(e));
         return null;
     }
 };
@@ -103,16 +106,16 @@ const setCached = async (key: string | null, content: string, provider: string):
         if (Math.random() < 0.02) {
             const cutoff = new Date(Date.now() - CACHE_TTL_MS).toISOString();
             const { error: purgeError } = await db.from('url_cache').delete().lt('fetched_at', cutoff);
-            if (purgeError) console.warn('[fetch-url] 만료 캐시 정리 실패:', purgeError.message);
+            if (purgeError) console.warn('[fetch-url] 만료 캐시 정리 실패:', logErrorCode(purgeError));
         }
         const { error } = await db.from('url_cache').upsert(
             { url_key: key, content, status: 'ok', provider, fetched_at: new Date().toISOString() },
             { onConflict: 'url_key' },
         );
         // 쓰기가 계속 실패하면 히트율이 영원히 0 이다 — 조용히 두면 안 된다
-        if (error) console.error('[fetch-url] 캐시 쓰기 실패 — 히트율 0 이 된다:', error.message, error.code ?? '');
+        if (error) console.error('[fetch-url] 캐시 쓰기 실패 — 히트율 0 이 된다:', logErrorCode(error));
     } catch (e) {
-        console.error('[fetch-url] 캐시 쓰기 예외:', e instanceof Error ? e.message : e);
+        console.error('[fetch-url] 캐시 쓰기 예외:', logErrorCode(e));
     }
 };
 
@@ -170,12 +173,19 @@ async function readCapped(res: Response, max: number): Promise<{ buf: Uint8Array
     const chunks: Uint8Array[] = [];
     let total = 0;
     let truncated = declared > max;
-    while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        total += value.length;
-        if (total > limit) { truncated = true; await reader.cancel().catch(() => {}); break; }
+    try {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            total += value.length;
+            if (total > limit) { truncated = true; await reader.cancel().catch(() => {}); break; }
+        }
+    } catch (error) {
+        await reader.cancel().catch(() => {});
+        throw error;
+    } finally {
+        reader.releaseLock();
     }
     const buf = new Uint8Array(total);
     let off = 0;
@@ -211,38 +221,46 @@ export async function POST(req: NextRequest) {
         // 1) 캐시 조회 — HIT면 즉시 반환 (browserless/scraper unit 절약)
         const cached = await getCached(cacheKey);
         if (cached) {
-            console.info('[fetch-url] cache hit', { url: targetUrl });
+            console.info('[fetch-url] cache hit', { hostname: logUrlHost(targetUrl) });
             return NextResponse.json({ content: cached, cached: true });
         }
 
         const quotaRes = await consumeAuxQuota(auth, 'fetch_url', 'fetch-url');
         if (quotaRes) return quotaRes;
 
-        if (url.includes('youtube.com') || url.includes('youtu.be')) {
-            const oembedCtrl = new AbortController();
-            const pageCtrl = new AbortController();
-            const t1 = setTimeout(() => oembedCtrl.abort(), 8000);
-            const t2 = setTimeout(() => pageCtrl.abort(), 10000);
-
-            const [oembedResult, pageResult] = await Promise.allSettled([
-                fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, { signal: oembedCtrl.signal }),
-                safeFetch(targetUrl, { signal: pageCtrl.signal }),
-            ]);
-            clearTimeout(t1); clearTimeout(t2);
-
-            let oData: any = {};
-            if (oembedResult.status === 'fulfilled' && oembedResult.value.ok) {
-                try { oData = await oembedResult.value.json(); } catch {}
-            }
-            let description = '';
-            if (pageResult.status === 'fulfilled' && pageResult.value.ok) {
+        if (isYouTubeHost(targetHostname)) {
+            const fetchYouTubeOembed = async (): Promise<any> => {
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), 8000);
                 try {
-                    const text = await pageResult.value.text();
+                    const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`, { signal: ctrl.signal });
+                    if (!res.ok) return {};
+                    const raw = new TextDecoder().decode(await readBoundedBody(res, MAX_DIRECT_BYTES));
+                    return JSON.parse(raw);
+                } catch {
+                    return {};
+                } finally {
+                    clearTimeout(t);
+                }
+            };
+            const fetchYouTubeDescription = async (): Promise<string> => {
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), 10000);
+                try {
+                    const res = await safeFetch(targetUrl, { signal: ctrl.signal });
+                    if (!res.ok) return '';
+                    const text = new TextDecoder().decode(await readBoundedBody(res, MAX_DIRECT_BYTES));
                     const m = text.match(/<meta\s+(?:name|property)="[^"]*?description"\s+content="([^"]+)"/i) ||
                                text.match(/<meta\s+content="([^"]+)"\s+(?:name|property)="[^"]*?description"/i);
-                    if (m) description = m[1];
-                } catch {}
-            }
+                    return m ? m[1] : '';
+                } catch {
+                    return '';
+                } finally {
+                    clearTimeout(t);
+                }
+            };
+
+            const [oData, description] = await Promise.all([fetchYouTubeOembed(), fetchYouTubeDescription()]);
             return NextResponse.json({
                 content: `[YOUTUBE_VIDEO_INFO]\nURL: ${url}\nTitle: ${oData.title || 'Unknown Title'}\nChannel: ${oData.author_name || 'Unknown Channel'}\nDescription: ${description || 'No description available.'}`
             });
@@ -254,7 +272,7 @@ export async function POST(req: NextRequest) {
             const result = await fetchUrlContentWithOpenAI(targetUrl);
             if (result.content) {
                 console.info('[fetch-url] OpenAI URL fallback succeeded', {
-                    url: targetUrl,
+                    hostname: logUrlHost(targetUrl),
                     model: result.model,
                     elapsedMs: result.elapsedMs,
                     textChars: result.textChars,
@@ -265,14 +283,12 @@ export async function POST(req: NextRequest) {
                 return result.content;
             }
             console.error('[fetch-url] OpenAI URL fallback failed ' + JSON.stringify({
-                url: targetUrl,
+                hostname: logUrlHost(targetUrl),
                 model: result.model,
                 elapsedMs: result.elapsedMs,
                 status: result.status,
                 reason: result.reason,
-                errorCode: result.errorCode,
-                errorType: result.errorType,
-                errorMessage: result.errorMessage,
+                errorCode: 'UPSTREAM_ERROR',
             }));
             return null;
         };
@@ -302,22 +318,22 @@ export async function POST(req: NextRequest) {
                     // 큰 PDF 는 서버에서 텍스트층을 만들지 않는다(파싱은 취소가 안 돼 함수 시간을 붙잡는다).
                     // 첫 턴은 모델이 URL 을 직접 읽으므로 isPdf 만 알려 준다 — 후속 턴 근거만 빠진다.
                     if (response.ok && isPdfResponse(response.headers, buf)) {
-                        console.warn('[fetch-url] PDF over byte cap — skipping text layer', { url: targetUrl, cap: MAX_DIRECT_BYTES });
+                        console.warn('[fetch-url] PDF over byte cap — skipping text layer', { hostname: logUrlHost(targetUrl), cap: MAX_DIRECT_BYTES });
                         return NextResponse.json({ isPdf: true, content: '' });
                     }
-                    console.warn('[fetch-url] body over byte cap', { url: targetUrl, cap: MAX_DIRECT_BYTES });
+                    console.warn('[fetch-url] body over byte cap', { hostname: logUrlHost(targetUrl), cap: MAX_DIRECT_BYTES });
                     return NextResponse.json({ error: 'Content too large' }, { status: 413 });
                 }
                 if (response.ok && isPdfResponse(response.headers, buf)) {
                     // 바이트를 이미 받았으니 텍스트층도 여기서 — 후속 턴 근거(lastActiveDoc.pdfText). 첫 턴은 URL 그대로 모델이 읽는다.
                     const pdfText = await extractPdfTextOnServer(buf);
-                    console.info('[fetch-url] PDF download detected', { url: targetUrl, bytes: buf.length, pdfTextChars: pdfText.length });
+                    console.info('[fetch-url] PDF download detected', { hostname: logUrlHost(targetUrl), bytes: buf.length, pdfTextChars: pdfText.length });
                     return NextResponse.json({ isPdf: true, content: '', pdfText });
                 }
                 html = new TextDecoder().decode(buf);
                 if (!response.ok || isSecurityBlock(html) || html.match(/<title[^>]*>\s*just a moment/i)) directFetchBlocked = true;
             } catch (e: any) {
-                console.warn('[fetch-url] direct fetch failed', { url: targetUrl, error: e?.message });
+                console.warn('[fetch-url] direct fetch failed', { hostname: logUrlHost(targetUrl), errorCode: logErrorCode(e) });
                 directFetchBlocked = true;
             } finally {
                 clearTimeout(t);
@@ -328,7 +344,7 @@ export async function POST(req: NextRequest) {
         const browserlessFetch = async () => {
             const token = process.env.BROWSERLESS_KEY || process.env.BROWSERLESS_TOKEN;
             if (!token) {
-                console.warn('[fetch-url] browserless skipped: BROWSERLESS_KEY missing', { url: targetUrl });
+                console.warn('[fetch-url] browserless skipped: BROWSERLESS_KEY missing', { hostname: logUrlHost(targetUrl) });
                 return null;
             }
             const bCtrl = new AbortController();
@@ -340,10 +356,10 @@ export async function POST(req: NextRequest) {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ url: targetUrl, content: true }),
                 });
-                const raw = await res.text();
+                const raw = new TextDecoder().decode(await readBoundedBody(res, MAX_DIRECT_BYTES));
                 if (!res.ok) {
-                    if (!logProviderAuthFailure('browserless', res.status, raw, targetUrl)) {
-                        console.warn('[fetch-url] browserless non-ok', { url: targetUrl, status: res.status, sample: raw.slice(0, 120) });
+                    if (!logProviderAuthFailure('browserless', res.status, targetUrl)) {
+                        console.warn('[fetch-url] browserless non-ok', { hostname: logUrlHost(targetUrl), status: res.status });
                     }
                     return null;
                 }
@@ -355,13 +371,13 @@ export async function POST(req: NextRequest) {
                 // security-block 판정은 추출 본문만 (raw JSON의 cf_clearance 오탐 방지)
                 const securityBlock = isSecurityBlock(`${extracted.ogTitle}\n${extracted.bodyText}`);
                 if (extracted.bodyText.length >= 300 && !securityBlock) {
-                    console.info('[fetch-url] browserless succeeded', { url: targetUrl, selector: extracted.selector, textChars: extracted.bodyText.length });
+                    console.info('[fetch-url] browserless succeeded', { hostname: logUrlHost(targetUrl), selector: extracted.selector, textChars: extracted.bodyText.length });
                     return extracted.content;
                 }
-                console.warn('[fetch-url] browserless failed', { url: targetUrl, textChars: extracted.bodyText.length, securityBlock });
+                console.warn('[fetch-url] browserless failed', { hostname: logUrlHost(targetUrl), textChars: extracted.bodyText.length, securityBlock });
                 return null;
             } catch (error: any) {
-                console.warn('[fetch-url] browserless error', { url: targetUrl, timeoutMs: BROWSERLESS_TIMEOUT_MS, error: error?.message ?? String(error) });
+                console.warn('[fetch-url] browserless error', { hostname: logUrlHost(targetUrl), timeoutMs: BROWSERLESS_TIMEOUT_MS, errorCode: logErrorCode(error) });
                 return null;
             } finally {
                 clearTimeout(bt);
@@ -389,21 +405,21 @@ export async function POST(req: NextRequest) {
                     signal: sbCtrl.signal,
                     headers: { Accept: 'text/html, text/plain, */*' },
                 });
-                const renderedHtml = await res.text();
+                const renderedHtml = new TextDecoder().decode(await readBoundedBody(res, MAX_DIRECT_BYTES));
                 const extracted = extractReadableContent(renderedHtml);
                 const cost = res.headers.get('spb-cost');
                 const securityBlock = isSecurityBlock(`${extracted.ogTitle}\n${extracted.bodyText}`);
                 const boilerplate = isBoilerplateOnly(extracted.bodyText);
                 if (res.ok && extracted.bodyText.length >= 300 && !securityBlock && !boilerplate) {
-                    console.info('[fetch-url] ScrapingBee(static) succeeded', { url: targetUrl, selector: extracted.selector, textChars: extracted.bodyText.length, cost });
+                    console.info('[fetch-url] ScrapingBee(static) succeeded', { hostname: logUrlHost(targetUrl), selector: extracted.selector, textChars: extracted.bodyText.length, cost });
                     return extracted.content;
                 }
-                if (!logProviderAuthFailure('ScrapingBee(static)', res.status, renderedHtml, targetUrl)) {
-                    console.warn('[fetch-url] ScrapingBee(static) failed', { url: targetUrl, status: res.status, textChars: extracted.bodyText.length, securityBlock, boilerplate, cost });
+                if (!logProviderAuthFailure('ScrapingBee(static)', res.status, targetUrl)) {
+                    console.warn('[fetch-url] ScrapingBee(static) failed', { hostname: logUrlHost(targetUrl), status: res.status, textChars: extracted.bodyText.length, securityBlock, boilerplate, cost });
                 }
                 return null;
             } catch (error: any) {
-                console.warn('[fetch-url] ScrapingBee(static) error', { url: targetUrl, error: error?.message ?? String(error) });
+                console.warn('[fetch-url] ScrapingBee(static) error', { hostname: logUrlHost(targetUrl), errorCode: logErrorCode(error) });
                 return null;
             } finally {
                 clearTimeout(sbt);
@@ -415,7 +431,7 @@ export async function POST(req: NextRequest) {
         const scrapingBeeFetch = async () => {
             const apiKey = process.env.SCRAPINGBEE_KEY;
             if (!apiKey) {
-                console.warn('[fetch-url] ScrapingBee skipped: SCRAPINGBEE_KEY missing', { url: targetUrl });
+                console.warn('[fetch-url] ScrapingBee skipped: SCRAPINGBEE_KEY missing', { hostname: logUrlHost(targetUrl) });
                 return null;
             }
             const sbCtrl = new AbortController();
@@ -432,21 +448,21 @@ export async function POST(req: NextRequest) {
                     signal: sbCtrl.signal,
                     headers: { Accept: 'text/html, text/plain, */*' },
                 });
-                const renderedHtml = await res.text();
+                const renderedHtml = new TextDecoder().decode(await readBoundedBody(res, MAX_DIRECT_BYTES));
                 const extracted = extractReadableContent(renderedHtml);
                 const cost = res.headers.get('spb-cost');
                 const securityBlock = isSecurityBlock(`${extracted.ogTitle}\n${extracted.bodyText}`);
                 const boilerplate = isBoilerplateOnly(extracted.bodyText);
                 if (res.ok && extracted.bodyText.length >= 300 && !securityBlock && !boilerplate) {
-                    console.info('[fetch-url] ScrapingBee(render) succeeded', { url: targetUrl, status: res.status, selector: extracted.selector, textChars: extracted.bodyText.length, cost });
+                    console.info('[fetch-url] ScrapingBee(render) succeeded', { hostname: logUrlHost(targetUrl), status: res.status, selector: extracted.selector, textChars: extracted.bodyText.length, cost });
                     return extracted.content;
                 }
-                if (!logProviderAuthFailure('ScrapingBee(render)', res.status, renderedHtml, targetUrl)) {
-                    console.warn('[fetch-url] ScrapingBee(render) failed', { url: targetUrl, status: res.status, textChars: extracted.bodyText.length, securityBlock, boilerplate, cost, sample: extracted.bodyText.slice(0, 180) });
+                if (!logProviderAuthFailure('ScrapingBee(render)', res.status, targetUrl)) {
+                    console.warn('[fetch-url] ScrapingBee(render) failed', { hostname: logUrlHost(targetUrl), status: res.status, textChars: extracted.bodyText.length, securityBlock, boilerplate, cost });
                 }
                 return null;
             } catch (error: any) {
-                console.warn('[fetch-url] ScrapingBee(render) error', { url: targetUrl, timeoutMs: SCRAPINGBEE_TIMEOUT_MS, error: error?.message ?? String(error) });
+                console.warn('[fetch-url] ScrapingBee(render) error', { hostname: logUrlHost(targetUrl), timeoutMs: SCRAPINGBEE_TIMEOUT_MS, errorCode: logErrorCode(error) });
                 return null;
             } finally {
                 clearTimeout(sbt);
@@ -478,7 +494,7 @@ export async function POST(req: NextRequest) {
                 const openAIText = await openAIUrlFallback();
                 if (openAIText) return openAIText;
             }
-            console.error('[fetch-url] 🔴 폴백 전멸 — ScrapingBee·browserless 둘 다 실패했다:', { url: targetUrl });
+            console.error('[fetch-url] 🔴 폴백 전멸 — ScrapingBee·browserless 둘 다 실패했다:', { hostname: logUrlHost(targetUrl) });
             return null;
         };
 

@@ -314,7 +314,7 @@ export const sanitizeRun = (run: Run, raw = false): Run => {
     if (raw) {
         if ('inputs' in out) out.inputs = scrubRaw(out.inputs);
         if ('outputs' in out) out.outputs = scrubRaw(stripEcho(out.outputs));
-        if (typeof out.error === 'string') out.error = redactText(out.error.slice(0, 2000));
+        if (typeof out.error === 'string') out.error = errorName(out.error) ?? 'UpstreamError';
     } else {
         if ('inputs' in out) out.inputs = HIDDEN;
         if ('outputs' in out) out.outputs = HIDDEN;

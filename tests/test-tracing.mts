@@ -181,7 +181,7 @@ check('grounding 출처는 개수만', JSON.stringify(gr).includes('"grounding_s
     check('scrubRaw 가 문자열 안 민감정보도 가림', JSON.stringify(scrubRaw({ q: '연락처 010-2222-3333' })).includes('[phone]'));
     const rr = sanitizeRun({ id: '5', inputs: { q: '합성 질문' }, outputs: { a: '합성 답' }, error: 'ApiError: 상세 사유', events: [{ x: 1 }] }, true);
     const rjs = JSON.stringify(rr);
-    check('원문 모드 정리: 입출력·오류 원문 유지', rjs.includes('합성 질문') && rjs.includes('합성 답') && rjs.includes('상세 사유'));
+    check('원문 모드 정리: 입출력 유지·외부 오류 상세 제외', rjs.includes('합성 질문') && rjs.includes('합성 답') && rr.error === 'ApiError' && !rjs.includes('상세 사유'));
     check('원문 모드 정리: events 는 여전히 제거(출력과 중복)', !('events' in rr));
     const rc = createSanitizingClient({ apiKey: 'test', apiUrl: 'http://localhost:1' }, true);
     check('원문 모드 Client 는 별도 프로젝트', (makeTracer(rc) as unknown as { projectName: string }).projectName === (process.env.LANGSMITH_PROJECT_RAW || 'chat-agent-dev-raw'));

@@ -21,7 +21,7 @@ export class ImageTooLargeError extends Error {}
  * 본문을 max 바이트까지만 읽는다. Content-Length 가 넘으면 읽지 않고, 없거나 거짓이면 읽는 중에 끊는다.
  * 시간 상한은 fetch 에 준 signal 이 본문 읽기까지 덮게 호출한 쪽이 타이머를 읽기 뒤에 푼다.
  */
-export async function readCapped(res: Response, max = MAX_IMAGE_BYTES): Promise<Uint8Array> {
+export async function readCapped(res: Response, max = MAX_IMAGE_BYTES): Promise<Uint8Array<ArrayBuffer>> {
     const declared = Number(res.headers.get('content-length'));
     if (Number.isFinite(declared) && declared > max) {
         await res.body?.cancel().catch(() => {});
@@ -31,15 +31,19 @@ export async function readCapped(res: Response, max = MAX_IMAGE_BYTES): Promise<
     const reader = res.body.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
-    for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        total += value.byteLength;
-        if (total > max) {
-            await reader.cancel().catch(() => {});
-            throw new ImageTooLargeError(`over ${max}`);
+    try {
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            total += value.byteLength;
+            if (total > max) throw new ImageTooLargeError(`over ${max}`);
+            chunks.push(value);
         }
-        chunks.push(value);
+    } catch (error) {
+        await reader.cancel().catch(() => {});
+        throw error;
+    } finally {
+        reader.releaseLock();
     }
     const out = new Uint8Array(total);
     let at = 0;
