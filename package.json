@@ -11,6 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
+    "lint:split": "eslint App.tsx types.ts eslint.config.mjs next.config.ts postcss.config.js tailwind.config.js app --quiet && eslint components --quiet && eslint lib server services src utils --quiet && eslint tests scripts --no-error-on-unmatched-pattern --quiet",
     "lint:dead": "knip --no-progress",
     "audit:url-openai": "node tests/manual/audit-url-openai-web-search.mjs",
     "audit:wikidocs-openai": "node tests/manual/audit-url-openai-web-search.mjs",

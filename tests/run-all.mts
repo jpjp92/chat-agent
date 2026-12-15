@@ -21,9 +21,31 @@
  */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 
 const HERE = new URL('.', import.meta.url);
 const SELF = 'run-all.mts';
+// 하니스마다 `npx` 래퍼 프로세스를 띄우면 RSS 와 기동 시간이 크게 늘어난다 — 로컬 tsx 를 직접 실행한다.
+const LOCAL_TSX = path.resolve(process.cwd(), 'node_modules', '.bin', process.platform === 'win32' ? 'tsx.cmd' : 'tsx');
+const RUNNER_CMD = fs.existsSync(LOCAL_TSX) ? LOCAL_TSX : 'npx';
+const runnerArgs = (filePath: string) => (RUNNER_CMD === 'npx' ? ['tsx', filePath] : [filePath]);
+
+// 자식 하니스 하나가 부모의 큰 NODE_OPTIONS(예: 1536MB)를 그대로 물려받아 병렬 OOM 을 내지 않게 제한한다.
+const childHeapMb = Math.max(128, Math.min(2048, Number(process.env.TEST_CHILD_HEAP_MB) || 512));
+const stripHeapFlag = (opts: string) => opts.replace(/--max-old-space-size=\d+/g, '').trim();
+const childEnv: NodeJS.ProcessEnv = {
+    ...process.env,
+    NODE_OPTIONS: `${stripHeapFlag(process.env.NODE_OPTIONS || '')} --max-old-space-size=${childHeapMb}`.trim(),
+};
+
+const readAvailableMemMb = (): number | null => {
+    try {
+        const m = fs.readFileSync('/proc/meminfo', 'utf8').match(/^MemAvailable:\s+(\d+)\s+kB/m);
+        return m ? Math.floor(Number(m[1]) / 1024) : null;
+    } catch {
+        return null;
+    }
+};
 
 const harnesses = fs.readdirSync(HERE)
     .filter(f => f.endsWith('.mts') && f !== SELF)
@@ -35,7 +57,15 @@ if (harnesses.length === 0) {
 }
 
 const QUIET = process.env.CI === 'true';
-const JOBS = Math.max(1, Math.min(8, Number(process.env.TEST_JOBS) || 1));
+const requestedJobs = Math.max(1, Math.min(8, Number(process.env.TEST_JOBS) || 1));
+const availMemMb = readAvailableMemMb();
+// 3.7GB 저메모리 머신에서 병렬 실행이 스왑·OOM 으로 번지는 것을 막는다(강제 시 TEST_JOBS_FORCE=1).
+const JOBS = requestedJobs > 1 && availMemMb !== null && availMemMb < 1024 && process.env.TEST_JOBS_FORCE !== '1'
+    ? 1
+    : requestedJobs;
+if (JOBS !== requestedJobs) {
+    console.log(`⚠️ 가용 메모리 ${availMemMb}MB (<1024MB) — TEST_JOBS ${requestedJobs} → 1(순차)로 자동 하향`);
+}
 const failed: string[] = [];
 const started = Date.now();
 const headerOf = (file: string) => `\n${'─'.repeat(72)}\n▶ ${file}\n${'─'.repeat(72)}`;
@@ -48,8 +78,8 @@ if (JOBS === 1) {
     for (const file of harnesses) {
         const header = headerOf(file);
         if (!QUIET) console.log(header);
-        const r = spawnSync('npx', ['tsx', new URL(file, HERE).pathname], {
-            stdio: QUIET ? ['inherit', 'pipe', 'pipe'] : 'inherit', shell: false, maxBuffer: 64 * 1024 * 1024,
+        const r = spawnSync(RUNNER_CMD, runnerArgs(new URL(file, HERE).pathname), {
+            stdio: QUIET ? ['inherit', 'pipe', 'pipe'] : 'inherit', shell: false, maxBuffer: 64 * 1024 * 1024, env: childEnv,
         });
         if (QUIET) {
             if (r.status === 0) console.log(`✅ ${file}`);
@@ -61,7 +91,9 @@ if (JOBS === 1) {
     console.log(`병렬 ${JOBS}개 — 하니스 출력은 끝난 순서로 모아서 찍는다`);
     const queue = [...harnesses];
     const runOne = (file: string) => new Promise<void>(resolve => {
-        const child = spawn('npx', ['tsx', new URL(file, HERE).pathname], { stdio: ['ignore', 'pipe', 'pipe'], shell: false });
+        const child = spawn(RUNNER_CMD, runnerArgs(new URL(file, HERE).pathname), {
+            stdio: ['ignore', 'pipe', 'pipe'], shell: false, env: childEnv,
+        });
         const out: Buffer[] = [];
         child.stdout.on('data', d => out.push(d));
         child.stderr.on('data', d => out.push(d));
