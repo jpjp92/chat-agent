@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import mammoth from "mammoth";
 import * as XLSX from 'xlsx';
 import JSZip from 'jszip';
@@ -97,6 +97,9 @@ const i18n = {
   es: { placeholder: "Haz una pregunta", sizeError: "Muy grande (Máx 100MB)", typeError: "Archivo no soportado", dropTitle: "Suelta el archivo aquí", dropSubtitle: "Añadir al chat", limitError: "Máx 3 archivos", micDenied: "Permite el micrófono", micNetwork: "Revisa tu conexión", micError: "Falló el dictado. Inténtalo de nuevo" }
 };
 
+// SSR 경고 방지용 레이아웃 이펙트 — 브라우저에서는 페인트 전 동기 측정으로 입력창 깜빡임·흔들림 차단
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko', showToast, editValue, selectedModel, onModelChange, welcome = false, prefill }) => {
   const [input, setInput] = useState('');
   const [selectedAttachments, setSelectedAttachments] = useState<MessageAttachment[]>([]);
@@ -111,54 +114,55 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
   const recognitionRef = useRef<any>(null);
   const finalTranscriptRef = useRef('');
   const submitTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const rafRef = useRef<number | null>(null);
+  const lastHeightRef = useRef<number | null>(null);
 
 
   const t = i18n[language] || i18n.ko;
 
-  const adjustHeight = () => {
-    // 이전에 예약된 rAF가 있으면 취소 (빠른 연속 타이핑 시 누적 방지)
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-    }
-    // rAF로 지연: style 변경 후 즉시 scrollHeight를 읽는 Forced Reflow 패턴 해소
-    rafRef.current = requestAnimationFrame(() => {
-      const textarea = textareaRef.current;
-      if (!textarea) return; // 언마운트 후 실행 방지
-      const isMobile = window.innerWidth < 640; // 한 번만 쿼리
-      const minHeight = isMobile ? 36 : 40;
-      const maxHeight = isMobile ? 140 : 180;
-      textarea.style.height = 'auto';
-      const scrollHeight = textarea.scrollHeight;
-      textarea.style.height = `${Math.min(Math.max(scrollHeight, minHeight), maxHeight)}px`;
-      if (!isMobile && scrollHeight > minHeight + 4) setMultiline(true);
-      rafRef.current = null;
-    });
-  };
+  const adjustHeight = useCallback(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const isMobile = window.innerWidth < 640;
+    const minHeight = isMobile ? 36 : 40;
+    const maxHeight = isMobile ? 140 : 180;
 
-  // 컴포넌트 언마운트 시 미처리 rAF 정리
-  useEffect(() => {
-    return () => {
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    };
+    if (!textarea.value) {
+      if (lastHeightRef.current !== minHeight || textarea.style.height !== `${minHeight}px`) {
+        textarea.style.height = `${minHeight}px`;
+        lastHeightRef.current = minHeight;
+      }
+      return;
+    }
+
+    // 한 줄 상태에서는 height='auto' 재측정을 생략한다 — iOS WebKit(구글 앱 등)에서
+    // 매 키 입력마다 height를 접었다 펴면 포커스 뷰포트 보정으로 화면이 흔들린다.
+    const prevHeight = lastHeightRef.current ?? minHeight;
+    if (prevHeight === minHeight && !textarea.value.includes('\n') && textarea.scrollHeight <= minHeight) {
+      if (textarea.style.height !== `${minHeight}px`) {
+        textarea.style.height = `${minHeight}px`;
+      }
+      lastHeightRef.current = minHeight;
+      return;
+    }
+
+    textarea.style.height = 'auto';
+    const scrollHeight = textarea.scrollHeight;
+    const nextHeight = Math.min(Math.max(scrollHeight, minHeight), maxHeight);
+    textarea.style.height = `${nextHeight}px`;
+    lastHeightRef.current = nextHeight;
+    if (!isMobile && scrollHeight > minHeight + 4) setMultiline(true);
   }, []);
 
-  useEffect(() => {
+  // 페인트 전 동기 실행: 입력·줄 배치 변경 시 중간 높이(auto)가 화면에 노출되지 않도록 한다
+  useIsomorphicLayoutEffect(() => {
     adjustHeight();
-  }, [input]);
-
-  // 줄 배치가 바뀌면 입력란 폭이 달라지므로 높이를 다시 잰다
-  useEffect(() => {
-    adjustHeight();
-  }, [multiline]);
+  }, [input, multiline, adjustHeight]);
 
   useEffect(() => {
     if (editValue) {
       setInput(editValue);
       finalTranscriptRef.current = editValue;
       textareaRef.current?.focus();
-      // 높이 조절 트리거를 위해 약간의 지연 후 실행
-      setTimeout(adjustHeight, 10);
     }
   }, [editValue]);
 
@@ -168,7 +172,6 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
       setInput(prefill.text);
       finalTranscriptRef.current = prefill.text;
       textareaRef.current?.focus();
-      setTimeout(adjustHeight, 10);
       // 이미지 분석 칩 — 사진 없이 보내면 "올려주세요"로 끝나므로 선택 창을 바로 연다.
       // 칩 클릭의 사용자 활성화 안에서 실행돼야 브라우저가 막지 않는다.
       if (prefill.attach) fileInputRef.current?.click();
@@ -251,7 +254,11 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
       setMultiline(false);
       setSelectedAttachments([]);
       finalTranscriptRef.current = '';
-      if (textareaRef.current) textareaRef.current.style.height = window.innerWidth < 640 ? '36px' : '40px';
+      if (textareaRef.current) {
+        const minHeight = window.innerWidth < 640 ? 36 : 40;
+        textareaRef.current.style.height = `${minHeight}px`;
+        lastHeightRef.current = minHeight;
+      }
     }
   };
 
@@ -601,7 +608,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
         onDragOver={disabled ? undefined : handleDragOver}
         onDragLeave={disabled ? undefined : handleDragLeave}
         onDrop={disabled ? undefined : handleDrop}
-        className={`relative flex flex-wrap items-center justify-between gap-y-1 bg-white/80 dark:bg-white/[0.07] backdrop-blur-sm px-1.5 py-1 sm:px-2 sm:py-1.5 rounded-[24px] sm:rounded-[28px] transition-all focus-within:ring-2 focus-within:ring-indigo-400/30 dark:focus-within:ring-indigo-500/30 border border-slate-200/80 dark:border-white/[0.13] shadow-sm min-h-[40px] sm:min-h-[48px] ${isDragging ? 'ring-2 ring-primary-500 bg-primary-50 dark:bg-primary-900/20' : ''}`}
+        className={`relative flex flex-wrap items-center justify-between gap-y-1 bg-white/80 dark:bg-white/[0.07] backdrop-blur-sm px-1.5 py-1 sm:px-2 sm:py-1.5 rounded-[24px] sm:rounded-[28px] transition-[box-shadow,border-color,background-color] focus-within:ring-2 focus-within:ring-indigo-400/30 dark:focus-within:ring-indigo-500/30 border border-slate-200/80 dark:border-white/[0.13] shadow-sm min-h-[40px] sm:min-h-[48px] ${isDragging ? 'ring-2 ring-primary-500 bg-primary-50 dark:bg-primary-900/20' : ''}`}
       >
         {isDragging && (
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm rounded-[24px] sm:rounded-[28px] motion-enabled animate-in fade-in pointer-events-none">
@@ -650,7 +657,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
             overflowWrap: 'anywhere',
             wordBreak: 'normal'
           }}
-          className={`flex-1 min-w-0 ${multiline ? 'sm:basis-full sm:order-first py-1' : 'py-1 md:pt-[7px] md:pb-px'} bg-transparent px-2 sm:px-3 outline-none resize-none text-sm sm:text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 min-h-[32px] max-h-[140px] sm:max-h-[180px] leading-relaxed block overflow-y-auto scrollbar-hide font-medium whitespace-pre-wrap`}
+          className={`flex-1 min-w-0 ${multiline ? 'sm:basis-full sm:order-first py-1' : 'py-[5px] md:pt-[7px] md:pb-px'} bg-transparent px-2 sm:px-3 outline-none resize-none text-base text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 min-h-[36px] max-h-[140px] sm:max-h-[180px] leading-normal sm:leading-relaxed block overflow-y-auto scrollbar-hide font-medium whitespace-pre-wrap`}
         />
 
         {/* 컨트롤 — 한 줄일 때 textarea 오른쪽 / 데스크톱 여러 줄: flex-wrap으로 둘째 줄 오른쪽 */}
