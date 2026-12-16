@@ -1,5 +1,7 @@
 # REF: Auth — 게스트 · Google · 카카오
 
+> 회원 전용 전환은 기획 단계다. 현재 동작은 아래 인증 흐름을 따른다. [게스트 모드 제거 계획](../plans/PLAN_REMOVE_GUEST_MODE_261216.md)
+
 > 작성일: 2026-10-12 · 관련: [REF_DB](REF_DB.md)(테이블·RLS·트리거) · [DEV_261011 §5·§6](../logs/2026/10/DEV_261011.md) · [PLAN_AUTH_MVP_260709](../plans/PLAN_AUTH_MVP_260709.md)
 
 현재 로그인 구조와 **외부 콘솔 설정**(Google Cloud · Supabase · Kakao Developers)을 한곳에 모은다.

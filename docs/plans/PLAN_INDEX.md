@@ -1,14 +1,13 @@
 # Plan Index
 
-- [출처 미리보기 안정화](PLAN_SOURCE_PREVIEW_261215.md) · 12-16 피드백 01~10: 모달 전환·스크롤·포커스·드래그·PC 접근성 개선 중.
+- [출처 미리보기 안정화](PLAN_SOURCE_PREVIEW_261215.md) · 초기 UI `23f859c`, 인터랙션 `baf7142`, 이전 대화 복원 `5f6e762`. 배포 후 SRC 실기기 확인 대기.
 
 - [게스트 모드 제거 · 회원 전용 전환](PLAN_REMOVE_GUEST_MODE_261216.md) · 안 A(익명 계정 제거 + 홈 화면 노출, 첫 전송/첨부 시 Google·카카오 로그인), 기획 확정 대기.
 - [연구 질문 목적 분류·검색 경로](PLAN_RESEARCH_SEARCH_261215.md) · `research_goal` + `identify→general` 단일 매핑·`intentFrom` 보정 구현, 라우터 A/B(44/48→47/48)·2모델 종단 실측(9/10) 완료.
 
-- [출처 미리보기 UI 개선](PLAN_SOURCE_PREVIEW_261215.md) · 모바일 미니 바텀시트(Phase 1) + PC AXVI 테마 Hover 팝오버(Phase 2) 구현·`/dev/source-bar-preview` 확장 완료.
-- [dev 보안 안정화](PLAN_SECURITY_HARDENING_261215.md) · 전이 의존성 패치·외부 응답 본문 제한·로그 정제, 검증 중.
+- [dev 보안 안정화](PLAN_SECURITY_HARDENING_261215.md) · 의존성·본문 제한·로그 정제·DNS 재바인딩 방어 완료. Next.js 16.5.2 적용 시 분리 verify 73/73, Vercel dev 빌드 확인 대기.
 
-> 작성일: 2026-06-03 (갱신: 2026-09-23)
+> 작성일: 2026-06-03 (갱신: 2026-12-16)
 > 상태: Living index — active priorities, historical plans, and backlog references  
 > Purpose: separate active work, completed historical plans, and backlog references.
 

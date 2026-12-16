@@ -615,7 +615,8 @@ flowchart LR
 - URL fetch 실패: 지역화된 접근 제한 안내로 short-circuit; 대체 검색 결과 요약 금지
 - 툴 소스 URL: `[WEB_SOURCE_URLS]` 파싱 → 소스 칩으로 emit
 - 출처 표시(`components/SourceBar.tsx`, 2026-10-19): 1~2개는 칩, **3개 이상은 접힌 바 하나**(favicon 3개 + "출처 N개") → 누르면 전체 목록 시트(모바일 하단 · 데스크톱 가운데). 번호는 원래 `citationNumber` 를 쓰고 새로 매기지 않는다. 출처는 스트림이 끝난 뒤에만 붙어 숫자가 중간에 바뀌지 않는다
-- 출처 미리보기 안정화(2026-12-16): `SourcePreviewSheet`는 진입/드래그 transform 분리·60px 스와이프·퇴장 완료 후 닫기. `useSourceDialog`로 미니/전체 목록의 실제 채팅 main 스크롤 잠금·자동 스크롤 억제·포커스 가두기·최초 트리거 복원을 공유한다. 폭 768px 미만 하단, 큰 터치 환경 중앙. PC는 비모달 dialog·아래 방향키 진입·ESC 복원·외부 클릭/resize 닫기. `getValidSources`로 개수와 URL 허용 기준을 통일하고 기존 인용 번호를 보존한다.
+- 출처 미리보기 안정화(2026-12-16): `SourcePreviewSheet`는 진입/드래그 transform 분리·60px 스와이프·퇴장 완료 후 닫기. `useSourceDialog`로 미니/전체 목록의 실제 채팅 main 스크롤 잠금·자동 스크롤 억제·포커스 가두기·최초 트리거 복원을 공유한다. 폭 768px 미만 하단, 큰 터치 환경 중앙. PC는 비모달 dialog·아래 방향키 진입·ESC 복원·외부 클릭/resize 닫기. `getValidSources`로 개수와 URL 허용 기준을 통일하고 기존 인용 번호를 보존한다. 저장 대화의 `grounding_sources=null`은 세션 매핑에서 미정의로 정규화하며, 출처 필터도 배열이 아닌 입력을 빈 목록으로 처리한다.
+- 모바일 입력창은 `ChatInput`에서 높이를 페인트 전에 조정하고, 한 줄 높이로 충분하면 재측정을 건너뛴다. 모바일 글자 크기는 16px이며 폼 전환 효과는 그림자·테두리·배경색에만 적용한다.
 - Fast-pass 렌더러: `json:pharmacy` / `json:hospital` / `json:vet` / `json:law` / `json:movie` / `json:weather` 블록을 추가 LLM 합성 없이 직접 스트림
 - 오늘 날짜 사후 검증: `on_chain_end generator` 에서 [today-guard.ts](../../server/agent/today-guard.ts) 가
   틀린 `오늘 N월 M일` 단정에 정정을 덧붙인다. **세 경로(SDK·OpenAI·LangChain)가 모두 지나는 유일한

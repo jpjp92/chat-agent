@@ -1,5 +1,9 @@
 # 검색 라우팅 — 동작과 테스트 질의
 
+## 연구 질문 목적 분류 (2026-12-15)
+
+라우터는 기존 호출에서 `research_goal`을 함께 반환한다. `identify`가 `paper_search`, `arxiv_search`, `general`과 결합하면 `general`로 파생하고 검색 필요 신호를 켠다. 최종 웹 검색 여부는 검색 게이트가 결정한다. 그 외 목적은 기존 의도와 검색 판정을 따르며, `paper_search`의 DB 선택은 `paper_source`를 따른다. 누락되거나 잘못된 목적 값은 `none`으로 처리한다. 정상 파생은 `intentFrom=router`로 기록한다. [구현·실측 계획](../plans/PLAN_RESEARCH_SEARCH_261215.md)
+
 > 최종 갱신: 2026-09-03
 > 근거 로그: [DEV_260902](../logs/2026/09/DEV_260902.md) · 설계: [PLAN_SEARCH_POLICY_260815](../plans/PLAN_SEARCH_POLICY_260815.md)
 

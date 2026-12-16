@@ -1,5 +1,9 @@
 # REF_ROUTER_LABELS — 라우터 의도 정답 기준
 
+## 연구 질문 목적 분류 (2026-12-15)
+
+라우터는 기존 호출에서 `research_goal`을 함께 반환한다. `identify`가 `paper_search`, `arxiv_search`, `general`과 결합하면 `general`로 파생하고 검색 필요 신호를 켠다. 최종 웹 검색 여부는 검색 게이트가 결정한다. 그 외 목적은 기존 의도와 검색 판정을 따르며, `paper_search`의 DB 선택은 `paper_source`를 따른다. 누락되거나 잘못된 목적 값은 `none`으로 처리한다. 정상 파생은 `intentFrom=router`로 기록한다. [구현·실측 계획](../plans/PLAN_RESEARCH_SEARCH_261215.md)
+
 > 라우터 시험 세트·골든셋의 기대값을 정하는 기준. 사람과 LLM judge(`tests/manual/probe-router-judge.mts`)가 같은 문서를 본다.
 > 라우터 프롬프트(`server/agent/nodes/router.ts`)를 그대로 옮긴 것이 아니라 **사용자가 받아야 할 결과** 기준이다.
 > 결정 경위: [PLAN_DECISION_ROUTER_261019 §16·§18](../plans/PLAN_DECISION_ROUTER_261019.md). 최종 갱신 2026-12-14(`math` 의도·집단유전 경계).
