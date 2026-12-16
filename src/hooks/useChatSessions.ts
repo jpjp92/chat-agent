@@ -94,7 +94,7 @@ const mapDbMessage = (message: any): Message => ({
   role: message.role === 'user' ? Role.USER : Role.MODEL,
   content: message.content,
   timestamp: new Date(message.created_at).getTime(),
-  groundingSources: message.grounding_sources,
+  groundingSources: Array.isArray(message.grounding_sources) ? message.grounding_sources : undefined,
   attachment: message.attachment_url ? inferAttachment(message.attachment_url) : undefined,
 });
 

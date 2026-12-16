@@ -75,6 +75,6 @@ export const isMobilePreviewViewport = (): boolean => {
   return window.matchMedia('(max-width: 767px), (hover: none) and (pointer: coarse)').matches;
 };
 
-/** 목록과 미리보기 개수에서 같은 URL 허용 기준을 쓴다. 인용 번호는 보존한다. */
-export const getValidSources = (sources: GroundingSource[] = []): GroundingSource[] =>
-  sources.filter(source => isSafeHttpUrl(source.uri));
+/** 목록과 미리보기 개수에서 같은 URL 허용 기준을 쓴다. 인용 번호는 보존한다. DB null·비배열 입력에도 안전하다. */
+export const getValidSources = (sources?: GroundingSource[] | null): GroundingSource[] =>
+  Array.isArray(sources) ? sources.filter(source => Boolean(source && typeof source.uri === 'string' && isSafeHttpUrl(source.uri))) : [];

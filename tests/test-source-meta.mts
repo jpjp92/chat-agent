@@ -76,4 +76,9 @@ assert.deepEqual(getValidSources(originalSources).map(s => s.citationNumber), [3
 assert.equal(originalSources.length, 3);
 assert.deepEqual(getValidSources(), []);
 
+// 6. getValidSources: DB null·undefined·비정상 원소에서도 크래시 없이 빈 배열/유효 항목만 반환
+assert.deepEqual(getValidSources(null), []);
+assert.deepEqual(getValidSources(undefined), []);
+assert.equal(getValidSources([null as unknown as any, { title: 'ok', uri: 'https://example.com' }]).length, 1);
+
 console.log('출처 메타·보안·발췌문 정제 회귀 통과');
