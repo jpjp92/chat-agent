@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, useId, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import ErrorBoundary from './ErrorBoundary';
 import SourceBar from './SourceBar';
@@ -18,7 +18,7 @@ import rehypeKatex from 'rehype-katex';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Role, Message, UserProfile, type GroundingSource } from '../types';
-import { isMobilePreviewViewport } from '../lib/source-meta';
+import { getValidSources, isMobilePreviewViewport } from '../lib/source-meta';
 import { gateStreamingTables } from '../utils/streamingMarkdown';
 import { playSpeechStream, stopAudio, initAudioContext, TtsError, type TtsErrorKind } from '../services/geminiService';
 import { toSpeakableText } from '../lib/tts-speakable';
@@ -231,21 +231,48 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
   const hoverCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [longPressTimer, setLongPressTimer] = useState<NodeJS.Timeout | null>(null);
 
-  const clearHoverTimers = () => {
+  const citationTriggerRef = useRef<HTMLElement | null>(null);
+  const popoverId = useId();
+  const suppressFocusPreview = useRef(false);
+  const handleEscapePopover = useCallback(() => {
+    suppressFocusPreview.current = true;
+    citationTriggerRef.current?.focus({ preventScroll: true });
+    queueMicrotask(() => { suppressFocusPreview.current = false; });
+  }, []);
+  const validSources = useMemo(() => getValidSources(message.groundingSources), [message.groundingSources]);
+  const restoreCitationFocus = useCallback(() => {
+    const trigger = citationTriggerRef.current;
+    citationTriggerRef.current = null;
+    if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+  }, []);
+  const clearHoverTimers = useCallback(() => {
     if (hoverOpenTimerRef.current) { clearTimeout(hoverOpenTimerRef.current); hoverOpenTimerRef.current = null; }
     if (hoverCloseTimerRef.current) { clearTimeout(hoverCloseTimerRef.current); hoverCloseTimerRef.current = null; }
-  };
-  const scheduleOpenHover = (source: GroundingSource, el: HTMLElement, delayMs: number) => {
+  }, []);
+  const handleClosePreview = useCallback(() => setPreviewSource(null), []);
+  const handleClosePopover = useCallback(() => { clearHoverTimers(); setHoverPreview(null); }, [clearHoverTimers]);
+  const handleOpenAllSources = useCallback(() => setOpenAllSourcesSignal(n => n + 1), []);
+  const scheduleOpenHover = useCallback((source: GroundingSource, el: HTMLElement, delayMs: number) => {
     clearHoverTimers();
+    citationTriggerRef.current = el;
     const rect = el.getBoundingClientRect();
     if (delayMs === 0) { setHoverPreview({ source, rect }); return; }
     hoverOpenTimerRef.current = setTimeout(() => setHoverPreview({ source, rect }), delayMs);
-  };
-  const scheduleCloseHover = () => {
+  }, [clearHoverTimers]);
+  const scheduleCloseHover = useCallback(() => {
     clearHoverTimers();
-    hoverCloseTimerRef.current = setTimeout(() => setHoverPreview(null), 160);
-  };
-  useEffect(() => () => clearHoverTimers(), []);
+    hoverCloseTimerRef.current = setTimeout(() => {
+      if (document.getElementById(popoverId)?.contains(document.activeElement)) return;
+      setHoverPreview(null);
+    }, 160);
+  }, [clearHoverTimers, popoverId]);
+  useEffect(() => () => clearHoverTimers(), [clearHoverTimers]);
+  useEffect(() => {
+    const trigger = citationTriggerRef.current;
+    if (!trigger) return;
+    trigger.setAttribute('aria-expanded', String(Boolean(hoverPreview || previewSource)));
+    return () => trigger.setAttribute('aria-expanded', 'false');
+  }, [hoverPreview, previewSource]);
 
   const i18n_menu = {
     ko: { copy: '복사', edit: '수정' },
@@ -393,7 +420,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
       }
     : {};
 
-  const MarkdownComponents = {
+  const MarkdownComponents = useMemo(() => ({
     // 본문 이미지는 약 후보 표의 로고·알약 사진뿐이다 — 원본 크기(최대 200KB 사진)로 표가 늘어나지 않게 작게 고정
     img: ({ alt, src }: { alt?: string; src?: string }) => (
       <img src={src} alt={alt ?? ''} loading="lazy" referrerPolicy="no-referrer"
@@ -412,7 +439,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
     em: ({ ...props }) => <em className="italic text-slate-700 dark:text-slate-300" {...props} />,
     a: ({ children, href, ...props }: any) => {
       const label = React.Children.toArray(children).join('').trim();
-      const source = message.groundingSources?.find(item => item.uri === href);
+      const source = validSources.find(item => item.uri === href);
       const isCitation = /^\d+$/.test(label) && source?.citationNumber === Number(label);
       if (isCitation) {
         return (
@@ -420,7 +447,17 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`출처 ${label}: ${source.title}`}
+            aria-label={`${language === 'ko' ? '출처' : language === 'es' ? 'Fuente' : 'Source'} ${label}: ${source.title}`}
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls={popoverId}
+            onKeyDown={(event) => {
+              if (!isMobilePreviewViewport() && event.key === 'ArrowDown') {
+                event.preventDefault();
+                scheduleOpenHover(source, event.currentTarget, 0);
+                requestAnimationFrame(() => document.getElementById(popoverId)?.querySelector<HTMLElement>('a,button')?.focus());
+              }
+            }}
             onMouseEnter={(e) => {
               if (!isMobilePreviewViewport()) scheduleOpenHover(source, e.currentTarget, 180);
             }}
@@ -428,6 +465,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
               if (!isMobilePreviewViewport()) scheduleCloseHover();
             }}
             onFocus={(e) => {
+              if (suppressFocusPreview.current) { suppressFocusPreview.current = false; return; }
               if (!isMobilePreviewViewport()) scheduleOpenHover(source, e.currentTarget, 0);
             }}
             onBlur={() => {
@@ -437,6 +475,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
               // 모바일·터치에서는 새 탭 즉시 이동 대신 미니 바텀시트로 출처를 먼저 보여준다(PLAN_SOURCE_PREVIEW_261215).
               if (isMobilePreviewViewport()) {
                 e.preventDefault();
+                citationTriggerRef.current = e.currentTarget;
                 setPreviewSource(source);
               } else {
                 clearHoverTimers();
@@ -486,7 +525,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
     // 숫자 정렬은 `tabular-nums` 가 잡는다.
     td: ({ children }: any) => <td className="px-3 py-2 sm:px-4 sm:py-3.5 text-slate-600 dark:text-slate-300 border-b border-slate-50 dark:border-white/5 border-r border-slate-50 dark:border-white/5 last:border-r-0 group-last:border-b-0 text-[12px] sm:text-[14px] leading-snug sm:leading-relaxed align-middle tabular-nums">{children}</td>,
     tr: ({ children }: any) => <tr className="group border-b border-slate-50 dark:border-white/5 last:border-b-0 hover:bg-slate-50/30 dark:hover:bg-white/[0.01] transition-colors">{children}</tr>,
-  };
+  }), [validSources, language, popoverId, scheduleOpenHover, scheduleCloseHover, clearHoverTimers]);
 
   // 파일 크기를 사람이 읽기 편한 형식으로 변환
   const formatFileSize = (bytes?: number): string => {
@@ -1067,28 +1106,34 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
                 {/* 출처 성격 라벨은 차트 답변에만 — 범위가 "차트 수치의 근거" 다(PLAN_CHART_SOURCE_261106 §5) */}
                 {hasGrounding && (
                   <SourceBar
-                    sources={message.groundingSources!}
+                    sources={validSources}
                     language={language}
                     showKinds={/```json\s*:\s*chart/i.test(message.content || '')}
                     openAllSignal={openAllSourcesSignal}
+                    onRestoreFocus={restoreCitationFocus}
                   />
                 )}
                 <SourcePreviewSheet
+                  id={popoverId}
                   source={previewSource}
                   language={language}
-                  totalCount={message.groundingSources?.length ?? 0}
-                  onClose={() => setPreviewSource(null)}
-                  onOpenAll={hasGrounding ? () => setOpenAllSourcesSignal(n => n + 1) : undefined}
+                  totalCount={validSources.length}
+                  onClose={handleClosePreview}
+                  onRestoreFocus={restoreCitationFocus}
+                  onOpenAll={hasGrounding ? handleOpenAllSources : undefined}
                 />
                 <SourcePreviewPopover
                   source={hoverPreview?.source ?? null}
                   anchorRect={hoverPreview?.rect ?? null}
                   language={language}
-                  totalCount={message.groundingSources?.length ?? 0}
+                  totalCount={validSources.length}
                   onMouseEnter={clearHoverTimers}
                   onMouseLeave={scheduleCloseHover}
-                  onClose={() => { clearHoverTimers(); setHoverPreview(null); }}
-                  onOpenAll={hasGrounding ? () => setOpenAllSourcesSignal(n => n + 1) : undefined}
+                  onClose={handleClosePopover}
+                  id={popoverId}
+                  triggerRef={citationTriggerRef}
+                  onEscape={handleEscapePopover}
+                  onOpenAll={hasGrounding ? handleOpenAllSources : undefined}
                 />
                 {drugChips.map((chip, idx) => {
                   const normName = chip.name

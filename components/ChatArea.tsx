@@ -1,3 +1,4 @@
+import { isSourceDialogOpen } from '../src/hooks/useSourceDialog';
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createNewMessageTracker } from '../src/lib/new-messages';
 import WaitingIndicator from './WaitingIndicator';
@@ -46,6 +47,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
     }, []);
 
     useEffect(() => {
+        if (isSourceDialogOpen()) return;
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages, isTyping, loadingStatus]);
 

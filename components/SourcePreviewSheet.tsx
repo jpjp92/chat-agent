@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { GroundingSource, Language } from '../types';
 import { resolveSourceDisplay } from '../lib/source-meta';
+import { useSourceDialog } from '../src/hooks/useSourceDialog';
 import { SourceFavicon } from './SourceBar';
 
 const i18n = {
@@ -34,10 +35,12 @@ const i18n = {
 const SWIPE_CLOSE_PX = 60;
 
 interface SourcePreviewSheetProps {
+  id?: string;
   source: GroundingSource | null;
   language?: Language;
   totalCount?: number;
   onClose: () => void;
+  onRestoreFocus?: () => void;
   onOpenAll?: () => void;
 }
 
@@ -46,86 +49,104 @@ interface SourcePreviewSheetProps {
  * 기존 대화 스크롤 위치를 유지하면서 도메인·제목·선택 발췌문을 먼저 보여주고, 원문 이동은 사용자가 선택한다.
  */
 const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
+  id,
   source,
   language = 'ko',
   totalCount = 0,
   onClose,
+  onRestoreFocus,
   onOpenAll,
 }) => {
   const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const touchStartYRef = useRef<number | null>(null);
+  const dragRef = useRef(0);
+  const closingRef = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dragY, setDragY] = useState(0);
-
+  const [phase, setPhase] = useState<'open' | 'dragging' | 'closing'>('open');
+  const finishRef = useRef<() => void>(() => {});
+  const finishClose = () => {
+    if (!closingRef.current) return;
+    closingRef.current = false;
+    if (timerRef.current) clearTimeout(timerRef.current);
+    finishRef.current();
+  };
+  const requestClose = (next = onClose) => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    finishRef.current = next;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finishClose(); return; }
+    setPhase('closing');
+    setDragY(window.innerHeight);
+    timerRef.current = setTimeout(finishClose, 220);
+  };
+  useSourceDialog(Boolean(source), panelRef, () => requestClose(), onRestoreFocus);
   useEffect(() => {
-    if (!source) return;
-    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    closeRef.current?.focus();
-
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-      previousFocusRef.current?.focus?.();
-    };
-  }, [source, onClose]);
+    setDragY(0); dragRef.current = 0; setPhase('open'); closingRef.current = false;
+    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+  }, [source]);
 
   if (!source || typeof document === 'undefined') return null;
 
   const t = i18n[language as keyof typeof i18n] || i18n.ko;
   const { domain, title, showDomain, snippet, safeUri } = resolveSourceDisplay(source);
 
+  const resetDrag = () => {
+    if (closingRef.current) return;
+    touchStartYRef.current = null; dragRef.current = 0;
+    setDragY(0); setPhase('open');
+  };
   const handleTouchStart = (e: React.TouchEvent) => {
+    if (closingRef.current) return;
     touchStartYRef.current = e.touches[0]?.clientY ?? null;
+    setPhase('dragging');
   };
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (touchStartYRef.current === null) return;
-    const delta = (e.touches[0]?.clientY ?? 0) - touchStartYRef.current;
-    if (delta > 0) setDragY(Math.min(delta, 180));
+    if (touchStartYRef.current === null || closingRef.current) return;
+    dragRef.current = Math.max(0, Math.min((e.touches[0]?.clientY ?? touchStartYRef.current) - touchStartYRef.current, 180));
+    setDragY(dragRef.current);
   };
   const handleTouchEnd = () => {
-    if (dragY >= SWIPE_CLOSE_PX) {
-      setDragY(0);
-      touchStartYRef.current = null;
-      onClose();
-      return;
-    }
-    setDragY(0);
+    if (closingRef.current) return;
+    if (dragRef.current >= SWIPE_CLOSE_PX) requestClose();
+    else resetDrag();
     touchStartYRef.current = null;
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[10000] flex items-end justify-center sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-[10000] flex items-end justify-center md:items-center md:p-6">
       <div
         className="fixed inset-0 bg-slate-950/25 dark:bg-slate-950/45 backdrop-blur-[2px] modal-backdrop-in"
-        onClick={onClose}
+        onClick={() => requestClose()}
         aria-hidden="true"
       />
+      <div className="source-sheet-enter relative w-full md:max-w-md">
       <div
+        id={id}
+        ref={panelRef}
+        tabIndex={-1}
+        onTransitionEnd={(event) => { if (event.target === event.currentTarget && event.propertyName === 'transform') finishClose(); }}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         style={{
           paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
-          transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
-          transition: dragY > 0 ? 'none' : 'transform 160ms ease-in',
+          transform: `translate3d(0, ${dragY}px, 0)`,
+          transition: phase === 'dragging' ? 'none' : `transform ${phase === 'closing' ? 180 : 200}ms ease-out`,
         }}
-        className="relative w-full sm:max-w-md max-h-[55dvh] flex flex-col bg-white dark:bg-[#1c2238] rounded-t-[24px] sm:rounded-2xl border border-slate-200/80 dark:border-white/[0.12] shadow-[0_16px_48px_rgba(15,23,42,0.22)] dark:shadow-[0_16px_48px_rgba(2,6,23,0.45)] modal-panel-in"
+        className="relative w-full md:max-w-md source-preview-panel flex flex-col bg-white dark:bg-[#1c2238] rounded-t-[24px] md:rounded-2xl border border-slate-200/80 dark:border-white/[0.12] shadow-[0_16px_48px_rgba(15,23,42,0.22)] dark:shadow-[0_16px_48px_rgba(2,6,23,0.45)] motion-reduce:!transition-none"
       >
         {/* 상단 핸들·헤더 영역을 아래로 스와이프해 닫는다 */}
         <div
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
+          onTouchCancel={resetDrag}
           className="touch-none select-none"
         >
-          <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-slate-300 dark:bg-white/20 sm:hidden" aria-hidden="true" />
+          <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-slate-300 dark:bg-white/20 md:hidden" aria-hidden="true" />
           <div className="flex items-center justify-between px-5 pt-2.5 pb-1.5">
             <h2 id={titleId} className="text-[16px] font-semibold text-slate-800 dark:text-slate-100">
               {t.sourceTitle(source.citationNumber)}
@@ -133,7 +154,7 @@ const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
             <button
               ref={closeRef}
               type="button"
-              onClick={onClose}
+              onClick={() => requestClose()}
               aria-label={t.close}
               className="flex items-center justify-center w-11 h-11 -mr-2 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
             >
@@ -179,7 +200,7 @@ const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
           {totalCount > 1 && onOpenAll ? (
             <button
               type="button"
-              onClick={() => { onClose(); onOpenAll(); }}
+              onClick={() => requestClose(() => { onClose(); onOpenAll(); })}
               className="inline-flex items-center min-h-[44px] px-2 -ml-2 text-[13px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100"
             >
               {t.allSources(totalCount)}
@@ -198,6 +219,7 @@ const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
             </a>
           )}
         </div>
+      </div>
       </div>
     </div>,
     document.body,

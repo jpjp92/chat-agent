@@ -2,7 +2,7 @@
 
 - 작성일: 2026-12-15 KST
 - 기준 브랜치: `dev` (`1906ecc`)
-- 상태: **Phase 1(모바일 미니 바텀시트) + Phase 2(PC Hover 팝오버) 구현·검증 완료 (화면 확인 대기)**
+- 상태: **Phase 1·2 완료, 12-16 인터랙션 안정화 구현·검증 중**
 - 참고: 모두의 AI 모바일 출처 미리보기 · 기존 `components/SourceBar.tsx` / `components/SidebarAccount.tsx`
 
 ---
@@ -107,3 +107,10 @@ API·DB·LLM 프롬프트·검색 라우팅 변경 없음. 추가 호출 0.
 | SRC-16 | iOS 하단 안전 영역 | 하단 바와 겹침 없음 | Phase 1 |
 | SRC-17 | 4개 언어 전환 | 출처 미리보기 문구 번역 정상 | Phase 1 |
 | SRC-18 | 미리보기 반복 열기/닫기 | 추가 LLM·외부 수집 요청 0 | Phase 1 |
+
+
+## 추가 안정화 2026-12-16 — 구현 중
+
+사용자 피드백 01~10 적용. 시트 진입/드래그 transform 분리, ref 기반 거리·touchcancel·닫기 상태·모션 감소·종료 폴백. 미니/전체 목록 공통 모달 훅으로 실제 main 스크롤 잠금·자동 스크롤 억제·포커스 가두기·전환 후 최종 복원. 768px 기준 통일. ChatMessage 콜백/Markdown 렌더러 안정화, 유효 출처 배열 공통화. PC 비모달 dialog·키보드 진입·ESC 복원·외부 클릭/화면 변경 닫기. 실제 ChatMessage fixture를 기존 미리보기에 추가.
+
+검증 결과는 DEV_261216에 기록한다. 실제 snippet 수집·API/DB/라우터 변경은 제외.

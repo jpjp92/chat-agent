@@ -74,3 +74,7 @@ export const isMobilePreviewViewport = (): boolean => {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia('(max-width: 767px), (hover: none) and (pointer: coarse)').matches;
 };
+
+/** 목록과 미리보기 개수에서 같은 URL 허용 기준을 쓴다. 인용 번호는 보존한다. */
+export const getValidSources = (sources: GroundingSource[] = []): GroundingSource[] =>
+  sources.filter(source => isSafeHttpUrl(source.uri));

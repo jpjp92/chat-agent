@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
+import ChatArea from '../../../components/ChatArea';
+import { Role } from '../../../types';
 import SourceBar from '../../../components/SourceBar';
 import SourcePreviewSheet from '../../../components/SourcePreviewSheet';
 import SourcePreviewPopover from '../../../components/SourcePreviewPopover';
@@ -110,8 +112,29 @@ export default function SourceBarPreview() {
         return () => { clearTimeout(t); window.removeEventListener('resize', measure); };
     }, [lang, dark]);
 
+    const [streaming, setStreaming] = useState(false);
+    const [streamTick, setStreamTick] = useState(0);
+    useEffect(() => {
+        if (!streaming) return;
+        const timer = setInterval(() => setStreamTick(n => n + 1), 500);
+        return () => clearInterval(timer);
+    }, [streaming]);
+    const fixtureMessages = useMemo(() => [{ id: 'source-regression', role: Role.MODEL, timestamp: 0,
+        content: '실제 인용 칩 [1](https://developers.openai.com/api/docs/models) · [2](https://developers.openai.com/api/docs/models#choosing-a-model). 일반 [링크](https://example.com). ' + (streamTick ? `스트리밍 갱신 ${streamTick}` : ''),
+        groundingSources: INLINE_PREVIEW_SOURCES }], [streamTick]);
     return (
         <div ref={root} className="min-h-screen bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 p-4 sm:p-8">
+            <section className="mb-8" data-testid="actual-message-preview">
+                <h2 className="font-semibold mb-2">실제 ChatMessage · 스크롤/포커스 검증</h2>
+                <button type="button" className="border rounded-lg px-3 py-2 mb-2" onClick={() => setStreaming(v => !v)}>스트리밍 모의: {streaming ? 'ON' : 'OFF'}</button>
+                <main data-chat-scroll-container className="h-80 overflow-y-auto border rounded-xl p-4">
+                    <div className="h-72" aria-hidden="true" />
+                    <ChatArea language={lang} userProfile={{ name: 'Preview', avatarUrl: '' }}
+                        isTyping={streaming} loadingStatus={null} onEdit={() => {}}
+                        messages={fixtureMessages} />
+                    <div className="h-72" aria-hidden="true" />
+                </main>
+            </section>
             <h1 className="text-lg font-bold mb-1">출처 바 미리보기 — 실측용</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
                 고정 표본으로 칩(1~2개)·접힌 바(3개 이상)·시트를 그린다. 바를 누르면 시트가 열린다. 개발자 도구에서 375·390·430·1280px 로 바꿔 본다. 로그인 없이 열린다(dev 전용).

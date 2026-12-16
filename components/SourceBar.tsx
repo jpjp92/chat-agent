@@ -1,8 +1,9 @@
+import { useSourceDialog } from '../src/hooks/useSourceDialog';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { GroundingSource, Language } from '../types';
 import { sourceKindOf, type SourceKind } from '../lib/source-kind';
-import { faviconDomain, faviconUrl, isSafeHttpUrl, resolveSourceDisplay } from '../lib/source-meta';
+import { faviconDomain, faviconUrl, getValidSources, resolveSourceDisplay } from '../lib/source-meta';
 
 /** 파비콘 로딩 실패·도메인 없음 시 깨진 이미지 대신 지구본 아이콘을 표시한다. */
 export const SourceFavicon: React.FC<{ domain: string; className?: string; iconClassName?: string }> = ({
@@ -103,26 +104,30 @@ const SourceBar: React.FC<{
   showKinds?: boolean;
   /** 외부(예: 미니 미리보기 시트의 "전체 출처 보기")에서 전체 목록 시트를 열 때 증가시킨다. */
   openAllSignal?: number;
-}> = ({ sources, language = 'ko', showKinds = false, openAllSignal = 0 }) => {
+  onRestoreFocus?: () => void;
+}> = ({ sources, language = 'ko', showKinds = false, openAllSignal = 0, onRestoreFocus }) => {
   const titleId = useId();
   const t = i18n[language as keyof typeof i18n] || i18n.ko;
   const kinds = showKinds ? t.kind : undefined;
   const [open, setOpen] = useState(false);
   const barRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const valid = sources.filter(s => isSafeHttpUrl(s.uri));
+  const valid = getValidSources(sources);
+  const openedExternally = useRef(false);
+  const consumedSignal = useRef(0);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const effectiveOpen = open || (openAllSignal > consumedSignal.current && valid.length > 0);
+  const closeDialog = () => setOpen(false);
+  useSourceDialog(effectiveOpen, panelRef, closeDialog, () => {
+    if (openedExternally.current && onRestoreFocus) onRestoreFocus();
+    else barRef.current?.focus({ preventScroll: true });
+  });
 
   useEffect(() => {
-    if (openAllSignal > 0 && valid.length > 0) setOpen(true);
+    if (openAllSignal > consumedSignal.current && valid.length > 0) {
+      consumedSignal.current = openAllSignal; openedExternally.current = true; setOpen(true);
+    }
   }, [openAllSignal, valid.length]);
-
-  useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); barRef.current?.focus(); };
-  }, [open]);
 
   if (valid.length === 0) return null;
 
@@ -132,18 +137,20 @@ const SourceBar: React.FC<{
   const officialN = kinds ? valid.filter(s => sourceKindOf(s.title) === 'official').length : 0;
   const icons = [...new Set([...cited, ...uncited].map(faviconDomain).filter(Boolean))].slice(0, 3);
 
-  const sheetModal = open && typeof document !== 'undefined' && createPortal(
-    <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center sm:p-6">
+  const sheetModal = effectiveOpen && typeof document !== 'undefined' && createPortal(
+    <div className="fixed inset-0 z-[10000] flex items-end md:items-center justify-center md:p-6">
       <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm modal-backdrop-in" onClick={() => setOpen(false)} />
       {/* 85dvh 만으로는 출처 10개 이상일 때 창이 화면을 거의 덮는다 — 6줄 남짓에서 끊고 안에서 스크롤 */}
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative w-full sm:max-w-md max-h-[min(85dvh,30rem)] flex flex-col bg-white dark:bg-[#1c2238] rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.35)] modal-panel-in"
+        className="relative w-full md:max-w-md max-h-[min(85dvh,30rem)] flex flex-col bg-white dark:bg-[#1c2238] rounded-t-2xl md:rounded-2xl border border-slate-200 dark:border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.35)] modal-panel-in"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-300 dark:bg-white/20 sm:hidden" aria-hidden="true" />
+        <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-slate-300 dark:bg-white/20 md:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between px-5 pt-3 pb-2">
           <h2 id={titleId} className="text-[15px] font-bold text-slate-800 dark:text-white">{t.sources(valid.length)}</h2>
           <button
@@ -184,9 +191,9 @@ const SourceBar: React.FC<{
       <button
         ref={barRef}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => { openedExternally.current = false; setOpen(true); }}
         aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-expanded={effectiveOpen}
         className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full bg-slate-50 dark:bg-white/[0.07] border border-slate-200 dark:border-white/10 hover:border-primary-500 dark:hover:border-primary-400/60 dark:hover:bg-white/[0.1] transition-all"
       >
         <span className="flex -space-x-1.5">

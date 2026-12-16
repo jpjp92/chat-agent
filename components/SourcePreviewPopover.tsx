@@ -32,6 +32,9 @@ const EDGE_PADDING = 12;
 const GAP = 8;
 
 interface SourcePreviewPopoverProps {
+  onEscape?: () => void;
+  id?: string;
+  triggerRef?: React.RefObject<HTMLElement | null>;
   source: GroundingSource | null;
   anchorRect: DOMRect | null;
   language?: Language;
@@ -47,6 +50,9 @@ interface SourcePreviewPopoverProps {
  * 칩 위쪽을 기본으로 하되 상단 공간이 부족하면 아래쪽으로 자동 전환하고, 좌우 화면 경계를 넘지 않게 보정한다.
  */
 const SourcePreviewPopover: React.FC<SourcePreviewPopoverProps> = ({
+  id,
+  onEscape,
+  triggerRef,
   source,
   anchorRect,
   language = 'ko',
@@ -61,15 +67,23 @@ const SourcePreviewPopover: React.FC<SourcePreviewPopoverProps> = ({
 
   useEffect(() => {
     if (!source) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    const onScroll = () => onClose();
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { onClose(); onEscape?.(); } };
+    const onPointer = (e: PointerEvent) => {
+      if (e.target instanceof Node && !cardRef.current?.contains(e.target) && !triggerRef?.current?.contains(e.target)) onClose();
+    };
+    const onResize = () => onClose();
+    const onScroll = (event: Event) => { if (event.target instanceof Node && cardRef.current?.contains(event.target)) return; onClose(); };
+    document.addEventListener('pointerdown', onPointer);
+    window.addEventListener('resize', onResize);
     window.addEventListener('keydown', onKey);
     window.addEventListener('scroll', onScroll, true);
     return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', onScroll, true);
     };
-  }, [source, onClose]);
+  }, [source, onClose, triggerRef, onEscape]);
 
   useLayoutEffect(() => {
     if (!source || !anchorRect) {
@@ -98,7 +112,11 @@ const SourcePreviewPopover: React.FC<SourcePreviewPopoverProps> = ({
   return createPortal(
     <div
       ref={cardRef}
-      role="tooltip"
+      id={id}
+      role="dialog"
+      aria-label={t.badge(source.citationNumber)}
+      onFocus={onMouseEnter}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onMouseLeave(); }}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       style={{
@@ -107,7 +125,7 @@ const SourcePreviewPopover: React.FC<SourcePreviewPopoverProps> = ({
         width: `min(${POPOVER_WIDTH}px, calc(100vw - ${EDGE_PADDING * 2}px))`,
         opacity: pos ? 1 : 0,
       }}
-      className="fixed z-[10000] rounded-2xl border border-indigo-200/70 dark:border-indigo-200/15 bg-[#f5f6ff]/95 dark:bg-[#1b2340]/95 text-slate-800 dark:text-slate-100 shadow-[0_12px_36px_rgba(49,46,129,0.16)] dark:shadow-[0_16px_40px_rgba(2,6,23,0.5)] backdrop-blur-xl p-3.5 transition-opacity duration-150"
+      className="fixed max-h-[calc(100dvh-24px)] overflow-y-auto z-[10000] rounded-2xl border border-indigo-200/70 dark:border-indigo-200/15 bg-[#f5f6ff]/95 dark:bg-[#1b2340]/95 text-slate-800 dark:text-slate-100 shadow-[0_12px_36px_rgba(49,46,129,0.16)] dark:shadow-[0_16px_40px_rgba(2,6,23,0.5)] backdrop-blur-xl p-3.5 transition-opacity duration-150"
     >
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-2 min-w-0">

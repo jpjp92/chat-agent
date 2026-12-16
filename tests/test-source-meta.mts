@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { isSafeHttpUrl, faviconDomain, faviconUrl, resolveSourceDisplay } from '../lib/source-meta';
+import { getValidSources, isSafeHttpUrl, faviconDomain, faviconUrl, resolveSourceDisplay } from '../lib/source-meta';
 
 // 1. 안전한 HTTP(S) URL 판별
 assert.equal(isSafeHttpUrl('https://developers.openai.com/api/docs/models'), true);
@@ -65,5 +65,15 @@ const unsafeMeta = resolveSourceDisplay({
   uri: 'javascript:alert(1)',
 });
 assert.equal(unsafeMeta.safeUri, null);
+
+
+const originalSources = [
+  { title: 'first', uri: 'https://example.com/one', citationNumber: 3 },
+  { title: 'unsafe', uri: 'javascript:alert(1)', citationNumber: 4 },
+  { title: 'second', uri: 'https://example.com/two', citationNumber: 7 },
+];
+assert.deepEqual(getValidSources(originalSources).map(s => s.citationNumber), [3, 7]);
+assert.equal(originalSources.length, 3);
+assert.deepEqual(getValidSources(), []);
 
 console.log('출처 메타·보안·발췌문 정제 회귀 통과');

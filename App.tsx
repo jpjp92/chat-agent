@@ -360,7 +360,7 @@ const App: React.FC = () => {
           />
         </header>
 
-        <main className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-10 lg:px-20 custom-scrollbar flex flex-col">
+        <main data-chat-scroll-container className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-10 lg:px-20 custom-scrollbar flex flex-col">
           <div className="flex-1 min-h-0 max-w-3xl w-full mx-auto flex flex-col relative">
 
             {/* 로딩 오버레이 — 환영 문구·지난 메시지를 흐리게 하고 스피너 표시 */}
