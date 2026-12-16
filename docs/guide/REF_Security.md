@@ -1,0 +1,89 @@
+# Security Reference (보안 아키텍처 · 방어 경계)
+
+> 작성일: 2026-12-16 KST · 기준 브랜치: `dev` (`Next.js 16.5.2`)
+> 관련 계획: [PLAN_SECURITY_CACHE_261204](../plans/PLAN_SECURITY_CACHE_261204.md) · [PLAN_SECURITY_HARDENING_261215](../plans/PLAN_SECURITY_HARDENING_261215.md)
+
+AXVI Agent의 서버·클라이언트·의존성 보안 경계와 검증 하니스를 한곳에 정리한다.
+
+---
+
+## 1. 인증·인가·응답 헤더 경계
+
+- **라우트 인증 (`lib/supabase/route.ts`)**: 유료 외부 호출이나 `service_role` 쓰기를 수행하는 API(`/api/fetch-url`, `/api/sync-drug-image`, `/api/parse-document`, `/api/chat`, `/api/speech` 등)는 핸들러 최상단에서 `requireProfile()`로 세션을 검증하고 `consumeAuxQuota()`로 보조 호출 할당량을 차감한다.
+- **응답 캐시 헤더 (`next.config.ts`)**: `/api/*` 전체에 기본 `Cache-Control: private, no-store`를 부여해 공유 프록시·CDN에 개인 응답이 남지 않게 한다(공개 이미지 프록시 `/api/proxy-image`와 공개 지도 키 `/api/map-key`만 예외).
+- **Storage 경로·덮어쓰기 차단**:
+  - `/api/parse-document`: `STORAGE_PATH_RE`(`${uid}/${timestamp}_${safeBaseName}.ext`)로 경로 traversal(`..`·중첩 슬래시) 차단.
+  - `/api/sync-drug-image`: 공용 약품 이미지 캐시(`drug-cache/<md5>.jpg`)는 `upsert: false`로 최초 저장 이후 덮어쓰기를 금지한다.
+
+---
+
+## 2. SSRF 및 DNS 재바인딩(TOCTOU) 방어
+
+- **공용 방어 모듈 (`server/ssrf.ts`)**: `/api/fetch-url`, `/api/proxy-image`, `/api/sync-drug-image` 전체가 `safeFetch` 또는 `drugFetch`를 경유한다.
+  - **`assertPublicUrl`**: `http:`/`https:` 스킴만 허용, URL 내 계정정보(`user:pass@`) 거부, IPv4·IPv6 바이트 단위 판정으로 루프백·사설 대역(`10/8`, `172.16/12`, `192.168/16`, `100.64/10`, `fc00::/7`, `fe80::/10`, `::ffff:127.0.0.1`, NAT64/6to4)·클라우드 메타데이터(`169.254.169.254`, `metadata.google.internal`) 차단, 호스트명 DNS 해석 결과 전체 검증.
+  - **리다이렉트 재검사**: `redirect: 'manual'`로 hop마다(최대 5회) `assertPublicUrl`을 다시 실행.
+  - **DNS 재바인딩(TOCTOU) 방어**: `undici`의 `Agent({ connect: { lookup: createSafeLookup() } })`로 소켓 연결 시점에 DNS 결과를 `isBlockedIp`로 재검증하고 통과한 IP를 그대로 연결에 전달한다. 원본 호스트명이 유지되므로 HTTPS TLS SNI와 `Host` 헤더 검증이 깨지지 않는다.
+- **약품 이미지 허용 목록 (`server/drug-image-hosts.ts`)**: `drugFetch`는 `safeFetch` 실행 후 최종 도착 호스트(`res.url`)가 허용 도메인(`nedrug.mfds.go.kr`, `pstatic.net`, `connectdi.com`, `terms.naver.com`, `health.kr`)인지 재확인한다.
+
+---
+
+## 3. 외부 응답 본문 크기·시간 제한 및 파일 형식 검증
+
+- **바이트 상한 (`lib/image-bytes.ts`)**:
+  - `readCapped(res, max)`: `Content-Length`가 상한 초과 시 본문을 읽지 않고 스트림 취소(`ImageTooLargeError`), 헤더 미지정·위조 시 읽는 도중 초과 즉시 `reader.cancel()`·`releaseLock()`으로 중단.
+  - 이미지·HTML 기본 상한 `10MB`(`MAX_IMAGE_BYTES`), `/api/fetch-url` 직접·스크래퍼·YouTube 경로 상한 `30MB`(`MAX_DIRECT_BYTES`).
+- **본문 읽기까지 타임아웃 유지**:
+  - `/api/sync-drug-image`: 모든 외부 요청·fallback을 `downloadDrugResponse`로 통일하고 `AbortSignal.any([stepSignal, deadline])`로 본문 읽기 완료까지 단계별 제한(5·8·10·12s)과 함수 실행 예산(60s)을 공유한다.
+  - `/api/fetch-url`: 직접 요청·ScrapingBee·browserless·YouTube(`isYouTubeHost` 호스트 판별) 모두 `finally`에서 타이머를 해제한다.
+- **이미지 바이트 스니핑 (`sniffImageType`)**: 상류 `Content-Type` 헤더를 신뢰하지 않고 바이트 시그니처(JPEG·PNG·GIF·WebP)만 허용해 SVG·HTML 스크립트 실행을 차단한다. `/api/proxy-image`는 `X-Content-Type-Options: nosniff`를 부여한다.
+
+---
+
+## 4. 공유 캐시·로그·추적(LangSmith) 민감정보 보호
+
+- **공유 URL 캐시 제외 (`lib/url-cache-policy.ts`)**: `isShareableCacheUrl`이 서명·토큰(`token`, `code`, `X-Amz-Signature`, `X-Goog-Signature`, `Expires`, `Signature` 등)이나 계정정보가 포함된 URL을 걸러 공유 `url_cache` 읽기·쓰기에서 제외한다.
+- **로그 정제 (`lib/safe-log.ts`)**:
+  - `logUrlHost(raw)`: URL 경로·쿼리·인증정보를 버리고 호스트명만 기록.
+  - `logErrorCode(error)`: 외부 예외의 원문 메시지·중첩 `cause`를 버리고 `ABORTED` / `TIMEOUT` / `UPSTREAM_ERROR`로 축소.
+  - `/api/fetch-url`·`/api/sync-drug-image` 로그에 외부 본문 `sample`이나 예외 원문을 남기지 않는다.
+- **LangSmith 추적 정리 (`server/agent/tracing.ts`)**:
+  - 기본 숨김 모드에서는 입출력 `{}`·오류 이름만 전송.
+  - dev 원문 모드에서도 이메일·전화·카드·주민번호·API 키·JWT·Storage 서명 URL을 마스킹하고, 외부 오류 상세는 오류 이름만 남기며, 의료·법률·약물·첨부 턴은 루트 종료 시 숨김 처리한다.
+
+---
+
+## 5. 클라이언트 XSS·링크·수식 안전 경계
+
+- **출처 링크 검증 (`lib/source-meta.ts`)**: `isSafeHttpUrl`로 `http:`/`https:` 스킴만 허용해 `javascript:`·`data:` 링크를 차단한다(`SourceBar`, `SourcePreviewSheet`, `SourcePreviewPopover` 공용).
+- **수학 그래프 파서 (`lib/mathplot/`)**: `eval`·`new Function` 없이 순수 재귀 하강 파서로 수식을 계산하고, 좌표·눈금 상한(`±1e6`, 100개)으로 무한 루프를 차단한다.
+- **KaTeX (`components/ChatMessage.tsx`)**: `rehype-katex` 기본 옵션(`trust: false`) 유지.
+
+---
+
+## 6. 운영 의존성 보안 현황 (2026-12-16 기준)
+
+| 패키지 | 조치 / 상태 | 근거 |
+|---|---|---|
+| `next` | **`16.4.6 → 16.5.2` 패치 완료** (12-16) | 12-15 공식 보안 릴리스(`GHSA-4f2j-f7g9-g3gf`·`GHSA-rq6j-fh97-5944` 등), `npm audit --omit=dev` Next.js 0건 |
+| `markdown-it` · `linkify-it` | **`14.3.4` · `5.0.4` 패치 완료** (12-15) | `GHSA-gfr2-rv44-r23c` 해소 |
+| `hono` · `@hono/node-server` | **`4.13.27` · `2.1.12` 패치 완료** (12-15) | moderate 2건 해소 |
+| `undici` | **`8.14.1` 도입** (12-15) | SSRF TOCTOU 방어, 신규 경고 0건 |
+| `kordoc` 내부 `zod` | **보류** (audit high 2) | `kordoc/dist/index.js`가 `zod` 미import(`cli`/`mcp` 전용) → 앱 `parse(buffer)` 도달 불가 |
+| `gaxios → rimraf → glob/minimatch` | **보류** (audit moderate 4) | `gaxios@7.1.3` 소스 내 `rimraf` 호출 0건(선언만 잔존) |
+| `katex` | **보류** (audit low 4) | `trust: false` 기본값 + 기존 prototype pollution 선행 조건 + `0.19.1` breaking |
+
+- **후속 보류 범위**: 공개 첨부 Storage 버킷 전환·DB 권한 세분화는 AWS 이전 계획에 따른다.
+
+---
+
+## 7. 보안 회귀 하니스
+
+| 하니스 | 검증 범위 |
+|---|---|
+| `tests/test-ssrf.mts` | IPv4/IPv6 우회 21종, `assertPublicUrl`, 리다이렉트 hop 재검사, `undici` `connect.lookup` DNS 재바인딩 차단(로컬 서버 도달 0회) — 39건 |
+| `tests/test-security-cache.mts` | 이미지 시그니처 스니핑(SVG/HTML 거부), `readCapped`, 공유 URL 캐시 토큰 제외, `private, no-store` 헤더, 예외 원문 비노출 — 30건 |
+| `tests/test-security-downloads.mts` | 과대 `Content-Length`, 길이 미지정 과대 스트림 취소, 본문 지연 중 abort, `safe-log` 인증정보 마스킹, `fetch-url` 무제한 `.text()` 금지 |
+| `tests/test-tracing.mts` | LangSmith 숨김/원문 모드 민감정보 마스킹, 오류 상세 제외, 민감 의도·첨부 턴 보류/숨김 — 111건 |
+| `tests/test-route-auth.mts` | 주요 API 라우트 `requireProfile` 인증 배선 |
+| `tests/test-storage-name.mts` | Storage 파일명·경로 정규화 및 traversal 차단 |
+| `tests/test-source-meta.mts` | 출처 링크 `http(s)` 전용 검증 및 발췌문 HTML 태그 정제 |
