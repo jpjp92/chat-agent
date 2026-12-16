@@ -1,5 +1,7 @@
 # Plan Index
 
+- [지역 통계 지도 미리보기](PLAN_GEO_VISUALIZATION_261216.md) · 시도 인구밀도 단계구분도와 막대 차트 비교, 기획 초안.
+
 - [출처 미리보기 안정화](PLAN_SOURCE_PREVIEW_261215.md) · 초기 UI `23f859c`, 인터랙션 `baf7142`, 이전 대화 복원 `5f6e762`. 배포 후 SRC 실기기 확인 대기.
 
 - [게스트 모드 제거 · 회원 전용 전환](PLAN_REMOVE_GUEST_MODE_261216.md) · 안 A(익명 계정 제거 + 홈 화면 노출, 첫 전송/첨부 시 Google·카카오 로그인), 기획 확정 대기.
