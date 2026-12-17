@@ -40,6 +40,53 @@ const App: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
+  // iOS Chrome(CriOS)은 WKWebView 키보드 + 100dvh 충돌로 타이핑마다 문서 스크롤이 흔들린다.
+  // Safari·구글 앱·Android·데스크톱은 그대로 두고 CriOS 에서만 visualViewport 에 맞춰 고정한다.
+  useEffect(() => {
+    if (!/\bCriOS\//i.test(navigator.userAgent)) return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+
+    const root = document.documentElement;
+    root.classList.add('ios-chrome-viewport-lock');
+
+    let rafId: number | null = null;
+    let lastHeight = -1;
+    let lastTop = -1;
+
+    const applyViewport = () => {
+      rafId = null;
+      const nextHeight = Math.round(vv.height);
+      const nextTop = Math.round(vv.offsetTop);
+      if (nextHeight !== lastHeight) {
+        root.style.setProperty('--app-height', `${nextHeight}px`);
+        lastHeight = nextHeight;
+      }
+      if (nextTop !== lastTop) {
+        root.style.setProperty('--app-top', `${nextTop}px`);
+        lastTop = nextTop;
+      }
+    };
+
+    const scheduleSync = () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(applyViewport);
+    };
+
+    applyViewport();
+    vv.addEventListener('resize', scheduleSync);
+    vv.addEventListener('scroll', scheduleSync);
+
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      vv.removeEventListener('resize', scheduleSync);
+      vv.removeEventListener('scroll', scheduleSync);
+      root.classList.remove('ios-chrome-viewport-lock');
+      root.style.removeProperty('--app-height');
+      root.style.removeProperty('--app-top');
+    };
+  }, []);
+
   // 다이얼로그·토스트 상태
   const [dialogConfig, setDialogConfig] = useState<{
     isOpen: boolean;
@@ -282,7 +329,7 @@ const App: React.FC = () => {
 
   return (
     <div
-      className="flex h-screen h-dvh w-full text-slate-900 dark:text-[#e3e3e3] overflow-hidden font-sans"
+      className="app-viewport-shell flex h-screen h-dvh w-full text-slate-900 dark:text-[#e3e3e3] overflow-hidden font-sans"
       style={{ background: isDark
         ? 'radial-gradient(ellipse at top left, #1a2b5c 0%, transparent 60%), radial-gradient(ellipse at bottom right, #0f1e3d 0%, transparent 55%), linear-gradient(160deg, #080d1a 0%, #0f1830 100%)'
         : 'linear-gradient(135deg, #f0f2ff 0%, #eef2ff 40%, #e6fff7 100%)'

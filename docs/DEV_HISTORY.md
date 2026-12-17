@@ -6,6 +6,8 @@
 
 ## 최근 작업 로그
 
+- **2026-12-17 · iOS 크롬(`CriOS`) 타이핑 화면 흔들림 수정** → [DEV_261217](logs/2026/12/DEV_261217.md) · iOS 크롬 전용 `visualViewport`(`--app-height`·`--app-top`) 동기화 및 `html.ios-chrome-viewport-lock` 적용으로 키보드 타이핑 중 문서 스크롤 충돌 차단(Safari·구글 앱·Android·데스크톱 무영향).
+
 - **2026-12-16 · 지역 통계 지도 기획** → [DEV_261216](logs/2026/12/DEV_261216.md) · 시도 인구밀도 단계구분도와 막대 차트 비교 미리보기 설계.
 
 - **2026-12-16 · 출처 미리보기 안정화 · Next.js 16.5.2 공식 보안 패치 · 모바일 입력창 흔들림 수정** → [DEV_261216](logs/2026/12/DEV_261216.md) · 시트 드래그·전환·스크롤·포커스·PC 키보드 접근성·유효 출처 통일·`grounding_sources=null` 핫픽스, Next.js `16.4.6 → 16.5.2` 보안 패치(`npm audit` Next.js 0건, `REF_Security` 신설), 게스트 모드 제거 계획, 모바일 `ChatInput` 타이핑 흔들림 수정(`useIsomorphicLayoutEffect`·1줄 fast-path·`text-base`·`transition-all` 제거).

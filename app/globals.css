@@ -307,6 +307,22 @@ select {
   /* Dynamic Viewport Height */
 }
 
+/* iOS Chrome(CriOS) WKWebView 키보드 타이핑 흔들림 방지 — App 마운트 중 CriOS 에서만 html 에 부여 */
+html.ios-chrome-viewport-lock,
+html.ios-chrome-viewport-lock body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  height: 100%;
+}
+
+html.ios-chrome-viewport-lock .app-viewport-shell {
+  position: fixed;
+  top: var(--app-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--app-height, 100dvh);
+}
+
 /* KaTeX / Math Optimization */
 .katex-display {
   overflow-x: auto;
