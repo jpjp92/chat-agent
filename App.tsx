@@ -50,40 +50,42 @@ const App: React.FC = () => {
     const root = document.documentElement;
     root.classList.add('ios-chrome-viewport-lock');
 
-    let rafId: number | null = null;
+    // 값은 셸 요소에 직접 쓴다 — html 의 CSS 변수는 전 요소에 상속돼 바뀔 때마다 문서 전체 스타일을 다시 계산한다.
+    // 위치는 transform 으로 — top 은 레이아웃을 다시 돌리지만 transform 은 합성만 한다.
+    // rAF 로 미루지 않는다 — vv 이벤트는 rAF 보다 먼저 오므로 매 프레임 취소돼 키보드 애니메이션이 끝나야 한 번에 반영됐다.
+    let shell: HTMLElement | null = null;
     let lastHeight = -1;
     let lastTop = -1;
 
     const applyViewport = () => {
-      rafId = null;
+      // 로딩 화면 뒤에 셸이 나타나므로 매번 찾는다
+      const el = document.querySelector<HTMLElement>('.app-viewport-shell');
+      if (!el) return;
+      if (el !== shell) { shell = el; lastHeight = -1; lastTop = -1; }
       const nextHeight = Math.round(vv.height);
       const nextTop = Math.round(vv.offsetTop);
       if (nextHeight !== lastHeight) {
-        root.style.setProperty('--app-height', `${nextHeight}px`);
+        el.style.height = `${nextHeight}px`;
         lastHeight = nextHeight;
       }
       if (nextTop !== lastTop) {
-        root.style.setProperty('--app-top', `${nextTop}px`);
+        el.style.transform = nextTop ? `translate3d(0, ${nextTop}px, 0)` : '';
         lastTop = nextTop;
       }
     };
 
-    const scheduleSync = () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(applyViewport);
-    };
-
     applyViewport();
-    vv.addEventListener('resize', scheduleSync);
-    vv.addEventListener('scroll', scheduleSync);
+    vv.addEventListener('resize', applyViewport);
+    vv.addEventListener('scroll', applyViewport);
+    // 셸이 로딩 뒤에 붙는 경우 — 첫 포커스에서 한 번 맞춘다
+    document.addEventListener('focusin', applyViewport);
 
     return () => {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      vv.removeEventListener('resize', scheduleSync);
-      vv.removeEventListener('scroll', scheduleSync);
+      vv.removeEventListener('resize', applyViewport);
+      vv.removeEventListener('scroll', applyViewport);
+      document.removeEventListener('focusin', applyViewport);
       root.classList.remove('ios-chrome-viewport-lock');
-      root.style.removeProperty('--app-height');
-      root.style.removeProperty('--app-top');
+      if (shell) { shell.style.height = ''; shell.style.transform = ''; }
     };
   }, []);
 

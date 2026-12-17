@@ -315,12 +315,14 @@ html.ios-chrome-viewport-lock body {
   height: 100%;
 }
 
+/* 높이·위치(transform)는 App.tsx 가 visualViewport 에 맞춰 셸에 직접 쓴다 — 여기는 그 전의 기본값 */
 html.ios-chrome-viewport-lock .app-viewport-shell {
   position: fixed;
-  top: var(--app-top, 0px);
+  top: 0;
   left: 0;
   right: 0;
-  height: var(--app-height, 100dvh);
+  height: 100dvh;
+  will-change: transform;
 }
 
 /* KaTeX / Math Optimization */
