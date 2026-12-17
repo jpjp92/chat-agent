@@ -30,12 +30,10 @@
     "app/**/*.tsx",
     "app/**/*.ts",
     "App.tsx",
-    "index.tsx",
     "types.ts",
     "components/**/*.tsx",
     "src/**/*.ts",
     "services/**/*.ts",
-    "api/**/*.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
