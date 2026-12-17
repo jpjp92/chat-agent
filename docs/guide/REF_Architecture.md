@@ -634,7 +634,8 @@ flowchart LR
 |------|------|------|
 | 블록 목록 | [lib/chat-blocks.ts](../../lib/chat-blocks.ts) `BLOCK_TYPES` | 블록 이름 17개 → 파트 종류·형식 판정·말풍선 고정 폭. 블록 추출·미완성 판정·고정 폭 정규식을 모두 여기서 만든다 — **새 블록은 여기 한 줄** |
 | 파트 나누기 | [lib/message-parts.ts](../../lib/message-parts.ts) `splitMessageParts(content, isStreaming)` — 순수 함수 | ` ```json:<type> ` 펜스를 찾아 카드 파트로(JSON 끝 쉼표 보정 → `JSON.parse`, 실패 시 블록 폐기, `smiles`·`crystal` 은 형식 판정 통과만), 사이 글은 전처리해 글 파트로. 스트리밍 중 덜 온 카드·닫히지 않은 `$$` 는 감추고 로딩 자리(`chart_loading`), 작성 중 표는 `gateStreamingTables` 로 숨김. 날씨 카드 바로 뒤 글은 카드 위로 |
-| 그리기 | `ChatMessage.tsx` `renderContent` | 파트 종류별 렌더러(지연 로드) 또는 `react-markdown` |
+| 그리기 | `ChatMessage.tsx` `renderContent` → 카드는 [components/chat-message/CardPart.tsx](../../components/chat-message/CardPart.tsx) `CARD_VIEWS` | 글은 `react-markdown`(슬롯 렌더러 `chat-message/markdown.tsx`), 카드는 렌더 표 한 줄(렌더러 지연 로드·`ErrorBoundary`·`Suspense`·biosim 상한). 표는 `Record<CardPartType, …>` 라 블록 목록과 어긋나면 tsc 오류 |
+| 말풍선 주변 | `components/chat-message/` | 첨부(`attachments.tsx`), 출처 미리보기 상태·인용 링크 이벤트(`useSourcePreview.ts`), TTS·복사·길게 누르기(`useMessageActions.ts`) |
 
 파트 나누기 결과는 골든 하니스 [tests/test-message-parts.mts](../../tests/test-message-parts.mts) 가 고정한다 — 바꾸면 의도된 변경인지 확인하고 골든을 갱신한다. 리팩토링 진행 상황은 [PLAN_CHATMESSAGE_REFACTOR_261217](../plans/PLAN_CHATMESSAGE_REFACTOR_261217.md).
 

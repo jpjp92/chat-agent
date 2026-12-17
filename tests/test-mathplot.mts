@@ -84,13 +84,13 @@ check('π 눈금 라벨', piTicks(-Math.PI, Math.PI).map(t => t.label).join(' ')
 
 // 6. 배선 — 라우터 의도·프롬프트 조각·채팅 블록
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-const router = read('server/agent/nodes/router.ts'), prompt = read('server/agent/prompt.ts'), cm = read('components/ChatMessage.tsx');
+const router = read('server/agent/nodes/router.ts'), prompt = read('server/agent/prompt.ts'), cm = read('components/chat-message/CardPart.tsx'); // 카드 렌더 표(PLAN_CHATMESSAGE_REFACTOR_261217 3단계)
 check('라우터: math 의도 정의 + 허용 목록', /- "math"\s+: learning or doing MATHEMATICS/.test(router) && /"data_viz", "math", "general"\]/.test(router));
 check('라우터: 수학은 검색 끔(needs_search false 예시에 함수 그래프)', /math \(including plotting a function/.test(router));
 check('프롬프트: math → mathplot 조각만, 수학 INTENT FOCUS 에 멀티턴 이어 설명', /math: \['mathplot'\]/.test(prompt) && /\[INTENT FOCUS: MATH\]/.test(prompt) && /In follow-up turns, continue from the earlier explanation and card/.test(prompt));
 check('프롬프트: 조각은 좌표를 쓰지 말라고(식만)', /Never list \(x, y\) values and never use json:chart for a function/.test(prompt));
 // 블록 배선은 lib/chat-blocks.ts 목록 하나(PLAN_CHATMESSAGE_REFACTOR_261217 1단계)
-check('배선: mathplot 이 블록 목록(고정 폭)에 있고 렌더에서 정규화', BLOCK_TYPES.mathplot.fixedWidth && FIXED_CARD_RE.test('```json:mathplot\n') && /normalizeMathPlot\(part\.data\)/.test(cm));
+check('배선: mathplot 이 블록 목록(고정 폭)에 있고 렌더에서 정규화', BLOCK_TYPES.mathplot.fixedWidth && FIXED_CARD_RE.test('```json:mathplot\n') && /normalizeMathPlot\(data\)/.test(cm));
 check('검색 게이트: math 는 렌더러 의도(검색 끔)', /'data_viz', 'math'\]/.test(read('server/agent/nodes/search-gate.ts')));
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);

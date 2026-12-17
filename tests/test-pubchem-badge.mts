@@ -116,7 +116,7 @@ check('렌더러가 영어 조회명 → 표시명 순으로 조회(SMILES 없�
 check('큰 분자: SMILES 없이 영어 이름만 있어도 카드(PubChem 이 구조)', hasDrawableSmiles({ smiles: '', name: 'Vancomycin' }) && hasDrawableSmiles({ name: 'Daptomycin' }) && !hasDrawableSmiles({ smiles: '', name: '  ' }));
 check('렌더러: 이름만 온 블록을 PubChem 에서 못 찾으면 카드를 숨김', /if \(!found\) \{ if \(nameOnly\) setNotFound\(true\); setPending\(false\); return; \}/.test(renderer) && /if \(notFound\) return null;/.test(renderer));
 check('프롬프트: 큰 분자는 smiles 비우고 name 만(약 이름 예시 없음)', /For a large molecule \(more than about 60 non-hydrogen atoms\), write "smiles": "" and give its exact English "name"/.test(readFileSync(new URL('../server/agent/prompt.ts', import.meta.url), 'utf8')));
-check('배선: 표시는 text, 조회는 name', /name=\{part\.data\.text \|\| part\.data\.name\} lookupName=\{part\.data\.name\}/.test(readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8')));
+check('배선: 표시는 text, 조회는 name', /name=\{data\.text \|\| data\.name\} lookupName=\{data\.name\}/.test(readFileSync(new URL('../components/chat-message/CardPart.tsx', import.meta.url), 'utf8')));
 check('🔴 배지는 verified 일 때만', /if \(found\.verified\) setSmilesSource\('pubchem'\)/.test(renderer));
 check('옛 조회 함수가 남아 있지 않다', !/fetchPubChemSmiles/.test(renderer));
 

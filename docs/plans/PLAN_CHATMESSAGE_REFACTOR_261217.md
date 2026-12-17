@@ -1,7 +1,7 @@
 # ChatMessage.tsx 리팩토링
 
 - 작성일: 2026-12-17 KST
-- 상태: 진행 — 0·1·2단계 완료(12-17), 동작 변경 없음이 원칙
+- 상태: 완료 — 0~4단계(12-17~18), 동작 변경은 1단계 미완성 `paper` 감춤 하나
 - 관련: [DEV_261217 §5·§8](../logs/2026/12/DEV_261217.md)(물결표 치환 3곳 복사 → 버그) · [REF_Architecture](../guide/REF_Architecture.md)(카드 폭) · [카드 미리보기](PLAN_CARD_PREVIEW_SHOTS_261211.md) · skill `viz-block`
 
 ## 1. 왜
@@ -58,12 +58,19 @@
 - `message-parts.ts`: 정규식 3개 → 위 셋, `if (blockType === …)` 17갈래 → 목록 조회 6줄. `MessagePart` 타입도 목록에서 파생. `ChatMessage.tsx` `hasFixedCard` → `FIXED_CARD_RE`.
 - 골든 변화는 **의도한 하나뿐**: "스트리밍 미완성 paper" `text` → `text,chart_loading`(덜 온 논문 JSON 이 코드 블록으로 보이던 것 → 감추고 로딩 자리). 나머지 38개 그대로.
 - 하니스: `test-message-parts` 계약 +3(목록의 모든 블록이 미완성일 때 감춰짐·표본이 목록을 전부 덮음·고정 폭 예외는 movie·weather 만) → 47. 배선 검사 4곳(`test-crystal`·`test-mathplot`·`test-paper-card`·`test-pubchem-badge`)을 소스 문자열 찾기에서 **목록·파트 나누기 결과 검사**로. 변조(weather 고정 폭·미완성 판정 끔) → 각각 1건·5건 실패.
-- 새 블록 추가 = `BLOCK_TYPES` 한 줄 + 렌더 분기(3단계 뒤엔 렌더 표 한 줄) + 골든 표본.
+- 새 블록 추가 = `BLOCK_TYPES` 한 줄 + 렌더 분기(3단계 뒤엔 `CardPart` `CARD_VIEWS` 한 줄) + 골든 표본.
 
 ### 2단계 결과 (12-17)
 - 세 벌이던 글 전처리를 `prepareText(text, closeFence)` 하나로, JSON 끝 쉼표 보정을 `parseBlockJson` 으로. `message-parts.ts` 160(0단계) → 130(1단계) → 84줄, 들여쓰기를 4칸으로.
 - 세 벌의 차이 두 가지를 먼저 골든에 고정한 뒤 합쳤다(표본 +3 → 42): ① `<br>` 치환이 블록 앞 글만 표 안 수식 파이프 처리 **전** — 파이프 처리는 표 줄 `$$…$$` 안 `|` 만 바꾸고 `<br>`·`·` 엔 `|`·`$` 가 없어 순서 무관(골든 그대로로 확인) ② 블록 앞 글은 닫히지 않은 코드 펜스를 닫지 않음 — `closeFence` 로 유지(스트리밍이 잘리는 건 끝 글뿐). 변조(블록 앞 글도 닫기) → 표본 1건 실패.
 - 골든 42개 변화 없음.
+
+### 3·4단계 결과 (12-18)
+- 3단계 렌더 표: [components/chat-message/CardPart.tsx](../../components/chat-message/CardPart.tsx) `CARD_VIEWS: Record<CardPartType, …>` + 공통 틀(`ErrorBoundary`·`Suspense`·로딩 자리)과 biosim 상한. 렌더러 지연 로드 21개도 여기로. 블록 목록에 type 을 넣고 렌더 표를 빠뜨리면 tsc 가 잡는다. `ChatMessage.tsx` 파트 루프는 로딩 자리·글·카드 세 갈래.
+- 4단계 분리(`components/chat-message/`): `markdown.tsx`(`useMarkdownComponents`·`CodeBlock`·`copyTextToClipboard`), `attachments.tsx`(`MessageAttachments`), `useSourcePreview.ts`(출처 미리보기 상태 + 인용 링크 이벤트 `citationHandlers`), `useMessageActions.ts`(TTS·복사·길게 누르기 메뉴, TTS 오류 문구). 코드는 그대로 옮김.
+- `ChatMessage.tsx` 1,216 → **328줄**(목표 500 안팎).
+- 검증: C단계 4개 통과(`npm test` 75). 화면은 브라우저 촬영 대신 **서버 렌더 HTML 비교** — 기준본 `ce65d34` 와 101가지(카드 17종·biosim 5장·마크다운·첨부·사용자·빈 답·잘린 답·약 칩 × ko/en × 스트리밍, 덜 온 카드) 모두 같음(React 개발용 `<template>` 진단 정보 제외). 변조(문단 클래스·biosim 상한) → 93건 다름으로 잡힘. 브라우저 촬영은 webpack dev 서버 1.5GB + Chromium 이 3.7GB 머신에서 스왑을 채워 중단 — 이벤트(인용 미리보기·TTS·복사·길게 누르기·이미지 확대)는 배포 뒤 실기기 확인.
+- 하니스 배선 검사 3곳(`test-mathplot`·`test-pubchem-badge`·`test-paper-card`)이 `CardPart.tsx`·`markdown.tsx` 를 본다.
 
 ## 4. 같이 바꿀 것
 

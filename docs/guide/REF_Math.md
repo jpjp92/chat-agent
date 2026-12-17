@@ -29,7 +29,7 @@ LLM 은 **식·매개변수·보기 범위만** 낸다. 점 좌표는 앱이 계
 | 정리 | `lib/mathplot/params.ts` `normalizeMathPlot` | 식 6·매개변수 4, `y =`·`f(x) =` 떼기, 못 읽는 식은 그 식만 이유와 함께, 매개변수 범위 보정, 삼각함수면 −2π~2π·π 눈금. view 폭 1e-3~1e6, **끝 좌표 ±1e6**(넘는 y 범위는 버리고 자동) |
 | 표본 | `lib/mathplot/sample.ts` | 화면 폭 기준 점 ≤600, 값이 튀는 구간은 이분 탐색 12회로 끊김 판정(tan 점근선·1/x·floor 계단은 끊고 가파른 연속은 잇기). 자동 y 범위 2~98% 백분위 + 원점, ±1e6 안. 눈금 1·2·5×10ⁿ / π/2, **개수로 도는 루프·100개 상한**(아주 큰 좌표에서 멈추지 않게) |
 | 카드 | `components/MathPlotRenderer.tsx` | SVG 축·격자·원점 O, 6색, 범례 눌러 숨김, 매개변수 슬라이더는 "그래프 설정" 접기(기본 닫힘)·초기화, y 범위는 처음 값 고정(슬라이더로 평행이동이 보이게), 못 읽는 식 안내, 4개 언어. 폭 640(폰 <640px 은 420) |
-| 연결 | `lib/chat-blocks.ts` · `components/ChatMessage.tsx` | 블록 목록 `BLOCK_TYPES.mathplot`(고정 폭), 렌더 분기는 `ChatMessage` |
+| 연결 | `lib/chat-blocks.ts` · `components/chat-message/CardPart.tsx` | 블록 목록 `BLOCK_TYPES.mathplot`(고정 폭), 렌더 표 `CARD_VIEWS.mathplot`(정규화 실패 시 안내) |
 | 하니스 | `tests/test-mathplot.mts` | 값·표기·거부·한도·정리·끊김·y 범위·눈금·큰 좌표 종료·배선(86건) |
 | 실측 | `tests/manual/probe-mathplot.mts` | 4모델 — 의도·카드 통과·풀이 단계·검산·슬라이더 언급·회귀, `MATH_CASES`·`MATH_SHOW` |
 

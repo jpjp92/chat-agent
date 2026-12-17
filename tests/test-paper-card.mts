@@ -595,7 +595,7 @@ console.log('\n§4f 산문 모양 — 문장 수가 아니라 문단 구조를 �
     }
 
     // 화면쪽 계약 — 빈 줄을 받아도 간격이 없으면 프롬프트 수정은 무의미하다
-    check('문단 렌더러가 간격을 준다', /p: \(\{ \.\.\.props \}\) => <p className="mb-4/.test(read('../components/ChatMessage.tsx')));
+    check('문단 렌더러가 간격을 준다', /p: \(\{ \.\.\.props \}\) => <p className="mb-4/.test(read('../components/chat-message/markdown.tsx')));
 }
 
 console.log('\n§4h 멀티턴 후속 — 화면 카드를 두고 물으면 다시 검색하지 않는다');
@@ -904,10 +904,10 @@ console.log('\n§4k 주제 이탈 논문 — 커버리지로는 못 가른다, �
 console.log('\n§5 배선 — 카드가 실제로 화면까지 가는가');
 {
     // 블록 배선은 lib/chat-blocks.ts 목록 하나(PLAN_CHATMESSAGE_REFACTOR_261217 1단계)
-    const chat = read('../components/ChatMessage.tsx');
+    const chat = read('../components/chat-message/CardPart.tsx'); // 카드 렌더 표(3단계)
     check('블록 목록이 paper 를 받는다', BLOCK_TYPES.paper.part === 'paper');
     check('파서가 paper 카드를 만든다', splitMessageParts('```json:paper\n{"papers":[]}\n```', false).map(x => x.type).join(',') === 'paper');
-    check('렌더러를 디스패치한다', /part\.type === 'paper'/.test(chat) && /<PaperRenderer/.test(chat));
+    check('렌더러를 디스패치한다', /paper: \(data, language\) => <PaperRenderer/.test(chat));
 
     check("카드 타입에 'paper' 가 있다", /'paper'/.test(read('../server/agent/card-tool-output.ts')));
     check('의도 paper_search 가 등록돼 있다', /intent: 'paper_search'/.test(read('../server/agent/local-tool-registry.ts')));
