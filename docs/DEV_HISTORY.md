@@ -8,6 +8,7 @@
 
 - **2026-12-17 · iOS 크롬(`CriOS`) 타이핑 화면 흔들림 수정** → [DEV_261217](logs/2026/12/DEV_261217.md) · iOS 크롬 전용 `visualViewport`(`--app-height`·`--app-top`) 동기화 및 `html.ios-chrome-viewport-lock` 적용으로 키보드 타이핑 중 문서 스크롤 충돌 차단(Safari·구글 앱·Android·데스크톱 무영향).
 - **2026-12-17 · verify 실패 수정·검증 단계 정리** → [DEV_261217 §2](logs/2026/12/DEV_261217.md) · CI 실패 원인 대부분이 문서 검사라 로컬 검증을 변경 범위별(문서/코드/넓은 변경)로, `lint:split`·`tsconfig` 의 없는 경로 제거.
+- **2026-12-17 · 답 숫자 범위 `&#126;` 노출 수정** → [DEV_261217 §5](logs/2026/12/DEV_261217.md) · 코드 표기 안 `~` 가 엔티티로 보이던 렌더 치환 제거, remark-gfm `singleTilde: false` 로 범위 취소선 방지 + `test-chat-markdown` 하니스.
 - **2026-12-17 · iOS 크롬 첫 입력 튐·입력 지연 후속** → [DEV_261217 §4](logs/2026/12/DEV_261217.md) · 뷰포트 동기화를 이벤트 즉시 반영·셸에 직접 `transform`/높이로(문서 전체 재계산 제거).
 - **2026-12-17 · 멀티턴 근거 복원 기획** → [DEV_261217 §3](logs/2026/12/DEV_261217.md) · [PLAN_EVIDENCE_RECALL_261217](plans/PLAN_EVIDENCE_RECALL_261217.md) · 공급자 내장 검색은 출처 본문이 안 와 "본문 복원"은 재수집 비용 — 운영 로그로 후속 턴 실패 빈도부터 측정.
 

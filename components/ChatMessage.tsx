@@ -8,12 +8,7 @@ import SourcePreviewPopover from './SourcePreviewPopover';
 import ImageLightbox from './ImageLightbox';
 import 'katex/dist/katex.min.css';
 import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-// CommonMark 우측 플랭킹 규칙 보정 — 닫는 `**`가 구두점 뒤(`%`, `)`)에 오고 한글 조사 앞에 오면
-// 닫는 구분자로 인정되지 않아 `**1.40%**를` 이 원문 그대로 노출된다(`**3.10%**,` 는 정상).
-// 한국어에서 "수치+단위+조사"는 흔한 형태라 실제 답변에서 자주 터진다(DEV_260801 §3-4).
-import remarkCjkFriendly from 'remark-cjk-friendly';
+import { CHAT_REMARK_PLUGINS } from '../utils/chatMarkdown';
 import rehypeKatex from 'rehype-katex';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
@@ -660,8 +655,6 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
         let textPart = content.substring(lastIndex, match.index);
         // <br> 태그를 구분 기호로 — rehypeRaw 가 없어 표 셀 안의 <br> 이 글자로 보인다
         textPart = escapeTableMathPipes(splitInlineDisplayMath(uprightChemFormulas(promoteTexInlineMath(textPart))).replace(/<br\s*\/?>/gi, ' · '));
-        // 숫자 범위 처리 (1~10 -> 1&#126;10)
-        textPart = textPart.replace(/(\d)~(\d)/g, '$1&#126;$2');
         // 한글 조사 앞 `**` 보정은 remarkCjkFriendly 가 파서 단에서 한다 — 정규식으로 하면 앞 강조의 닫는
         // `**` 와 뒤 강조의 여는 `**` 를 한 쌍으로 오인해 강조가 깨진다 → DEV_260801 §3-4-1
         // 스트리밍 중 닫히지 않은 굵게 표시 닫기
@@ -745,8 +738,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
         }
 
         if (visibleText.trim()) {
-          // 숫자 범위 처리 (1~10 -> 1&#126;10)
-          let processedVisible = escapeTableMathPipes(splitInlineDisplayMath(uprightChemFormulas(promoteTexInlineMath(visibleText)))).replace(/<br\s*\/?>/gi, ' · ').replace(/(\d)~(\d)/g, '$1&#126;$2');
+          let processedVisible = escapeTableMathPipes(splitInlineDisplayMath(uprightChemFormulas(promoteTexInlineMath(visibleText)))).replace(/<br\s*\/?>/gi, ' · ');
           // (제거됨) 한글 볼드 보정 정규식 — remarkCjkFriendly 로 대체. 사유는 위 동일 지점 주석 참조.
 
           // 스트리밍 중 닫히지 않은 코드 블록 닫기
@@ -769,8 +761,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
           parts.push({ type: 'chart_loading' } as any);
         }
       } else {
-        // 숫자 범위 처리 (1~10 -> 1&#126;10)
-        let processedRemaining = escapeTableMathPipes(splitInlineDisplayMath(uprightChemFormulas(promoteTexInlineMath(remainingText)))).replace(/<br\s*\/?>/gi, ' · ').replace(/(\d)~(\d)/g, '$1&#126;$2');
+        let processedRemaining = escapeTableMathPipes(splitInlineDisplayMath(uprightChemFormulas(promoteTexInlineMath(remainingText)))).replace(/<br\s*\/?>/gi, ' · ');
         // (제거됨) 한글 볼드 보정 정규식 — remarkCjkFriendly 로 대체. 사유는 위 동일 지점 주석 참조.
 
         // 스트리밍 중 닫히지 않은 코드 블록 닫기
@@ -985,7 +976,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
           return (
             <div key={idx} className="prose dark:prose-invert max-w-none prose-p:leading-relaxed [overflow-wrap:anywhere] [word-break:break-word] prose-table:[word-break:normal] prose-table:[overflow-wrap:normal]">
               <ReactMarkdown
-                remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }], remarkCjkFriendly]}
+                remarkPlugins={CHAT_REMARK_PLUGINS}
                 rehypePlugins={[rehypeKatex]}
                 components={MarkdownComponents as any}
               >
