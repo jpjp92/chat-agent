@@ -49,6 +49,10 @@ SAMPLES['표 셀 <br>'] = { content: '| 항목 | 값 |\n|---|---|\n| 증상 | �
 SAMPLES['카드 앞 홀수 ** 닫기'] = { content: `**굵게 시작\n\n${block('chart', GENERIC)}` };
 SAMPLES['끝 글 홀수 ** 닫기'] = { content: '결론은 **중요한 것', streaming: true };
 SAMPLES['끝 글 닫히지 않은 코드 펜스'] = { content: '코드:\n\n```python\nprint(1)', streaming: true };
+// 블록 앞 글과 끝 글의 전처리 차이 — <br> 치환 순서(표 안 수식 파이프와), 블록 앞 글은 코드 펜스를 닫지 않음(2단계 전 고정)
+SAMPLES['카드 앞 표 <br>·표 안 수식 파이프'] = { content: `| 식 | 설명 |\n|---|---|\n| $$|x|$$ | 절댓값<br>거리 |\n\n${block('chart', GENERIC)}\n\n끝 | $$|y|$$ 아님` };
+SAMPLES['끝 글 표 <br>·표 안 수식 파이프'] = { content: '| 식 | 설명 |\n|---|---|\n| $$|x|$$ | 절댓값<br/>거리 |' };
+SAMPLES['카드 앞 닫히지 않은 코드 펜스(안 닫음)'] = { content: `코드:\n\n\`\`\`python\nprint(1)\n\n${block('chart', GENERIC)}` };
 SAMPLES['수식·화학식'] = { content: '물은 H2O 이고 $$E = mc^2$$ 문장 이어짐. 반응 $\\Delta H$.' };
 // ⑥ 스트리밍 — 미완성 카드·닫히지 않은 $$·작성 중 표
 SAMPLES['스트리밍 미완성 chart'] = { content: '설명 먼저.\n\n```json:chart\n{"title":"부분', streaming: true };
@@ -106,6 +110,9 @@ const GOLDEN: Record<string, { types: string; sha: string }> = {
     "카드 앞 홀수 ** 닫기": { types: "text,chart", sha: 'ece116659bc18ef0' },
     "끝 글 홀수 ** 닫기": { types: "text", sha: '51c2b84fab135ac7' },
     "끝 글 닫히지 않은 코드 펜스": { types: "text", sha: 'fe9e562af0536f36' },
+    "카드 앞 표 <br>·표 안 수식 파이프": { types: "text,chart,text", sha: '3c36ccd4a38df0a6' },
+    "끝 글 표 <br>·표 안 수식 파이프": { types: "text", sha: 'ef1429b160c58819' },
+    "카드 앞 닫히지 않은 코드 펜스(안 닫음)": { types: "text,chart", sha: '68cd149130edaba7' },
     "수식·화학식": { types: "text", sha: 'aaccbe91891d39d8' },
     "스트리밍 미완성 chart": { types: "text,chart_loading", sha: 'f29989b957aa1a98' },
     "완료 뒤 미완성 chart(드롭)": { types: "text", sha: '496643f770b8a8a1' },

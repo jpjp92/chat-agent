@@ -16,6 +16,7 @@
 - **2026-12-17 · ChatMessage.tsx 리팩토링 기획** → [DEV_261217 §8](logs/2026/12/DEV_261217.md) · [PLAN_CHATMESSAGE_REFACTOR_261217](plans/PLAN_CHATMESSAGE_REFACTOR_261217.md) · 블록 type 목록 4곳 복사(미완성 판정 `paper` 누락) → 골든 하니스 먼저, 목록 한 곳·렌더 표·훅 분리.
 - **2026-12-17 · ChatMessage 리팩토링 0단계** → [DEV_261217 §9](logs/2026/12/DEV_261217.md) · 파트 나누기를 `lib/message-parts.ts` 로 그대로 옮기고 골든 하니스(`test-message-parts`, 표본 39개). 1,216 → 1,066줄, 동작 불변.
 - **2026-12-17 · ChatMessage 리팩토링 1단계** → [DEV_261217 §10](logs/2026/12/DEV_261217.md) · 블록 목록 `lib/chat-blocks.ts` 한 곳에서 정규식 3종을 만듦, 스트리밍 중 덜 온 논문 블록이 코드로 보이던 것 해결.
+- **2026-12-17 · ChatMessage 리팩토링 2단계** → [DEV_261217 §11](logs/2026/12/DEV_261217.md) · 세 벌이던 글 전처리를 `prepareText` 하나로(차이 2가지는 골든으로 먼저 고정), 동작 불변.
 
 - **2026-12-16 · 지역 통계 지도 기획** → [DEV_261216](logs/2026/12/DEV_261216.md) · 시도 인구밀도 단계구분도와 막대 차트 비교 미리보기 설계.
 
