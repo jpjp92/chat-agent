@@ -1,20 +1,19 @@
 import { escapeTableMathPipes, splitInlineDisplayMath, uprightChemFormulas, promoteTexInlineMath } from '../utils/mathNormalize';
 import { gateStreamingTables } from '../utils/streamingMarkdown';
-import { hasDrawableSmiles } from './pubchem';
-import { normalizeCrystal } from './crystal/params';
+import { BLOCK_TYPES, blockFenceRegex, INCOMPLETE_BLOCK_RE, type BlockName, type CardPartType } from './chat-blocks';
 
 // 답 본문을 글·카드 파트로 나눈다 — 화면(ChatMessage)과 하니스(test-message-parts)가 같은 함수를 쓰게 순수 함수로 둔다.
-export type MessagePart = { type: 'text' | 'chart' | 'chemical' | 'bio' | 'constellation' | 'diagram' | 'biosim' | 'mathplot' | 'crystal' | 'drug' | 'pharmacy' | 'hospital' | 'vet' | 'law' | 'movie' | 'paper' | 'weather' | 'chart_loading'; content?: string; data?: any };
+export type MessagePart = { type: 'text' | CardPartType | 'chart_loading'; content?: string; data?: any };
 
 export const splitMessageParts = (content: string, isStreaming: boolean): MessagePart[] => {
   // 시각화 블록 기준으로 나누기
   const parts: MessagePart[] = [];
-  const blockRegex = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|mathplot|crystal|drug|pharmacy|hospital|vet|law|movie|paper|weather)\s*\n([\s\S]*?)\n```/gi;
+  const blockRegex = blockFenceRegex();
   let lastIndex = 0;
   let match;
 
   while ((match = blockRegex.exec(content)) !== null) {
-    const blockType = match[1].toLowerCase();
+    const blockType = match[1].toLowerCase() as BlockName;
 
     // 블록 앞 텍스트 추가
     if (match.index > lastIndex) {
@@ -43,41 +42,12 @@ export const splitMessageParts = (content: string, isStreaming: boolean): Messag
         .replace(/\[\s*,/g, '[')            // 배열 첫 쉼표
         .replace(/,\s*\]/g, ']');           // ] 앞 끝 쉼표
       const jsonData = JSON.parse(repaired);
-      if (blockType === 'chart' || blockType === 'treemap') {
-        parts.push({ type: 'chart', data: jsonData });
-      } else if (blockType === 'smiles') {
-        // 빈 SMILES 는 그릴 게 없다 — 배지만 남은 빈 카드를 만들지 않는다(lib/pubchem.ts)
-        if (hasDrawableSmiles(jsonData)) parts.push({ type: 'chemical', data: jsonData });
-      } else if (blockType === 'bio') {
-        parts.push({ type: 'bio', data: jsonData });
-      } else if (blockType === 'constellation') {
-        parts.push({ type: 'constellation', data: jsonData });
-      } else if (blockType === 'diagram') {
-        parts.push({ type: 'diagram', data: jsonData });
-      } else if (blockType === 'biosim') {
-        parts.push({ type: 'biosim', data: jsonData });
-      } else if (blockType === 'mathplot') {
-        parts.push({ type: 'mathplot', data: jsonData });
-      } else if (blockType === 'crystal') {
-        // 모르는 type·원소면 그리지 않는다 — 좌표는 코드가 계산하므로 형식이 맞아야만 카드가 된다
-        const crystal = normalizeCrystal(jsonData);
-        if (crystal) parts.push({ type: 'crystal', data: crystal });
-      } else if (blockType === 'drug') {
-        parts.push({ type: 'drug', data: jsonData });
-      } else if (blockType === 'pharmacy') {
-        parts.push({ type: 'pharmacy', data: jsonData });
-      } else if (blockType === 'hospital') {
-        parts.push({ type: 'hospital', data: jsonData });
-      } else if (blockType === 'vet') {
-        parts.push({ type: 'vet', data: jsonData });
-      } else if (blockType === 'law') {
-        parts.push({ type: 'law', data: jsonData });
-      } else if (blockType === 'movie') {
-        parts.push({ type: 'movie', data: jsonData });
-      } else if (blockType === 'paper') {
-        parts.push({ type: 'paper', data: jsonData });
-      } else if (blockType === 'weather') {
-        parts.push({ type: 'weather', data: jsonData });
+      const def = BLOCK_TYPES[blockType];
+      if ('normalize' in def) {
+        const data = def.normalize(jsonData);
+        if (data) parts.push({ type: def.part, data });
+      } else {
+        parts.push({ type: def.part, data: jsonData });
       }
     } catch (e) {
       // 잘못된 시각화 블록은 조용히 건너뛴다 — 원문 JSON 을 채팅에 쏟지 않는다
@@ -92,13 +62,13 @@ export const splitMessageParts = (content: string, isStreaming: boolean): Messag
     const remainingText = gateStreamingTables(content.substring(lastIndex), isStreaming);
 
     // 미완성 시각화 블록·닫히지 않은 수식 블록 확인 (스트리밍)
-    const hasIncompleteViz = /```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|mathplot|crystal|drug|pharmacy|hospital|vet|law|movie|weather)/i.test(remainingText);
+    const hasIncompleteViz = INCOMPLETE_BLOCK_RE.test(remainingText);
     const hasUnclosedMath = (remainingText.match(/\$\$/g) || []).length % 2 !== 0;
 
     if (hasIncompleteViz || hasUnclosedMath) {
       let visibleText = remainingText;
       if (hasIncompleteViz) {
-        visibleText = visibleText.split(/```json\s*:\s*(chart|treemap|smiles|bio|constellation|diagram|biosim|mathplot|crystal|drug|pharmacy|hospital|vet|law|movie|weather)/i)[0];
+        visibleText = visibleText.split(INCOMPLETE_BLOCK_RE)[0];
       } else if (hasUnclosedMath) {
         visibleText = visibleText.substring(0, visibleText.lastIndexOf('$$'));
       }

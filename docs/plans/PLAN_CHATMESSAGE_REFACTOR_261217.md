@@ -1,7 +1,7 @@
 # ChatMessage.tsx 리팩토링
 
 - 작성일: 2026-12-17 KST
-- 상태: 진행 — 0단계 완료(12-17), 동작 변경 없음이 원칙
+- 상태: 진행 — 0·1단계 완료(12-17), 동작 변경 없음이 원칙
 - 관련: [DEV_261217 §5·§8](../logs/2026/12/DEV_261217.md)(물결표 치환 3곳 복사 → 버그) · [REF_Architecture](../guide/REF_Architecture.md)(카드 폭) · [카드 미리보기](PLAN_CARD_PREVIEW_SHOTS_261211.md) · skill `viz-block`
 
 ## 1. 왜
@@ -40,7 +40,7 @@
 | 단계 | 내용 | 확인 |
 | --- | --- | --- |
 | **0. 안전망** | 파트 나누기 결과를 고정하는 하니스 `tests/test-message-parts.mts`: 실제 답 원문 표본(카드 17종 각 1, 카드 2개, 스트리밍 중 잘린 블록·닫히지 않은 `$$`·코드 펜스·굵게, 날씨 카드 뒤 글, 깨진 JSON) → 지금 함수의 출력을 골든으로. 0단계에서는 643–791줄을 **그대로 옮긴** 순수 함수로 만들어야 하니스가 돌 수 있다 — 옮기기만, 한 줄도 바꾸지 않는다 | 골든 생성, `card-preview` 화면 그대로 |
-| **1. 블록 목록 한 곳** | `lib/chat-blocks.ts`: `BLOCK_TYPES`(type → part 종류·정규화 함수·고정 폭 여부). `blockRegex`·미완성 판정·`split`·`hasFixedCard` 를 이 목록으로 만든다. `crystal`(`normalizeCrystal`)·`smiles`(`hasDrawableSmiles`)·`chart`/`treemap`→`chart` 매핑도 표로 | 골든 불변. **예외 하나**: 미완성 판정에 `paper` 가 들어가 스트리밍 중 논문 블록이 감춰진다 — 의도된 변경, 골든 갱신 사유를 커밋에 |
+| **1. 블록 목록 한 곳** | `lib/chat-blocks.ts`: `BLOCK_TYPES`(type → part 종류·정규화 함수·고정 폭 여부). `blockRegex`·미완성 판정·`split`·`hasFixedCard` 를 이 목록으로 만든다(완료). `crystal`(`normalizeCrystal`)·`smiles`(`hasDrawableSmiles`)·`chart`/`treemap`→`chart` 매핑도 표로 | 골든 불변. **예외 하나**: 미완성 판정에 `paper` 가 들어가 스트리밍 중 논문 블록이 감춰진다 — 의도된 변경, 골든 갱신 사유를 커밋에 |
 | **2. 파트 나누기 정리** | `splitMessageParts(content, isStreaming)` 안에서 전처리 3벌(수식 보정·`<br>`·닫히지 않은 코드 펜스·굵게 닫기)을 `prepareText()` 하나로 | 골든 불변 |
 | **3. 렌더 표** | type → 렌더러·props 매핑 표 + 공통 틀(`ErrorBoundary`·`Suspense`·`LoadingFallback`). 특수 분기(biosim 상한 안내·mathplot 미지원 안내·diagram 옛 형식 안내·chart_loading)는 표의 함수로 | `card-preview` 전 카드·테마 스크린샷 전후 비교 |
 | **4. 나머지 분리** | `MarkdownComponents`+`CodeBlock` → `components/chat-message/markdown.tsx`, 첨부 → `attachments.tsx`, 출처 미리보기 상태 → `useSourcePreview` 훅, TTS·복사·길게 누르기 → `useMessageActions` | 화면 동작 수동 확인(출처 호버·키보드, TTS, 길게 누르기 메뉴) |
@@ -52,6 +52,13 @@
 - 골든 [tests/test-message-parts.mts](../../tests/test-message-parts.mts) 표본 39개 + 계약 4개. 표본은 합성문(사용자 대화 원문을 저장소에 두지 않음). 변조(날씨 순서 끔·`<br>` 치환 문자) → 각각 4건·1건 실패로 잡힘.
 - 소스 배선 검사 5개 하니스(`test-crystal`·`test-mathplot`·`test-paper-card`·`test-pubchem-badge`·`test-weather-summary`)는 두 파일을 함께 읽게 바꿨다 — 1단계에서 `BLOCK_TYPES` 검사로 대체.
 - 확인된 현행 동작(골든에 그대로 고정): 스트리밍 중 덜 온 `paper` 블록은 코드 블록으로 보인다(1단계에서 고침) · 스트리밍 중 닫히지 않은 `$$` 도 로딩 자리(`chart_loading`)를 띄운다.
+
+### 1단계 결과 (12-17)
+- [lib/chat-blocks.ts](../../lib/chat-blocks.ts) `BLOCK_TYPES` — 블록 이름 → `part`(treemap→chart, smiles→chemical)·`normalize`(smiles 빈 값·crystal 형식)·`fixedWidth`(movie·weather 만 false). 여기서 `blockFenceRegex()`·`INCOMPLETE_BLOCK_RE`·`FIXED_CARD_RE` 를 만든다.
+- `message-parts.ts`: 정규식 3개 → 위 셋, `if (blockType === …)` 17갈래 → 목록 조회 6줄. `MessagePart` 타입도 목록에서 파생. `ChatMessage.tsx` `hasFixedCard` → `FIXED_CARD_RE`.
+- 골든 변화는 **의도한 하나뿐**: "스트리밍 미완성 paper" `text` → `text,chart_loading`(덜 온 논문 JSON 이 코드 블록으로 보이던 것 → 감추고 로딩 자리). 나머지 38개 그대로.
+- 하니스: `test-message-parts` 계약 +3(목록의 모든 블록이 미완성일 때 감춰짐·표본이 목록을 전부 덮음·고정 폭 예외는 movie·weather 만) → 47. 배선 검사 4곳(`test-crystal`·`test-mathplot`·`test-paper-card`·`test-pubchem-badge`)을 소스 문자열 찾기에서 **목록·파트 나누기 결과 검사**로. 변조(weather 고정 폭·미완성 판정 끔) → 각각 1건·5건 실패.
+- 새 블록 추가 = `BLOCK_TYPES` 한 줄 + 렌더 분기(3단계 뒤엔 렌더 표 한 줄) + 골든 표본.
 
 ## 4. 같이 바꿀 것
 

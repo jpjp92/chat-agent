@@ -20,6 +20,7 @@ import { normalizePhysics } from '../lib/physics/params';
 import { normalizeBioSim, MAX_BIOSIM_CARDS } from '../lib/biosim/params';
 import { normalizeMathPlot } from '../lib/mathplot/params';
 import { splitMessageParts } from '../lib/message-parts';
+import { FIXED_CARD_RE } from '../lib/chat-blocks';
 
 
 
@@ -840,7 +841,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
   };
 
   // 카드는 고정 폭 말풍선 — 말풍선이 내용에 맞춰 줄면 본문 길이(없을 때도 있음)에 따라 같은 카드도 크기가 바뀐다
-  const hasFixedCard = !isUser && !!message.content?.match(/```json\s*:\s*(chart|treemap|smiles|bio|biosim|mathplot|diagram|constellation|crystal|drug|paper|pharmacy|hospital|vet|law)\b/i);
+  const hasFixedCard = !isUser && !!message.content && FIXED_CARD_RE.test(message.content);
   // 영화 카드: 데스크톱에서만 넓힌다(칩 2열에 폭 필요). 모바일은 기본 95%
   const hasMovieBlock = !isUser && !!message.content?.match(/```json\s*:\s*movie/i);
   // Weather cards: 카드 자체가 sm:max-w-[480px]로 상한을 갖는다. 말풍선이 좁으면 그 상한이

@@ -12,6 +12,8 @@ import { HumanMessage } from '@langchain/core/messages';
 import { getSystemInstruction } from '../server/agent/prompt';
 import { assemblePrompt } from '../server/agent/prompt-assembly';
 import { readFileSync } from 'node:fs';
+import { splitMessageParts } from '../lib/message-parts';
+import { BLOCK_TYPES } from '../lib/chat-blocks';
 
 let pass = 0, fail = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -105,10 +107,10 @@ check('crystal 조각은 chemistry 에만 — biology·physics·general 엔 없�
 check('지원 밖 구조는 블록 없이 글로', /Structures outside these types[\s\S]{0,120}NO json:crystal block/.test(chemP));
 check('이상적 모형임을 본문에 밝히게 한다', /IDEAL cubic model/.test(chemP));
 check('smiles 조각: 결정엔 SMILES 금지 유지', /output NO json:smiles block for them/.test(chemP));
-// 파트 나누기는 lib/message-parts.ts, 렌더 분기는 ChatMessage.tsx — 배선 검사는 둘을 함께 본다(PLAN_CHATMESSAGE_REFACTOR_261217 0단계)
-const cm = readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8') + readFileSync(new URL('../lib/message-parts.ts', import.meta.url), 'utf8');
-check('ChatMessage: 형식 판정을 통과한 블록만 카드로', /const crystal = normalizeCrystal\(jsonData\);\s*if \(crystal\) parts\.push/.test(cm));
-check('ChatMessage: 블록 정규식 3곳에 crystal', (cm.match(/biosim\|(?:mathplot\|)?crystal\|drug/g) ?? []).length === 3);
+// 블록 배선은 lib/chat-blocks.ts 목록 하나(PLAN_CHATMESSAGE_REFACTOR_261217 1단계) — 파트 나누기 결과로 본다
+const crystalBlock = (j: string) => splitMessageParts('```json:crystal\n' + j + '\n```', false).map(x => x.type).join(',');
+check('배선: 형식 판정을 통과한 블록만 카드로', crystalBlock(JSON.stringify(S.srtio3)) === 'crystal' && crystalBlock('{"type":"unknown"}') === '');
+check('배선: crystal 은 목록에 형식 판정·고정 폭과 함께', BLOCK_TYPES.crystal.normalize === normalizeCrystal && BLOCK_TYPES.crystal.fixedWidth);
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

@@ -10,6 +10,7 @@
  */
 import { createHash } from 'node:crypto';
 import { splitMessageParts, type MessagePart } from '../lib/message-parts.js';
+import { BLOCK_TYPES, FIXED_CARD_RE } from '../lib/chat-blocks.js';
 
 let pass = 0, fail = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -52,8 +53,8 @@ SAMPLES['수식·화학식'] = { content: '물은 H2O 이고 $$E = mc^2$$ 문장
 // ⑥ 스트리밍 — 미완성 카드·닫히지 않은 $$·작성 중 표
 SAMPLES['스트리밍 미완성 chart'] = { content: '설명 먼저.\n\n```json:chart\n{"title":"부분', streaming: true };
 SAMPLES['완료 뒤 미완성 chart(드롭)'] = { content: '설명 먼저.\n\n```json:chart\n{"title":"부분', streaming: false };
-// 지금 미완성 판정 목록엔 paper 가 없다 — 1단계에서 의도적으로 바뀔 골든(PLAN §1)
-SAMPLES['스트리밍 미완성 paper(현행: 안 감춤)'] = { content: '논문입니다.\n\n```json:paper\n{"title":"부분', streaming: true };
+// 1단계(블록 목록 한 곳)에서 미완성 판정에 paper 가 들어가 의도적으로 바뀐 골든 — 전엔 JSON 이 코드 블록으로 보였다
+SAMPLES['스트리밍 미완성 paper → 감춤'] = { content: '논문입니다.\n\n```json:paper\n{"title":"부분', streaming: true };
 SAMPLES['스트리밍 닫히지 않은 $$'] = { content: '식은 다음과 같다. $$\\frac{a}{b', streaming: true };
 SAMPLES['스트리밍 작성 중 표'] = { content: '정리하면:\n\n| 항목 | 값 |\n|---|---|\n| A | 1 |\n| B |', streaming: true };
 SAMPLES['완료된 표'] = { content: '정리하면:\n\n| 항목 | 값 |\n|---|---|\n| A | 1 |\n| B | 2 |', streaming: false };
@@ -108,7 +109,7 @@ const GOLDEN: Record<string, { types: string; sha: string }> = {
     "수식·화학식": { types: "text", sha: 'aaccbe91891d39d8' },
     "스트리밍 미완성 chart": { types: "text,chart_loading", sha: 'f29989b957aa1a98' },
     "완료 뒤 미완성 chart(드롭)": { types: "text", sha: '496643f770b8a8a1' },
-    "스트리밍 미완성 paper(현행: 안 감춤)": { types: "text", sha: 'e4cabdc5432a7bfa' },
+    "스트리밍 미완성 paper → 감춤": { types: "text,chart_loading", sha: '8eae88d09ddb8b23' },
     "스트리밍 닫히지 않은 $$": { types: "text,chart_loading", sha: '2c0c83b8620f54ff' },
     "스트리밍 작성 중 표": { types: "text", sha: '40af98c7d04b1670' },
     "완료된 표": { types: "text", sha: '808f57b0a8950d9a' },
@@ -132,6 +133,10 @@ check('계약: 미완성 카드는 스트리밍 중에만 로딩 자리', p(SAMP
 check('계약: 날씨 카드 바로 뒤 글은 앞으로', p(SAMPLES['날씨 카드 뒤 글 → 위로'].content) === 'text,weather');
 check('계약: treemap 은 chart 파트', p(SAMPLES['블록 treemap'].content) === 'text,chart,text');
 check('계약: smiles 는 chemical 파트', p(SAMPLES['블록 smiles'].content) === 'text,chemical,text');
+check('계약: 목록의 블록은 모두 미완성일 때 감춰진다', BLOCKS.every(t => p(`앞\n\n\`\`\`json:${t}\n{"a":`, true) === 'text,chart_loading'));
+check('계약: 표본이 블록 목록을 전부 덮는다', JSON.stringify([...BLOCKS].sort()) === JSON.stringify(Object.keys(BLOCK_TYPES).sort()));
+check('계약: 고정 폭은 movie·weather 만 빠진다', Object.entries(BLOCK_TYPES).filter(([, d]) => !d.fixedWidth).map(([n]) => n).join(',') === 'movie,weather'
+    && FIXED_CARD_RE.test('```json:treemap\n') && FIXED_CARD_RE.test('```json:biosim\n') && !FIXED_CARD_RE.test('```json:weather\n'));
 
 console.log(`\n${pass} 통과 / ${fail} 실패`);
 if (fail) process.exit(1);

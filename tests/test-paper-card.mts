@@ -10,6 +10,8 @@
  *   §3 이해상충 플래그를 되살리지 않는다 — 규칙 판정이 실제 41건에서 20% 넘게 틀렸다.
  */
 import fs from 'node:fs';
+import { splitMessageParts } from '../lib/message-parts';
+import { BLOCK_TYPES } from '../lib/chat-blocks';
 import { HumanMessage } from '@langchain/core/messages';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly';
 import { getSystemInstruction, getIntentPolicy } from '../server/agent/prompt';
@@ -901,10 +903,10 @@ console.log('\n§4k 주제 이탈 논문 — 커버리지로는 못 가른다, �
 
 console.log('\n§5 배선 — 카드가 실제로 화면까지 가는가');
 {
-    // 파트 나누기는 lib/message-parts.ts, 렌더 분기는 ChatMessage.tsx(PLAN_CHATMESSAGE_REFACTOR_261217 0단계)
-    const chat = read('../components/ChatMessage.tsx') + read('../lib/message-parts.ts');
-    check('블록 정규식이 paper 를 받는다', /\|paper\|/.test(chat) || /paper\|weather/.test(chat));
-    check('파서가 paper 를 분기한다', /blockType === 'paper'/.test(chat));
+    // 블록 배선은 lib/chat-blocks.ts 목록 하나(PLAN_CHATMESSAGE_REFACTOR_261217 1단계)
+    const chat = read('../components/ChatMessage.tsx');
+    check('블록 목록이 paper 를 받는다', BLOCK_TYPES.paper.part === 'paper');
+    check('파서가 paper 카드를 만든다', splitMessageParts('```json:paper\n{"papers":[]}\n```', false).map(x => x.type).join(',') === 'paper');
     check('렌더러를 디스패치한다', /part\.type === 'paper'/.test(chat) && /<PaperRenderer/.test(chat));
 
     check("카드 타입에 'paper' 가 있다", /'paper'/.test(read('../server/agent/card-tool-output.ts')));
