@@ -1,5 +1,7 @@
 # Plan Index
 
+- [ChatMessage.tsx 리팩토링](PLAN_CHATMESSAGE_REFACTOR_261217.md) · 1,216줄, 블록 type 목록 4곳 복사(미완성 판정에 `paper` 누락) → 파트 나누기 골든 하니스 먼저, 블록 목록 한 곳·렌더 표·훅 분리. 착수 전.
+
 - [멀티턴 근거 복원(Evidence Recall)](PLAN_EVIDENCE_RECALL_261217.md) · 검색 뒤 후속 턴 근거 보존·조건부 복원, 0단계(운영 로그 측정) 전 기획.
 
 - [지역 통계 지도 미리보기](PLAN_GEO_VISUALIZATION_261216.md) · 시도 인구밀도 단계구분도와 막대 차트 비교, 기획 초안.
