@@ -284,7 +284,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수) + ESLint 오류 
 | `test-new-messages.mts` | **등장 모션 "새 메시지" 판정** — 기록을 열고 마운트·세션 전환·기록 로딩·한 번에 3개 이상 복원은 모션 없음, 새 대화 첫 질문(null → 세션 id)·같은 세션 새 턴은 모션, StrictMode 이중 호출 결과 동일 (PLAN_MOTION_UX_261005 §7-3) |
 | `test-recency-hint.mts` | **최신 제품 질문 기준 시점 힌트** — 최신 제품·버전 표현(ko·en·es·fr)만 판정(옛 모델 지정·날씨·시각·직전 결과 참조는 제외), 사용자 시간대 연·월, Gemini `contents`·LangChain 메시지의 마지막 사용자 턴에만 붙이고 원본 불변, 두 공급자 경로 배선 (PLAN_WEB_SEARCH_QUALITY_261122 §3 W2) |
 | `test-status-event.mts` | **서버 진행 상태** — 라우터 → `lookup`(카드 후속 제외), 실제 검색 → `searching`(라우터 needsSearch 만으론 안 보냄), 중복·본문 후 금지. 실제 LangGraph `streamEvents` → 디스패처 → SSE 경로 (DEV_261010 §2-12) |
-| `test-language-guard.mts` | **문자 체계 혼입 탐지** — 한 단어 안 한글+키릴·한자 등(`алхим술이`·`십数만`, DB 감사 실사례)은 잡고 그리스 기호·한영 조사·일본어·괄호 없는 한자 병기(`사士`)는 통과, 카드·코드·URL·LaTeX 보호, `[turn].mixedScript`·LangSmith 메타데이터 배선과 본문 미노출 (PLAN_OUTPUT_LANGUAGE_GUARD_261210) |
+| `test-language-guard.mts` | **문자 체계 혼입 탐지** — 한 단어 안 한글+키릴·한자 등(`алхим술이`·`십数만`, DB 감사 실사례)은 잡고 그리스 기호·한영 조사·일본어·괄호 없는 한자 병기(`사士`)는 통과, 카드·코드·URL·LaTeX 보호, `[turn].mixedScript`·LangSmith 메타데이터 배선과 본문 미노출 (PLAN_OUTPUT_LANGUAGE_GUARD_261210) · **문장부호 뒤에 붙은 드문 문자 토막**(`높아집니다.ાજુ`, 12-17 GPT-5.6 luna — 마침표로 갈려 낱말 혼합으로 안 잡혔다)은 잡고 공백으로 떨어진 외국어 단어·붙은 라틴/한자는 제외 |
 | `test-pubchem-badge.mts` | **화학 카드 PubChem 배지** — 이름으로 찾았을 때만 "PubChem 검증", SMILES 로 되찾은 것은 AI 생성(`[B]` 사례), 빈 SMILES 카드 거르기, 렌더러·ChatMessage 배선, smiles 조각의 결정·고체 금지 문구(가짜 fetch, CHEM-CRYSTAL-01 · DEV_261211) |
 | `test-crystal.mts` | **결정구조 계산** — 5유형 배위수·Z·최근접 거리(교과서 값), 그림 원자 수·결합 수·겹침 없음, PDB 칸 형식(CRYST1·HETATM·CONECT), 입력 검증(모르는 type·원소 기호 아님·격자 상수 표 우선·범위), 프롬프트 유형 목록 = 코드·chemistry 전용, ChatMessage 배선 (PLAN_CRYSTAL_VIZ_261211) |
 

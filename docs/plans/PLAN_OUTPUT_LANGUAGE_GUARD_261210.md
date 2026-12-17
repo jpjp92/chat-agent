@@ -25,6 +25,7 @@
 - 단어(공백·문장부호로 나눈 토막) 안에 **글자 문자 체계가 둘 이상**이고, 그 조합이 허용 목록 밖이면 "혼합 단어".
 - 대상 문자 체계: Hangul · Latin · Cyrillic · Han · Hiragana · Katakana · Arabic · Hebrew · Thai · Devanagari · Armenian · Georgian. **Greek 은 제외**(θ·α·Ω 기호), 숫자·기호(Common)·결합 문자(Inherited)도 제외.
 - 허용 조합: 괄호 없는 한자 병기(한글 뒤 같은 글자 수 한자 `사士`, 12-10 실측 오탐) · Hangul+Latin(`API를`) · Han+Hiragana/Katakana·Hiragana+Katakana(일본어) · Latin+Han/Hiragana/Katakana(`iPhone手机`). 그 밖(Hangul+Cyrillic, Hangul+Han, Latin+Cyrillic 동형 문자 등)은 혼합.
+- **붙은 드문 문자 토막(12-17 추가)**: 공백 없는 토막에 드문 문자(아랍·히브리·태국·인도계·동남아 등 — 라틴·한자·가나·키릴 제외)가 다른 글자와 붙어 있으면 한 건. 실측 `높아집니다.ાજુ`(GPT-5.6 luna, 마침표 뒤 구자라트)는 마침표에서 낱말이 갈려 위 규칙으로 안 잡혔다. 대상 문자 체계에 Bengali·Gurmukhi·Gujarati·Oriya·Tamil·Telugu·Kannada·Malayalam·Sinhala·Myanmar·Khmer·Lao·Tibetan·Ethiopic 추가. 로그 형식(`n`·`scripts`)은 그대로 — [DEV_261217 §7](../logs/2026/12/DEV_261217.md).
 - 검사에서 빼는 구간: 코드 펜스(```` ```json:* ```` 카드 포함)·인라인 코드·URL·LaTeX(`$…$`).
 - 사용자가 외국어를 요청한 답(러시아어 번역 등)은 단어가 통째로 그 문자라 혼합이 아니다 — 응답 언어 판정은 1단계에 넣지 않는다.
 

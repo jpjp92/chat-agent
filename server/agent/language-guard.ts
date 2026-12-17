@@ -8,8 +8,20 @@
 const LETTER_SCRIPTS = [
     'Hangul', 'Latin', 'Cyrillic', 'Han', 'Hiragana', 'Katakana',
     'Arabic', 'Hebrew', 'Thai', 'Devanagari', 'Armenian', 'Georgian',
+    'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala',
+    'Myanmar', 'Khmer', 'Lao', 'Tibetan', 'Ethiopic',
 ] as const;
 type LetterScript = (typeof LETTER_SCRIPTS)[number];
+
+/**
+ * 앞 글자에 공백 없이 붙어 나오면 이탈로 보는 드문 문자 체계 — `높아집니다.ાજુ` 처럼 마침표 뒤에 붙으면 낱말 분리에서
+ * 따로 떨어져 "한 단어 안 혼합"으로 안 잡힌다. 라틴·한자·가나·키릴은 뺀다(`GPT-6의`·`東京(도쿄)` 처럼 붙는 게 정상).
+ */
+const GLUED_SUSPECT = new Set<LetterScript>([
+    'Arabic', 'Hebrew', 'Thai', 'Devanagari', 'Armenian', 'Georgian',
+    'Bengali', 'Gurmukhi', 'Gujarati', 'Oriya', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sinhala',
+    'Myanmar', 'Khmer', 'Lao', 'Tibetan', 'Ethiopic',
+]);
 
 const SCRIPT_RE = LETTER_SCRIPTS.map(s => [s, new RegExp(`\\p{Script=${s}}`, 'u')] as const);
 
@@ -70,12 +82,24 @@ export const findMixedScriptWords = (text: string): MixedScriptResult => {
     const words: string[] = [];
     const scripts = new Set<LetterScript>();
     if (!text) return { n: 0, scripts: [], words };
-    for (const w of stripProtected(text).split(WORD_SPLIT)) {
-        if (!w) continue;
-        const mixed = isMixedWord(w);
-        if (!mixed) continue;
-        words.push(w);
-        for (const s of mixed) scripts.add(s);
+    for (const token of stripProtected(text).split(/\s+/)) {
+        if (!token) continue;
+        let found = false;
+        for (const w of token.split(WORD_SPLIT)) {
+            if (!w) continue;
+            const mixed = isMixedWord(w);
+            if (!mixed) continue;
+            found = true;
+            words.push(w);
+            for (const s of mixed) scripts.add(s);
+        }
+        if (found) continue;
+        // 낱말로는 깨끗해도 공백 없는 토막에 드문 문자가 다른 글자와 붙어 있으면 한 건
+        const glued = scriptsOf(token);
+        if (glued.length >= 2 && glued.some(sc => GLUED_SUSPECT.has(sc))) {
+            words.push(token);
+            for (const s of glued) scripts.add(s);
+        }
     }
     return { n: words.length, scripts: LETTER_SCRIPTS.filter(s => scripts.has(s)), words };
 };
