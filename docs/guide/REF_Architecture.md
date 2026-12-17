@@ -628,26 +628,35 @@ flowchart LR
 
 ## Client Rendering Pipeline
 
-`components/ChatMessage.tsx` 가 스트림 텍스트를 마크다운으로 렌더한다. 렌더러 카드는 ` ```json:<type> ` 펜스를 가로채 컴포넌트로 교체하고, 나머지는 `react-markdown` 이 처리한다.
+`components/ChatMessage.tsx` 가 스트림 텍스트를 마크다운으로 렌더한다. 두 단계로 나뉜다.
+
+| 단계 | 위치 | 하는 일 |
+|------|------|------|
+| 파트 나누기 | [lib/message-parts.ts](../../lib/message-parts.ts) `splitMessageParts(content, isStreaming)` — 순수 함수 | ` ```json:<type> ` 펜스를 찾아 카드 파트로(JSON 끝 쉼표 보정 → `JSON.parse`, 실패 시 블록 폐기, `smiles`·`crystal` 은 형식 판정 통과만), 사이 글은 전처리해 글 파트로. 스트리밍 중 덜 온 카드·닫히지 않은 `$$` 는 감추고 로딩 자리(`chart_loading`), 작성 중 표는 `gateStreamingTables` 로 숨김. 날씨 카드 바로 뒤 글은 카드 위로 |
+| 그리기 | `ChatMessage.tsx` `renderContent` | 파트 종류별 렌더러(지연 로드) 또는 `react-markdown` |
+
+파트 나누기 결과는 골든 하니스 [tests/test-message-parts.mts](../../tests/test-message-parts.mts) 가 고정한다 — 바꾸면 의도된 변경인지 확인하고 골든을 갱신한다. 리팩토링 진행 상황은 [PLAN_CHATMESSAGE_REFACTOR_261217](../plans/PLAN_CHATMESSAGE_REFACTOR_261217.md).
 
 ```
-remarkGfm → remarkMath({ singleDollarTextMath: false }) → remarkCjkFriendly   →  rehypeKatex
+remarkGfm({ singleTilde: false }) → remarkMath({ singleDollarTextMath: false }) → remarkCjkFriendly   →  rehypeKatex
 ```
+플러그인 목록은 [utils/chatMarkdown.ts](../../utils/chatMarkdown.ts) `CHAT_REMARK_PLUGINS` 한 곳에 있다(하니스 `test-chat-markdown` 이 같은 목록을 쓴다).
 
 **순서와 옵션에 각각 이유가 있다:**
 
 | 요소 | 이유 |
 |------|------|
+| `singleTilde: false` | 기본값이면 물결표 하나도 취소선이라 "3~5도, 40~60%" 사이가 그어진다. 예전엔 `~` 를 `&#126;` 로 바꿔 피했는데 코드 표기 안에선 엔티티가 안 풀려 `0.01&#126;0.99` 가 보였다(DEV_261217 §5) |
 | `singleDollarTextMath: false` | 단일 `$` 를 수식으로 보면 `$100 ~ $200` 같은 금액이 수식으로 먹힌다. 대신 프롬프트가 `$$` 를 **의무**로 규정한다(DEV_260801 §3-1) |
 | `remarkCjkFriendly` | CommonMark 우측 플랭킹 규칙상 닫는 `**` 가 **구두점 뒤 + 한글 조사 앞**이면 닫히지 않는다. `**1.40%**를` 가 원문 그대로 노출됐다(`**3.10%**,` 는 정상). "수치+단위+조사"는 한국어에서 흔해 재발 위험이 크다(DEV_260801 §3-4) |
 | 순서 (gfm → cjk-friendly) | 플러그인 README 권장 순서 |
 
 - 회귀 고정: `scripts/test-markdown-emphasis.mjs` — 강조가 **생겨야 하는** 케이스와 **생기면 안 되는** 케이스(`5 * 3 * 2`, `a_b_c`), `$$` 계약을 함께 잠근다. 이 조합을 바꾸면 돌린다.
   > `scripts/test-*` 는 `.gitignore` 대상이라 **레포에 올라가지 않는다**(로컬 검증용). 클론한 환경엔 없다.
-- **카드 폭은 말풍선이 정한다.** 렌더러는 모두 `w-full` 이고 답 말풍선은 내용 폭으로 줄어들므로, 카드 밑 본문이 짧거나 없으면 같은 카드도 좁아진다. 그래서 시각화·목록 카드 블록이 있는 답은 말풍선을 고정 폭으로 연다(`hasFixedCard` — 데스크톱 92%·모바일 98%, 영화·날씨는 따로). **새 `json:<type>` 블록을 추가하면 이 판별식에도 넣는다** — 예전엔 차트·약국·법률만 있었고 `treemap` 은 판별식이 `chart` 만 찾아 빠져 있었다(DEV_261211 §5). 렌더러 바깥 틀에 `w-full` 이 없으면 고정 말풍선 안에서도 좁다(별자리 카드가 그랬다).
+- **카드 폭은 말풍선이 정한다.** 렌더러는 모두 `w-full` 이고 답 말풍선은 내용 폭으로 줄어들므로, 카드 밑 본문이 짧거나 없으면 같은 카드도 좁아진다. 그래서 시각화·목록 카드 블록이 있는 답은 말풍선을 고정 폭으로 연다(`ChatMessage.tsx` `hasFixedCard` — 데스크톱 92%·모바일 98%, 영화·날씨는 따로). **새 `json:<type>` 블록을 추가하면 이 판별식에도 넣는다**(리팩토링 1단계 뒤엔 블록 목록 한 곳의 속성으로) — 예전엔 차트·약국·법률만 있었고 `treemap` 은 판별식이 `chart` 만 찾아 빠져 있었다(DEV_261211 §5). 렌더러 바깥 틀에 `w-full` 이 없으면 고정 말풍선 안에서도 좁다(별자리 카드가 그랬다).
 - 차트 렌더러(`ChartRenderer.tsx`)는 결측값을 **`null` 로 보존**한다(ApexCharts 는 `null` 을 선 끊김으로 그린다). 예전엔 `0` 으로 채워 "없는 데이터"가 "값이 0"으로 보였다(DEV_260801 §3-2).
 
-**텍스트 전처리는 최소로 유지한다.** 현재 남은 것은 `<br>` → `·` 치환과 `1~10` → `1&#126;10`(GFM 취소선 오인 방지) 둘뿐이다.
+**텍스트 전처리는 최소로 유지한다.** `lib/message-parts.ts` 안에 있다 — 수식 보정(`utils/mathNormalize.ts`), `<br>` → `·` 치환, 스트리밍 중 닫히지 않은 코드 펜스·`**` 닫기. 물결표 치환(`1~10` → `1&#126;10`)은 12-17 제거(위 `singleTilde`).
 
 - 예전엔 한글 볼드 보정용 정규식이 세 군데 있었는데, **앞 강조의 닫는 `**` 와 뒤 강조의 여는 `**` 를 한 쌍으로 오인**해 뒤쪽 강조를 깨뜨렸다(DEV_260801 §3-4-1). 파서 규칙 문제를 정규식으로 우회하려던 시도였고, `remarkCjkFriendly` 도입으로 불필요해져 제거했다.
 - 전처리를 추가·수정하면 `scripts/test-markdown-emphasis.mjs` 의 `preprocess()` 도 같이 맞춰야 한다. 그 스크립트 초판은 **파서만** 검사해 전처리 버그를 통과시켰다.

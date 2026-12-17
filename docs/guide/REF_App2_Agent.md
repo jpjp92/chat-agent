@@ -156,7 +156,7 @@ else:                        state.conditions.extend(conditions) # 누적
 | 컨텍스트 믹스인 상태 설계 | ⏸ 보류 | LangGraph.js Annotation은 믹스인 조립이 부자연스럽고, 2순위를 하면 증식 압력이 줄어듦 |
 | `BaseNode` 자동 계측(OTEL/log_server) | ❌ | 수신 백엔드 부재 + Hobby 로그 1시간 휘발. 별도 검토에서 결론 |
 | `llm_json_repair` | ❌ | +1 LLM 왕복으로 TTFT·비용·실패 지점 증가. 렌더러 JSON 15/15 유효 (DEV_260724 판단 유지) |
-| `StreamUiSplitter` 접미사 hold | ❌→⚠️ 값어치 하락 | [ChatMessage.tsx:506-541](../../components/ChatMessage.tsx#L506-L541)이 이미 미완성 viz 블록을 숨기고 로딩 표시. 남는 건 한 프레임 |
+| `StreamUiSplitter` 접미사 hold | ❌→⚠️ 값어치 하락 | [lib/message-parts.ts](../../lib/message-parts.ts) `splitMessageParts` 가 이미 미완성 viz 블록을 숨기고 로딩 표시. 남는 건 한 프레임 |
 | `###UI_JSON###` 고정 JSON 응답 | ❌ | 우리는 펜스 기반 렌더러 위에 서 있고, 구조화 JSON은 **산문 토큰 스트리밍을 포기**해야 함(그들도 마커 뒤는 버퍼링) — 체감 지연 악화 |
 | `PreProcessStep`/`@parallel` | ❌ | 노드 4개 규모에 과잉 |
 | slot filling 15종 | ❌ | 도메인 특화(가입/변경 업무). 우리는 슬롯필링 업무 없음 |

@@ -105,7 +105,7 @@ check('띄어 쓴 영문 별칭은 괄호 안으로(Vitamin C (ascorbic acid))',
 console.log('\n── 빈 SMILES 카드는 만들지 않는다 (GPT-6 luna SrTiO₃ 1/5) ──');
 check('빈 문자열·공백·없음·문자열 아님 → 그리지 않음', [{ smiles: '' }, { smiles: '  ' }, {}, { smiles: 3 }, null].every(d => !hasDrawableSmiles(d)));
 check('정상 SMILES·원자 하나는 그린다(원소일 수 있다)', hasDrawableSmiles({ smiles: 'CCO' }) && hasDrawableSmiles({ smiles: '[B]' }));
-check('배선: ChatMessage 가 빈 SMILES 블록을 거른다', /if \(hasDrawableSmiles\(jsonData\)\) parts\.push\(\{ type: 'chemical'/.test(readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8')));
+check('배선: 파트 나누기가 빈 SMILES 블록을 거른다', /if \(hasDrawableSmiles\(jsonData\)\) parts\.push\(\{ type: 'chemical'/.test(readFileSync(new URL('../lib/message-parts.ts', import.meta.url), 'utf8')));
 
 console.log('\n── 렌더러 배선 ──');
 const renderer = readFileSync(new URL('../components/ChemicalRenderer.tsx', import.meta.url), 'utf8');

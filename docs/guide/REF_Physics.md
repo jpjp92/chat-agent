@@ -11,7 +11,7 @@ AI 시안 5개 중 4개가 경사면 벡터 방향을 틀렸고(DEV_261103), can
 | 형식 판정·범위 | `lib/physics/params.ts` — `normalizePhysics` |
 | 렌더러 | `components/PhysicsDiagram.tsx` (Tailwind, `dark:`, ko·en·es·fr — 키 누락은 타입 검사가 잡는다. 소수점은 언어와 무관하게 `.`) |
 | PNG 저장 | `components/physics-export.ts` — 카드 SVG 복제 + 계산된 색을 속성으로 옮김 + 제목·조건 줄, 2배 래스터. 파일명 `physics-inclined-plane-30deg-2kg.png` 식 |
-| 분기 | `components/ChatMessage.tsx` — 판정 통과는 SVG, 실패(옛 형식)는 `LegacyDiagramNotice` 안내 |
+| 분기 | 블록 추출 `lib/message-parts.ts`, 렌더 분기 `components/ChatMessage.tsx` — 판정 통과는 SVG, 실패(옛 형식)는 `LegacyDiagramNotice` 안내 |
 | 프롬프트 | `server/agent/prompt.ts` `diagram` 조각 — physics 의도일 때만 실린다 |
 | 하니스 | `tests/test-physics-diagram.mts` — 방향 내적·수치 검산·라벨 겹침(경사면 672·포물선 600·충돌 324·자유물체도 288 장면)·재생 시각 6건 |
 | 계획·경위 | [PLAN_PHYSICS_SVG_261103](../plans/PLAN_PHYSICS_SVG_261103.md) · [DEV_261103](../logs/2026/11/DEV_261103.md) · 시간 진행 [PLAN_PHYSICS_SIM_261205](../plans/PLAN_PHYSICS_SIM_261205.md) · [DEV_261206](../logs/2026/12/DEV_261206.md) §3·§4 |

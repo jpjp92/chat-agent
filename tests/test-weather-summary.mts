@@ -53,7 +53,8 @@ const out = run();
 check('SSE — 카드 다음에 문장(카드 뒤 답과 글이 한곳에)', out.indexOf('서울은 현재') > out.indexOf('```json:weather') && out.indexOf('```json:weather') >= 0, out.slice(0, 80));
 check('SSE — lang 옵션(en)', run('en').includes('right now'));
 
-const cm = fs.readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8');
+// 날씨 순서 바꾸기는 파트 나누기(lib/message-parts.ts)로 옮겨졌다(PLAN_CHATMESSAGE_REFACTOR_261217 0단계)
+const cm = fs.readFileSync(new URL('../lib/message-parts.ts', import.meta.url), 'utf8');
 check('화면: 날씨 카드 바로 뒤 글을 카드 위로 그린다(서버는 카드 먼저 — 카드 지연 없음)',
     /parts\[i\]\.type === 'weather' && parts\[i \+ 1\]\.type === 'text'[\s\S]{0,80}\[parts\[i\], parts\[i \+ 1\]\] = \[parts\[i \+ 1\], parts\[i\]\]/.test(cm));
 

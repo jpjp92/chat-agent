@@ -15,7 +15,7 @@ Reference prompts for testing the `json:movie` renderer and the multiplex showti
 
 ```
 영화 질의 → router(movie_search) → generator(movieTool) → json:movie{region,defaults}
-   → fast-pass(LLM 우회) → ChatMessage 파싱 → MovieRenderer
+   → fast-pass(LLM 우회) → 파트 나누기(`lib/message-parts.ts`) → MovieRenderer
    → 체인별 GET /api/showtimes (마운트·드롭다운 변경 시) → 스켈레톤 → 카드
 ```
 

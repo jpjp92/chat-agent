@@ -105,7 +105,8 @@ check('crystal 조각은 chemistry 에만 — biology·physics·general 엔 없�
 check('지원 밖 구조는 블록 없이 글로', /Structures outside these types[\s\S]{0,120}NO json:crystal block/.test(chemP));
 check('이상적 모형임을 본문에 밝히게 한다', /IDEAL cubic model/.test(chemP));
 check('smiles 조각: 결정엔 SMILES 금지 유지', /output NO json:smiles block for them/.test(chemP));
-const cm = readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8');
+// 파트 나누기는 lib/message-parts.ts, 렌더 분기는 ChatMessage.tsx — 배선 검사는 둘을 함께 본다(PLAN_CHATMESSAGE_REFACTOR_261217 0단계)
+const cm = readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8') + readFileSync(new URL('../lib/message-parts.ts', import.meta.url), 'utf8');
 check('ChatMessage: 형식 판정을 통과한 블록만 카드로', /const crystal = normalizeCrystal\(jsonData\);\s*if \(crystal\) parts\.push/.test(cm));
 check('ChatMessage: 블록 정규식 3곳에 crystal', (cm.match(/biosim\|(?:mathplot\|)?crystal\|drug/g) ?? []).length === 3);
 

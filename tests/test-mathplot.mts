@@ -83,7 +83,7 @@ check('π 눈금 라벨', piTicks(-Math.PI, Math.PI).map(t => t.label).join(' ')
 
 // 6. 배선 — 라우터 의도·프롬프트 조각·채팅 블록
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
-const router = read('server/agent/nodes/router.ts'), prompt = read('server/agent/prompt.ts'), cm = read('components/ChatMessage.tsx');
+const router = read('server/agent/nodes/router.ts'), prompt = read('server/agent/prompt.ts'), cm = read('components/ChatMessage.tsx') + read('lib/message-parts.ts'); // 파트 나누기는 lib/message-parts.ts(PLAN_CHATMESSAGE_REFACTOR_261217 0단계)
 check('라우터: math 의도 정의 + 허용 목록', /- "math"\s+: learning or doing MATHEMATICS/.test(router) && /"data_viz", "math", "general"\]/.test(router));
 check('라우터: 수학은 검색 끔(needs_search false 예시에 함수 그래프)', /math \(including plotting a function/.test(router));
 check('프롬프트: math → mathplot 조각만, 수학 INTENT FOCUS 에 멀티턴 이어 설명', /math: \['mathplot'\]/.test(prompt) && /\[INTENT FOCUS: MATH\]/.test(prompt) && /In follow-up turns, continue from the earlier explanation and card/.test(prompt));

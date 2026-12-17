@@ -18,7 +18,7 @@
 
 ### 1-A. 렌더러 JSON 파서 견고성 (파트 A ①②) — 모델 무관
 
-현재: `components/ChatMessage.tsx` 가 정규식 블록 추출 + trailing comma 치환 → `JSON.parse`, 실패 시 블록 폐기.
+현재: `lib/message-parts.ts` `splitMessageParts`(12-17 `ChatMessage.tsx` 에서 분리)가 정규식 블록 추출 + trailing comma 치환 → `JSON.parse`, 실패 시 블록 폐기.
 
 - **① `raw_decode` 방식** — 첫 완전한 JSON 값만 파싱(뒤 잡텍스트 내성). 현재 `JSON.parse` 는 JSON 뒤 군더더기에 "Extra data" 로 전체 실패 → 블록 소멸.
 - **② 스트리밍 마커 부분-hold** — 마커(` ```json:chart `)가 청크 경계에 반쪽만 걸칠 때 접미사를 hold. 현재 `.split()` 은 깜빡임 가능.

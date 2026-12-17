@@ -1,7 +1,7 @@
 # ChatMessage.tsx 리팩토링
 
 - 작성일: 2026-12-17 KST
-- 상태: 기획 — 착수 전, 동작 변경 없음이 원칙
+- 상태: 진행 — 0단계 완료(12-17), 동작 변경 없음이 원칙
 - 관련: [DEV_261217 §5·§8](../logs/2026/12/DEV_261217.md)(물결표 치환 3곳 복사 → 버그) · [REF_Architecture](../guide/REF_Architecture.md)(카드 폭) · [카드 미리보기](PLAN_CARD_PREVIEW_SHOTS_261211.md) · skill `viz-block`
 
 ## 1. 왜
@@ -46,6 +46,12 @@
 | **4. 나머지 분리** | `MarkdownComponents`+`CodeBlock` → `components/chat-message/markdown.tsx`, 첨부 → `attachments.tsx`, 출처 미리보기 상태 → `useSourcePreview` 훅, TTS·복사·길게 누르기 → `useMessageActions` | 화면 동작 수동 확인(출처 호버·키보드, TTS, 길게 누르기 메뉴) |
 
 목표: `ChatMessage.tsx` 500줄 안팎(조립만), 새 블록 추가는 `BLOCK_TYPES` 한 줄 + 렌더 표 한 줄.
+
+### 0단계 결과 (12-17)
+- 643–791줄을 [lib/message-parts.ts](../../lib/message-parts.ts) `splitMessageParts(content, isStreaming)` 로 옮김 — 원본과 diff 하면 `parts` 타입 선언(→ `MessagePart`)과 빈 줄 하나만 다르다. `ChatMessage.tsx` 1,216 → 1,066줄.
+- 골든 [tests/test-message-parts.mts](../../tests/test-message-parts.mts) 표본 39개 + 계약 4개. 표본은 합성문(사용자 대화 원문을 저장소에 두지 않음). 변조(날씨 순서 끔·`<br>` 치환 문자) → 각각 4건·1건 실패로 잡힘.
+- 소스 배선 검사 5개 하니스(`test-crystal`·`test-mathplot`·`test-paper-card`·`test-pubchem-badge`·`test-weather-summary`)는 두 파일을 함께 읽게 바꿨다 — 1단계에서 `BLOCK_TYPES` 검사로 대체.
+- 확인된 현행 동작(골든에 그대로 고정): 스트리밍 중 덜 온 `paper` 블록은 코드 블록으로 보인다(1단계에서 고침) · 스트리밍 중 닫히지 않은 `$$` 도 로딩 자리(`chart_loading`)를 띄운다.
 
 ## 4. 같이 바꿀 것
 

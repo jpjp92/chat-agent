@@ -901,7 +901,8 @@ console.log('\n§4k 주제 이탈 논문 — 커버리지로는 못 가른다, �
 
 console.log('\n§5 배선 — 카드가 실제로 화면까지 가는가');
 {
-    const chat = read('../components/ChatMessage.tsx');
+    // 파트 나누기는 lib/message-parts.ts, 렌더 분기는 ChatMessage.tsx(PLAN_CHATMESSAGE_REFACTOR_261217 0단계)
+    const chat = read('../components/ChatMessage.tsx') + read('../lib/message-parts.ts');
     check('블록 정규식이 paper 를 받는다', /\|paper\|/.test(chat) || /paper\|weather/.test(chat));
     check('파서가 paper 를 분기한다', /blockType === 'paper'/.test(chat));
     check('렌더러를 디스패치한다', /part\.type === 'paper'/.test(chat) && /<PaperRenderer/.test(chat));
