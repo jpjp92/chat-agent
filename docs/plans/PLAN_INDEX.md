@@ -1,5 +1,7 @@
 # Plan Index
 
+- [멀티턴 근거 복원(Evidence Recall)](PLAN_EVIDENCE_RECALL_261217.md) · 검색 뒤 후속 턴 근거 보존·조건부 복원, 0단계(운영 로그 측정) 전 기획.
+
 - [지역 통계 지도 미리보기](PLAN_GEO_VISUALIZATION_261216.md) · 시도 인구밀도 단계구분도와 막대 차트 비교, 기획 초안.
 
 - [출처 미리보기 안정화](PLAN_SOURCE_PREVIEW_261215.md) · 초기 UI `23f859c`, 인터랙션 `baf7142`, 이전 대화 복원 `5f6e762`. 배포 후 SRC 실기기 확인 대기.
