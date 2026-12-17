@@ -603,7 +603,10 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
         </div>
       )}
 
+      {/* autoComplete off — iOS 크롬은 폼 입력에 자동완성 도구줄(비밀번호·카드·주소)을 띄우고, 첫 글자에 그 줄이 다시 배치되며
+          화면이 한 번 튄다. 채팅 입력에는 자동완성이 필요 없다(DEV_261217 §6). */}
       <form
+        autoComplete="off"
         onSubmit={handleSubmit}
         onDragOver={disabled ? undefined : handleDragOver}
         onDragLeave={disabled ? undefined : handleDragLeave}
@@ -636,6 +639,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
         {/* textarea — 모바일·데스크톱 한 줄: flex-1 인라인 / 데스크톱 여러 줄: basis-full+order-first로 첫 줄 전체 폭(2단) */}
         <textarea
           ref={textareaRef}
+          autoComplete="off"
           value={input}
           onChange={(e) => {
             // 수동 타이핑 시 텍스트 중복 및 덮어쓰기 방어를 위해 STT 즉시 중단
