@@ -6,7 +6,7 @@ import { CRYSTAL_SAMPLES, CRYSTAL_STORED_BLOCKS } from '../../../lib/crystal/sam
 import { Role, type Language, type Message } from '../../../types';
 
 // 표본 — 대표 입력(lib/crystal/samples)은 JSON 으로 직렬화, 저장 블록은 모델이 낸 원문 그대로. 사용자 대화 아님
-type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio' | 'pharmacy' | 'hospital' | 'vet' | 'movie' | 'mathplot' | 'biosim'; block: string };
+type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio' | 'pharmacy' | 'hospital' | 'vet' | 'movie' | 'mathplot' | 'biosim' | 'paper'; block: string };
 // 수학 그래프(PLAN_MATHPLOT_261213) — 슬라이더·π 눈금·점근선·계단 끊김·못 읽는 식 안내
 const MATH_SAMPLES: [string, string, unknown][] = [
     ['abs', '수학 절대값 변환(슬라이더)', { title: '절대값 함수의 평행이동', expressions: [{ expr: '|x|', label: 'y = |x|' }, { expr: 'a|x - h| + k', label: 'y = a|x − h| + k' }],
@@ -57,6 +57,20 @@ const PLACE_SAMPLES: [string, Sample['kind'], string, unknown][] = [
         hospitals: PT.map(([lat, lon], i) => ({ name: `미리보기내과의원 ${i + 1}`, address: `서울 강남구 강남대로 ${300 + i * 9}`, phone: '02-000-0000', url: '', type: '내과', doctor_count: 0, established: '', lat, lon })) }],
     ['movie', 'movie', '장소 영화관 강남', { region: '강남', defaults: { cgv: { code: '0056', nm: '강남' }, lotte: { code: '1|1|1023', nm: '도곡' }, mega: { code: '1372', nm: '강남' } } }],
 ];
+// 논문 카드 — 요청한 논문·관련 논문·못 찾은 제목(PLAN_IMPROVEMENT_ORDER_261218 §2-3). 가상의 논문
+const pp = (pmid: string, title: string, extra: Record<string, unknown> = {}) => ({ pmid, title, journal: 'Preview Journal', year: '2024',
+    authors: ['Kim A', 'Lee B'], evidence: null, retracted: false, doi: null, url: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
+    summary: '미리보기용 가상 요약입니다. 실제 논문이 아닙니다.', summaryKind: 'conclusion', ...extra });
+const PAPER_SAMPLES: [string, string, unknown][] = [
+    ['requested', '논문 — 요청 1 + 관련 2', { query: 'Torque-generating units of the bacterial flagellar motor', source: 'pubmed', total: 3, retracted: [], noAbstract: [],
+        papers: [pp('100001', 'Torque-generating units of the bacterial flagellar motor are rotary motors', { requested: true, evidence: 'review' }),
+            pp('100002', 'Structure of the flagellar stator complex'), pp('100003', 'Mechanosensing in bacterial motility')] }],
+    ['notfound', '논문 — 요청 제목 못 찾음 + 관련 2', { query: 'Ghost paper title', source: 'pubmed', total: 2, retracted: [], noAbstract: [],
+        notFound: ['A paper title that does not exist in PubMed'],
+        papers: [pp('100004', 'Related study one'), pp('100005', 'Related study two')] }],
+    ['topic', '논문 — 일반 주제 검색(표시 없음)', { query: 'sleep memory', source: 'pubmed', total: 120, retracted: [], noAbstract: [],
+        papers: [pp('100006', 'Sleep and memory consolidation'), pp('100007', 'Slow-wave sleep and recall')] }],
+];
 const SAMPLES: Record<string, Sample> = {
     ...Object.fromEntries(Object.entries(CRYSTAL_SAMPLES).map(([k, v]) => [k, { note: `결정 ${v.title} — 대표 입력`, kind: 'crystal', block: JSON.stringify(v, null, 2) }])),
     ...Object.fromEntries(Object.entries(CRYSTAL_STORED_BLOCKS).map(([k, v]) => [`stored-${k}`, { note: `결정 ${k} — 저장 블록 원문`, kind: 'crystal', block: v }])),
@@ -76,6 +90,7 @@ const SAMPLES: Record<string, Sample> = {
     // 장소 카드 인라인 지도(PLAN_INLINE_MAP_261213) — 가상의 장소·좌표(강남역 근처). 지도는 서버 env KAKAO_JS_API_KEY + 도메인 등록이 있어야 뜬다
     ...Object.fromEntries(BIOSIM_SAMPLES.map(([k, note, data]) => [`biosim-${k}`, { note, kind: 'biosim' as const, block: JSON.stringify(data, null, 2) }])),
     ...Object.fromEntries(MATH_SAMPLES.map(([k, note, data]) => [`math-${k}`, { note, kind: 'mathplot' as const, block: JSON.stringify(data, null, 2) }])),
+    ...Object.fromEntries(PAPER_SAMPLES.map(([k, note, data]) => [`paper-${k}`, { note, kind: 'paper' as const, block: JSON.stringify(data, null, 2) }])),
     ...Object.fromEntries(PLACE_SAMPLES.map(([k, kind, note, data]) => [`place-${k}`, { note, kind, block: JSON.stringify(data, null, 2) }])),
 };
 

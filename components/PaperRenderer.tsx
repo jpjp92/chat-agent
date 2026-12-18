@@ -25,6 +25,11 @@ interface Paper {
     summary?: string;
     /** 요약이 진짜 결론인가(`conclusion`), 위치로 추측한 발췌인가(`excerpt`), 초록이 없나(`none`). */
     summaryKind?: 'conclusion' | 'excerpt' | 'none' | null;
+    /**
+     * 사용자가 가리킨 논문(도구가 제목으로 찾아 맞춘 것, paper-tool `titles`).
+     * 사진·PDF·직접 입력·이전 대화 어디서 온 제목인지는 카드에 없어 "요청한" 으로만 부른다.
+     */
+    requested?: boolean;
 }
 
 interface PaperData {
@@ -43,6 +48,8 @@ interface PaperData {
      * 빼지만 **같은 칸에 담지 않는다** — 철회는 "믿지 마라", 이건 "우리가 요약을 못 한다" 다.
      */
     noAbstract?: Paper[];
+    /** 가리킨 제목 중 PubMed 에서 못 찾은 것 — 이때 목록의 논문은 그 논문이 아니다 */
+    notFound?: string[];
     error?: string;
 }
 
@@ -63,6 +70,7 @@ const T: Record<Lang, {
     excludedTitle: string; excludedNote: string;
     noAbstractTitle: string; noAbstractNote: string;
     lookupFailed: string; lookupFailedNote: Record<Source, string>;
+    requested: string; related: string; notFoundTitle: string; notFoundNote: string;
 }> = {
     ko: {
         heading: '근거 논문',
@@ -79,6 +87,7 @@ const T: Record<Lang, {
         noAbstractTitle: '초록이 없어 요약하지 못한 논문', noAbstractNote: 'PubMed 에 초록이 등록돼 있지 않아 내용을 요약할 수 없었습니다. 논문 자체의 문제가 아니니 원문을 직접 확인해 보세요.',
         excludedTitle: '철회되어 제외된 논문', excludedNote: '철회된 논문은 근거 목록에서 빼두었습니다. 다른 곳에서 이 논문을 보더라도 결과를 신뢰하지 마세요.',
         excerpt: '초록 발췌', noAbstract: '초록이 공개되지 않은 논문입니다.',
+        requested: "요청한 논문", related: "관련 논문", notFoundTitle: "찾지 못한 요청 논문", notFoundNote: "PubMed 에서 이 제목과 맞는 논문을 찾지 못했습니다. 카드의 다른 논문은 이 논문이 아닙니다.",
     },
     en: {
         heading: 'Supporting research',
@@ -95,6 +104,7 @@ const T: Record<Lang, {
         noAbstractTitle: 'No abstract — not summarised', noAbstractNote: 'PubMed holds no abstract for these, so they could not be summarised. That is a gap in the record, not a flaw in the paper — open the original to read it.',
         excludedTitle: 'Excluded — retracted', excludedNote: 'Retracted papers are kept out of the evidence list. If you meet one elsewhere, do not rely on its results.',
         excerpt: 'Abstract excerpt', noAbstract: 'No abstract is available for this paper.',
+        requested: "Requested paper", related: "Related papers", notFoundTitle: "Requested paper not found", notFoundNote: "No PubMed record matched this title. The other papers on this card are not it.",
     },
     es: {
         heading: 'Estudios de referencia',
@@ -111,6 +121,7 @@ const T: Record<Lang, {
         noAbstractTitle: 'Sin resumen — no sintetizados', noAbstractNote: 'PubMed no tiene resumen de estos artículos, así que no se pudieron sintetizar. Es una laguna del registro, no un defecto del artículo: consulte el original.',
         excludedTitle: 'Excluidos por retractación', excludedNote: 'Los artículos retractados quedan fuera de la lista de evidencia. Si los encuentra en otro sitio, no confíe en sus resultados.',
         excerpt: 'Extracto del resumen', noAbstract: 'Este artículo no tiene resumen disponible.',
+        requested: "Artículo solicitado", related: "Artículos relacionados", notFoundTitle: "Artículo solicitado no encontrado", notFoundNote: "Ningún registro de PubMed coincide con este título. Los demás artículos de la tarjeta no son ese.",
     },
     fr: {
         heading: 'Études de référence',
@@ -127,6 +138,7 @@ const T: Record<Lang, {
         noAbstractTitle: 'Sans résumé — non synthétisés', noAbstractNote: "PubMed ne contient aucun résumé pour ces articles ; ils n'ont donc pas pu être synthétisés. C'est une lacune de la notice, pas un défaut de l'article — consultez l'original.",
         excludedTitle: 'Exclus — rétractés', excludedNote: 'Les articles rétractés sont écartés de la liste de preuves. Si vous en croisez un ailleurs, ne vous fiez pas à ses résultats.',
         excerpt: 'Extrait du résumé', noAbstract: 'Aucun résumé disponible pour cet article.',
+        requested: "Article demandé", related: "Articles liés", notFoundTitle: "Article demandé introuvable", notFoundNote: "Aucune notice PubMed ne correspond à ce titre. Les autres articles de la carte ne sont pas celui-là.",
     },
 };
 
@@ -169,6 +181,27 @@ const ARXIV_BADGE = {
     preprint: 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-300',
 } as const;
 
+/** 요청한 논문 칩 — 목록·철회·초록없음 칸 어디에 있든 같은 모양 */
+const RequestedBadge: React.FC<{ label: string }> = ({ label }) => (
+    <span className="inline-flex items-center gap-1 rounded-md bg-indigo-100 px-1.5 py-0.5 align-[1px] text-[11px] font-bold text-indigo-700 dark:bg-indigo-400/15 dark:text-indigo-200">
+        <i className="fa-solid fa-bookmark text-[9px]" aria-hidden="true" />
+        {label}
+    </span>
+);
+
+/** 못 찾은 요청 제목 — 다른 논문이 그 논문인 것처럼 읽히지 않게 카드 위쪽에 밝힌다 */
+const NotFoundBox: React.FC<{ titles: string[]; title: string; note: string }> = ({ titles, title, note }) => (
+    <div className="mb-3 rounded-2xl border border-amber-200/80 bg-amber-50/60 px-3.5 py-3 text-left dark:border-amber-300/20 dark:bg-amber-400/[0.06] sm:px-4">
+        <p className="text-[12px] font-bold text-amber-800 dark:text-amber-200">
+            <i className="fa-solid fa-circle-question mr-1.5" aria-hidden="true" />{title}
+        </p>
+        <ul className="mt-1.5 flex flex-col gap-1">
+            {titles.map(t => <li key={t} className="break-words text-[13px] font-medium text-slate-700 dark:text-slate-200">“{t}”</li>)}
+        </ul>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-amber-700/90 dark:text-amber-200/70">{note}</p>
+    </div>
+);
+
 const formatAuthors = (authors: string[] | undefined, moreTpl: string): string => {
     if (!authors?.length) return '';
     if (authors.length <= 3) return authors.join(', ');
@@ -185,6 +218,9 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
     const papers = data?.papers ?? [];
     const retracted = data?.retracted ?? [];
     const noAbstract = data?.noAbstract ?? [];
+    const notFound = (data?.notFound ?? []).filter(t => typeof t === 'string' && t.trim());
+    // 가리킨 논문이 있는 카드에서만 "관련 논문" 으로 나눈다 — 일반 주제 검색 카드는 지금 그대로
+    const hasRequest = notFound.length > 0 || [...papers, ...retracted, ...noAbstract].some(p => p.requested);
 
     if (!papers.length && !retracted.length && !noAbstract.length) {
         /**
@@ -199,6 +235,9 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                 <i className={`${failed ? 'fa-solid fa-circle-exclamation' : 'fa-regular fa-file-lines'} mb-2 block text-2xl`} />
                 <p className="text-sm">{failed ? tt.lookupFailed : tt.notFound}</p>
                 {failed && <p className="mt-1 text-xs">{tt.lookupFailedNote[source]}</p>}
+                {!failed && notFound.length > 0 && (
+                    <div className="mt-3"><NotFoundBox titles={notFound} title={tt.notFoundTitle} note={tt.notFoundNote} /></div>
+                )}
             </div>
         );
     }
@@ -227,16 +266,24 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                 </div>
             </div>
 
-            {/* 목록 */}
+            {notFound.length > 0 && <NotFoundBox titles={notFound} title={tt.notFoundTitle} note={tt.notFoundNote} />}
+
+            {/* 목록 — 가리킨 논문이 앞 번호를 받는다(paper-tool). 그 뒤 첫 논문 위에 "관련 논문" 구분 */}
             <div className="flex w-full flex-col gap-2">
-                {pageItems.map(paper => {
+                {pageItems.map((paper, i) => {
                     const evidence = source === 'pubmed' && paper.evidence ? EVIDENCE_STYLE[paper.evidence] : null;
+                    const at = page * PAGE_SIZE + i;
+                    const relatedStart = hasRequest && !paper.requested && (at === 0 || papers[at - 1]?.requested);
                     return (
+                        <React.Fragment key={paper.pmid ?? paper.arxivId ?? paper.url}>
+                        {relatedStart && (
+                            <p className="mt-1 px-1 text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">{tt.related}</p>
+                        )}
                         <article
-                            key={paper.pmid ?? paper.arxivId ?? paper.url}
-                            className="w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white/60 px-3.5 py-3 dark:border-white/[0.06] dark:bg-white/[0.04] sm:px-4 sm:py-4"
+                            className={`w-full overflow-hidden rounded-2xl border bg-white/60 px-3.5 py-3 dark:bg-white/[0.04] sm:px-4 sm:py-4 ${paper.requested ? 'border-indigo-300/80 dark:border-indigo-300/30' : 'border-slate-200/80 dark:border-white/[0.06]'}`}
                         >
                             <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                                {paper.requested && <RequestedBadge label={tt.requested} />}
                                 {paper.retracted && (
                                     <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-[11px] font-bold text-red-700 dark:bg-red-500/15 dark:text-red-300">
                                         {tt.retracted}
@@ -313,6 +360,7 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                                 )}
                             </div>
                         </article>
+                        </React.Fragment>
                     );
                 })}
             </div>
@@ -336,6 +384,7 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                     <ul className="mt-2 flex flex-col gap-2">
                         {retracted.map(paper => (
                             <li key={paper.pmid ?? paper.url} className="text-[13px]">
+                                {paper.requested && <span className="mr-1.5"><RequestedBadge label={tt.requested} /></span>}
                                 <span className="mr-1.5 rounded-md bg-red-100 px-1.5 py-0.5 align-[1px] text-[11px] font-bold text-red-700 dark:bg-red-500/15 dark:text-red-300">
                                     {tt.retracted}
                                 </span>
@@ -375,6 +424,7 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                     <ul className="mt-2 flex flex-col gap-2">
                         {noAbstract.map(paper => (
                             <li key={paper.pmid ?? paper.url} className="text-[13px]">
+                                {paper.requested && <span className="mr-1.5"><RequestedBadge label={tt.requested} /></span>}
                                 <span className="font-medium text-slate-600 dark:text-slate-400">{paper.title}</span>
                                 <a
                                     href={paper.url}

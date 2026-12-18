@@ -8,6 +8,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PaperRenderer } from '../components/PaperRenderer';
+import { splitMessageParts } from '../lib/message-parts';
 
 let failures = 0;
 const check = (label: string, ok: boolean, detail = '') => {
@@ -204,6 +205,56 @@ console.log('\n§R7 4개 언어 — 새 칸 문구가 전부 번역돼 있는가
         htmls.en.includes('Abstract excerpt') && htmls.es.includes('Extracto') && htmls.fr.includes('Extrait'));
     // 지원하지 않는 언어는 한국어로 떨어진다(렌더러 계약)
     check('모르는 언어는 ko 로 폴백한다', render(data, 'de' as never) === htmls.ko);
+}
+
+console.log('\n§R8 요청한 논문 · 관련 논문 · 못 찾은 제목(paper-tool titles — PLAN_IMPROVEMENT_ORDER_261218 §2-3)');
+{
+    const count = (h: string, s: string) => h.split(s).length - 1;
+    // 요청 1편 + 관련 2편
+    const mixed = render({ query: 'q', source: 'pubmed', total: 3, retracted: [], noAbstract: [],
+        papers: [paper({ pmid: '1', title: 'Asked', requested: true }), paper({ pmid: '2', title: 'Rel A' }), paper({ pmid: '3', title: 'Rel B' })] });
+    check('요청한 논문에 칩 하나', count(mixed, '요청한 논문') === 1);
+    check('관련 논문 구분은 요청 논문 뒤 한 번', count(mixed, '관련 논문') === 1
+        && mixed.indexOf('Asked') < mixed.indexOf('관련 논문') && mixed.indexOf('관련 논문') < mixed.indexOf('Rel A'));
+    // 일반 주제 검색 — 아무 표시도 없다(지금 그대로)
+    const plain = render({ query: 'q', source: 'pubmed', total: 2, retracted: [], noAbstract: [], papers: [paper({ pmid: '1' }), paper({ pmid: '2' })] });
+    check('일반 검색 카드엔 요청·관련 표시 없음', !plain.includes('요청한 논문') && !plain.includes('관련 논문') && !plain.includes('찾지 못한'));
+    // 요청만 있는 카드 — 관련 구분 없음
+    const only = render({ query: 'q', source: 'pubmed', total: 1, retracted: [], noAbstract: [], papers: [paper({ requested: true })] });
+    check('요청 논문뿐이면 관련 구분 없음', only.includes('요청한 논문') && !only.includes('관련 논문'));
+    // 못 찾은 제목 — 남은 논문은 전부 관련, 제목을 밝힌다
+    const miss = render({ query: 'q', source: 'pubmed', total: 2, retracted: [], noAbstract: [], notFound: ['Ghost Paper Title'],
+        papers: [paper({ pmid: '1', title: 'Rel A' }), paper({ pmid: '2', title: 'Rel B' })] });
+    check('못 찾은 제목을 밝힌다', miss.includes('찾지 못한 요청 논문') && miss.includes('Ghost Paper Title'));
+    check('못 찾았으면 남은 논문 위에 관련 구분', count(miss, '관련 논문') === 1 && miss.indexOf('관련 논문') < miss.indexOf('Rel A'));
+    check('못 찾았으면 요청 칩은 없다', !miss.includes('요청한 논문'));  // 상자 제목은 '찾지 못한 요청 논문' — 칩 문구와 다르다
+    // 0건 + 못 찾은 제목 — 빈손 화면에도 제목
+    const empty = render({ query: 'q', source: 'pubmed', total: 0, papers: [], retracted: [], noAbstract: [], notFound: ['Ghost Paper Title'] });
+    check('0건이어도 못 찾은 제목을 밝힌다', empty.includes('조건에 맞는 논문을 찾지 못했습니다') && empty.includes('Ghost Paper Title'));
+    // 조회 실패면 못 찾았다고 말하지 않는다(장애 ≠ 없음)
+    const failed = render({ query: 'q', source: 'pubmed', total: 0, papers: [], retracted: [], noAbstract: [], notFound: ['Ghost'], error: 'x' });
+    check('조회 실패엔 못 찾은 제목 상자 없음', !failed.includes('찾지 못한 요청 논문'));
+    // 요청 논문이 철회·초록없음 칸으로 갔어도 칩
+    const side = render({ query: 'q', source: 'pubmed', total: 2, papers: [paper({ pmid: '9', title: 'Rel' })],
+        retracted: [paper({ pmid: '7', title: 'Asked R', retracted: true, requested: true })],
+        noAbstract: [paper({ pmid: '8', title: 'Asked N', summary: '', summaryKind: 'none', requested: true })] });
+    check('철회·초록없음 칸의 요청 논문에도 칩', count(side, '요청한 논문') === 2 && side.indexOf('관련 논문') < side.indexOf('Rel'));
+    // 페이지를 넘겨도 구분은 경계에서만(6편: 요청 1 + 관련 5 → 1쪽에만)
+    const many = render({ query: 'q', source: 'pubmed', total: 6, retracted: [], noAbstract: [],
+        papers: [paper({ pmid: '1', requested: true }), ...[2, 3, 4, 5, 6].map(n => paper({ pmid: String(n) }))] });
+    check('1쪽에 관련 구분 한 번', count(many, '관련 논문') === 1);
+    // 답 본문 → 파트 → 화면: 카드 블록을 나눈 뒤에도 requested·notFound 가 남는다(정규화가 지우지 않는다)
+    const answer = '첫 문단.\n\n```json:paper\n' + JSON.stringify({ query: 'q', source: 'pubmed', total: 2, retracted: [], noAbstract: [], notFound: ['Ghost'],
+        papers: [paper({ pmid: '1', title: 'Asked', requested: true }), paper({ pmid: '2', title: 'Rel' })] }) + '\n```';
+    const part = splitMessageParts(answer, false).find(p => p.type === 'paper');
+    const viaParts = part ? render(part.data) : '';
+    check('답 본문의 카드 블록 → 화면까지 요청·관련·못 찾은 제목', viaParts.includes('요청한 논문') && viaParts.includes('관련 논문') && viaParts.includes('Ghost'));
+    // 4개 언어
+    const langs = Object.fromEntries(LANGS.map(l => [l, render({ query: 'q', source: 'pubmed', total: 2, retracted: [], noAbstract: [], notFound: ['G'],
+        papers: [paper({ pmid: '1', requested: true }), paper({ pmid: '2' })] }, l)]));
+    check('4개 언어 문구', langs.en.includes('Requested paper') && langs.en.includes('Related papers') && langs.en.includes('Requested paper not found')
+        && langs.es.includes('Artículo solicitado') && langs.es.includes('Artículos relacionados')
+        && langs.fr.includes('Article demandé') && langs.fr.includes('Articles liés'));
 }
 
 console.log(`\n${failures === 0 ? '✅ 전부 통과' : `🔴 실패 ${failures}건`}`);
