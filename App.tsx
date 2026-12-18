@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import SidebarAccount from './components/SidebarAccount';
 import ModelSelect from './components/ModelSelect';
 import ChatSidebar from './components/ChatSidebar';
@@ -18,6 +18,8 @@ import { useChatSessions } from './src/hooks/useChatSessions';
 import { useChatStream } from './src/hooks/useChatStream';
 import { resolveStoredModel, type ChatModelId } from './src/lib/models';
 import { loadGoogleIdentity } from './src/lib/google-id';
+// `?vv=1` 진단 표시 — 켰을 때만 받는다
+const ViewportDebug = lazy(() => import('./components/ViewportDebug'));
 // katex CSS 는 ChatMessage.tsx(지연 로드 청크) 안에서 import 한다 — 초기 CSS 를 키우지 않으려고
 
 const App: React.FC = () => {
@@ -29,6 +31,7 @@ const App: React.FC = () => {
     return resolveStoredModel(storedModel);
   });
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const [vvDebug] = useState(() => new URLSearchParams(window.location.search).get('vv') === '1');
   // 추천 칩 클릭 → 입력창 채움 (ts로 같은 칩 재클릭도 재발화)
   const [prefill, setPrefill] = useState<{ text: string; ts: number; attach?: boolean } | null>(null);
 
@@ -337,6 +340,7 @@ const App: React.FC = () => {
         : 'linear-gradient(135deg, #f0f2ff 0%, #eef2ff 40%, #e6fff7 100%)'
       }}
     >
+      {vvDebug && <Suspense fallback={null}><ViewportDebug /></Suspense>}
       {/* 배경 오브 */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
         {isDark ? (
