@@ -223,7 +223,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수) + ESLint 오류 
 | `test-pill-web.mts` | **약 식별 웹 후보** — "후보 줄"(제품·제조사·각인·제형·색상·URL) 파싱(낱알식별 도메인 밖 링크 버림)과 서버가 만드는 웹 후보 표 + DB 참고 표(생성 모델이 규칙 충돌로 웹 후보를 버리던 것, 11-28) |
 | `test-pill-vision.mts` | **약 식별 비전 정규화** — 면별 상태(미촬영 면 검색 제외)·혼동 글자 대안 거르기·재촬영 조건(각인 못 읽음 + 나쁜 사진/판독 불가 면)·확인 못 한 면(11-29, P1) |
 | `test-pill-crop.mts` | **약 사진 알약 영역 자르기** — 합성 이미지로: 작게 찍힌 알약만 자르고, 이미 큰 알약·비슷한 후보 둘·물체 없음은 원본(엉뚱한 곳을 자르면 원본보다 나빠진다, 11-29 P2-6 A) |
-| `test-message-parts.mts` | **답 본문 → 파트 나누기 골든**(`lib/message-parts.ts` `splitMessageParts`, 블록 목록 `lib/chat-blocks.ts`) — ChatMessage 리팩토링 안전망. 표본 42개(블록 17종·정규화 탈락·깨진 JSON·카드 여럿·날씨 순서·전처리 — 블록 앞/끝 글 차이 포함·스트리밍 미완성/`$$`/표)의 파트 종류 + JSON 해시, 계약 7개(목록의 모든 블록이 미완성일 때 감춰짐·표본이 목록을 덮음·고정 폭 예외 movie·weather). 골든은 의도된 동작 변경일 때만 바꾼다(`GOLDEN_PRINT=1` 로 다시 뽑기, 12-17 1단계: 미완성 `paper` 감춤) (PLAN_CHATMESSAGE_REFACTOR_261217) |
+| `test-message-parts.mts` | **답 본문 → 파트 나누기 골든**(`lib/message-parts.ts` `splitMessageParts`, 블록 목록 `lib/chat-blocks.ts`) — ChatMessage 리팩토링 안전망. 표본 42개(블록 17종·정규화 탈락·깨진 JSON·카드 여럿·날씨 순서·전처리 — 블록 앞/끝 글 차이 포함·스트리밍 미완성/`$$`/표)의 파트 종류 + JSON 해시, 계약 9개(목록의 모든 블록이 미완성일 때 감춰짐·표본이 목록을 덮음·고정 폭 예외 movie·weather·약 칩 `extractDrugChips` 끝 쉼표·칩 없음 — DEV_261218 §5). 골든은 의도된 동작 변경일 때만 바꾼다(`GOLDEN_PRINT=1` 로 다시 뽑기, 12-17 1단계: 미완성 `paper` 감춤) (PLAN_CHATMESSAGE_REFACTOR_261217) |
 | `test-chat-markdown.mts` | **채팅 답 마크다운 물결표** — 렌더러와 같은 `CHAT_REMARK_PLUGINS` 로 파싱: 코드 표기·코드 블록 안 `~` 원문 유지(`0.01&#126;0.99` 노출 회귀), 한 문단 범위 여러 개에 취소선 없음(`singleTilde: false`), `~~ ~~` 취소선 유지, ChatMessage 에 엔티티 치환 재도입 금지 (DEV_261217 §5) |
 | `test-ddg-parse.mts` | 웹 검색 HTML 파싱 — 실제 응답 조각을 픽스처로 고정 |
 | `test-thinking-config.mts` | Gemini 모델별 thinking level/budget 하한과 강등 규칙 |

@@ -10,7 +10,7 @@ import ReactMarkdown from 'react-markdown';
 import { CHAT_REMARK_PLUGINS } from '../utils/chatMarkdown';
 import rehypeKatex from 'rehype-katex';
 import { Role, Message, UserProfile, type Language } from '../types';
-import { splitMessageParts } from '../lib/message-parts';
+import { extractDrugChips, splitMessageParts } from '../lib/message-parts';
 import { FIXED_CARD_RE } from '../lib/chat-blocks';
 import { CardPart } from './chat-message/CardPart';
 import { MessageAttachments } from './chat-message/attachments';
@@ -188,18 +188,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
           </div>
 
           {!isUser && (() => {
-            // 본문에서 약 칩 추출
-            const drugChips: { name: string; pharmUrl?: string }[] = [];
-            if (message.content) {
-              const drugRegex = /```json\s*:\s*drug\s*\n([\s\S]*?)\n```/gi;
-              let m;
-              while ((m = drugRegex.exec(message.content)) !== null) {
-                try {
-                  const d = JSON.parse(m[1]);
-                  if (d.name) drugChips.push({ name: d.name, pharmUrl: d.pharm_url });
-                } catch {}
-              }
-            }
+            const drugChips = message.content ? extractDrugChips(message.content) : [];
             const hasGrounding = message.groundingSources && message.groundingSources.length > 0;
             if (!hasGrounding && drugChips.length === 0) return null;
             return (

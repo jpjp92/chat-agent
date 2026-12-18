@@ -9,7 +9,7 @@
  * 골든 다시 뽑기: `GOLDEN_PRINT=1 npx tsx tests/test-message-parts.mts`
  */
 import { createHash } from 'node:crypto';
-import { splitMessageParts, type MessagePart } from '../lib/message-parts.js';
+import { extractDrugChips, splitMessageParts, type MessagePart } from '../lib/message-parts.js';
 import { BLOCK_TYPES, FIXED_CARD_RE } from '../lib/chat-blocks.js';
 
 let pass = 0, fail = 0;
@@ -144,6 +144,13 @@ check('계약: 목록의 블록은 모두 미완성일 때 감춰진다', BLOCKS
 check('계약: 표본이 블록 목록을 전부 덮는다', JSON.stringify([...BLOCKS].sort()) === JSON.stringify(Object.keys(BLOCK_TYPES).sort()));
 check('계약: 고정 폭은 movie·weather 만 빠진다', Object.entries(BLOCK_TYPES).filter(([, d]) => !d.fixedWidth).map(([n]) => n).join(',') === 'movie,weather'
     && FIXED_CARD_RE.test('```json:treemap\n') && FIXED_CARD_RE.test('```json:biosim\n') && !FIXED_CARD_RE.test('```json:weather\n'));
+
+// 약 칩은 카드와 같은 파서 — 끝 쉼표 블록에서 카드만 뜨고 칩이 빠지던 어긋남(DEV_261218 §5)
+const drugTrailing = around('drug', '{"name":"타이레놀정500밀리그램","pharm_url":"https://example.com/d",}');
+check('계약: 끝 쉼표 약 블록 — 카드와 칩이 함께', p(drugTrailing) === 'text,drug,text'
+    && JSON.stringify(extractDrugChips(drugTrailing)) === JSON.stringify([{ name: '타이레놀정500밀리그램', pharmUrl: 'https://example.com/d' }]));
+check('계약: 약 칩 — 이름 없는·깨진·다른 블록은 칩 없음', extractDrugChips(
+    around('drug', '{"pharm_url":"x"}') + around('drug', '{"name":') + around('chart', '{"name":"차트"}')).length === 0);
 
 console.log(`\n${pass} 통과 / ${fail} 실패`);
 if (fail) process.exit(1);

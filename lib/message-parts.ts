@@ -27,6 +27,28 @@ const parseBlockJson = (raw: string): unknown => JSON.parse(raw
     .replace(/\[\s*,/g, '[')            // 배열 첫 쉼표
     .replace(/,\s*\]/g, ']'));          // ] 앞 끝 쉼표
 
+/**
+ * 답 아래 약 칩(connectdi 검색 링크)용 약 이름 — 카드와 같은 블록 정규식·관대한 파서를 써서
+ * 끝 쉼표가 붙은 블록이면 카드만 뜨고 칩이 빠지는 어긋남을 막는다.
+ */
+export const extractDrugChips = (content: string): { name: string; pharmUrl?: string }[] => {
+    const chips: { name: string; pharmUrl?: string }[] = [];
+    const re = blockFenceRegex();
+    let m;
+    while ((m = re.exec(content)) !== null) {
+        if (m[1].toLowerCase() !== 'drug') continue;
+        try {
+            const d = parseBlockJson(m[2]) as { name?: unknown; pharm_url?: unknown } | null;
+            if (d && typeof d.name === 'string' && d.name) {
+                chips.push({ name: d.name, pharmUrl: typeof d.pharm_url === 'string' ? d.pharm_url : undefined });
+            }
+        } catch {
+            // 카드도 건너뛴 블록 — 칩도 없다
+        }
+    }
+    return chips;
+};
+
 export const splitMessageParts = (content: string, isStreaming: boolean): MessagePart[] => {
     const parts: MessagePart[] = [];
     const blockRegex = blockFenceRegex();
