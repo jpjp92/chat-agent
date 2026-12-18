@@ -6,16 +6,22 @@ on:
   pull_request:
     branches: [main, dev]
 
+# 잇따라 push 하면 같은 브랜치의 이전 실행은 취소한다 — 마지막 커밋만 보면 된다
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # 운영 Vercel 프로젝트(chat-agent)와 같은 버전 — 실제로 도는 런타임으로 검사한다(REF_CICD)
+          node-version: 24
           cache: npm
-      - run: npm ci
+      - run: npm ci --no-audit --no-fund
       - run: npm run verify
