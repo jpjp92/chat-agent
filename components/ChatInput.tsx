@@ -662,7 +662,8 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
 
         {/* 컨트롤 — 한 줄일 때 textarea 오른쪽 / 데스크톱 여러 줄: flex-wrap으로 둘째 줄 오른쪽 */}
         <div className="flex-shrink-0 flex items-center gap-0.5 sm:gap-1">
-            <div className="hidden md:block">
+            {/* 모델 ↔ 마이크는 넓게, 마이크 ↔ 전송은 붙여 — 동작 버튼 둘이 한 묶음으로 보이게 */}
+            <div className="hidden md:block md:mr-2">
               <ModelSelect language={language} selectedModel={selectedModel} onModelChange={onModelChange} opensDown={welcome} />
             </div>
 
@@ -670,21 +671,25 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
               <button
                 type="button"
                 onClick={toggleListening}
-                // 폭만 줄이고 전송 버튼과의 간격을 없애 마이크를 전송 쪽으로 — 묶음이 오른쪽 정렬이라 모델 칩도 같이 따라간다
-                className={`w-8 h-9 sm:w-9 sm:h-10 -mr-0.5 sm:-mr-1 rounded-full flex items-center justify-center transition-all ${isListening ? 'bg-red-500 text-white shadow-lg animate-pulse' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all ${isListening ? 'bg-red-500 text-white shadow-lg animate-pulse' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-white/5'
                   }`}
               >
                 <i className={`fa-solid ${isListening ? 'fa-microphone' : 'fa-microphone-lines'} text-sm`}></i>
               </button>
             )}
 
+            {/* 전송은 채운 원 — 화살표만으론 눈에 안 띈다. 누르는 영역은 마이크와 같은 크기로 두고 원만 조금 작게 */}
             <button
               type="submit"
               disabled={(!input.trim() && selectedAttachments.length === 0) || disabled}
-              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all ${(!input.trim() && selectedAttachments.length === 0) || disabled ? 'text-slate-300 dark:text-white/20' : 'text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10'
-                }`}
+              className="group w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center"
             >
-              <i className="fa-solid fa-arrow-up text-base sm:text-sm"></i>
+              <span className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-colors ${(!input.trim() && selectedAttachments.length === 0) || disabled
+                ? 'bg-slate-200 text-white dark:bg-white/10 dark:text-white/30'
+                : 'bg-primary-600 text-white group-hover:bg-primary-700 dark:bg-primary-500 dark:group-hover:bg-primary-400'
+                }`}>
+                <i className="fa-solid fa-arrow-up text-sm"></i>
+              </span>
             </button>
         </div>
       </form>

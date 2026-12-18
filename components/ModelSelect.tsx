@@ -21,7 +21,6 @@ export default function ModelSelect({ language, selectedModel, onModelChange, op
   const [isModelMenuOpen, setIsModelMenuOpen] = useState(false);
   const [modelMenuMaxH, setModelMenuMaxH] = useState<number>();
   const selectedModelOption = CHAT_MODEL_OPTIONS.find(option => option.id === selectedModel) ?? CHAT_MODEL_OPTIONS[0];
-  const { accent, highlight } = modelColors[selectedModelOption.section] ?? modelColors.legacy;
   const mobileAccent = selectedModelOption.section === 'gemini'
     ? 'text-sky-800 dark:text-sky-200/80'
     : selectedModelOption.section === 'openai'
@@ -32,9 +31,13 @@ export default function ModelSelect({ language, selectedModel, onModelChange, op
     : selectedModelOption.section === 'openai'
       ? 'from-violet-700 to-fuchsia-700 dark:from-violet-200 dark:to-fuchsia-300'
       : 'from-slate-700 to-slate-500 dark:from-slate-200 dark:to-slate-400';
-  const modelStyle = alignStart
-    ? `bg-transparent hover:bg-slate-200/40 dark:hover:bg-white/5 ${mobileAccent}`
-    : `bg-gradient-to-r hover:brightness-95 dark:hover:brightness-125 ${accent} ${highlight}`;
+  // 입력창 칩은 배경 없이 옅은 글자색만 — 진한 칩이 전송 버튼보다 눈에 띄었다(DEV_261218 §8). 공급사 구분은 색으로 남긴다
+  const inputAccent = selectedModelOption.section === 'gemini'
+    ? 'text-sky-600 dark:text-sky-200/80'
+    : selectedModelOption.section === 'openai'
+      ? 'text-violet-600 dark:text-violet-200/80'
+      : 'text-slate-500 dark:text-slate-300';
+  const modelStyle = `bg-transparent hover:bg-slate-200/40 dark:hover:bg-white/5 ${alignStart ? mobileAccent : inputAccent}`;
 
   useEffect(() => {
     if (!isModelMenuOpen) return;
