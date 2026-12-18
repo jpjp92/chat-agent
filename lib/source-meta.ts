@@ -26,8 +26,28 @@ export const faviconDomain = (source: { uri: string; title?: string; siteName?: 
   return host;
 };
 
-export const faviconUrl = (domain: string): string =>
-  `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=32`;
+// 국가 도메인 앞 2단계 이름(`bbc.co.uk`·`snu.ac.kr`) — 이걸 건너뛰어야 대표 이름이 나온다
+const SECOND_LEVEL = new Set(['co', 'ac', 'go', 'or', 'ne', 're', 'pe', 'com', 'net', 'org', 'gov', 'edu']);
+/** 이니셜 색 개수 — `SourceFavicon` 의 색 표와 길이를 맞춘다 */
+export const SOURCE_BADGE_TONES = 8;
+
+/**
+ * 출처 아이콘 = 대표 이름 첫 글자 + 도메인으로 정한 고정 색.
+ * 외부 파비콘 서비스를 부르면 사용자 IP·출처 도메인이 그쪽으로 가서 쓰지 않는다(PLAN_IMPROVEMENT_ORDER_261218 §2-1).
+ * 대표 이름: 최상위 도메인과 국가 2단계 이름을 뺀 마지막 이름(`news.naver.com`→naver, `bbc.co.uk`→bbc).
+ * 같은 사이트의 하위 도메인은 같은 색이 되게 색도 대표 이름으로 고른다. 글자가 영숫자가 아니면 null(지구본).
+ */
+export const sourceBadge = (domain: string): { letter: string; tone: number } | null => {
+  const labels = domain.trim().toLowerCase().replace(/\.$/, '').split('.').filter(Boolean);
+  if (labels.length < 2) return null;
+  labels.pop();
+  if (labels.length >= 2 && SECOND_LEVEL.has(labels[labels.length - 1])) labels.pop();
+  const name = labels[labels.length - 1];
+  if (!/^[a-z0-9]/.test(name) || name.startsWith('xn--')) return null;
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { letter: name[0].toUpperCase(), tone: h % SOURCE_BADGE_TONES };
+};
 
 const bareHost = (x: string) => x.toLowerCase().replace(/^www\./, '');
 

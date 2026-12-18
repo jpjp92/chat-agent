@@ -166,7 +166,7 @@ const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
         <div className="overflow-y-auto overscroll-contain px-5 pt-1 pb-2 space-y-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="flex items-center justify-center w-[22px] h-[22px] shrink-0 rounded-md bg-slate-100 dark:bg-white/90">
-              <SourceFavicon domain={domain} className="w-[18px] h-[18px]" iconClassName="text-[12px] text-slate-500" />
+              <SourceFavicon domain={domain} className="w-[18px] h-[18px]" iconClassName="text-[12px] text-slate-500" textClassName="text-[10px]" />
             </span>
             <span className="text-[12px] font-normal text-slate-500 dark:text-slate-400 truncate">
               {showDomain ? domain : (source.siteName || domain)}

@@ -3,25 +3,32 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { GroundingSource, Language } from '../types';
 import { sourceKindOf, type SourceKind } from '../lib/source-kind';
-import { faviconDomain, faviconUrl, getValidSources, resolveSourceDisplay } from '../lib/source-meta';
+import { faviconDomain, getValidSources, resolveSourceDisplay, sourceBadge } from '../lib/source-meta';
 
-/** 파비콘 로딩 실패·도메인 없음 시 깨진 이미지 대신 지구본 아이콘을 표시한다. */
-export const SourceFavicon: React.FC<{ domain: string; className?: string; iconClassName?: string }> = ({
+// tailwind 가 lib/ 를 훑지 않아 색 클래스는 여기에. 흰 글자가 작은 크기에서도 읽히는 진한 색만 — 순서를 바꾸면 사이트별 색이 바뀐다
+const BADGE_TONES = [
+  'bg-indigo-600', 'bg-violet-600', 'bg-sky-700', 'bg-teal-700',
+  'bg-emerald-700', 'bg-amber-700', 'bg-rose-600', 'bg-slate-600',
+];  // 길이 = SOURCE_BADGE_TONES(test-source-meta 가 확인)
+
+/** 출처 아이콘 — 이니셜 원(외부 파비콘 요청 없음), 도메인이 없거나 글자를 못 고르면 지구본. */
+export const SourceFavicon: React.FC<{ domain: string; className?: string; iconClassName?: string; textClassName?: string }> = ({
   domain,
   className = 'w-4 h-4',
   iconClassName = 'text-[12px] text-slate-400',
+  textClassName = 'text-[9px]',
 }) => {
-  const [failed, setFailed] = useState(false);
-  if (!domain || failed) {
+  const badge = domain ? sourceBadge(domain) : null;
+  if (!badge) {
     return <i className={`fa-solid fa-globe ${iconClassName}`} aria-hidden="true" />;
   }
   return (
-    <img
-      src={faviconUrl(domain)}
-      alt=""
-      className={className}
-      onError={() => setFailed(true)}
-    />
+    <span
+      aria-hidden="true"
+      className={`inline-flex items-center justify-center shrink-0 rounded-full font-bold leading-none text-white select-none ${BADGE_TONES[badge.tone]} ${textClassName} ${className}`}
+    >
+      {badge.letter}
+    </span>
   );
 };
 
@@ -56,7 +63,7 @@ const SourceChip: React.FC<{ source: GroundingSource; kinds?: KindLabels }> = ({
     className="inline-flex items-center min-h-[44px] px-4 py-2 rounded-full bg-slate-50 dark:bg-white/[0.07] border border-slate-200 dark:border-white/10 hover:border-primary-500 dark:hover:border-primary-400/60 transition-all group"
   >
     <span className="mr-2 inline-flex items-center justify-center w-3.5 h-3.5 shrink-0">
-      <SourceFavicon domain={faviconDomain(source)} className="w-3.5 h-3.5" iconClassName="text-[11px] text-slate-400" />
+      <SourceFavicon domain={faviconDomain(source)} className="w-3.5 h-3.5" iconClassName="text-[11px] text-slate-400" textClassName="text-[8px]" />
     </span>
     {source.citationNumber && (
       <span className="mr-1.5 text-[10px] font-black text-primary-600 dark:text-primary-400">[{source.citationNumber}]</span>
@@ -198,7 +205,7 @@ const SourceBar: React.FC<{
       >
         <span className="flex -space-x-1.5">
           {icons.map(d => (
-            <img key={d} src={faviconUrl(d)} alt="" className="w-4 h-4 rounded-full bg-white ring-2 ring-slate-50 dark:ring-slate-700" />
+            <SourceFavicon key={d} domain={d} className="w-4 h-4 ring-2 ring-slate-50 dark:ring-slate-700" iconClassName="text-[12px] text-slate-400" />
           ))}
         </span>
         <span className="text-[12px] font-medium text-slate-600 dark:text-slate-200">{t.sources(valid.length)}{officialN > 0 && ` · ${t.official(officialN)}`}</span>

@@ -670,7 +670,8 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
               <button
                 type="button"
                 onClick={toggleListening}
-                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all ${isListening ? 'bg-red-500 text-white shadow-lg animate-pulse' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-white/5'
+                // 폭만 줄이고 전송 버튼과의 간격을 없애 마이크를 전송 쪽으로 — 묶음이 오른쪽 정렬이라 모델 칩도 같이 따라간다
+                className={`w-8 h-9 sm:w-9 sm:h-10 -mr-0.5 sm:-mr-1 rounded-full flex items-center justify-center transition-all ${isListening ? 'bg-red-500 text-white shadow-lg animate-pulse' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/50 dark:hover:bg-white/5'
                   }`}
               >
                 <i className={`fa-solid ${isListening ? 'fa-microphone' : 'fa-microphone-lines'} text-sm`}></i>

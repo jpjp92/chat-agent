@@ -1,7 +1,7 @@
 import React, { useState, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import ErrorBoundary from './ErrorBoundary';
-import SourceBar from './SourceBar';
+import SourceBar, { SourceFavicon } from './SourceBar';
 import SourcePreviewSheet from './SourcePreviewSheet';
 import SourcePreviewPopover from './SourcePreviewPopover';
 import ImageLightbox from './ImageLightbox';
@@ -239,11 +239,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
                       rel="noopener noreferrer"
                       className="inline-flex items-center px-4 py-2 rounded-full bg-slate-50 dark:bg-white/[0.07] border border-slate-200 dark:border-white/10 hover:border-primary-500 dark:hover:border-primary-400/60 transition-all group"
                     >
-                      <img
-                        src="https://www.google.com/s2/favicons?domain=connectdi.com&sz=32"
-                        alt=""
-                        className="w-3.5 h-3.5 mr-2"
-                      />
+                      <SourceFavicon domain="connectdi.com" className="w-3.5 h-3.5 mr-2" textClassName="text-[8px]" />
                       <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate max-w-[150px]">connectdi.com</span>
                     </a>
                   );

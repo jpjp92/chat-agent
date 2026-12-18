@@ -130,7 +130,7 @@ const SourcePreviewPopover: React.FC<SourcePreviewPopoverProps> = ({
       <div className="flex items-center justify-between gap-2 mb-1.5">
         <div className="flex items-center gap-2 min-w-0">
           <span className="flex items-center justify-center w-5 h-5 shrink-0 rounded-md bg-white/90 dark:bg-white/90 shadow-xs">
-            <SourceFavicon domain={domain} className="w-3.5 h-3.5" iconClassName="text-[11px] text-slate-500" />
+            <SourceFavicon domain={domain} className="w-3.5 h-3.5" iconClassName="text-[11px] text-slate-500" textClassName="text-[8px]" />
           </span>
           <span className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400 truncate">
             {showDomain ? domain : (source.siteName || domain)}

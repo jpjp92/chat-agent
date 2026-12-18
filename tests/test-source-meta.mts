@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { getValidSources, isSafeHttpUrl, faviconDomain, faviconUrl, resolveSourceDisplay } from '../lib/source-meta';
+import { readFileSync } from 'node:fs';
+import { getValidSources, isSafeHttpUrl, faviconDomain, resolveSourceDisplay, sourceBadge, SOURCE_BADGE_TONES } from '../lib/source-meta';
 
 // 1. 안전한 HTTP(S) URL 판별
 assert.equal(isSafeHttpUrl('https://developers.openai.com/api/docs/models'), true);
@@ -24,7 +25,29 @@ assert.equal(
   }),
   'developers.openai.com',
 );
-assert.match(faviconUrl('developers.openai.com'), /domain=developers\.openai\.com/);
+
+// 2-1. 출처 아이콘 = 이니셜 + 고정 색 — 외부 파비콘 요청 없음(PLAN_IMPROVEMENT_ORDER_261218 §2-1)
+assert.equal(sourceBadge('news.naver.com')?.letter, 'N');
+assert.equal(sourceBadge('www.bbc.co.uk')?.letter, 'B');
+assert.equal(sourceBadge('snu.ac.kr')?.letter, 'S');
+assert.equal(sourceBadge('ko.wikipedia.org')?.letter, 'W');
+assert.equal(sourceBadge('connectdi.com')?.letter, 'C');
+assert.equal(sourceBadge('123rf.com')?.letter, '1');
+assert.equal(sourceBadge('news.naver.com')?.tone, sourceBadge('m.naver.com')?.tone, '같은 사이트 하위 도메인은 같은 색');
+assert.equal(sourceBadge(''), null);
+assert.equal(sourceBadge('localhost'), null);
+assert.equal(sourceBadge('xn--3e0b707e.kr'), null, '퓨니코드는 지구본');
+const tones = new Set(['a.com', 'b.com', 'chosun.com', 'yna.co.kr', 'nature.com', 'nih.gov', 'who.int', 'naver.com', 'kma.go.kr', 'openai.com']
+  .map(d => sourceBadge(d)!.tone));
+assert.ok(tones.size >= 4 && [...tones].every(t => t >= 0 && t < SOURCE_BADGE_TONES), `색이 고루 갈린다: ${[...tones]}`);
+// 화면 쪽 색 표 길이 = 색 개수, 코드 어디에도 구글 파비콘 서비스 없음
+const bar = readFileSync(new URL('../components/SourceBar.tsx', import.meta.url), 'utf8');
+const toneTable = bar.match(/const BADGE_TONES = \[([\s\S]*?)\];/)?.[1] ?? '';
+assert.equal((toneTable.match(/'bg-[a-z]+-\d+'/g) ?? []).length, SOURCE_BADGE_TONES);
+for (const f of ['../components/SourceBar.tsx', '../components/ChatMessage.tsx', '../components/SourcePreviewSheet.tsx',
+  '../components/SourcePreviewPopover.tsx', '../lib/source-meta.ts']) {
+  assert.ok(!/s2\/favicons/.test(readFileSync(new URL(f, import.meta.url), 'utf8')), `${f} 에 구글 파비콘 요청`);
+}
 
 // 3. 표시 메타: 제목 = 도메인 중복 숨김(Gemini), www 무시
 const geminiMeta = resolveSourceDisplay({
