@@ -31,11 +31,11 @@ const out: any = await graph.invoke({
         content: [
             { type: 'text', text: prompt },
             { fileData: { fileUri: videoUrl, mimeType: 'video/mp4' } },
-        ],
+        ] as any[],  // 운영 history.ts 와 같은 any[] — LangChain 타입에 fileData 파트가 없다
     })],
     webContent: `URL: ${videoUrl}\n`,
     attachments: [], contextInfo: '', pillData: null, sessionId: '',
-    model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: [], cardContexts: [],
+    model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: {}, cardContexts: {},
     lastTurnSearched: undefined,
 });
 const text = typeof out?.messages?.at(-1)?.content === 'string' ? out.messages.at(-1).content : '';

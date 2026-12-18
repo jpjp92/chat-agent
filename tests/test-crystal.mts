@@ -11,7 +11,6 @@ import { CRYSTAL_SAMPLES as S, CRYSTAL_STORED_BLOCKS } from '../lib/crystal/samp
 import { HumanMessage } from '@langchain/core/messages';
 import { getSystemInstruction } from '../server/agent/prompt';
 import { assemblePrompt } from '../server/agent/prompt-assembly';
-import { readFileSync } from 'node:fs';
 import { splitMessageParts } from '../lib/message-parts';
 import { BLOCK_TYPES } from '../lib/chat-blocks';
 

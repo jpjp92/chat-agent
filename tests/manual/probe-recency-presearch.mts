@@ -9,7 +9,7 @@
  * 호출: 질문 3 × 모델 수 × RUNS × (v3 1 + v5 2)
  */
 import fs from 'node:fs';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, type ThinkingConfig } from '@google/genai';
 import { lowestThinkingLevel } from '../../server/model-thinking.ts';
 
 const env = Object.fromEntries(fs.readFileSync('.env.local', 'utf8').split('\n').filter(l => /^[A-Z_0-9]+=/.test(l)).map(l => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).replace(/^"|"$/g, '')]; }));
@@ -44,7 +44,7 @@ const gen = async (model: string, contents: string, system: string | undefined, 
     const t0 = Date.now();
     const res: any = await ai.models.generateContent({
         model, contents,
-        config: { ...(system ? { systemInstruction: system } : {}), tools: [{ googleSearch: {} }], ...(thinking ? { thinkingConfig: { thinkingLevel: lowestThinkingLevel(model) } } : {}) },
+        config: { ...(system ? { systemInstruction: system } : {}), tools: [{ googleSearch: {} }], ...(thinking ? { thinkingConfig: { thinkingLevel: lowestThinkingLevel(model) } as ThinkingConfig } : {}) },
     });
     return { text: (res.text ?? '') as string, sec: (Date.now() - t0) / 1000 };
 };

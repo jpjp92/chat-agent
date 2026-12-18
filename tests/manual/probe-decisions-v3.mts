@@ -25,7 +25,6 @@ for (const file of ['.env.local', '.env']) {
 const { INTENT_QUESTIONS_V2, callDecisions } = await import('./decisions-client.mts');
 const cases = await import('./router-cases.mts');
 const { GOLDEN_V1 } = await import('./router-golden.mts');
-const { classifySearchNeed } = await import('../../server/agent/intent-rules.js');
 
 const TUNING_SETS = ['MISROUTED', 'MUST_KEEP', 'HOLDOUT', 'HOLDOUT2', 'HOLDOUT3', 'ROUTER_FRESH', 'ROUTER_FINAL', 'ROUTER_DOMAINS', 'ROUTER_DOMAINS2', 'ROUTER_CAUSES', 'ROUTER_LAW_BOUNDARY', 'ROUTER_WOBBLE', 'ROUTER_PET', 'ROUTER_BIO_EXPLAIN', 'ROUTER_ORG_ACTIVITY', 'ROUTER_VISUAL_EXPLAIN', 'ROUTER_PHYSICS_CONCEPTS'];
 const TUNING = TUNING_SETS.flatMap(n => (cases as any)[n] as { q: string; want: string; alt?: string[] }[]);

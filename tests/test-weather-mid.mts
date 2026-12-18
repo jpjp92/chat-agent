@@ -45,13 +45,14 @@ check('문구 매핑', midCondition('흐리고 비/눈') === 'rainSnow' && midCo
     && midCondition('구름많고 눈') === 'snow' && midCondition('흐림') === 'overcast' && midCondition('구름많음') === 'cloudy' && midCondition('맑음') === 'clear' && midCondition(undefined) === 'unknown');
 
 // ⑤ 합치기
-const d = (date: string, complete: boolean) => ({ date, minTemp: 0, maxTemp: 0, complete });
+// 중기 날과 같은 모양 — 합치기는 같은 타입끼리만 받는다
+const d = (date: string, complete: boolean) => ({ date, condition: 'clear' as const, minTemp: 0, maxTemp: 0, pop: 0, rainMm: 0, snowMm: 0, complete });
 const short = [d('2026-11-25', false), d('2026-11-26', true), d('2026-11-27', true), d('2026-11-28', true), d('2026-11-29', false)];
 const merged = mergeDaily(short, mid, '2026-11-25');
 check('합치기: 자정 한 점뿐인 11-29(단기)는 버리고 중기 11-29 로', merged.length === 5 && merged[4].date === '2026-11-29' && merged[4].maxTemp === 8, JSON.stringify(merged.map(x => x.date)));
 check('합치기: 오늘은 일부 시간이라도 남긴다', merged[0].date === '2026-11-25');
 check('합치기: complete 플래그는 카드로 나가지 않음', merged.every(x => !('complete' in x)));
-const noMid = mergeDaily(short, [], '2026-11-25');
+const noMid = mergeDaily(short, [] as typeof mid, '2026-11-25');
 check('중기 실패: 단기 4일, 일부 시간 날 없음', noMid.length === 4 && noMid.at(-1)?.date === '2026-11-28');
 check('합치기: 단기와 겹치는 중기 날짜는 단기 우선', mergeDaily([d('2026-11-25', true), d('2026-11-29', true)], mid, '2026-11-25')[1].maxTemp === 0);
 

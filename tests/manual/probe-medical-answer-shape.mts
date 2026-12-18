@@ -40,7 +40,7 @@ for (const c of CASES) {
         const t0 = Date.now();
         const out: any = await graph.invoke({
             messages: [new HumanMessage({ content: [{ type: 'text', text: c.q }] })], webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
-            model: MODEL, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: [], cardContexts: [], lastTurnSearched: false,
+            model: MODEL, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: {}, cardContexts: {}, lastTurnSearched: false,
         });
         const text = (typeof out?.messages?.at(-1)?.content === 'string' ? out.messages.at(-1).content : '') || streamed;
         console.log(`[${c.kind}] ${c.q} → ${out?.intent} · 증상/치료 제목 ${careHeading(text) ? 'O' : '-'} · 진료 권고 ${consult(text) ? 'O' : '-'} · ${text.length}자 · ${Date.now() - t0}ms`);

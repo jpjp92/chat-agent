@@ -18,7 +18,7 @@ import { getSystemInstruction, getIntentPolicy } from '../server/agent/prompt';
 import { toEvidence, isRetracted, parseAbstracts, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleMatches } from '../server/agent/paper-tool';
 import { decidePaperCardFollowup, buildPaperFollowupRules } from '../server/agent/card-followup';
 import { parseArxivFeed, unescapeXml, buildArxivSearchQuery, buildArxivQueryPlan } from '../server/agent/arxiv-tool';
-import { pendingCardBlocks, pinCardToProse, dropMarkersOutsideRange, repairPaperMarkerLinks, sanitizeActiveCards } from '../server/agent/card-tool-output';
+import { pendingCardBlocks, dropMarkersOutsideRange, repairPaperMarkerLinks, sanitizeActiveCards } from '../server/agent/card-tool-output';
 import { classifyIntentByRules, isNonBiomedicalPaperTopic } from '../server/agent/intent-rules';
 
 let failures = 0;
@@ -572,7 +572,6 @@ console.log('\n§4f 산문 모양 — 문장 수가 아니라 문단 구조를 �
     // 문장 수만 주면("3-5 sentences") 모델은 한 덩어리로 쓴다. ChatMessage 의 `p` 렌더러는
     // 이미 mb-4 를 주고 있으므로, 빈 줄만 들어오면 간격은 저절로 벌어진다 — CSS 가 아니라
     // 프롬프트가 모양을 주지 않은 게 원인이었다.
-    const prompt = POLICY_TEXT;
     for (const [intent, body] of [['RESEARCH PAPERS', POLICY.paper], ['ARXIV PAPERS', POLICY.arxiv]] as const) {
         check(`${intent}: 3문단을 요구한다`, /THREE paragraphs separated by a BLANK LINE/.test(body));
         // 홋개행은 ReactMarkdown 이 문단으로 끊지 않는다 — 이 구분을 명시해야 한다

@@ -42,7 +42,7 @@ for (const model of MODELS) {
         try {
             const out: any = await graph.invoke({
                 messages: [new HumanMessage({ content: [{ type: 'text', text: Q }] })], webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
-                model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: [], cardContexts: [], lastTurnSearched: false,
+                model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: {}, cardContexts: {}, lastTurnSearched: false,
             });
             const text = (typeof out?.messages?.at(-1)?.content === 'string' ? out.messages.at(-1).content : '') || streamed;
             const src: any[] = out?.groundingSources ?? [];

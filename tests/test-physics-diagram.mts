@@ -181,7 +181,10 @@ ok(`라벨 겹침·잘림 — ${total}개 장면`, bad === 0, `${bad}개`);
 ok('forces 형식은 SVG 대상 아님', normalizePhysics({ type: 'inclined_plane', angle: 30, forces: [] }) === null);
 ok('parameters 경사면 → 범위로 잘림', JSON.stringify(normalizePhysics({ type: 'inclined_plane', parameters: { angleDeg: 80, massKg: 0, mu: 2 } })?.parameters)
     === JSON.stringify({ angleDeg: 60, massKg: 0.1, mu: 1 }));
-ok('100kg 은 자르지 않는다(카드 mg = 981 N)', normalizePhysics({ type: 'inclined_plane', parameters: { angleDeg: 30, massKg: 100 } })?.parameters.massKg === 100);
+{
+    const n = normalizePhysics({ type: 'inclined_plane', parameters: { angleDeg: 30, massKg: 100 } });
+    ok('100kg 은 자르지 않는다(카드 mg = 981 N)', n?.type === 'inclined_plane' && n.parameters.massKg === 100);
+}
 ok('μ 없으면 마찰 없는 경사면', normalizePhysics({ type: 'inclined_plane', parameters: { angleDeg: 30, massKg: 2 } })?.parameters.hasOwnProperty('mu') === false);
 ok('숫자 아닌 값은 null(canvas 로)', normalizePhysics({ type: 'inclined_plane', parameters: { angleDeg: '30도', massKg: 2 } }) === null);
 ok('parameters 포물선', normalizePhysics({ type: 'projectile', parameters: { launchDeg: 45, speed: 20 } })?.type === 'projectile');

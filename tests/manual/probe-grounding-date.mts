@@ -51,7 +51,7 @@ const ask = async (q: string, needsSearch: boolean) => {
         messages: [new HumanMessage({ content: [{ type: 'text', text: q }] })],
         webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
         model: 'gemini-2.5-flash', timeZone: 'Asia/Seoul', nextNode: 'generator', movieContext: '',
-        activeCards: [], cardContexts: [], lastTurnSearched: false, intent: 'general', needsSearch,
+        activeCards: {}, cardContexts: {}, lastTurnSearched: false, intent: 'general', needsSearch,
     } as any, { version: 'v2' });
     for await (const e of ev as any) {
         if (e.event === 'on_chat_model_stream' && e.metadata?.langgraph_node === 'generator') {

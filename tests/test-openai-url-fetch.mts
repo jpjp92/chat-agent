@@ -139,7 +139,8 @@ const { withExplicitSearchFollowup } = await import('../server/agent/search-sign
 const { buildOpenAIChatRequest } = await import('../server/openai/chat.js');
 
 // 도구 모양만 필요하다 — 실제 레지스트리는 Supabase 를 끌고 와 시크릿 없이 임포트되지 않는다.
-const fakeTool = (intent: string) => ({
+const fakeTool = (intent: string): { intent: string; name: string; description: string; parameters: { type: string };
+    resultMode: 'synthesize'; execute: () => Promise<string>; followupWebSearch?: boolean } => ({
     intent, name: `search_${intent}`, description: 'd', parameters: { type: 'object' },
     resultMode: 'synthesize' as const, execute: async () => '',
 });

@@ -23,7 +23,7 @@
  */
 import { createHash } from 'node:crypto';
 import { HumanMessage } from '@langchain/core/messages';
-import { assemblePrompt, resolveCardEntity, type AssemblyState } from '../server/agent/prompt-assembly.js';
+import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly.js';
 import { getSystemInstruction, getRendererSections, getIntentPolicy } from '../server/agent/prompt.js';
 import { hasVideoPart } from '../server/agent/video-turn.js';
 
@@ -58,6 +58,7 @@ const emptyState = (intent: IntentType): AssemblyState => ({
     webContent: '', contextInfo: '', needsSearch: false,
     cardFollowup: '', cardContexts: {}, paperFollowup: false, reformatTurn: false,
     movieFollowup: false, movieSearchTurn: false, movieContext: '', weatherFollowup: false,
+    lastTurnSearched: false, lastTurnSourceLabels: [],
 });
 
 /**
@@ -325,10 +326,11 @@ const TURN_GOLDEN: Record<string, { state: AssemblyState; len: number; sha: stri
         state: {
             ...emptyState('general'),
             webContent: 'URL: https://www.youtube.com/watch?v=dQw4w9WgXcQ\n[TRANSCRIPT]\n[00:01] 시작합니다.',
+            // 운영 history.ts 와 같은 모양 — LangChain 타입에 Gemini fileData 파트가 없어 같은 any[] 로 둔다
             messages: [new HumanMessage({ content: [
                 { type: 'text', text: '이 영상 요약해줘' },
                 { fileData: { fileUri: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', mimeType: 'video/mp4' } },
-            ] })],
+            ] as any[] })],
         }, len: 29227, sha: '3e093f9b34d3a572',
     },
 };

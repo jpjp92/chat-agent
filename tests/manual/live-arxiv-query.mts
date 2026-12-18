@@ -20,7 +20,7 @@
  *
  * 인자를 주면 그 질의만 본다: `npx tsx tests/manual/live-arxiv-query.mts "spiking neural network"`
  */
-import { buildArxivSearchQuery, buildArxivQueryPlan, parseArxivFeed } from '../../server/agent/arxiv-tool.js';
+import { buildArxivQueryPlan, parseArxivFeed } from '../../server/agent/arxiv-tool.js';
 
 const GAP_MS = 3_200;
 const TOP_N = 5;

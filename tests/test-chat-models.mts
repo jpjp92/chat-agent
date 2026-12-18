@@ -9,7 +9,6 @@ import { classifyChatError, forGuest, OPENAI_QUOTA_ERROR_CODES } from '../server
 import { buildSearchProviderInstruction } from '../server/agent/search-provider.js';
 import { getSystemInstruction } from '../server/agent/prompt.js';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly.js';
-import { getSystemInstruction } from '../server/agent/prompt.js';
 
 let pass = 0;
 let fail = 0;

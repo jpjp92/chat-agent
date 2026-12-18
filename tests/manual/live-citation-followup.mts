@@ -51,7 +51,7 @@ let streamed = '';
 const graph = compileAgentGraph(getSystemInstruction('Korean'), false, (d: any) => { if (d.text) streamed += d.text; }, 'Korean');
 const out: any = await graph.invoke({
     messages: contents, webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
-    model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: [], cardContexts: [],
+    model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: {}, cardContexts: {},
     lastTurnSearched: deriveLastTurnSearched(history as any),
 });
 

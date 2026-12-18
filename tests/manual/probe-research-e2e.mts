@@ -34,6 +34,7 @@ process.env.CHAT_TRACING = 'false';
 
 const { HumanMessage } = await import('@langchain/core/messages');
 const { compileAgentGraph } = await import('../../server/agent/graph.js');
+const { getSystemInstruction } = await import('../../server/agent/prompt.js');
 
 const MODELS = (process.argv[2] || 'gpt-6-luna,gemini-3.8-flash').split(',').map(s => s.trim()).filter(Boolean);
 const SHOW = process.env.E2E_SHOW === '1';
@@ -55,7 +56,8 @@ const CASES: E2ECase[] = [
     { id: 'G6-1', q: '카고메 격자의 원리를 설명해줘', wantIntent: 'general', wantGoal: 'concept', wantSources: false, wantPaperCard: false },
 ];
 
-const graph = compileAgentGraph();
+// 운영(route.ts)처럼 기본 지시를 넘긴다 — 인자 없이 만들면 생성기가 기본 지시 없이 돈다
+const graph = compileAgentGraph(getSystemInstruction('Korean'), false, undefined, 'Korean');
 console.log(`\n연구 검색 2차 종단 실측 · 모델=${MODELS.join(', ')} · ${CASES.length}건 × ${MODELS.length}모델 = ${CASES.length * MODELS.length}턴\n`);
 
 const extractText = (content: unknown): string => {

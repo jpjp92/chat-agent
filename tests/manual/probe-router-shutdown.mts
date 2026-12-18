@@ -83,7 +83,7 @@ const { SEARCH_GRAY } = await import('./router-cases.mts');
 const run = async (q: string) => {
     const t0 = Date.now();
     try {
-        const out: any = await routerNode({ messages: [new HumanMessage({ content: [{ type: 'text', text: q }] })], webContent: '', attachments: [], activeCards: [], cardContexts: [], lastTurnSearched: false } as any);
+        const out: any = await routerNode({ messages: [new HumanMessage({ content: [{ type: 'text', text: q }] })], webContent: '', attachments: [], activeCards: {}, cardContexts: {}, lastTurnSearched: false } as any);
         return { intent: out.intent as string, from: out.intentFrom as string, llmSearch: out.llmNeedsSearch as boolean | null, search: !!out.needsSearch, ms: Date.now() - t0 };
     } catch { return { intent: 'ERR', from: '-', llmSearch: null, search: false, ms: Date.now() - t0 }; }
 };

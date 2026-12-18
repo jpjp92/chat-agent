@@ -160,7 +160,7 @@ for (const cardDef of CARDS) {
         const ctrlSet = new Set(ctrl);
         const drifted = got.filter(g => !ctrlSet.has(g));
         // 대조군은 검색을 켰는데 카드가 있으니 껐다 — §6.22 형태의 조용한 결함
-        const killed = got.filter((g, i) => ctrl.some(x => x.endsWith('/S')) && !g.includes('/S')).length;
+        const killed = got.filter(g => ctrl.some(x => x.endsWith('/S')) && !g.includes('/S')).length;
         pulled += drifted.length;
         searchKilled += killed;
         const mark = drifted.length === 0 ? '✅' : killed ? '🔴' : '⚠️';

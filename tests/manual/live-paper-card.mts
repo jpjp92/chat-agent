@@ -93,7 +93,7 @@ const events = await graph.streamEvents({
     messages: [new HumanMessage({ content: [{ type: 'text', text: question }] })],
     webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
     model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '',
-    activeCards: [], cardContexts: [], lastTurnSearched: false,
+    activeCards: {}, cardContexts: {}, lastTurnSearched: false,
 } as any, { version: 'v2' });
 
 for await (const ev of events as any) {
@@ -255,7 +255,7 @@ console.log('\n--- 산문 앞부분 ---\n' + prose.slice(0, 260).replace(/\n+/g,
             let r: any = null;
             for (let attempt = 0; attempt < 12 && !r; attempt++) {
               try {
-                r = await new GoogleGenAI({ apiKey: getNextApiKey() }).models.generateContent({
+                r = await new GoogleGenAI({ apiKey: getNextApiKey() ?? undefined }).models.generateContent({
                 model: ROUTER_MODEL,
                 contents: [{ role: 'user', parts: [{ text:
 `Below is a numbered list of papers, then one sentence from a Korean answer that summarises some of them.
@@ -291,8 +291,9 @@ Output ONLY {"papers": [n, ...]}.` }] }],
 }
 
 // ── 핵심: 도구 원본과 대조해 식별자가 변조되지 않았는지 본다 ──
-const tool = isArxiv ? arxivTool : paperTool;
-const rawTool = String(await tool.invoke({ query: card.query, limit: card.papers.length }));
+// 두 도구는 입력 스키마가 달라 합집합으로는 부를 수 없다 — 갈래마다 부른다
+const toolInput = { query: card.query, limit: card.papers.length };
+const rawTool = String(isArxiv ? await arxivTool.invoke(toolInput) : await paperTool.invoke(toolInput));
 const truth = JSON.parse(rawTool.match(/```json:paper\n([\s\S]*)\n```/)![1]);
 /** PubMed 는 pmid, arXiv 는 arxivId 로 식별한다 — 대조 키만 다르고 계약은 같다. */
 const idOf = (p: any) => p.pmid ?? p.arxivId;
@@ -368,7 +369,7 @@ if (!isArxiv) {
     const excerptPos = (card.papers ?? [])
         .map((p: any, i: number) => (p.summaryKind === 'excerpt' ? i + 1 : 0)).filter(Boolean);
     if (excerptPos.length) {
-        const claimedConclusion = excerptPos.filter(n =>
+        const claimedConclusion = excerptPos.filter((n: number) =>
             new RegExp(`결론(을 내렸|적으로)[^.]{0,40}\\[${n}\\]|\\[${n}\\][^.]{0,40}결론(을 내렸|지었)`).test(prose));
         check('발췌를 "결론을 내렸다" 로 쓰지 않았다', claimedConclusion.length === 0,
             claimedConclusion.length ? `[${claimedConclusion.join('][')}]` : `발췌 ${excerptPos.length}건`);

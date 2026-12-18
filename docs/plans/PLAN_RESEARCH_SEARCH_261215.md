@@ -96,6 +96,7 @@ needs_search는 외부 근거 필요성, paper_source는 논문 DB 적합성이�
 호출: 수정 후 48턴 + 수정 전 48턴 = 96회(라우터 단독), 약 $0.096 추정.
 
 ### 2차 종단(E2E) 실측 결과 (`tests/manual/probe-research-e2e.mts`)
+- ⚠️ **12-18 정정**: 이 프로브는 `compileAgentGraph()` 를 **인자 없이** 만들어 생성기가 기본 시스템 지시(`getSystemInstruction`) 없이 돌았다(하니스 타입 검사로 발견, [DEV_261218 §10](../logs/2026/12/DEV_261218.md)). 라우터 판정(의도·목적·검색 여부)은 자체 프롬프트라 영향 없음 — 출처 수·카드·답 품질 칸은 운영과 다른 조건이다. 프로브는 고쳤고(운영처럼 기본 지시), 다시 잴지는 RS TC 결과를 보고 정한다.
 - `compileAgentGraph()` 실제 경로, 회원 키(`API_KEY_TIER1`·`OPENAI_API_KEY_TIER1`), 5건 × 2모델(`gpt-6-luna`·`gemini-3.8-flash`) = **10턴(약 $0.075)**, 오류 0.
 
 | 사례 | `gpt-6-luna` | `gemini-3.8-flash` | 비고 |

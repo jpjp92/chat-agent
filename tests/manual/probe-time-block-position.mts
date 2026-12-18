@@ -193,7 +193,7 @@ async function turn(q: string, model: string, pos: Pos) {
         messages: [new HumanMessage({ content: [{ type: 'text', text: q }] })],
         webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
         model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '',
-        activeCards: [], cardContexts: [], lastTurnSearched: false,
+        activeCards: {}, cardContexts: {}, lastTurnSearched: false,
     } as any, { version: 'v2' });
     for await (const ev of events as any) {
         const node = ev.metadata?.langgraph_node;

@@ -63,7 +63,10 @@ ok('자극 0~60 µA 전 구간 유한', sweep.every(r => r.samples.every(s => Nu
 }
 
 // ── 형식 판정 ──
-ok('정상 블록', normalizeBioSim({ type: 'hodgkin-huxley', parameters: { I: 15, start: 2, dur: 1, T: 20 } })?.parameters.I === 15);
+// 정규화 결과는 type 별 합집합이라 type 을 좁혀 파라미터를 읽는다 — 다른 type 이 나오면 undefined(검사 실패)
+const hhOf = (x: unknown) => { const n = normalizeBioSim(x); return n?.type === 'hodgkin-huxley' ? n.parameters : undefined; };
+const hwOf = (x: unknown) => { const n = normalizeBioSim(x); return n?.type === 'hardy-weinberg' ? n.parameters : undefined; };
+ok('정상 블록', hhOf({ type: 'hodgkin-huxley', parameters: { I: 15, start: 2, dur: 1, T: 20 } })?.I === 15);
 ok('모르는 type → null', normalizeBioSim({ type: 'krebs-cycle', parameters: {} }) === null);
 // 12-05 웹 테스트: 자연선택 질문에 모델이 `natural-selection` 을 지어냈다 — 계획에만 있는 type 도 구현 전엔 그리지 않는다
 ok('미구현 type(natural-selection·lotka-volterra·fisher-sex-ratio) → null',
@@ -91,14 +94,14 @@ ok('미구현 type(natural-selection·lotka-volterra·fisher-sex-ratio) → null
     ok('격자 p=0.3 → 9·42·49', g.AA === 9 && g.Aa === 42 && g.aa === 49);
     const n1 = normalizeBioSim({ type: 'hardy-weinberg', parameters: { q2: 0.0001 } });
     ok('정규화: q2 → p 0.99', n1?.type === 'hardy-weinberg' && n1.parameters.p === 0.99, JSON.stringify(n1?.parameters));
-    const n2 = normalizeBioSim({ type: 'hardy-weinberg', parameters: { p: 0.3, q2: 0.5 } });
-    ok('정규화: p 가 q2 보다 먼저', n2?.parameters.p === 0.3);
+    const n2 = hwOf({ type: 'hardy-weinberg', parameters: { p: 0.3, q2: 0.5 } });
+    ok('정규화: p 가 q2 보다 먼저', n2?.p === 0.3);
     const n3 = normalizeBioSim({ type: 'hardy-weinberg', parameters: { observed: { AA: 298, Aa: 489, aa: 213 } } });
     ok('정규화: 관찰 수 → p̂·observed 보존', n3?.type === 'hardy-weinberg' && n3.parameters.p === 0.5425 && n3.parameters.observed?.Aa === 489);
-    const n4 = normalizeBioSim({ type: 'hardy-weinberg', parameters: { p: 1.5 } });
-    ok('정규화: p 범위(0.001~0.999)로 자름·없으면 0.5', n4?.parameters.p === 0.999 && normalizeBioSim({ type: 'hardy-weinberg' })?.parameters.p === 0.5);
-    const n5 = normalizeBioSim({ type: 'hardy-weinberg', parameters: { observed: { AA: 0, Aa: 0, aa: 0 }, p: 0.2 } });
-    ok('정규화: 관찰 수 합 0 이면 관찰 모드 아님', n5?.parameters.observed === undefined && n5?.parameters.p === 0.2);
+    const n4 = hwOf({ type: 'hardy-weinberg', parameters: { p: 1.5 } });
+    ok('정규화: p 범위(0.001~0.999)로 자름·없으면 0.5', n4?.p === 0.999 && hwOf({ type: 'hardy-weinberg' })?.p === 0.5);
+    const n5 = hwOf({ type: 'hardy-weinberg', parameters: { observed: { AA: 0, Aa: 0, aa: 0 }, p: 0.2 } });
+    ok('정규화: 관찰 수 합 0 이면 관찰 모드 아님', n5?.observed === undefined && n5?.p === 0.2);
 }
 
 // ── 자연선택 ──
@@ -134,14 +137,14 @@ ok('미구현 type(natural-selection·lotka-volterra·fisher-sex-ratio) → null
 }
 ok('객체 아님 → null', normalizeBioSim('x') === null && normalizeBioSim(null) === null);
 {
-    const n = normalizeBioSim({ type: 'hodgkin-huxley', parameters: { I: 500, dur: -3, T: 'x' } });
-    ok('범위 밖은 자르고 빠진 값은 기본값', n?.parameters.I === 60 && n.parameters.dur === 0.1 && n.parameters.T === HH_DEFAULT.T);
+    const n = hhOf({ type: 'hodgkin-huxley', parameters: { I: 500, dur: -3, T: 'x' } });
+    ok('범위 밖은 자르고 빠진 값은 기본값', n?.I === 60 && n.dur === 0.1 && n.T === HH_DEFAULT.T);
 }
 {
-    const n = normalizeBioSim({ type: 'hodgkin-huxley', parameters: { start: 10, dur: 40, T: 20 } });
-    ok('T 가 자극보다 짧으면 자극 뒤 10 ms 까지 늘림', n?.parameters.T === 60, `T ${n?.parameters.T}`);
+    const n = hhOf({ type: 'hodgkin-huxley', parameters: { start: 10, dur: 40, T: 20 } });
+    ok('T 가 자극보다 짧으면 자극 뒤 10 ms 까지 늘림', n?.T === 60, `T ${n?.T}`);
 }
-ok('ttx 는 true 일 때만', normalizeBioSim({ type: 'hodgkin-huxley', parameters: { ttx: 'yes' } })?.parameters.ttx === false);
+ok('ttx 는 true 일 때만', hhOf({ type: 'hodgkin-huxley', parameters: { ttx: 'yes' } })?.ttx === false);
 ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'hodgkin-huxley' })?.parameters) === JSON.stringify(HH_DEFAULT));
 
 // ── 프롬프트 ↔ 구현 대조 — 프롬프트 예시에 없는 type 을 렌더러가 받거나, 렌더러가 못 그리는 type 을 프롬프트가 알려 주면 안 된다 ──

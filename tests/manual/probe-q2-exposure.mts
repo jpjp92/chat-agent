@@ -14,6 +14,7 @@ import { buildMovieFollowupRules } from '../../server/agent/movie-followup.js';
 import { buildReformatRules } from '../../server/agent/reformat-rules.js';
 
 const base = getSystemInstruction('Korean');
+// 화면 카드 후속은 약국·병원·동물병원·법령만 — 논문 카드는 paperFollowup 으로 따로 간다(state.ts cardFollowup)
 const empty: AssemblyState = {
     intent: 'general', messages: [new HumanMessage('질문')], webContent: '', contextInfo: '',
     needsSearch: false, cardFollowup: '', cardContexts: {}, paperFollowup: false,
@@ -77,9 +78,9 @@ const cases: Array<[string, Partial<AssemblyState>]> = [
     ['🔴 본문 + 영화 후속', { webContent: '기사 본문', movieFollowup: true, movieContext: '상영표' }],
     ['빈 카드', { messages: [new HumanMessage('q'), emptyCardMsg] }],
     ['🔴 본문 + 빈 카드', { webContent: '기사 본문', messages: [new HumanMessage('q'), emptyCardMsg] }],
-    ['화면 카드(논문)', { cardContexts: { paper: '논문 카드 문맥' }, cardFollowup: 'paper' }],
-    ['🔴 화면 카드 + 논문 후속', { cardContexts: { paper: '논문 카드 문맥' }, cardFollowup: 'paper', paperFollowup: true }],
-    ['🔴 화면 카드 + 재구성', { cardContexts: { paper: '논문 카드 문맥' }, cardFollowup: 'paper', reformatTurn: true }],
+    ['화면 카드(약국)', { cardContexts: { pharmacy: '약국 카드 문맥' }, cardFollowup: 'pharmacy' }],
+    ['🔴 화면 카드 + 논문 후속', { cardContexts: { pharmacy: '약국 카드 문맥' }, cardFollowup: 'pharmacy', paperFollowup: true }],
+    ['🔴 화면 카드 + 재구성', { cardContexts: { pharmacy: '약국 카드 문맥' }, cardFollowup: 'pharmacy', reformatTurn: true }],
 ];
 
 let both = 0;

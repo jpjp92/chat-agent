@@ -7,7 +7,7 @@
  * 호출: 모델 수 × RUNS (Gemini 4 는 1회 55~110s)
  */
 import fs from 'node:fs';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, type ThinkingConfig } from '@google/genai';
 import { RECENCY_RULE, DATE_LINE } from './recency-rule-text.mts';
 import { lowestThinkingLevel } from '../../server/model-thinking.ts';
 const env = Object.fromEntries(fs.readFileSync('.env.local', 'utf8').split('\n').filter(l => /^[A-Z_0-9]+=/.test(l)).map(l => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).replace(/^"|"$/g, '')]; }));
@@ -48,7 +48,7 @@ for (const model of MODELS) for (let r = 0; r < RUNS; r++) {
     try {
         const res: any = await ai.models.generateContent({
             model, contents: VARIANT === 'user' ? `${Q}\n\n(기준: 2026년 11월 현재 판매 중인 최신 라인업)` : Q,
-            config: { systemInstruction: SYS, tools: [{ googleSearch: {} }], ...(THINK === 'lowest' && VARIANT !== 'think' ? { thinkingConfig: { thinkingLevel: lowestThinkingLevel(model) } } : {}) },
+            config: { systemInstruction: SYS, tools: [{ googleSearch: {} }], ...(THINK === 'lowest' && VARIANT !== 'think' ? { thinkingConfig: { thinkingLevel: lowestThinkingLevel(model) } as ThinkingConfig } : {}) },
         });
         const text: string = res.text ?? '';
         const gm = res.candidates?.[0]?.groundingMetadata;

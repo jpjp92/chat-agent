@@ -1,17 +1,18 @@
 import fs from 'node:fs';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, type ContentListUnion, type GenerateContentConfig } from '@google/genai';
 const env = Object.fromEntries(fs.readFileSync('.env.local','utf8').split('\n').filter(l=>/^[A-Z_0-9]+=/.test(l)).map(l=>{const i=l.indexOf('=');return [l.slice(0,i), l.slice(i+1).replace(/^"|"$/g,'')]}));
 const ai = new GoogleGenAI({ apiKey: env.API_KEY_TIER1 });
 const M = process.argv[2] || 'gemini-3.8-flash';
-const run = async (label, config, contents = '한 문장으로 자기소개해줘.', extra = {}) => {
+// 설정은 SDK 형식 검사를 일부러 비켜 간다 — 모델이 받는지 실측하려는 값(문자열 thinkingLevel·budget)을 그대로 보낸다
+const run = async (label: string, config: Record<string, unknown>, contents: ContentListUnion = '한 문장으로 자기소개해줘.', extra = {}) => {
   const t0 = Date.now();
   try {
-    const r = await ai.models.generateContent({ model: M, contents, config, ...extra });
+    const r = await ai.models.generateContent({ model: M, contents, config: config as GenerateContentConfig, ...extra });
     const txt = (r.text || '').replace(/\s+/g,' ').slice(0, 60);
     const g = r.candidates?.[0]?.groundingMetadata?.groundingChunks?.length ?? 0;
     const fc = r.functionCalls?.map(f => f.name).join(',') || '';
     console.log(`✅ ${label.padEnd(26)} ${Date.now()-t0}ms think=${r.usageMetadata?.thoughtsTokenCount ?? 0} out=${r.usageMetadata?.candidatesTokenCount ?? 0} ground=${g} fc=${fc} | ${txt}`);
-  } catch (e) { console.log(`❌ ${label.padEnd(26)} ${Date.now()-t0}ms ${String(e.message).slice(0, 120)}`); }
+  } catch (e) { console.log(`❌ ${label.padEnd(26)} ${Date.now()-t0}ms ${String((e as Error).message).slice(0, 120)}`); }
 };
 if (!process.argv[3]) {
 await run('기본', {});

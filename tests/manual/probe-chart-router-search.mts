@@ -49,7 +49,7 @@ for (const [q, want] of QUERIES) {
     try {
         const out: any = await routerNode({
             messages: [new HumanMessage({ content: [{ type: 'text', text: q }] })],
-            webContent: '', attachments: [], activeCards: [], cardContexts: [], lastTurnSearched: false,
+            webContent: '', attachments: [], activeCards: {}, cardContexts: {}, lastTurnSearched: false,
         } as any);
         const ok = !!out.needsSearch === want;
         if (!ok) wrong++;

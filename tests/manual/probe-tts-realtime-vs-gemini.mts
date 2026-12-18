@@ -76,7 +76,7 @@ async function transcribe(pcm: Buffer): Promise<string> {
     const form = new FormData();
     form.append('model', 'gpt-4o-mini-transcribe');
     form.append('language', 'ko');
-    form.append('file', new Blob([wav(pcm)], { type: 'audio/wav' }), 'a.wav');
+    form.append('file', new Blob([new Uint8Array(wav(pcm))], { type: 'audio/wav' }), 'a.wav');
     const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
         method: 'POST', headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY_TIER1}` }, body: form,
         signal: AbortSignal.timeout(120_000),
@@ -120,7 +120,7 @@ function ttsRealtime(input: string): Promise<{ pcm: Buffer; ttfb: number; total:
         // Node 내장(undici) WebSocket — 표준에 없는 headers 옵션을 받는다. `ws` 패키지는 의존성에 없다.
         const ws = new WebSocket(`wss://api.openai.com/v1/realtime?model=${REALTIME_MODEL}`, {
             headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY_TIER1}` },
-        });
+        } as unknown as string[]);  // DOM 타입은 두 번째 인자를 프로토콜로만 안다
         const parts: Buffer[] = [];
         let ttfb = -1;
         const timer = setTimeout(() => { ws.close(); reject(new Error('realtime: timeout')); }, 120_000);

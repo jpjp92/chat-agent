@@ -63,7 +63,7 @@ for (const c of CASES) {
                 messages: [new HumanMessage({ content: [{ type: 'text', text: c.q }] })],
                 webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
                 model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '',
-                activeCards: [], cardContexts: [], lastTurnSearched: false, lastTurnSourceLabels: [],
+                activeCards: {}, cardContexts: {}, lastTurnSearched: false, lastTurnSourceLabels: [],
             } as any, { version: 'v2' });
             for await (const e of ev as any) dispatch.handle(e);
         } catch (e: any) { console.log(`  ${model} #${r} 오류 ${String(e?.status ?? e?.code ?? e?.name ?? 'ERR')}`); continue; }

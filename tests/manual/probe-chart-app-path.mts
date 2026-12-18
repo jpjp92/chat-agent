@@ -119,7 +119,7 @@ for (const [qi, q] of QUERIES.entries()) {
                 messages: [new HumanMessage({ content: [{ type: 'text', text: q }] })],
                 webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
                 model: 'gemini-3.8-flash', timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '',
-                activeCards: [], cardContexts: [], lastTurnSearched: false, lastTurnSourceLabels: [],
+                activeCards: {}, cardContexts: {}, lastTurnSearched: false, lastTurnSourceLabels: [],
             } as any, { version: 'v2' });
             for await (const e of ev as any) dispatch.handle(e);
         } catch (e: any) { console.log(`\n■ ${q} #${r} 오류 ${String(e?.status ?? e?.code ?? e?.name ?? 'ERR')}`); continue; }

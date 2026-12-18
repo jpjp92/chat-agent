@@ -183,13 +183,13 @@ npm run dev      # http://localhost:3000
 ### 4-4. Verify
 
 ```bash
-npm run verify   # strict typecheck + ESLint errors + knip + harnesses — run before every commit
+npm run verify   # strict typecheck (incl. harnesses) + ESLint errors + knip + harnesses — run before every commit
 npm test         # 70 harnesses, no network or secrets needed
 ```
 
 Harness list and how to add one: [tests/README.md](tests/README.md)
 
-`verify` runs four gates in order: `typecheck:strict` (`tsconfig.strict.json`, unused locals and parameters), `lint --quiet` (errors only; warnings stay visible), `lint:dead` (knip: unused files and exports, undeclared dependencies), then the harnesses. Build config (`tsconfig.json`) is unchanged, so `next build` is not affected.
+`verify` runs four gates in order: `typecheck:strict` (`tsconfig.strict.json`, unused locals and parameters; also covers the harnesses and manual probes, which `tsx` runs without type checks), `lint --quiet` (errors only; warnings stay visible), `lint:dead` (knip: unused files and exports, undeclared dependencies), then the harnesses. Build config (`tsconfig.json`) is unchanged, so `next build` is not affected.
 
 ---
 

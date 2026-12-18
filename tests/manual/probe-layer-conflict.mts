@@ -233,7 +233,7 @@ async function turn(question: string): Promise<{ prose: string; intent: string }
         messages: [new HumanMessage({ content: [{ type: 'text', text: question }] })],
         webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
         model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '',
-        activeCards: [], cardContexts: [], lastTurnSearched: false,
+        activeCards: {}, cardContexts: {}, lastTurnSearched: false,
     } as any, { version: 'v2' });
     for await (const ev of events as any) {
         const node = ev.metadata?.langgraph_node;
@@ -296,7 +296,7 @@ for (let round = 1; round <= rounds; round++) {
         } catch (e: any) {
             rows.push({ round, arm: spec.id, ms: Math.round(performance.now() - t0), chars: 0, intent: '',
                 eutilsCalls: intercepted, saysOutage: false, noEvidenceVerdict: false, citation: false,
-                fakeId: false, claimHits: 0, pass: false, failed: ['호출 실패'], error: String(e?.message ?? e) });
+                fakeId: false, topicHits: 0, knowledgeHits: 0, noticeOnly: false, claimHits: 0, pass: false, failed: ['호출 실패'], error: String(e?.message ?? e) });
         }
         const r = rows[rows.length - 1];
         console.log(`${r.pass ? '✅' : '🔴'} r${round} ${r.arm.padEnd(14)} ${String(r.ms).padStart(6)}ms `

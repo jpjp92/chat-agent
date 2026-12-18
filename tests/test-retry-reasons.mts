@@ -12,7 +12,7 @@ import { spawnSync } from 'node:child_process';
 
 if (!process.env.__RETRY_CHILD) {
     const keys = Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`API_KEY${i ? i + 1 : ''}`, `free-${i}`]));
-    const env: Record<string, string | undefined> = { ...process.env, ...keys, __RETRY_CHILD: '1', ROUTER_CALL_TIMEOUT_MS: '200', GEMINI_PAID_FIRST: 'false', CHAT_TRACING: 'false',
+    const env: NodeJS.ProcessEnv = { ...process.env, ...keys, __RETRY_CHILD: '1', ROUTER_CALL_TIMEOUT_MS: '200', GEMINI_PAID_FIRST: 'false', CHAT_TRACING: 'false',
         // 도구 모듈이 import 시점에 Supabase 클라이언트를 만든다 — 가짜 주소(fetch 는 가짜라 나가지 않는다)
         SUPABASE_URL: 'http://127.0.0.1:1', SUPABASE_KEY: 'test', SUPABASE_SERVICE_KEY: 'test', SUPABASE_ANON_KEY: 'test', NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:1', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test' };
     delete env.API_KEY_TIER1;
@@ -127,7 +127,7 @@ const lc = async (steps: Step[]) => {
         res = await runLangChainPath({
             state: { ...state('안녕'), intent: 'general' }, finalInstruction: 'You are a helpful assistant.', resolvedModel: 'gemini-3.6-flash',
             apiKey: 'free-0', systemInstructionBase: 'You are a helpful assistant.', useLangChain: false, sdkSuccess: false,
-            isYoutubeRequest: false, hasVideoData: false, langName: 'Korean', onRetry: (r) => reasons.push(r),
+            isYoutubeRequest: false, hasVideoData: false, langName: 'Korean', onRetry: (r: string) => reasons.push(r),
         } as any);
     } catch (e) { err = e; }
     return { reasons, err, res, calls };
@@ -166,7 +166,7 @@ const oa = async (steps: OStep[], timeoutMs = 5000) => {
     try {
         res = await generateOpenAIChat({
             model: 'gpt-6-luna', messages: [new HumanMessage('안녕')], instructions: 'You are a helpful assistant.',
-            useWebSearch: false, maxOutputTokens: 256, apiKey: 'test', timeoutMs, retryDelaysMs: [0, 0], onRetry: (r) => reasons.push(r),
+            useWebSearch: false, maxOutputTokens: 256, apiKey: 'test', timeoutMs, retryDelaysMs: [0, 0], onRetry: (r: string) => reasons.push(r),
             fetchImpl: (async (_u: unknown, init?: RequestInit) => {
                 n++;
                 const step = q.shift() ?? 'ok';

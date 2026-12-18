@@ -34,7 +34,7 @@ for (const model of MODELS) {
         try {
             const events = await graph.streamEvents({
                 messages: [new HumanMessage({ content: [{ type: 'text', text: q }] })], webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
-                model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: [], cardContexts: [], lastTurnSearched: false,
+                model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: {}, cardContexts: {}, lastTurnSearched: false,
             }, { version: 'v2' });
             for await (const ev of events) d.handle(ev);
         } catch (e: any) { error = String(e?.message ?? e).slice(0, 120); }

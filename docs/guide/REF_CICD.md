@@ -31,7 +31,7 @@
 
 **파일**: `.github/workflows/verify.yml` (2026-10-25 추가)  
 **트리거**: `dev` push, `main`·`dev` 대상 PR  
-**동작**: Node 22 · `npm ci` → `npm run verify` = `typecheck:strict` → `lint -- --quiet` → `lint:dead`(knip) → `npm test`(`tests/run-all.mts`, 하니스 전부 돌린 뒤 집계 — 실패 하나가 나머지를 가리지 않는다)  
+**동작**: Node 22 · `npm ci` → `npm run verify` = `typecheck:strict`(12-18 부터 하니스 `tests/**/*.mts`·`manual/` 포함 — tsx 는 타입을 안 본다) → `lint -- --quiet` → `lint:dead`(knip) → `npm test`(`tests/run-all.mts`, 하니스 전부 돌린 뒤 집계 — 실패 하나가 나머지를 가리지 않는다)  
 **권한**: `contents: read`  
 CI 에선 `CI=true` 라 통과한 하니스 출력은 접고 실패만 전문을 보인다(러너 규칙, [tests/README](../../tests/README.md) "러너" 절). CI 는 순차(`TEST_JOBS` 없음).
 
@@ -42,7 +42,7 @@ CI 에선 `CI=true` 라 통과한 하니스 출력은 접고 실패만 전문을
 | 단계 | 로컬 명령 | 실측(단위당) |
 |---|---|---|
 | knip | `npm run lint:dead` | 3~14 s · ~300 MB |
-| strict tsc | `tsc --noEmit -p tsconfig.strict.json --incremental --tsBuildInfoFile <scratch>` | 처음 ~14 s · 다음 ~5 s · ~620 MB |
+| strict tsc(하니스 포함) | `tsc --noEmit -p tsconfig.strict.json --incremental --tsBuildInfoFile <scratch>` | 처음 ~13 s · 다음 ~5 s · ~850 MB(12-18) |
 | eslint | `eslint . --quiet --cache --cache-location <scratch>` | 처음 ~20 s · 다음 ~2 s · ~590 MB |
 | 하니스 | `CI=true TEST_JOBS=3 npm test` | ~35~44 s(순차 ~100 s) |
 

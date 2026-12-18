@@ -140,7 +140,7 @@ async function transcribe(pcm: Buffer): Promise<string> {
     const form = new FormData();
     form.append('model', 'gpt-4o-mini-transcribe');
     form.append('language', 'ko');
-    form.append('file', new Blob([wav(pcm)], { type: 'audio/wav' }), 'a.wav');
+    form.append('file', new Blob([new Uint8Array(wav(pcm))], { type: 'audio/wav' }), 'a.wav');
     const res = await fetch('https://api.openai.com/v1/audio/transcriptions', {
         method: 'POST', headers: { Authorization: `Bearer ${KEY}` }, body: form,
         signal: AbortSignal.timeout(120_000),

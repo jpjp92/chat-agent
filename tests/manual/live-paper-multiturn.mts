@@ -71,7 +71,7 @@ async function turn(text: string): Promise<{ prose: string; card: any | null; in
     const events = await graph.streamEvents({
         messages: [...history], webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
         model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '',
-        activeCards: [], cardContexts: [], lastTurnSearched: false,
+        activeCards: {}, cardContexts: {}, lastTurnSearched: false,
     } as any, { version: 'v2' });
 
     for await (const ev of events as any) {
@@ -146,7 +146,7 @@ const { ROUTER_MODEL } = await import('../../server/models.js');
 let judged: number[] | null = null;
 for (let attempt = 0; attempt < 12 && judged === null; attempt++) {
     try {
-        const r = await new GoogleGenAI({ apiKey: getNextApiKey() }).models.generateContent({
+        const r = await new GoogleGenAI({ apiKey: getNextApiKey() ?? undefined }).models.generateContent({
             model: ROUTER_MODEL,
             contents: [{ role: 'user', parts: [{ text:
 `Below is a numbered list of papers, then a Korean answer that explains ONE of them.

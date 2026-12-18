@@ -44,7 +44,7 @@ for (const q of DRUGS) {
         const t0 = Date.now();
         const out: any = await graph.invoke({
             messages: [new HumanMessage({ content: [{ type: 'text', text: q }] })], webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '',
-            model: MODEL, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: [], cardContexts: [], lastTurnSearched: false,
+            model: MODEL, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: {}, cardContexts: {}, lastTurnSearched: false,
         });
         const last = out?.messages?.at(-1)?.content;
         if (process.env.DUMP) console.log('LAST', typeof last, Array.isArray(last) ? JSON.stringify(last).slice(0, 300) : String(last).slice(0, 200), 'OUTKEYS', Object.keys(out ?? {}));

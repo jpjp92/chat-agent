@@ -32,22 +32,24 @@ const big = pdfs.find(p => p.size > 8 * MB);
 
 const text = (t: string) => ({ type: 'text', text: t });
 const fileData = (uri: string) => ({ fileData: { fileUri: uri, mimeType: 'application/pdf' } });
+// 운영 history.ts 와 같은 any[] 파트 — LangChain 타입에 Gemini fileData 파트가 없다
+const human = (...parts: object[]) => new HumanMessage({ content: parts as any[] });
 
 const cases: [string, any[]][] = [];
-if (mid) cases.push([`업로드 ${(mid.size / MB).toFixed(2)}MB "분석"(장문)`, [new HumanMessage({ content: [text('분석'), fileData(pub(mid.path))] })]]);
+if (mid) cases.push([`업로드 ${(mid.size / MB).toFixed(2)}MB "분석"(장문)`, [human(text('분석'), fileData(pub(mid.path)))]]);
 if (mid) cases.push(['같은 문서 멀티턴 후속', [
-    new HumanMessage({ content: [text('분석'), fileData(pub(mid.path))] }),
+    human(text('분석'), fileData(pub(mid.path))),
     new AIMessage('이 문서는 데이터바우처 수행계획서입니다.'),
     new HumanMessage('사업 추진일정을 표로 정리해줘'),
 ]]);
 if (small) {
     const b64 = Buffer.from(await (await fetch(pub(small.path))).arrayBuffer()).toString('base64');
-    cases.push([`인라인 ${(small.size / MB).toFixed(2)}MB`, [new HumanMessage({ content: [text('핵심 3줄 요약'), { type: 'image_url', image_url: { url: `data:application/pdf;base64,${b64}` } }] })]]);
+    cases.push([`인라인 ${(small.size / MB).toFixed(2)}MB`, [human(text('핵심 3줄 요약'), { type: 'image_url', image_url: { url: `data:application/pdf;base64,${b64}` } })]]);
 }
-if (big) cases.push([`업로드 ${(big.size / MB).toFixed(1)}MB`, [new HumanMessage({ content: [text('핵심 3줄 요약'), fileData(pub(big.path))] })]]);
-cases.push(['PDF 링크 arXiv', [new HumanMessage({ content: [text('핵심 3줄 요약'), fileData('https://arxiv.org/pdf/1706.03762')] })]]);
-cases.push(['PDF 링크 doi 리다이렉트', [new HumanMessage({ content: [text('제목 한 줄'), fileData('https://doi.org/10.48550/arXiv.1706.03762')] })]]);
-cases.push(['받을 수 없는 링크', [new HumanMessage({ content: [text('요약'), fileData('https://example.com/not-here.pdf')] })]]);
+if (big) cases.push([`업로드 ${(big.size / MB).toFixed(1)}MB`, [human(text('핵심 3줄 요약'), fileData(pub(big.path)))]]);
+cases.push(['PDF 링크 arXiv', [human(text('핵심 3줄 요약'), fileData('https://arxiv.org/pdf/1706.03762'))]]);
+cases.push(['PDF 링크 doi 리다이렉트', [human(text('제목 한 줄'), fileData('https://doi.org/10.48550/arXiv.1706.03762'))]]);
+cases.push(['받을 수 없는 링크', [human(text('요약'), fileData('https://example.com/not-here.pdf'))]]);
 
 const rows: any[] = [];
 for (const [label, messages] of cases) {

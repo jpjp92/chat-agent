@@ -1,8 +1,24 @@
 {
+  // include 는 상속되지 않고 덮어써진다 — tsconfig.json 의 목록 + 하니스(tests/, manual/ 포함).
+  // 하니스는 tsx 로 돌아 타입을 안 보므로 여기서 본다. 따로 tsc 를 돌리면 하니스가 import 하는
+  // server·lib 를 두 번 검사한다(12-18 실측: 따로 10.5 s + 6.8 s → 합쳐 12.5 s, DEV_261218 §10)
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "incremental": false
-  }
+  },
+  "include": [
+    "next-env.d.ts",
+    "app/**/*.tsx",
+    "app/**/*.ts",
+    "App.tsx",
+    "types.ts",
+    "components/**/*.tsx",
+    "src/**/*.ts",
+    "services/**/*.ts",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    "tests/**/*.mts"
+  ]
 }
