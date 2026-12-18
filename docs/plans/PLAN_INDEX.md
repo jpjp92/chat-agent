@@ -1,5 +1,7 @@
 # Plan Index
 
+- [개선 우선순위 종합(12-18)](PLAN_IMPROVEMENT_ORDER_261218.md) · 자체 정리 + 외부 검토 2건 대조 → 약 칩·파비콘 이니셜·하니스 타입 검사·논문 라벨·멀티턴 측정·전환 점검·게스트 제거·biosim 압축 순. TC 는 [PLAN_IMPROVEMENT_TC_261218](PLAN_IMPROVEMENT_TC_261218.md).
+
 - [ChatMessage.tsx 리팩토링](PLAN_CHATMESSAGE_REFACTOR_261217.md) · 1,216줄, 블록 type 목록 4곳 복사(미완성 판정에 `paper` 누락) → 파트 나누기 골든 하니스 먼저, 블록 목록 한 곳·렌더 표·훅 분리. 착수 전.
 
 - [멀티턴 근거 복원(Evidence Recall)](PLAN_EVIDENCE_RECALL_261217.md) · 검색 뒤 후속 턴 근거 보존·조건부 복원, 0단계(운영 로그 측정) 전 기획.

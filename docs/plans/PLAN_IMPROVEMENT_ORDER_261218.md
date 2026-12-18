@@ -1,0 +1,59 @@
+# 개선 우선순위 종합(12-18)
+
+- 작성일: 2026-12-18 KST
+- 상태: 진행 — 위에서부터 하나씩. 끝난 항목은 상태만 바꾸고 경위는 DEV 로그에
+- 근거: 자체 정리(TODO 12-18) + 외부 검토 2건(GPT 우선순위 검토, Claude 듀엣 개선점)을 코드와 대조 — [DEV_261218 §5·§6](../logs/2026/12/DEV_261218.md)
+- 테스트: 항목별 TC 는 [PLAN_IMPROVEMENT_TC_261218](PLAN_IMPROVEMENT_TC_261218.md) 한 곳에
+
+## 1. 순서
+
+| 순서 | 항목 | 규모 | 막힘 | 상태 |
+| --- | --- | --- | --- | --- |
+| 0 | 약 칩 파싱을 카드와 같게(`extractDrugChips`) | 소 | — | 구현 완료·커밋 대기 |
+| 1 | 출처 파비콘 — 구글 직접 요청 제거, 이니셜 아이콘 | 소 | — | 진행 |
+| 2 | 하니스 타입 검사 빈틈(`tests/` 가 tsc 밖, 오류 70건) | 소~중 | — | 대기 |
+| 3 | 논문 카드 "요청한 논문 / 관련 논문" 구분 | 소 | — | 대기 |
+| 4 | 멀티턴 근거 복원 0단계 — 측정만 | 조사 | — | 대기 |
+| 5 | main → dev 전환 사전 점검 | 조사 | — | 대기 |
+| 6 | 게스트 모드 제거(안 A) | 큼 | 🙋 안 A 확정 | 대기 |
+| 7 | biosim 프롬프트 조각 압축 | 중 | 💲 실측 ~$0.1 승인 | 대기 |
+
+TC 가 먼저인 것(그대로 막힘): 심장 주기(HW·SEL TC) · MathPlot 2단계(수학 TC) · 물리 충돌 재생(포물선 끊김).
+
+### 외부 검토에서 받아들이지 않은 것
+- **파비콘 서버 경유(`/api/favicon`)** — 서버가 구글에 묻으면 사용자 IP 는 끊기지만 출처 도메인은 계속 간다. 이니셜은 외부 전송 0·서버 비용·SSRF 면 없음, 칩에 도메인 글자가 이미 있어 알아보기 손해가 작다 → 이니셜로(GPT 안).
+- **"main 에만 127커밋, 크게 갈라짐"** — `git cherry` 로 106개는 dev 에 같은 패치가 있고, 남은 21개는 전부 Dependabot 의 `package.json`·lock 만 바꾼 것(dev 쪽 버전이 더 높다). 코드 누락 점검은 필요 없고, 5번은 환경·DB·인증·롤백 점검이다.
+- **iOS 크롬 셸 안 모달을 body 포털로**(듀엣 2) — 셸이 보이는 영역 자체라 지금이 맞다. 실기기 확인만(DEV_261218 §5).
+- **verify 체크리스트의 `npm run verify`** — 로컬 금지(OOM). CI 통과로 갈음.
+
+## 2. 항목별 범위·완료 조건
+
+### 1. 출처 파비콘 → 이니셜 아이콘
+- 지금: 사용자 브라우저가 `google.com/s2/favicons?domain=<출처>` 를 직접 불러 IP·출처 도메인(·구글 쿠키)이 구글로 간다. 처리방침 3절에 없음.
+- 고칠 곳 3군데: [SourceBar.tsx](../../components/SourceBar.tsx) `SourceFavicon`(칩·목록·미리보기 시트·팝오버가 공유), 같은 파일 접힌 바의 `<img>` 직접 호출, [ChatMessage.tsx](../../components/ChatMessage.tsx) 약 칩(`connectdi.com` 고정 URL).
+- 방법: [lib/source-meta.ts](../../lib/source-meta.ts) 에 순수 함수 — 도메인 → 대표 이름 첫 글자(`news.naver.com`→N, `bbc.co.uk`→B, `www.` 등 무시) + 도메인 해시로 고른 고정 색(라이트·다크 대비 확인). 도메인 없으면 지구본 그대로. `faviconUrl` 삭제.
+- 완료: 코드에 `s2/favicons` 0건(하니스 소스 검사), 크기·레이아웃 그대로, 처리방침 3절은 손댈 것 없음을 확인.
+
+### 2. 하니스 타입 검사
+- 지금: `tsconfig.json` include 에 `tests/` 가 없다. 스크래치 설정으로 돌려 보니 오류 70건(`test-biosim` 12, `test-weather-mid` 5, `test-openai-url-fetch` 5, `manual/` 포함).
+- 방법: `tsconfig.tests.json`(strict 상속, `tests/**/*.mts`) + `typecheck:tests` 스크립트 → 오류 정리(넓은 `any`·`@ts-ignore` 금지) → CI 단계에 추가, 로컬 verify-commit C 단계에도.
+- 완료: `typecheck:tests` 0건, CI 통과. `lib/`·`server/` 는 import 로 이미 검사되고 안 쓰는 파일은 knip 이 잡으므로 손대지 않는다.
+
+### 3. 논문 카드 라벨
+- 지금: `requested: true` 는 제목 목록(`titles`)으로 찾은 논문 전부에 붙는다(`paper-tool.ts:505`) — 사진·PDF·직접 입력·이전 턴 모두. [PaperRenderer.tsx](../../components/PaperRenderer.tsx) 는 이 값을 안 쓴다.
+- 방법: 요청한 논문엔 "요청한 논문" 표시, 같은 카드의 나머지는 "관련 논문" 구분. 요청 논문이 없는 일반 검색은 지금 그대로. 출처 유형(사진·PDF)별 문구는 그 정보가 확실히 올 때만(지금은 안 함).
+- 완료: 하니스(라벨 조건 3가지), 4개 언어 문구, 미리보기 촬영.
+
+### 4. 멀티턴 근거 복원 0단계
+- [PLAN_EVIDENCE_RECALL_261217](PLAN_EVIDENCE_RECALL_261217.md) 0단계 그대로 — 운영 로그(LangSmith·`[turn]`)에서 검색 턴 뒤 후속 턴의 검색 생략·번복·지어냄 빈도. 코드·유료 호출 없음.
+- 먼저 로그로 측정할 수 있는 범위(세션 연결·출처 보존 여부)를 확인하고, 표본 50~100건. 결과로 1단계 착수 여부 판단.
+
+### 5. main → dev 전환 사전 점검
+- Vercel 운영 프로젝트 환경변수 ↔ dev 비교(이름만, 값은 안 봄) · Supabase 스키마·RLS·`docs/guide/db/` 실행 순서 대비 운영 상태 · Google·카카오 OAuth 리다이렉트 URL · LangSmith 프로젝트 · 이전 대화 기록 호환 · 롤백 경로(이전 운영 배포로 되돌리기).
+- 결과는 체크리스트로. 전환 자체와 게스트 제거는 **다른 배포**로.
+
+### 6. 게스트 모드 제거
+- [PLAN_REMOVE_GUEST_MODE_261216](PLAN_REMOVE_GUEST_MODE_261216.md) 안 A. `chat/route.ts` 의 게스트 한도·키 정책·`is_guest` 분기가 얽혀 있어 버튼만 빼는 일이 아니다. 기존 익명 사용자·대화 처리 정책부터.
+
+### 7. biosim 조각 압축
+- 지금 4,133자 / 상한 4,200(남은 67자) — type 하나 ~600자라 생물 3단계 전에 필요. 목표 3,000~3,200자, 4모델 A/B 회귀(~$0.1, 승인 뒤).
