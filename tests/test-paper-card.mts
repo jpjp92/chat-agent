@@ -15,7 +15,7 @@ import { BLOCK_TYPES } from '../lib/chat-blocks';
 import { HumanMessage } from '@langchain/core/messages';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly';
 import { getSystemInstruction, getIntentPolicy } from '../server/agent/prompt';
-import { toEvidence, isRetracted, parseAbstracts, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleMatches } from '../server/agent/paper-tool';
+import { toEvidence, isRetracted, parseAbstracts, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleMatches, titleSearchTerm, promoteTopicMatches } from '../server/agent/paper-tool';
 import { decidePaperCardFollowup, buildPaperFollowupRules } from '../server/agent/card-followup';
 import { parseArxivFeed, unescapeXml, buildArxivSearchQuery, buildArxivQueryPlan } from '../server/agent/arxiv-tool';
 import { pendingCardBlocks, dropMarkersOutsideRange, repairPaperMarkerLinks, sanitizeActiveCards } from '../server/agent/card-tool-output';
@@ -971,7 +971,21 @@ console.log('\n§T 가리킨 논문은 제목으로 찾고, 비슷한 논문으�
 
     const tool = read('../server/agent/paper-tool.ts');
     check('제목으로 찾은 논문이 카드 앞 번호를 받는다', /\[\.\.\.req\.citable, \.\.\.rest\(topic\.papers\)\]/.test(tool));
-    check('못 찾은 제목을 notFound 로 알린다', /notFound: named\.notFound/.test(tool));
+    check('못 찾은 제목을 notFound 로 알린다(주제 검색에서 건진 것은 빼고)', /notFound: promoted\.notFound/.test(tool));
+
+    // 12-19 실사용: AlphaFold 원본이 "못 찾음" 인데 같은 논문이 주제 검색으로 목록 1번에 — 통째 [ti] 는 마지막 단어에만 걸린다
+    check('제목 검색어: 단어마다 [ti] AND, 불용어·기호 제외',
+        titleSearchTerm('Highly accurate protein structure prediction with AlphaFold') === 'Highly[ti] AND accurate[ti] AND protein[ti] AND structure[ti] AND prediction[ti] AND AlphaFold[ti]');
+    check('제목 검색어: 하이픈은 단어로 나눈다', titleSearchTerm('A programmable dual-RNA-guided DNA endonuclease') === 'programmable[ti] AND dual[ti] AND RNA[ti] AND guided[ti] AND DNA[ti] AND endonuclease[ti]');
+    check('제목 검색어: 불용어뿐이면 빈 값(자유어 검색으로)', titleSearchTerm('The of and') === '');
+    check('제목 검색에 통째 [ti] 를 쓰지 않는다', /idsFor\(tiTerm\)/.test(tool) && !/idsFor\(`\$\{clean\}\[ti\]`\)/.test(tool));
+    const AF = 'Highly accurate protein structure prediction with AlphaFold';
+    const pool = [{ pmid: '38718835', title: 'Accurate structure prediction of biomolecular interactions with AlphaFold 3' },
+        { pmid: '34265844', title: 'Highly accurate protein structure prediction with AlphaFold' }];
+    const pr = promoteTopicMatches([AF, 'Ghost paper'], pool);
+    check('안전망: 주제 검색 결과에 같은 논문이 있으면 요청 논문으로 올린다', pr.found.length === 1 && pr.found[0].pmid === '34265844' && JSON.stringify(pr.notFound) === '["Ghost paper"]');
+    check('안전망: 비슷한 다른 논문(AlphaFold 3)은 올리지 않는다', promoteTopicMatches([AF], [pool[0]]).found.length === 0);
+    check('안전망: 주제 결과 세 칸(목록·철회·초록없음)을 다 본다', /promoteTopicMatches\(named\.notFound, \[\.\.\.topic\.papers, \.\.\.topic\.retracted, \.\.\.topic\.noAbstract\]\)/.test(tool));
     check('두 경로가 같은 titles 문안을 쓴다',
         /PAPER_TITLES_DESCRIPTION/.test(read('../server/agent/local-tool-registry.ts')) && /describe\(PAPER_TITLES_DESCRIPTION\)/.test(tool));
     check('프롬프트: 제목을 개념으로 줄이지 말고 titles 에 원문으로', /copy each exact title into `titles`/.test(POLICY.paper));

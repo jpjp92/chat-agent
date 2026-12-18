@@ -465,6 +465,33 @@ export const titleMatches = (requested: string, found: string): boolean => {
     return shared / Math.max(a.size, b.size) >= TITLE_MATCH_MIN;
 };
 
+// 제목 검색에서 뺄 말 — PubMed 는 이런 말을 색인하지 않아 [ti] 로 붙이면 일치를 깎는다
+const TITLE_STOPWORDS = new Set(['a', 'an', 'the', 'of', 'in', 'on', 'for', 'with', 'and', 'or', 'to', 'by', 'from', 'at', 'as', 'is', 'are', 'be', 'via', 'its', 'into', 'than', 'vs']);
+
+/**
+ * 제목 검색어 — 단어마다 `[ti]` 를 붙여 AND 로 묶는다.
+ * `<제목>[ti]` 처럼 통째로 붙이면 PubMed 는 태그를 **마지막 단어에만** 적용하고 나머지를 전체 필드로 넓혀
+ * 수십 건이 최신순으로 나온다 — AlphaFold 원본(2021)이 상위 5건 밖으로 밀려 "못 찾음" 이 됐다(DEV_261219 §5).
+ * 따옴표 구절은 구절 색인에 없으면 0건이라 쓰지 않는다.
+ */
+export const titleSearchTerm = (title: string): string =>
+    title.normalize('NFKC').split(/[^\p{L}\p{N}]+/u)
+        .filter(w => w && !TITLE_STOPWORDS.has(w.toLowerCase()))
+        .map(w => `${w}[ti]`).join(' AND ');
+
+/**
+ * 제목 검색이 놓친 요청 논문을 주제 검색 결과에서 건진다 — 같은 논문이 "못 찾음" 상자와 목록에
+ * 동시에 뜨는 모순을 막는 안전망(검증 기준은 같은 `titleMatches`).
+ */
+export const promoteTopicMatches = <P extends { pmid: string; title: string }>(notFound: string[], pool: P[]): { found: P[]; notFound: string[] } => {
+    const found: P[] = [], still: string[] = [];
+    for (const t of notFound) {
+        const hit = pool.find(p => titleMatches(t, p.title) && !found.some(f => f.pmid === p.pmid));
+        if (hit) found.push(hit); else still.push(t);
+    }
+    return { found, notFound: still };
+};
+
 /**
  * 사용자가 가리킨 논문을 제목으로 찾는다. 주제어 검색은 같은 분야 리뷰를 먼저 돌려줘서
  * 사진 속 원본 두 편이 카드에서 빠졌다(IMG-PAPER-MT-01, DEV_261208).
@@ -477,7 +504,8 @@ async function findByTitles(titles: string[]): Promise<{ found: Paper[]; notFoun
         // 제목 필드 검색이 먼저다 — 자유어 relevance 정렬은 같은 질의에도 호출마다 순위가 달라
         // 원본이 상위 5건에서 빠지는 일이 실측됐다(DEV_261208). 0건(모델이 제목을 조금 다르게 옮김)일 때만 자유어로.
         const clean = t.replace(/[[\]()"]/g, ' ').replace(/\s+/g, ' ').trim();
-        const byTitle = await idsFor(`${clean}[ti]`);
+        const tiTerm = titleSearchTerm(clean);
+        const byTitle = tiTerm ? await idsFor(tiTerm) : [];
         candidates.set(t, byTitle.length ? byTitle : await idsFor(clean, { sort: 'relevance' }));
     }
     const ids = [...new Set([...candidates.values()].flat())];
@@ -501,9 +529,12 @@ export const paperTool = tool(
             // 순차로 — eutils 의 호출 간격(lastCallAt)은 동시 호출을 가정하지 않아 병렬이면 429 가 난다
             const named = wanted.length ? await findByTitles(wanted) : { found: [] as Paper[], notFound: [] as string[] };
             const topic = term ? await searchPapers(term, limit ?? 5) : { total: 0, papers: [] as Paper[], retracted: [] as Paper[], noAbstract: [] as Paper[] };
+            // 제목 검색이 놓쳤어도 주제 검색에 같은 논문이 있으면 요청 논문으로 올린다
+            const promoted = promoteTopicMatches(named.notFound, [...topic.papers, ...topic.retracted, ...topic.noAbstract]);
+            const requestedPapers = [...named.found, ...promoted.found];
             // 가리킨 논문이 카드 앞 번호를 받는다 — 주제 결과는 겹치지 않는 것만 뒤에 붙인다.
-            const req = partitionPapers(named.found.map(p => ({ ...p, requested: true })));
-            const seen = new Set(named.found.map(p => p.pmid));
+            const req = partitionPapers(requestedPapers.map(p => ({ ...p, requested: true })));
+            const seen = new Set(requestedPapers.map(p => p.pmid));
             const rest = <T extends { pmid: string }>(xs: T[]) => xs.filter(p => !seen.has(p.pmid));
             const papers = [...req.citable, ...rest(topic.papers)].slice(0, Math.max(limit ?? 5, req.citable.length));
             const retracted = [...req.retracted, ...rest(topic.retracted)];
@@ -515,7 +546,7 @@ export const paperTool = tool(
              */
             return buildCardToolOutput('paper', {
                 query: term || wanted.join(' | '), source: 'pubmed', total: topic.total + named.found.length, papers, retracted, noAbstract,
-                ...(wanted.length ? { notFound: named.notFound } : {}),
+                ...(wanted.length ? { notFound: promoted.notFound } : {}),
             });
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);

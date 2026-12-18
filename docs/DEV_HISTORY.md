@@ -6,6 +6,7 @@
 
 ## 최근 작업 로그
 
+- **2026-12-19 · 논문 제목 검색 수정** → [DEV_261219 §5](logs/2026/12/DEV_261219.md) · `<제목>[ti]` 는 PubMed 가 마지막 단어에만 태그를 걸어 AlphaFold 원본이 "못 찾음" → 단어마다 `[ti]` AND + 주제 검색 결과에서 같은 논문을 건지는 안전망.
 - **2026-12-19 · 논문 카드 요청한 논문 / 관련 논문** → [DEV_261219 §3](logs/2026/12/DEV_261219.md) · 도구가 이미 싣던 `requested`·`notFound` 를 화면이 안 쓰던 것 → "요청한 논문" 칩·"관련 논문" 구분·못 찾은 제목 상자(조회 실패엔 안 띄움). "사진 속" 이 아닌 "요청한" — 제목 출처가 카드에 없다.
 - **2026-12-19 · CI/CD 검토** → [DEV_261219](logs/2026/12/DEV_261219.md) · Auto PR 워크플로 삭제(11-05 부터 꺼짐), Verify 를 실제로 쓰는 dev 배포와 같은 Node 26·`checkout`/`setup-node` v7·이전 실행 취소·`npm ci --no-audit --no-fund` 로. dev push 마다 옛 운영 프로젝트도 빌드하던 것은 대시보드 Ignored Build Step 으로 끔. `chat-agent-dev` Production 브랜치를 `main` → `dev` 로 바꿔 dev push 가 곧바로 Production(수동 Promote 없음).
 - **2026-12-18 · 하니스 타입 검사** → [DEV_261218 §10](logs/2026/12/DEV_261218.md) · `tests/`(manual 포함)를 `tsconfig.strict.json` 에 넣어 verify·CI 의 strict tsc 가 하니스까지 본다(별도 tsc 보다 4.8 s 빠름), 오류 77→0. 12-15 연구 종단 프로브가 `compileAgentGraph()` 를 인자 없이 만들어 기본 지시 없이 돌았던 것을 발견·정정.
