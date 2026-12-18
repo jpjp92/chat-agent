@@ -199,6 +199,7 @@ const App: React.FC = () => {
     editingMessageContent,
     handleEditMessage,
     handleSendMessage,
+    stopStreaming,
   } = useChatStream({
     sessions,
     setSessions,
@@ -449,6 +450,8 @@ const App: React.FC = () => {
                     <ChatInput
                       onSend={handleSendWithPrefillReset}
                       disabled={isTyping || isAuthLoading}
+              isResponding={isTyping}
+              onStop={stopStreaming}
                       language={language}
                       showToast={showToast}
                       editValue={editingMessageContent}
@@ -483,6 +486,8 @@ const App: React.FC = () => {
             <ChatInput
               onSend={handleSendWithPrefillReset}
               disabled={isTyping || isAuthLoading}
+              isResponding={isTyping}
+              onStop={stopStreaming}
               language={language}
               showToast={showToast}
               editValue={editingMessageContent}

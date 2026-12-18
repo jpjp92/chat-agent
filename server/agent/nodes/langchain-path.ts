@@ -22,6 +22,7 @@ import type { RetryReason } from "../turn-log";
 import { shouldAddWebSearchToPaperFollowup } from "../search-signals";
 import { pillWebSearch } from "../pill-web-search";
 import { toLangChainSafeMessages } from "./sdk-contents";
+import { withTurnAbort } from "../../turn-abort";
 
 // LangChain 호출 1회 상한 — 행(fetch 끊김 시 ~5분) 방지. 25s 넘게 무응답이면 끊고 키 로테이션으로 넘긴다.
 const LC_CALL_TIMEOUT_MS = 25_000;
@@ -380,7 +381,7 @@ export const runLangChainPath = async (args: {
             ];
 
             // 행 방지: fetch 끊김/혼잡 시 ~5분 매달림 대신 25s에 abort. DEV_260627 §3.
-            const response = await llmWithTools.invoke(messages, { signal: AbortSignal.timeout(LC_CALL_TIMEOUT_MS) });
+            const response = await llmWithTools.invoke(messages, { signal: withTurnAbort(AbortSignal.timeout(LC_CALL_TIMEOUT_MS)) });
 
             // 카드형 합성 intent 의 최종 답변에서는 카드를 도구 출력으로 고정한다.
             // 모델이 카드 JSON 을 다시 쓰게 두면 3개 중 1개만 제대로 냈다(card-tool-output 주석 참조).

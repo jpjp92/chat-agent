@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createSession, fetchUrlData, streamChatResponse, summarizeConversation, updateSessionTitle, uploadToStorage, GuestLimitError, UserFacingChatError } from '../../services/geminiService';
 import { pickWaitingStatus, SLOW_TURN_MS, type WaitingStatus } from '../lib/loading-status';
 import { ChatSession, Language, Message, MessageAttachment, Role } from '../../types';
@@ -170,6 +170,9 @@ export const useChatStream = ({
   const [isTyping, setIsTyping] = useState(false);
   const [loadingStatus, setLoadingStatus] = useState<string | null>(null);
   const [editingMessageContent, setEditingMessageContent] = useState<string | undefined>(undefined);
+  // 지금 보내는 턴의 응답 중지(■) — 보낼 때마다 새로, 끝나면 비운다
+  const stopRef = useRef<AbortController | null>(null);
+  const stopStreaming = useCallback(() => { stopRef.current?.abort(); }, []);
 
   const prevSessionIdRef = useRef(currentSessionId);
   useEffect(() => {
@@ -190,6 +193,8 @@ export const useChatStream = ({
     if (!content.trim() && attachments.length === 0) return;
 
     const status = STATUS[language] || STATUS.ko;
+    const stop = new AbortController();
+    stopRef.current = stop;
 
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -610,6 +615,7 @@ export const useChatStream = ({
           if (serverStatus === 'searching') setLoadingStatus(status.searchingWeb);
           else if (serverStatus === 'lookup') setLoadingStatus(status.lookingUp);
         },
+        stop.signal,
       );
 
       const videoAttachment = finalAttachments.find(attachment => attachment.mimeType?.startsWith('video/'));
@@ -663,10 +669,23 @@ export const useChatStream = ({
       }
     };
 
+    // 중지된 답 표시 — 아무것도 못 받았으면 빈 말풍선에 "중지했습니다" 한 줄만
+    const markStopped = () => setSessions(prev => prev.map(session => {
+      if (session.id !== activeSessionId) return session;
+      const exists = session.messages.some(message => message.id === modelMessageId);
+      return {
+        ...session,
+        messages: exists
+          ? session.messages.map(message => message.id === modelMessageId ? { ...message, isStopped: true } : message)
+          : [...session.messages, { id: modelMessageId, role: Role.MODEL, content: '', timestamp: Date.now(), isStopped: true }],
+      };
+    }));
+
     try {
       try {
         await attemptStream(0);
       } catch (firstError: any) {
+        if (stop.signal.aborted) throw firstError;
         // cold start / 일시 무응답 / 모바일 네트워크 에러 시 1회 자동 재시도
         const isRetryable = firstError.message?.includes('응답을 받지 못했습니다') ||
                             firstError.message?.includes('LLM returned empty response') ||
@@ -679,9 +698,12 @@ export const useChatStream = ({
           throw firstError;
         }
       }
+      if (stop.signal.aborted) markStopped();
     } catch (error: any) {
+      // 중지 뒤의 오류(업로드·제목 등)는 알리지 않는다 — 사용자가 멈춘 것이다
+      if (stop.signal.aborted) markStopped();
       // 한도 초과는 실패가 아니라 전환 지점이다. 에러 문구 대신 로그인 유도를 띄운다.
-      if (error instanceof GuestLimitError) onGuestLimit?.();
+      else if (error instanceof GuestLimitError) onGuestLimit?.();
       else if (error instanceof UserFacingChatError) onError(error.message);
       else {
         console.error('[useChatStream] Internal chat error hidden from UI:', error);
@@ -704,6 +726,7 @@ export const useChatStream = ({
         }));
       }
       cancelSlowTimer();
+      if (stopRef.current === stop) stopRef.current = null;
       setIsTyping(false);
       setLoadingStatus(null);
       setEditingMessageContent(undefined);
@@ -716,5 +739,6 @@ export const useChatStream = ({
     editingMessageContent,
     handleEditMessage,
     handleSendMessage,
+    stopStreaming,
   };
 };

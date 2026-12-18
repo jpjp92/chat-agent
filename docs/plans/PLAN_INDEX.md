@@ -1,5 +1,6 @@
 # Plan Index
 
+- [응답 중지(■) 버튼](PLAN_STOP_RESPONSE_261218.md) · 응답 중 전송 자리가 중지 버튼, 요청 단위 중지 신호를 모델 호출까지 이어 생성을 끊고 나간 본문만 저장. 구현 완료·커밋 대기.
 - [개선 우선순위 종합(12-18)](PLAN_IMPROVEMENT_ORDER_261218.md) · 자체 정리 + 외부 검토 2건 대조 → 약 칩·파비콘 이니셜·하니스 타입 검사·논문 라벨·멀티턴 측정·전환 점검·게스트 제거·biosim 압축 순. TC 는 [PLAN_IMPROVEMENT_TC_261218](PLAN_IMPROVEMENT_TC_261218.md).
 
 - [ChatMessage.tsx 리팩토링](PLAN_CHATMESSAGE_REFACTOR_261217.md) · 1,216줄, 블록 type 목록 4곳 복사(미완성 판정에 `paper` 누락) → 파트 나누기 골든 하니스 먼저, 블록 목록 한 곳·렌더 표·훅 분리. 착수 전.

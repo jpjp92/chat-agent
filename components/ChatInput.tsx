@@ -18,6 +18,8 @@ interface ChatInputProps {
   onModelChange: (model: ChatModelId) => void;
   welcome?: boolean;                               // 웰컴(입력창 중앙)=드롭다운 아래로 / 그 외=위로
   prefill?: { text: string; ts: number; attach?: boolean } | null;   // 추천 칩 클릭 시 입력창 채움 (ts로 재클릭 재발화, attach면 파일 선택 창도 연다)
+  isResponding?: boolean;                          // 응답 중 — 전송 자리가 중지(■) 버튼이 된다
+  onStop?: () => void;
 }
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
@@ -91,16 +93,16 @@ const compressImage = (dataUrl: string, mimeType: string): Promise<string> => {
 
 // 문구는 리터럴뿐이라 모듈 상수로 둔다 — 컴포넌트 안에 두면 음성 인식 이펙트의 의존성이 된다
 const i18n = {
-  fr: { placeholder: "Posez une question", sizeError: "Trop lourd (Max 100Mo)", typeError: "Fichier non supporté", dropTitle: "Déposer le fichier ici", dropSubtitle: "Ajouter au chat", limitError: "Max 3 fichiers", micDenied: "Autorisez le micro", micNetwork: "Vérifiez votre connexion", micError: "Échec de la dictée. Réessayez" },
-  ko: { placeholder: "무엇이든 물어보세요", sizeError: "용량 초과 (최대 100MB)", typeError: "지원하지 않는 파일", dropTitle: "파일을 여기에 놓으세요", dropSubtitle: "채팅에 추가하기", limitError: "최대 3개 파일만 첨부 가능", micDenied: "마이크 권한을 허용해 주세요", micNetwork: "네트워크 연결을 확인해 주세요", micError: "음성 인식에 실패했습니다. 다시 시도해 주세요" },
-  en: { placeholder: "Ask anything", sizeError: "Too large (Max 100MB)", typeError: "Unsupported file", dropTitle: "Drop file here", dropSubtitle: "Add to chat", limitError: "Max 3 files", micDenied: "Allow microphone access", micNetwork: "Check your connection", micError: "Voice input failed. Try again" },
-  es: { placeholder: "Haz una pregunta", sizeError: "Muy grande (Máx 100MB)", typeError: "Archivo no soportado", dropTitle: "Suelta el archivo aquí", dropSubtitle: "Añadir al chat", limitError: "Máx 3 archivos", micDenied: "Permite el micrófono", micNetwork: "Revisa tu conexión", micError: "Falló el dictado. Inténtalo de nuevo" }
+  fr: { stop: "Arrêter la réponse", placeholder: "Posez une question", sizeError: "Trop lourd (Max 100Mo)", typeError: "Fichier non supporté", dropTitle: "Déposer le fichier ici", dropSubtitle: "Ajouter au chat", limitError: "Max 3 fichiers", micDenied: "Autorisez le micro", micNetwork: "Vérifiez votre connexion", micError: "Échec de la dictée. Réessayez" },
+  ko: { stop: "응답 중지", placeholder: "무엇이든 물어보세요", sizeError: "용량 초과 (최대 100MB)", typeError: "지원하지 않는 파일", dropTitle: "파일을 여기에 놓으세요", dropSubtitle: "채팅에 추가하기", limitError: "최대 3개 파일만 첨부 가능", micDenied: "마이크 권한을 허용해 주세요", micNetwork: "네트워크 연결을 확인해 주세요", micError: "음성 인식에 실패했습니다. 다시 시도해 주세요" },
+  en: { stop: "Stop response", placeholder: "Ask anything", sizeError: "Too large (Max 100MB)", typeError: "Unsupported file", dropTitle: "Drop file here", dropSubtitle: "Add to chat", limitError: "Max 3 files", micDenied: "Allow microphone access", micNetwork: "Check your connection", micError: "Voice input failed. Try again" },
+  es: { stop: "Detener respuesta", placeholder: "Haz una pregunta", sizeError: "Muy grande (Máx 100MB)", typeError: "Archivo no soportado", dropTitle: "Suelta el archivo aquí", dropSubtitle: "Añadir al chat", limitError: "Máx 3 archivos", micDenied: "Permite el micrófono", micNetwork: "Revisa tu conexión", micError: "Falló el dictado. Inténtalo de nuevo" }
 };
 
 // SSR 경고 방지용 레이아웃 이펙트 — 브라우저에서는 페인트 전 동기 측정으로 입력창 깜빡임·흔들림 차단
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko', showToast, editValue, selectedModel, onModelChange, welcome = false, prefill }) => {
+const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko', showToast, editValue, selectedModel, onModelChange, welcome = false, prefill, isResponding = false, onStop }) => {
   const [input, setInput] = useState('');
   const [selectedAttachments, setSelectedAttachments] = useState<MessageAttachment[]>([]);
   const [isListening, setIsListening] = useState(false);
@@ -678,19 +680,34 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
               </button>
             )}
 
-            {/* 전송은 채운 원 — 화살표만으론 눈에 안 띈다. 누르는 영역은 마이크와 같은 크기로 두고 원만 조금 작게 */}
-            <button
-              type="submit"
-              disabled={(!input.trim() && selectedAttachments.length === 0) || disabled}
-              className="group w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center"
-            >
-              <span className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-colors ${(!input.trim() && selectedAttachments.length === 0) || disabled
-                ? 'bg-slate-200 text-white dark:bg-white/10 dark:text-white/30'
-                : 'bg-primary-600 text-white group-hover:bg-primary-700 dark:bg-primary-500 dark:group-hover:bg-primary-400'
-                }`}>
-                <i className="fa-solid fa-arrow-up text-sm"></i>
-              </span>
-            </button>
+            {isResponding && onStop ? (
+              // 응답 중엔 같은 자리·같은 원이 중지 버튼 — 입력칸은 잠근 채로 둔다
+              <button
+                type="button"
+                onClick={onStop}
+                aria-label={t.stop}
+                title={t.stop}
+                className="group w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center"
+              >
+                <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center bg-primary-600 text-white group-hover:bg-primary-700 dark:bg-primary-500 dark:group-hover:bg-primary-400 transition-colors">
+                  <i className="fa-solid fa-stop text-[11px]"></i>
+                </span>
+              </button>
+            ) : (
+              // 전송은 채운 원 — 화살표만으론 눈에 안 띈다. 누르는 영역은 마이크와 같은 크기로 두고 원만 조금 작게
+              <button
+                type="submit"
+                disabled={(!input.trim() && selectedAttachments.length === 0) || disabled}
+                className="group w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center"
+              >
+                <span className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center transition-colors ${(!input.trim() && selectedAttachments.length === 0) || disabled
+                  ? 'bg-slate-200 text-white dark:bg-white/10 dark:text-white/30'
+                  : 'bg-primary-600 text-white group-hover:bg-primary-700 dark:bg-primary-500 dark:group-hover:bg-primary-400'
+                  }`}>
+                  <i className="fa-solid fa-arrow-up text-sm"></i>
+                </span>
+              </button>
+            )}
         </div>
       </form>
     </div>

@@ -60,7 +60,7 @@ check('② 원문 메타(updatedAt·timezone) 는 넘기지 않음', !p.includes
 
 const route = fs.readFileSync(new URL('../app/api/chat/route.ts', import.meta.url), 'utf8');
 check('③ route: 그래프 스트림이 끝난 뒤·저장 전에 붙인다',
-    /for await \(const event of streamEvents\) dispatch\.handle\(event\);[\s\S]{0,300}fastPassWeatherCards\([\s\S]{0,1600}const fullAiResponse = st\.fullAiResponse;/.test(route));
+    /for await \(const event of streamEvents\) \{[\s\S]{0,80}dispatch\.handle\(event\);[\s\S]{0,700}fastPassWeatherCards\([\s\S]{0,1600}const fullAiResponse = st\.fullAiResponse;/.test(route));
 const ans = fs.readFileSync(new URL('../server/agent/weather-answer.ts', import.meta.url), 'utf8');
 check('③ 역할 모델·유료 키 우선·제한 시간', /model: ROLE_MODEL/.test(ans) && /getRoleApiKey\(\)/.test(ans) && /abortSignal: AbortSignal\.timeout\(WEATHER_ANSWER_TIMEOUT_MS\)/.test(ans));
 

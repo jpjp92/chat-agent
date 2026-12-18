@@ -17,7 +17,7 @@ const PROVIDERS = ['gemini', 'openai'] as const;
 const SEARCH_BY = ['router-llm', 'user-explicit', 'followup-guard', 'followup-detail', 'renderer', 'medical-qa',
     'multimodal', 'url-content', 'video-content', 'doc-content', 'default', 'none'] as const;
 const BLOCKS = ['chart', 'diagram', 'smiles', 'bio', 'biosim', 'crystal', 'constellation', 'drug', 'weather', 'law', 'physics'] as const;
-const OUTCOMES = ['ok', 'empty', 'error', 'url_fetch_failed'] as const;
+const OUTCOMES = ['ok', 'empty', 'error', 'url_fetch_failed', 'stopped'] as const;
 const ERR_CODES = ['timeout', 'rate_limit', 'openai_quota', 'keys_exhausted', 'unavailable', 'safety', 'bad_request', 'auth', 'server'] as const;
 // 재시도·강등 사유 — generator 가 다시 부를 때마다 하나씩 알린다(stream-dispatch 가 모은다)
 export const RETRY_REASONS = ['rate_limit', 'timeout', 'unavailable', 'auth', 'media_error', 'empty', 'malformed_call', 'tool_code', 'primary_failed', 'stream_error', 'pdf_fallback'] as const;

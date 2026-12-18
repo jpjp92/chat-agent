@@ -243,8 +243,14 @@ export const streamChatResponse = async (
   cardContexts?: Partial<Record<'pharmacy' | 'hospital' | 'vet' | 'law', string>>,
   // 서버 진행 상태 — 'searching'(실제 웹 검색 시작) · 'lookup'(외부 조회 의도 확정). server/agent/status-event.ts
   onStatus?: (status: string) => void,
+  // 응답 중지(■) — 무활동 중단과 달리 오류·재시도 없이 조용히 끝낸다(PLAN_STOP_RESPONSE_261218)
+  stopSignal?: AbortSignal,
 ) => {
   const controller = new AbortController();
+  let stoppedByUser = false;
+  const onUserStop = () => { stoppedByUser = true; controller.abort(); };
+  if (stopSignal?.aborted) onUserStop();
+  else stopSignal?.addEventListener('abort', onUserStop, { once: true });
   let lastActivity = Date.now();
   // 25s = heartbeat 8s × 3회 미수신 시 연결 드롭으로 간주
   const ACTIVITY_TIMEOUT = 25000;
@@ -392,6 +398,7 @@ export const streamChatResponse = async (
       onCutOff();
     }
   } catch (error: any) {
+    if (stoppedByUser) return;
     if (error.name === 'AbortError') {
       // activityMonitor가 25s 무활동으로 중단 → 재시도 가능 에러로 변환
       throw new Error('응답을 받지 못했습니다. 다시 시도해주세요.');
@@ -410,6 +417,7 @@ export const streamChatResponse = async (
     throw error;
   } finally {
     clearInterval(activityMonitor);
+    stopSignal?.removeEventListener('abort', onUserStop);
   }
 };
 

@@ -9,6 +9,7 @@ import { toOpenAIFilePart } from './media';
 import { llmSpan } from '../agent/tracing';
 import type { RetryReason } from '../agent/turn-log';
 import { OPENAI_QUOTA_ERROR_CODES } from '../chat-error-policy';
+import { isTurnAborted, withTurnAbort } from '../turn-abort';
 
 const OPENAI_RESPONSES_URL = 'https://api.openai.com/v1/responses';
 /**
@@ -330,6 +331,8 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
                         attempt, retryReason: why,
                     }, () => requestOnce(body, phase), () => ({ ...body }));
                 } catch (error: any) {
+                    // 응답 중지(■)로 끊긴 요청은 다시 보내지 않는다
+                    if (isTurnAborted()) throw error;
                     const reason = openAIRetryReason(error);
                     if (!reason || attempt >= delays.length) throw error;
                     why = reason;
@@ -347,7 +350,7 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
             try {
                 response = await (options.fetchImpl ?? fetch)(OPENAI_RESPONSES_URL, {
                     method: 'POST',
-                    signal: controller.signal,
+                    signal: withTurnAbort(controller.signal),
                     headers: {
                         Authorization: `Bearer ${apiKey}`,
                         'Content-Type': 'application/json',

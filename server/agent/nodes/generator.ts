@@ -25,6 +25,7 @@ import { getLocalFunctionTool } from "../local-tool-registry";
 import { withExplicitSearchFollowup, shouldDropImageForSearch } from "../search-signals";
 import { emitStatus } from "../status-event";
 import { traceGemini } from '../tracing';
+import { isTurnAborted, withTurnAbort } from "../../turn-abort";
 
 // SDK 호출 1회(attempt)당 상한 — 행 감지 UX 가드. 일반 텍스트 턴이 25s 넘게 무응답이면
 // 끊고 2.5 로 강등 재시도하는 편이 사용자에게 낫다. 건강한 응답은 보통 <15s 라 거의 안 잘린다 → DEV_260808 §9
@@ -331,7 +332,8 @@ export const createGeneratorNode = (
                     // 이 attempt의 모든 SDK 서브콜을 한 데드라인으로 묶음 — 행/혼잡 시 catch의 timeout 강등 경로로.
                     // 무거운 미디어 턴만 긴 데드라인(HEAVY_MEDIA_CALL_TIMEOUT_MS) — 25s는 정상 영상 분석을 끊는다.
                     const attemptTimeoutMs = isHeavyMediaTurn ? HEAVY_MEDIA_CALL_TIMEOUT_MS : SDK_CALL_TIMEOUT_MS;
-                    const attemptSignal = AbortSignal.timeout(attemptTimeoutMs);
+                    // 응답 중지(■)도 같은 신호로 — 중지되면 이 시도의 호출이 바로 끊긴다
+                    const attemptSignal = withTurnAbort(AbortSignal.timeout(attemptTimeoutMs));
 
                     // state 메시지로 contents 구성
                     // 멀티모달 파트(텍스트·이미지·PDF·영상/YouTube)를 SDK 형식으로 매핑
@@ -674,6 +676,8 @@ export const createGeneratorNode = (
                         sdkSuccess = true;
                         return { messages: [new AIMessage(responseText)], groundingSources };
                     }
+                    // 중지로 끊긴 것 — 시간 초과로 보고 다른 키·폴백으로 다시 생성하지 않는다
+                    if (isTurnAborted()) throw err;
                     const isRateLimit = err?.status === 429 || err?.message?.includes('429') || err?.message?.includes('RESOURCE_EXHAUSTED');
                     const isUnavailable = err?.status === 503 || err?.message?.includes('503') || err?.message?.includes('UNAVAILABLE');
                     const isTimeout = isTimeoutError(err);
@@ -759,7 +763,7 @@ export const createGeneratorNode = (
         // ytPrimaryTimedOut: primary가 heavy 상한을 다 써 timeout이면 3.5 폴백(더 느림)도 끝나기 어렵다 →
         // 빠른 실패(429/500/빈응답)에서만 폴백, timeout에서는 스킵.
         // primary 가 2.5 로 핀된 경우(느린 멀티모달 모델 선택)에만 3.5 최후 폴백. 3.6 은 직접 처리라 제외.
-        if (!useLangChain && !sdkSuccess && isYtVideoTurn && !ytPrimaryTimedOut && resolvedModel === ROLE_MODEL) {
+        if (!useLangChain && !sdkSuccess && isYtVideoTurn && !ytPrimaryTimedOut && resolvedModel === ROLE_MODEL && !isTurnAborted()) {
             console.log('[LangGraph] YouTube fallback: all', resolvedModel, 'keys failed — retrying with', SERVER_MODELS.FLASH_3_5);
             try {
                 const fbKey = getNextApiKey() ?? geminiApiKey;
@@ -791,7 +795,7 @@ export const createGeneratorNode = (
                     config: {
                         // 이 폴백도 fileData 파트를 그대로 싣는다(위 fbContents 조립) — 즉 무거운 미디어 턴이 여기 도달할 수 있다.
                         // 25s 일률이면 정상 분석을 끊으므로 데드라인 축을 위와 일치시킨다.
-                        abortSignal: AbortSignal.timeout(isHeavyMediaTurn ? HEAVY_MEDIA_CALL_TIMEOUT_MS : SDK_CALL_TIMEOUT_MS),
+                        abortSignal: withTurnAbort(AbortSignal.timeout(isHeavyMediaTurn ? HEAVY_MEDIA_CALL_TIMEOUT_MS : SDK_CALL_TIMEOUT_MS)),
                         systemInstruction: withSearchProviderInstruction(finalInstruction, 'none'),
                         temperature: 0.2, topP: 0.8, topK: 40,
                         maxOutputTokens: 8192,

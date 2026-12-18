@@ -7,6 +7,7 @@ import { toLangName, pickByLang, type LangName } from '../../../server/agent/lan
 import { compileAgentGraph } from '../../../server/agent/graph';
 import { resolveChatModel } from '../../../server/models';
 import { isDailyQuotaError, isAllKeysDailyExhausted } from '../../../server/config';
+import { runWithTurnSignal } from '../../../server/turn-abort';
 import { runWithKeyTier } from '../../../server/key-tier';
 import { HumanMessage } from '@langchain/core/messages';
 import { buildHistoryMessages, deriveLastTurnSearched, deriveLastTurnSourceLabels } from '../../../server/agent/history';
@@ -96,16 +97,31 @@ export async function POST(req: NextRequest) {
   // 회원만 유료 키를 먼저 쓴다(PLAN_GEMINI_PAID_FIRST_261004 §2-1). 게스트는 무료 로테이션.
   // start 는 생성자 안에서 동기 호출되므로 생성을 감싸면 그래프 실행 전체가 이 등급을 물려받는다.
   const keyTier = profile.is_guest === false ? 'paid-first' : 'free';
-  const stream = runWithKeyTier(keyTier, () => new ReadableStream({
+  // 응답 중지(■)·연결 끊김 — 모델 호출까지 이어 생성을 멈추고, 그때까지 나간 본문만 저장한다(PLAN_STOP_RESPONSE_261218)
+  const stop = new AbortController();
+  const onClientAbort = () => stop.abort();
+  req.signal.addEventListener('abort', onClientAbort, { once: true });
+  const stream = runWithKeyTier(keyTier, () => runWithTurnSignal(stop.signal, () => new ReadableStream({
+    cancel() { stop.abort(); },
     async start(controller) {
       // [turn] 로그 — 종료 경로마다 결과만 정하고 finally 에서 한 번 남긴다(PLAN_TURN_LOG_261105)
       const turnStartedAt = Date.now();
-      let turnOutcome: 'ok' | 'empty' | 'error' | 'url_fetch_failed' = 'ok';
+      let turnOutcome: 'ok' | 'empty' | 'error' | 'url_fetch_failed' | 'stopped' = 'ok';
       let turnErr: unknown;
       let saveMs: number | undefined;
       let turnState: DispatchState | null = null;
       const sendEvent = (data: any) => {
         try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch {}
+      };
+
+      // 중지된 턴 — 받은 본문이 있을 때만 저장(빈 답 행을 남기지 않는다)
+      const saveStopped = async (text: string, sources: any[]) => {
+        turnOutcome = 'stopped';
+        if (text && session_id) {
+          const saveStartedAt = Date.now();
+          await saver.save('assistant', { session_id, content: text, grounding_sources: sources.length > 0 ? sources : null });
+          saveMs = Date.now() - saveStartedAt;
+        }
       };
 
       const heartbeatInterval = setInterval(() => {
@@ -219,7 +235,7 @@ export async function POST(req: NextRequest) {
         turnState = st;
         const graph = compileAgentGraph(systemInstruction, isYoutubeRequest, dispatch.trackingEvent, langName);
         // 추적은 꺼져 있으면 빈 배열 — 켜져 있으면 원문을 걷어내는 추적기(server/agent/tracing.ts)
-        const streamEvents = await graph.streamEvents(initialState, { version: 'v2', callbacks: traceCallbacks(), runId: traceId });
+        const streamEvents = await graph.streamEvents(initialState, { version: 'v2', callbacks: traceCallbacks(), runId: traceId, signal: stop.signal });
 
         if (isYoutubeFromPrompt) {
           st.allSources.push({ title: 'YouTube Video', uri: `https://www.youtube.com/watch?v=${ytMatch![1]}` });
@@ -227,7 +243,14 @@ export async function POST(req: NextRequest) {
         }
 
         // 이벤트 → SSE 프레임 변환은 stream-dispatch.ts 가 한다(하니스가 같은 루프를 태울 수 있게) → DEV_260830 §6.14
-        for await (const event of streamEvents) dispatch.handle(event);
+        for await (const event of streamEvents) {
+          if (stop.signal.aborted) break;
+          dispatch.handle(event);
+        }
+        if (stop.signal.aborted) {
+          await saveStopped(st.fullAiResponse, st.allSources);
+          return;
+        }
 
         // 날씨 카드 뒤 답 — 카드·한 줄만 나간 턴에서만.
         //  · 카드 밖 정보(미세먼지 등)를 같이 물었으면 생성기와 같은 모델이 그 부분만 검색(weather-extra.ts)
@@ -272,6 +295,11 @@ export async function POST(req: NextRequest) {
         sendEvent({ done: true });
 
       } catch (error: any) {
+        // 중지로 끊긴 호출은 실패가 아니다 — 나간 데까지 저장만
+        if (stop.signal.aborted) {
+          await saveStopped(turnState?.fullAiResponse ?? '', turnState?.allSources ?? []);
+          return;
+        }
         // 원문은 서버 로그에만 남긴다. UI에는 아래 화이트리스트 안내 문구만 보낸다.
         console.error('[Chat API] Model request failed', {
           // 원문은 싣지 않는다 — 입력 일부·모델 출력·URL 이 섞여 온다. 분류 오진은 표지(markers)와 traceId(LangSmith)로 쫓는다
@@ -294,10 +322,11 @@ export async function POST(req: NextRequest) {
         });
         attachTurnMeta(traceId, turnLogFields);
         clearInterval(heartbeatInterval);
-        controller.close();
+        req.signal.removeEventListener('abort', onClientAbort);
+        try { controller.close(); } catch { /* 취소된 스트림은 이미 닫혀 있다 */ }
       }
     }
-  }));
+  })));
 
   return new Response(stream, {
     headers: {

@@ -41,6 +41,8 @@ export interface Message {
   sourceType?: SourceType;
   groundingSources?: GroundingSource[];
   isCutOff?: boolean;
+  // 사용자가 응답 중지(■)로 끊은 답 — 받은 데까지만 있다
+  isStopped?: boolean;
 }
 
 export interface ChatSession {
