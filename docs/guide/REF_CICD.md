@@ -9,18 +9,18 @@
 | 무엇 | 어디서 | 언제 |
 |---|---|---|
 | Verify(CI) | GitHub Actions `.github/workflows/verify.yml` | `dev` push, `main`·`dev` 대상 PR |
-| dev 배포 | Vercel `chat-agent-dev` | `dev` push(미리보기) |
-| 운영 배포 | Vercel `chat-agent`(`chat-gem.vercel.app`) | `main` push(운영) — 그 밖의 브랜치는 Ignored Build Step "Only build production" 으로 건너뜀(12-19 권장, 🙋 대시보드) |
+| dev 배포 — **지금 실제로 쓰는 곳** | Vercel `chat-agent-dev`(`chat-agent-dev.vercel.app`) | `dev` push → **Production 바로**(12-19 부터 Production 브랜치 = `dev`, 수동 Promote 없음 — 그전엔 main 이라 Preview → 수동 Promote, Preview 엔 Production 전용 env 15개가 빠졌다). CI 는 배포를 막지 않으니 문제 배포는 이전 배포 Promote/Instant Rollback |
+| 옛 운영 | Vercel `chat-agent`(`chat-gem.vercel.app`, main 11-01 `a92d61f` 그대로) | `main` push 만 — 그 밖의 브랜치는 Ignored Build Step "Only build production" 으로 건너뜀(12-19 설정 확인) |
 | 의존성 보안 PR | Dependabot(저장소 설정, 파일 없음) | 기본 브랜치 `main` 대상 — main 을 dev 로 통째 교체할 때 dev 버전이 더 높다(`git cherry` 로 확인, DEV_261218 §6) |
 
 - **Auto PR(dev → main) 워크플로는 12-19 삭제** — 11-05 부터 손으로 꺼 둔 상태(`disabled_manually`)였고 PR #112~117 은 모두 닫혔다. main 은 dev 로 통째 교체할 계획이라 자동 PR 이 쓸 데가 없다. 필요하면 아래 "수동 PR 생성".
-- **Node 버전 하나로**: 운영 `chat-agent` 24.x · CI `node-version: 24` · 로컬 24 · `chat-agent-dev` 24.x(12-19 권장, 🙋 대시보드 — 그전 26.x). `package.json` `engines` 는 `^22.17.0 || >=24.0.0`.
+- **Node 버전 — 실제로 쓰는 dev 기준 26**: `chat-agent-dev` 26.x · CI `node-version: 26`. 옛 운영 `chat-agent` 은 24.x — main 을 dev 로 교체할 때 26.x 로 같이 올린다. 로컬은 24(`engines` `^22.17.0 || >=24.0.0` 안) — 런타임 차이가 의심되면 26 으로.
 
 ### Verify (dev push · main/dev PR)
 
 **파일**: `.github/workflows/verify.yml` (2026-10-25 추가)  
 **트리거**: `dev` push, `main`·`dev` 대상 PR  
-**동작**: Node 24 · `npm ci --no-audit --no-fund` → `npm run verify` = `typecheck:strict`(12-18 부터 하니스 `tests/**/*.mts`·`manual/` 포함 — tsx 는 타입을 안 본다) → `lint -- --quiet` → `lint:dead`(knip) → `npm test`(`tests/run-all.mts`, 하니스 전부 돌린 뒤 집계 — 실패 하나가 나머지를 가리지 않는다)  
+**동작**: Node 26 · `npm ci --no-audit --no-fund` → `npm run verify` = `typecheck:strict`(12-18 부터 하니스 `tests/**/*.mts`·`manual/` 포함 — tsx 는 타입을 안 본다) → `lint -- --quiet` → `lint:dead`(knip) → `npm test`(`tests/run-all.mts`, 하니스 전부 돌린 뒤 집계 — 실패 하나가 나머지를 가리지 않는다)  
 **동시 실행**: `concurrency: verify-<ref>` + `cancel-in-progress` — 잇따라 push 하면 앞 실행은 취소(마지막 커밋만 본다).  
 **액션**: `actions/checkout@v7`·`actions/setup-node@v7`(Node 24 런타임 — v4 는 "Node.js 20 deprecated" 경고, 12-19 교체).  
 **소요**(12-18 실측, 2분 24초): 준비 9 s · `npm ci` 58 s · strict tsc 7 s · eslint 14 s · knip 3 s · 하니스 76개 40 s. 최근 30회 중 실패 1회(12-17 문서 링크 깊이). CI 는 Vercel 배포를 막지 않는다 — 빨개지면 곧바로 고침 커밋.  
@@ -63,4 +63,4 @@ gh pr create --base main --head dev --title "dev → main" --fill
 | CI 에 `next build` | Vercel 이 push 마다 빌드한다 — 빌드 실패는 거기서 보인다. CI 시간만 두 배 |
 | `node_modules` 통째 캐시 | `npm ci` 58 s 가 가장 길지만 lock 이 바뀔 때 무효화가 까다롭다 — `--no-audit --no-fund` 만 |
 | 액션 커밋 SHA 고정 | 혼자 쓰는 저장소라 이득이 작다 — 메이저 태그(`@v7`) |
-| Node 여러 버전 매트릭스 | CI 시간 배. 운영과 같은 한 버전(24)만 |
+| Node 여러 버전 매트릭스 | CI 시간 배. 실제로 쓰는 dev 와 같은 한 버전(26)만 |

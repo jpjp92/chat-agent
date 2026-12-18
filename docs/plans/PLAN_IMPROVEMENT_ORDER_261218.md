@@ -52,6 +52,7 @@ TC 가 먼저인 것(그대로 막힘): 심장 주기(HW·SEL TC) · MathPlot 2�
 
 ### 5. main → dev 전환 사전 점검
 - Vercel 운영 프로젝트 환경변수 ↔ dev 비교(이름만, 값은 안 봄) · Supabase 스키마·RLS·`docs/guide/db/` 실행 순서 대비 운영 상태 · Google·카카오 OAuth 리다이렉트 URL · LangSmith 프로젝트 · 이전 대화 기록 호환 · 롤백 경로(이전 운영 배포로 되돌리기).
+- **Vercel `chat-agent`(운영) Node 24.x → 26.x** — 실제로 쓰는 `chat-agent-dev`·CI 가 26 이다(12-19, [DEV_261219](../logs/2026/12/DEV_261219.md)). 교체 배포 때 같이 올린다(대시보드 Build and Deployment → Node.js Version).
 - 결과는 체크리스트로. 전환 자체와 게스트 제거는 **다른 배포**로.
 
 ### 6. 게스트 모드 제거
