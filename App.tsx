@@ -69,6 +69,10 @@ const App: React.FC = () => {
       const nextTop = Math.round(vv.offsetTop);
       if (nextHeight !== lastHeight) {
         el.style.height = `${nextHeight}px`;
+        // 문서 높이도 보이는 영역에 맞춘다 — 키보드 전 높이(640)가 남으면 iOS 가 입력창을 보이려 문서를 스크롤하고,
+        // 크롬 도구줄 때문에 창 높이가 입력마다 흔들리며 그 스크롤이 0.3 s 출렁여 셸이 한두 프레임씩 늦는다(DEV_261218 §3)
+        root.style.height = `${nextHeight}px`;
+        document.body.style.height = `${nextHeight}px`;
         lastHeight = nextHeight;
       }
       if (nextTop !== lastTop) {
@@ -89,6 +93,8 @@ const App: React.FC = () => {
       document.removeEventListener('focusin', applyViewport);
       root.classList.remove('ios-chrome-viewport-lock');
       if (shell) { shell.style.height = ''; shell.style.transform = ''; }
+      root.style.height = '';
+      document.body.style.height = '';
     };
   }, []);
 
