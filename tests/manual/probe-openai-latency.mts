@@ -16,7 +16,7 @@
  *   2) 분석 (재호출 0 — 저장본만 읽는다)
  *        npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-openai-latency.mts --report
  *
- * 옵션: --deployment <dpl_…> (--tail 필수) · --project <name> (기본 chat-agent-dev) · --out/--in <path>
+ * 옵션: --deployment <dpl_…> (--tail 필수) · --project <name> (기본 chat-agent — 운영 Vercel 프로젝트, 12-19 chat-agent-dev 에서 이름 변경) · --out/--in <path>
  */
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, mkdirSync } from 'node:fs';
@@ -29,7 +29,7 @@ const option = (flag: string, fallback: string) => {
     return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
 };
 
-const project = option('--project', 'chat-agent-dev');
+const project = option('--project', 'chat-agent');
 const out = option('--out', option('--in', 'tests/manual/data/openai-latency.log'));
 
 /** `[OpenAI] initial 14072ms · websearch=true · 상한 120000ms` */
