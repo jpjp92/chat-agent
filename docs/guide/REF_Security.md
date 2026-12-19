@@ -68,7 +68,7 @@ AXVI Agent의 서버·클라이언트·의존성 보안 경계와 검증 하니�
 | `markdown-it` · `linkify-it` | **`14.3.4` · `5.0.4` 패치 완료** (12-15) | `GHSA-gfr2-rv44-r23c` 해소 |
 | `hono` · `@hono/node-server` | **`4.13.27` · `2.1.12` 패치 완료** (12-15) | moderate 2건 해소 |
 | `undici` | **`8.14.1` 도입** (12-15) | SSRF TOCTOU 방어, 신규 경고 0건 |
-| `kordoc` 내부 `zod` | **보류** (audit high 2) | `kordoc/dist/index.js`가 `zod` 미import(`cli`/`mcp` 전용) → 앱 `parse(buffer)` 도달 불가 |
+| `kordoc` 내부 `zod` | **override `^4.6.7`** (12-19, [DEV_261219 §12](../logs/2026/12/DEV_261219.md)) | `kordoc/dist/index.js`가 `zod` 미import(`cli`/`mcp` 전용) — 그래도 경고를 닫으려 zod 4 로 강제, HWPX 파싱 확인 |
 | `gaxios → rimraf → glob/minimatch` | **보류** (audit moderate 4) | `gaxios@7.1.3` 소스 내 `rimraf` 호출 0건(선언만 잔존) |
 | `katex` | **보류** (audit low 4) | `trust: false` 기본값 + 기존 prototype pollution 선행 조건 + `0.19.1` breaking |
 
@@ -87,3 +87,22 @@ AXVI Agent의 서버·클라이언트·의존성 보안 경계와 검증 하니�
 | `tests/test-route-auth.mts` | 주요 API 라우트 `requireProfile` 인증 배선 |
 | `tests/test-storage-name.mts` | Storage 파일명·경로 정규화 및 traversal 차단 |
 | `tests/test-source-meta.mts` | 출처 링크 `http(s)` 전용 검증 및 발췌문 HTML 태그 정제 |
+
+---
+
+## 8. 공개 저장소 점검 (2026-12-20, [DEV_261220 §1](../logs/2026/12/DEV_261220.md))
+
+저장소는 **public** 이다. 점검은 읽기 전용, 비밀값은 앞 몇 글자만 확인했다.
+
+| 축 | 결과 |
+|---|---|
+| 비밀값 — 현재 파일 | 실제 키 0건(`AIza…`·`sk-…`·JWT·`sb_secret_`·`ghp_`·`lsv2_`·개인키·공공데이터/카카오/Jina 모양) — `.env.example` 은 자리표시자만 |
+| 비밀값 — **git 이력 전체**(1,073 커밋, 모든 브랜치) | 실제 키 0건 — 걸린 것은 `your…` 자리표시자·`serviceKey=${PHARM_KEY}` 템플릿·URL 인코딩 한글 |
+| GitHub | secret scanning·**push protection 켜짐** · Actions 기본 토큰 `read`, `verify.yml` `contents: read` · main 보호(PR 필수·필수 체크 `verify`) |
+| 무시 목록 | `.env*`(예시만 추적)·`*.pem`·`.vercel/`·`.claude/`·`reference/`·`tests/manual/data/`·`tests/manual/fixtures/`·`scripts/`·`docs/SECURITY_VERIFICATION.md` · `AGENTS.md` 는 `.git/info/exclude` |
+| 배포 주소 | Vercel `chat-agent`·`chat-agent-legacy` 모두 "커스텀 도메인 외 전부 Vercel 로그인"(`all_except_custom_domains`) — 옛 운영 배포 주소 302, Preview 주소도 로그인 필요 |
+| 공개돼도 되는 식별자 | Supabase 프로젝트 ref 2개(URL 은 클라이언트 번들에도 있음 — 안전은 RLS 몫) · Google OAuth 클라이언트 ID · 카카오 앱 ID · Vercel 팀 ID 는 문서에 없음 |
+| 남은 판단(사용자) | 문서 속 개인 이메일 1곳(DEV_260719)·실명(Google 표시 이름) 예시 · 실제 DB 행 UUID 3곳(tests/manual·DEV_260829) · Vercel 에만 있고 코드가 안 읽는 env 5개 · GitHub wiki·Dependabot 보안 PR·유효성 검사 — 표는 DEV_261220 §1 |
+
+- 처리방침 연락처(`app/legal/LegalPage.tsx`)의 이메일은 법정 표시라 그대로 둔다.
+- 옛 운영 Supabase(`gaomg…`)는 RLS 가 꺼진 옛 구조(PLAN_AUTH_PROD_ROLLOUT B5)다. 옛 앱은 Supabase 를 서버에서만 써서 anon 키가 번들에 없고, 옛 배포도 로그인 뒤에 있다 — 테이블은 사용자 지시로 보관.

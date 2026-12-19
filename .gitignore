@@ -14,11 +14,10 @@ next-env.d.ts
 *.tsbuildinfo
 
 # ── Environment variables ─────────────────────────────────────
-.env
-.env.local
-.env*.local
-.env.vercel
-.env.vercel.prod
+# 환경변수 파일은 이름과 상관없이 전부 무시 — 예시 파일만 추적(.env.production 같은 새 이름이 실수로 올라가지 않게)
+.env*
+!.env.example
+*.pem
 
 # ── Logs ──────────────────────────────────────────────────────
 npm-debug.log*
