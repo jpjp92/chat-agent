@@ -9,12 +9,12 @@
 | 무엇 | 어디서 | 언제 |
 |---|---|---|
 | Verify(CI) | GitHub Actions `.github/workflows/verify.yml` | `dev` push, `main`·`dev` 대상 PR |
-| dev 배포 — **지금 실제로 쓰는 곳** | Vercel `chat-agent-dev`(`chat-agent-dev.vercel.app`) | `dev` push → **Production 바로**(12-19 부터 Production 브랜치 = `dev`, 수동 Promote 없음 — 그전엔 main 이라 Preview → 수동 Promote, Preview 엔 Production 전용 env 15개가 빠졌다). CI 는 배포를 막지 않으니 문제 배포는 이전 배포 Promote/Instant Rollback |
-| 옛 운영 | Vercel `chat-agent`(`chat-gem.vercel.app`, main 11-01 `a92d61f` 그대로) | `main` push 만 — 그 밖의 브랜치는 Ignored Build Step "Only build production" 으로 건너뜀(12-19 설정 확인) |
+| 운영 배포 — dev 브랜치 | Vercel `chat-agent-dev`(`chat-agent-dev.vercel.app` · 12-19 부터 `chat-gem.vercel.app` 도) | `dev` push → **Production 바로**(12-19 부터 Production 브랜치 = `dev`, 수동 Promote 없음 — 그전엔 main 이라 Preview → 수동 Promote, Preview 엔 Production 전용 env 15개가 빠졌다). CI 는 배포를 막지 않으니 문제 배포는 이전 배포 Promote/Instant Rollback |
+| 옛 운영(보관) | Vercel `chat-agent`(main 11-01 `a92d61f`, 옛 운영 Supabase) | **빌드 없음** — 12-19 주소 `chat-gem.vercel.app` 을 `chat-agent-dev` 로 옮기고 Git 연결을 끊음(DEV_261219 §11). 되돌릴 때 주소·Git 을 다시 붙인다 |
 | 의존성 보안 PR | Dependabot(저장소 설정, 파일 없음) | 기본 브랜치 `main` 대상 — main 을 dev 로 통째 교체할 때 dev 버전이 더 높다(`git cherry` 로 확인, DEV_261218 §6) |
 
 - **Auto PR(dev → main) 워크플로는 12-19 삭제** — 11-05 부터 손으로 꺼 둔 상태(`disabled_manually`)였고 PR #112~117 은 모두 닫혔다. main 은 dev 로 통째 교체할 계획이라 자동 PR 이 쓸 데가 없다. 필요하면 아래 "수동 PR 생성".
-- **Node 버전 — 실제로 쓰는 dev 기준 26**: `chat-agent-dev` 26.x · CI `node-version: 26`. 옛 운영 `chat-agent` 은 24.x — main 을 dev 로 교체할 때 26.x 로 같이 올린다. 로컬은 24(`engines` `^22.17.0 || >=24.0.0` 안) — 런타임 차이가 의심되면 26 으로.
+- **Node 버전 — 26**: `chat-agent-dev` 26.x · CI `node-version: 26`. 옛 `chat-agent`(24.x)은 12-19 부터 빌드하지 않아 맞출 필요 없음. 로컬은 24(`engines` `^22.17.0 || >=24.0.0` 안) — 런타임 차이가 의심되면 26 으로.
 
 ### Verify (dev push · main/dev PR)
 
