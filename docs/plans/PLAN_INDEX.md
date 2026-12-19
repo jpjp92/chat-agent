@@ -6,7 +6,7 @@
 
 - [ChatMessage.tsx 리팩토링](PLAN_CHATMESSAGE_REFACTOR_261217.md) · 1,216줄, 블록 type 목록 4곳 복사(미완성 판정에 `paper` 누락) → 파트 나누기 골든 하니스 먼저, 블록 목록 한 곳·렌더 표·훅 분리. 착수 전.
 
-- [멀티턴 근거 복원(Evidence Recall)](PLAN_EVIDENCE_RECALL_261217.md) · 0단계 측정 완료(12-19): 후속 106턴 중 문제 2.8%, 뿌리는 "다시 검색" 판정 — 1단계 보류.
+- [멀티턴 근거 복원(Evidence Recall)](PLAN_EVIDENCE_RECALL_261217.md) · 0단계 측정 완료(12-19): 문제 2.8% 는 전부 11-21 라우터 수정 전 대화 — 1단계·A/B 보류, 운영 표본으로 다시.
 
 - [지역 통계 지도 미리보기](PLAN_GEO_VISUALIZATION_261216.md) · 시도 인구밀도 단계구분도와 막대 차트 비교, 기획 초안.
 
