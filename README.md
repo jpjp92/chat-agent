@@ -99,7 +99,8 @@ Per-renderer schemas and test prompts: [docs/guide/](docs/guide/README.md)
 - **Stability**: stray promise rejections are fixed at the source and logged by a single process-level listener (never forwarded to another user's stream); message saves keep their order, never block the answer, and log codes only → [PLAN_STABILITY_261112](docs/plans/PLAN_STABILITY_261112.md)
 - **Keys**: API key rotation with cooldown on 429 and blacklist on 401/403
 - **TTS**: token required and a daily quota checked atomically before any paid call
-- **Tracing (dev only)**: LangSmith spans per node and model call — inputs/outputs stripped by default, only model, search flag, token and source counts are sent; raw mode is local/synthetic only and never runs in Production → [PLAN_LANGSMITH_TRACING_261107](docs/plans/PLAN_LANGSMITH_TRACING_261107.md)
+- **Tracing (production only)**: LangSmith spans per node and model call — inputs/outputs stripped, only model, search flag, token and source counts are sent. Preview deployments send nothing; raw mode is for synthetic questions on local or `dev`-branch deployments and never runs on `main` → [PLAN_LANGSMITH_TRACING_261107](docs/plans/PLAN_LANGSMITH_TRACING_261107.md)
+- **Public repository**: GitHub secret scanning and push protection are on; every `.env*` file except `.env.example` is ignored. The full git history was checked for leaked keys (2026-12-20, none) → [REF_Security §8](docs/guide/REF_Security.md)
 - Open hardening items: [PLAN_HARDENING_260822](docs/plans/PLAN_HARDENING_260822.md)
 
 ---
@@ -140,7 +141,7 @@ Step-by-step diagrams (agent flow, URL fetch fallbacks, pill ID, DB/Storage, TTS
 | Visualization | ApexCharts, smiles-drawer, NGL Viewer, SVG (physics, biology simulation), Canvas (sky map), astronomy-engine |
 | Backend | Next.js Route Handlers on Vercel, LangGraph.js, LangChain |
 | AI | Google GenAI SDK, OpenAI Responses API |
-| Observability | Per-turn `[turn]` log + turn ID, LangSmith (dev only, sanitized) |
+| Observability | Per-turn `[turn]` log + turn ID, LangSmith (production only, sanitized) |
 | Data | Supabase (PostgreSQL + Storage) → [REF_DB](docs/guide/REF_DB.md) |
 
 ---
@@ -168,8 +169,11 @@ For a new Supabase project, run every file in `docs/guide/db/` in this order. Al
 | 5 | `mfds-pills.sql` | Pill DB, then load it with `node docs/guide/db/sync-mfds-pills.mjs` |
 | 6 | `tts-quota.sql` | TTS daily quota |
 | 7 | `session-activity.sql` | Sidebar order by last message (trigger + one-time backfill) |
+| 8 | `aux-quota.sql` | Daily guest quota for helper routes |
+| 9 | `chat-messages-trace-id.sql` | Turn ID column on messages (already in #1 for new projects) |
+| 10 | `bio-icons.sql` | Biology icon bucket and metadata table |
 
-> ⚠️ Run steps 3 and 6 **before** deploying the app. Without them, uploads are rejected and TTS returns 500.
+> ⚠️ Run steps 3, 6, 8 and 9 **before** deploying the app. Without them, uploads are rejected, TTS returns 500, guest helper calls return 503 and message saves fail.
 
 Details: [docs/guide/db/README.md](docs/guide/db/README.md)
 
@@ -183,11 +187,11 @@ npm run dev      # http://localhost:3000
 ### 4-4. Verify
 
 ```bash
-npm run verify   # strict typecheck (incl. harnesses) + ESLint errors + knip + harnesses — run before every commit
-npm test         # 70 harnesses, no network or secrets needed
+npm run verify   # strict typecheck (incl. harnesses) + ESLint errors + knip + harnesses
+npm test         # 75 harnesses, no network or secrets needed
 ```
 
-Harness list and how to add one: [tests/README.md](tests/README.md)
+Harness list and how to add one: [tests/README.md](tests/README.md). CI runs `verify` on every push to `dev` and on pull requests; it is a required check for merging into `main`.
 
 `verify` runs four gates in order: `typecheck:strict` (`tsconfig.strict.json`, unused locals and parameters; also covers the harnesses and manual probes, which `tsx` runs without type checks), `lint --quiet` (errors only; warnings stay visible), `lint:dead` (knip: unused files and exports, undeclared dependencies), then the harnesses. Build config (`tsconfig.json`) is unchanged, so `next build` is not affected.
 
@@ -239,6 +243,10 @@ Dates use `YYMMDD` (e.g. `261014` = 2026-10-14). A new work log also gets a line
 
 ## 7. Operations
 
+### Deployment
+
+Vercel project `chat-agent` (region icn1, Node 26). Work happens on `dev`: a push to `dev` builds a **Preview**, and a pull request from `dev` to `main` (required check `verify`) deploys **Production** on merge. Preview and deployment URLs require a Vercel login; only the production domains are public. Pipeline details: [REF_CICD](docs/guide/REF_CICD.md)
+
 ### Public API keys
 
 All data.go.kr services share one account key (`PHARM_KEY`) but are approved per service, so an expired service breaks one card, not the whole app. Renew before:
@@ -252,7 +260,7 @@ All data.go.kr services share one account key (`PHARM_KEY`) but are approved per
 
 ### Tracing
 
-Set `CHAT_TRACING=true` and `LANGSMITH_API_KEY` to send sanitized traces (keep `LANGSMITH_TRACING=false`). `CHAT_TRACING_RAW=true` sends raw prompts and answers to a separate project for debugging with synthetic questions — turn it off afterwards. Variables: [.env.example](.env.example).
+Set `CHAT_TRACING=true` and `LANGSMITH_API_KEY` to send sanitized traces (keep `LANGSMITH_TRACING=false`). On Vercel these are set for Production only, so Preview traces do not mix in. `CHAT_TRACING_RAW=true` sends raw prompts and answers to a separate project for debugging with synthetic questions — locally, or on a `dev`-branch deployment with `CHAT_TRACING_RAW_ALLOW_DEPLOYED=true`; it never runs on `main`. Turn it off afterwards. Variables: [.env.example](.env.example).
 
 ### Logs
 
@@ -264,4 +272,4 @@ Production builds strip `console.log/info/debug/warn`, server and client alike. 
 
 This repository has no open-source license file, so no reuse rights are granted beyond viewing it on GitHub.
 
-Third-party packages are used as npm dependencies and stay under their own licenses (`package.json`). Note that ApexCharts 5.x uses its own dual license (free Community License, with separate terms for OEM / redistribution) rather than MIT.
+Third-party packages are used as npm dependencies and stay under their own licenses (`package.json`). ApexCharts is pinned to 4.7.0, the last MIT-licensed release (5.x moved to its own dual license).

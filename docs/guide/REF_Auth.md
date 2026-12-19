@@ -73,7 +73,7 @@ flowchart TB
 Authentication → Providers:
 - **Anonymous** 켬 · **Manual linking** 켬(게스트 → linkIdentity).
 - **Google**: Client IDs = 아래 웹 클라이언트 · Client Secret(리다이렉트 폴백용) · **Skip nonce checks 끔** · Allow users without email 끔.
-- **Kakao**: REST API Key · Client Secret Code(카카오 로그인 시크릿) · Allow users without an email **끔**. dev ✅, prod ⏳(main 반영 전 입력).
+- **Kakao**: REST API Key · Client Secret Code(카카오 로그인 시크릿) · Allow users without an email **끔**. dev ✅ — 12-19 부터 운영도 dev Supabase 라 옛 prod 에는 넣지 않는다.
 
 ### 4-2. Google Cloud — 프로젝트 `Gemini-Model-Test`
 
