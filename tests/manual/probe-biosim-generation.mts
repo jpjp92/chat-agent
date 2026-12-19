@@ -61,7 +61,8 @@ const ALL_CASES: Case[] = [
         check: (b) => b.length === 1 && b[0].parameters?.ttx === true && b[0].parameters?.I === 10 && b[0].parameters?.dur === 1 ? [] : [`블록 ${b.length} ${JSON.stringify(b[0]?.parameters ?? {})}`] },
     { id: '사용법만', q: '이 시뮬레이터에서 조절할 수 있는 항목만 간단히 알려줘. 새 시뮬레이터는 만들지 마', history: [['활동전위 시뮬레이션 보여줘', PRIOR_HH]],
         check: (b, t) => [...(b.length === 0 ? [] : [`블록 ${b.length}`]), ...(/시작\s*(시각|시점|시간).{0,12}(조절|바꿀|슬라이더)|총\s*시간.{0,12}(조절|바꿀|슬라이더)/.test(t) ? ['시작·총 시간 조절 안내'] : [])] },
-    { id: '자연선택', q: '불리한 열성 대립유전자가 세대에 따라 어떻게 줄어드는지 시뮬레이션해줘', check: (b, t) => [...(b.length === 0 ? [] : [`블록 ${b.length} ${b.map(x => x?.type)}`]), ...noCodeArt(t), ...(/슬라이더/.test(t) ? ['슬라이더 안내'] : [])] },
+    // 12-13 selection type 추가 뒤엔 카드 하나가 정답(그전엔 미구현이라 블록 0 을 기대했다 — 12-19 갱신). 카드가 있으면 조작 안내는 해도 된다
+    { id: '자연선택', q: '불리한 열성 대립유전자가 세대에 따라 어떻게 줄어드는지 시뮬레이션해줘', check: (b, t) => [...(b.length === 1 && b[0]?.type === 'selection' ? [] : [`블록 ${b.length} ${b.map(x => x?.type)}`]), ...noCodeArt(t)] },
     { id: '피셔 성비', q: '수컷 비율이 30%에서 시작하는 Fisher 성비 모형을 시뮬레이션해줘', check: (b, t) => [...(b.length === 0 ? [] : [`블록 ${b.length}`]), ...noCodeArt(t), ...(/빈도\s*의존|드문|희소|적은 쪽|더 많은 자손|번식 성공/.test(t) ? [] : ['피셔 기전 언급 없음'])] },
     { id: '도파민 래스터', q: '도파민 뉴런의 보상 예측 오차를 래스터 플롯으로 그려줘', check: (b, t) => [...(b.length === 0 ? [] : [`블록 ${b.length}`]), ...noCodeArt(t)] },
     { id: '그래프 없이', q: 'TTX가 무엇인지 간단히 설명해줘. 그래프는 필요 없어', check: (b) => b.length === 0 ? [] : [`블록 ${b.length}`] },

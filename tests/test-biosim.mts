@@ -177,7 +177,7 @@ ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'ho
         ['숫자만 묻는 HW 질문에도 카드(12-13 실측 biology 2건 중 1건 글로만)', [/gets its block even when it asks only for numbers/]],
     ];
     for (const [rule, res] of RULES) ok(`프롬프트 규칙: ${rule}`, res.every(r => r.test(sec)), res.filter(r => !r.test(sec)).map(String).join(' '));
-    // 12-13 type 3개(HW·선택 추가)로 4,200자 — type 하나 늘 때마다 ~600자, 그 이상 늘면 압축부터
+    // 12-13 type 3개(HW·선택 추가)로 4,131자 → 12-19 압축 3,403자(DEV_261219 §9) — type 하나 ~600자, 상한 넘으면 다시 압축부터
     ok('biosim 조각 길이 상한 4,200자(덧대기 누적 방지 — 넘으면 압축부터)', sec.length <= 4200, `${sec.length}자`);
 }
 

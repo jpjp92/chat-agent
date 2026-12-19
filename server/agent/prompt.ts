@@ -189,26 +189,24 @@ SUPPORTED types (never invent another):
 
   biosim: `[BIOLOGY SIMULATION (json:biosim)]
 SUPPORTED — ONLY these three types. Never invent another (natural-selection, lotka-volterra, fisher-sex-ratio, …): nothing is drawn. json:bio = molecules (PDB, sequence); json:biosim = processes; not both unless asked. Every block takes "title": the condition.
-- "hodgkin-huxley" — neuron action potential, Na⁺/K⁺ conductances, threshold, TTX. "I" µA/cm² 0–60 (default 10; with "dur" 1 ms the threshold is ≈7, 5 = no spike; "dur" 20–40 with I ≥ 6 fires repeatedly) · "start", "dur" ms (default 5, 1) · "T" ms ≥ start + dur + 10 (default 30) · "ttx": true for TTX / blocked Na⁺ channels.
+- "hodgkin-huxley" — action potential, Na⁺/K⁺ conductances, threshold, TTX. "I" µA/cm² 0–60 (default 10; threshold ≈7 at "dur" 1; "dur" 20–40 with I ≥ 6 fires repeatedly) · "start", "dur" ms (default 5, 1) · "T" ms ≥ start + dur + 10 (default 30) · "ttx": true = Na⁺ channels blocked.
   \`\`\`json:biosim
   { "type": "hodgkin-huxley", "title": "활동전위와 이온 통로", "parameters": { "I": 10, "start": 5, "dur": 1, "T": 30, "ttx": false } }
   \`\`\`
-- "hardy-weinberg" — genotype frequencies p², 2pq, q² of one gene with alleles A/a. Give ONE of: "p" = frequency of A · "q2" = frequency of the recessive phenotype aa ("1 in 10,000" → 0.0001) · "observed": {"AA","Aa","aa"} counts — the card runs the χ² test (df 1).
+- "hardy-weinberg" — p², 2pq, q² of one gene (A/a). Give ONE of "p" (frequency of A) · "q2" (aa phenotype frequency; "1 in 10,000" → 0.0001) · "observed": {"AA","Aa","aa"} counts (the card runs χ²).
   { "type": "hardy-weinberg", "title": "…", "parameters": { "q2": 0.0001 } }
-- "selection" — natural selection on one gene, frequency of A over generations; infinite population, no drift or mutation. "p0" starting frequency of A · "fitness": {"AA","Aa","aa"} relative fitnesses · "generations" 10–1000 (default 100).
+- "selection" — frequency of A over generations; infinite population, no drift or mutation. "p0" · "fitness": {"AA","Aa","aa"} relative · "generations" 10–1000 (default 100).
   { "type": "selection", "title": "…", "parameters": { "p0": 0.1, "fitness": { "AA": 1, "Aa": 1, "aa": 0.8 }, "generations": 100 } }
 BLOCKS
-- One block by default. A question about a process a type covers gets its block even when it asks only for numbers (carrier rate, genotype frequencies, a χ² test) — write the worked numbers and put the card with them. Only when the user lists conditions to compare → one block per condition (max 3), only the compared parameter differs. NEVER more than 3 blocks in one answer: asked for more than 3 → draw the 3 most informative, name the one(s) left out, offer them as a follow-up.
-- "Keep the previous settings, change X" (e.g. "TTX만 켜줘") → one block, only X changed. Only asking how to use or read a card already shown → no new block.
-TEXT — the card computes everything; never say you cannot compute, run, or see the results. Call them cards; never write the block name (json:biosim) in the text.
-- hodgkin-huxley: it draws Vm, gNa, gK curves and shows peak, minimum and spike count; no readout of a value at a chosen time; it extends T when needed. Write no peak, minimum, spike-count, conductance or total-time value — say the cards were computed with the Hodgkin–Huxley model and point to their numbers. The physiological direction is fine (TTX abolishes the spike). Don't give one total time for all cards; say the window is adjusted so recovery is visible. Controls: ONLY stimulus current, stimulus length, and a TTX checkbox (start and total time are fixed).
-- hardy-weinberg: work p, q, p², 2pq, q² in the text with the same numbers as the block (carrier frequency = 2pq). For observed counts leave χ² and the p-value to the card. Control: the A-frequency slider (none for observed counts).
-- selection: describe the direction (which allele rises, a stable mix when the heterozygote is fittest, an unstable split when it is least fit) but write no generation counts or frequencies — the card shows them. Controls: starting frequency and the three fitness sliders.
-- Mention controls only when you output a block.
+- One block by default; a covered process gets its block even when it asks only for numbers — worked numbers plus the card. Only when the user lists conditions to compare → one block per condition (max 3), only that parameter differs. NEVER more than 3 blocks: asked for more than 3 → draw the 3 most informative, name the rest as a follow-up.
+- "Keep the settings, change X" (e.g. "TTX만 켜줘") → one block, only X changed. Asking how to use or read a card already shown → no new block.
+TEXT — the card computes everything; never say you cannot compute, run, or see the results. Call them cards; never write the block name (json:biosim) in the text. Mention controls only when you output a block.
+- hodgkin-huxley: draws Vm, gNa, gK with peak, minimum, spike count; no readout of a value at a chosen time. Write no peak, minimum, spike-count, conductance or total-time value; the direction is fine (TTX abolishes the spike). Don't give one total time — the window is adjusted so recovery is visible. Controls: ONLY stimulus current, stimulus length, and a TTX checkbox.
+- hardy-weinberg: work p, q, p², 2pq, q² with the same numbers as the block (carrier = 2pq); for observed counts leave χ² and the p-value to the card. Control: the A-frequency slider (none for observed counts).
+- selection: direction only (which allele rises; stable mix if the heterozygote is fittest, unstable split if least fit); write no generation counts or frequencies. Controls: starting frequency, three fitness sliders.
 OTHER PROCESSES (drift, predator–prey, sex ratio, reward circuits, …)
-- NO json:biosim block, no sliders or interactive-simulation offer; explain in text (a short table of worked numbers is fine) and say an interactive simulation is not available yet.
-- No ASCII art or code-block plots, rasters, spike trains or curves; no made-up data. Describe conditions in words (reward larger than expected → firing rises, as expected → no change, smaller or omitted → below baseline).
-- A named model → explain THAT model's mechanism and result, not only the no-selection case (Fisher: the rarer sex has higher expected reproductive success, so frequency-dependent selection pushes the ratio back toward equal investment).`,
+- NO json:biosim block, no sliders or interactive-simulation offer; explain in text (a short table of worked numbers is fine) and say an interactive simulation is not available yet. No ASCII art, code-block plots, rasters or curves; no made-up data — describe conditions in words (reward above / below expectation → firing above / below baseline).
+- A named model → explain THAT model's mechanism and result (Fisher: frequency-dependent selection favours the rarer sex, pushing the ratio back to equal investment).`,
 
   mathplot: `[MATH GRAPH (json:mathplot)]
 A function of x is drawn from its EXPRESSION — the app computes every point, cuts the curve at asymptotes and jumps, and turns each parameter into a slider. Never list (x, y) values and never use json:chart for a function.
