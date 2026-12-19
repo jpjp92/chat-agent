@@ -6,6 +6,7 @@
 
 ## 최근 작업 로그
 
+- **2026-12-19 · 배포 흐름 dev=Preview → main=운영** → [DEV_261219 §13](logs/2026/12/DEV_261219.md) · Vercel Production 브랜치 main, 프로젝트 이름 `chat-agent`(옛 것 `chat-agent-legacy`), main 필수 체크 `verify` 하나.
 - **2026-12-19 · kordoc zod 4 override 복구** → [DEV_261219 §12](logs/2026/12/DEV_261219.md) · `-s ours` 병합으로 옛 main 에만 있던 override 가 빠진 것(Dependabot high 1) — 다시 넣고 HWPX 파싱·4단계 verify.
 - **2026-12-19 · 운영 전환(안 B)** → [DEV_261219 §11](logs/2026/12/DEV_261219.md) · 옛 운영(main 11-01)은 로그인 이전 구조라 덮어쓰기는 DB 이관 큰 작업 — 최근 60일 사용자 본인뿐이라 주소 `chat-gem.vercel.app` 을 `chat-agent-dev` 로 옮김(dev Supabase Redirect URL·카카오 지도 SDK 도메인, 옛 프로젝트 Git 끊음). 옛 운영 DB 는 보관.
 - **2026-12-19 · GPT 답 길이 실측** → [DEV_261219 §10](logs/2026/12/DEV_261219.md) · gpt-6-luna 답이 짧다(중앙값 ~320자, gemini-3.8 627자) — `text.verbosity`·reasoning effort·깊이 문단 덧붙이기·GPT 용 길이 문장 바꾸기 모두 ≤10%(반복 간 흔들림보다 작음). 모델 성향으로 보고 운영 프롬프트는 그대로, `probe-verbosity.mts` 만 남김. Gemini 는 verbosity 파라미터 없음.

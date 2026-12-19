@@ -163,7 +163,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
   - 🔴 **"며칠 뒤 로그 긁기" 는 안 된다.** 무료티어는 런타임 로그 보존이 짧아 `vercel logs --json`
     레코드가 `"logs":[]` 로 온다 — 요청 줄만 남고 console 본문이 사라진다(2026-09-28 실측).
   - `--report` 는 저장본만 읽는다(재호출 0). 판정은 길이가 아니라 **상한 대비 여유**로 한다.
-  - dev 는 별도 프로젝트라 `-p chat-agent-dev` 가 기본값이다(로컬 링크는 `chat-agent`).
+  - 기본 프로젝트는 운영 `chat-agent`(12-19 `chat-agent-dev` 에서 이름 변경 — 옛 운영은 `chat-agent-legacy`).
   - 수집본은 `tests/manual/data/` 로 가며 **gitignore 돼 있다** — 사용자 질문·검색어가 섞인다.
 - `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-q2-exposure.mts`:
   9단계 Q2 의 **노출 범위**를 센다 — 런타임 컨텍스트 × 턴 규칙 15조합 중 몇이 실제로 **공존**하는지.

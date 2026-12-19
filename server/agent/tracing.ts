@@ -122,8 +122,8 @@ const groundingCountOf = (outputs: unknown): number | null => {
 
 /**
  * 원문 모드 — 로컬은 스위치 하나, 배포는 허용 스위치 + dev 브랜치.
- * 환경(VERCEL_ENV)이 아니라 브랜치로 가른다 — dev 배포 프로젝트(chat-agent-dev)도 production 환경이라
- * 환경으로 막으면 dev 웹 디버깅이 불가능했다(11-08). 브랜치를 모르면 막는다.
+ * 환경(VERCEL_ENV)이 아니라 브랜치로 가른다 — 11-08 당시 dev 배포가 production 환경이라 환경으로 막으면
+ * dev 웹 디버깅이 불가능했다. 12-19 부터 dev 는 Preview, 운영은 main. 브랜치를 모르면 막는다.
  */
 type RawWhy = 'on' | 'off' | 'switch_value' | 'allow_missing' | 'allow_value' | 'branch_missing' | 'branch_other';
 const rawModeWhy = (): RawWhy => {

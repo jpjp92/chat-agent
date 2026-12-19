@@ -17,7 +17,7 @@
 
 **코드에서 이 이름이 나오는 곳**: `package.json` 이름, `app/layout.tsx`(탭 제목·설명·`applicationName`·Open Graph), 개인정보처리방침·이용약관·고지 페이지, README.
 
-**옛 이름을 그대로 두는 것**(바꾸면 호환이 깨지거나 외부 등록 이름이라서): GitHub 저장소 `chat-agent`, Vercel 프로젝트(`chat-agent-dev` 등), Supabase 프로젝트·스키마, 환경변수, localStorage `chatagent.oauthProvider`, `Symbol.for('chat-agent.*')`, LangSmith 프로젝트명, NCBI `tool: 'chat-agent'`, 날씨 API User-Agent, Google OAuth 클라이언트 이름 `chat-agent-web`(사용자에게 안 보임). DEV 로그·PLAN 의 옛 이름은 당시 기록이라 고치지 않는다.
+**옛 이름을 그대로 두는 것**(바꾸면 호환이 깨지거나 외부 등록 이름이라서): GitHub 저장소 `chat-agent`, Vercel 프로젝트(운영 `chat-agent` — 12-19 `chat-agent-dev` 에서 이름 변경, 옛 운영 `chat-agent-legacy`), Supabase 프로젝트·스키마, 환경변수, localStorage `chatagent.oauthProvider`, `Symbol.for('chat-agent.*')`, LangSmith 프로젝트명, NCBI `tool: 'chat-agent'`, 날씨 API User-Agent, Google OAuth 클라이언트 이름 `chat-agent-web`(사용자에게 안 보임). DEV 로그·PLAN 의 옛 이름은 당시 기록이라 고치지 않는다.
 
 **화면에 이름이 없는 곳**: 헤더·사이드바·환영 문구·로그인 창·시스템 프롬프트에는 서비스 이름 자체가 없다. 넣으려면 화면 배치 변경(헤더·사이드바)이나 답변 실측(프롬프트)이 따르므로 별도로 정한다.
 
