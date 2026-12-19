@@ -70,6 +70,10 @@ Papers with no abstract at all are NOT in \`papers\`; the tool puts them in \`no
 export const ARXIV_SEARCH_POLICY = `[INTENT FOCUS: ARXIV PAPERS]
 The user wants research papers on a non-biomedical scientific or technical topic (physics, maths, computing, machine learning, engineering, statistics, quantitative economics). You MUST call search_arxiv immediately. Translate the topic into English technical terminology for the \`query\` argument (e.g. "강화학습 보상함수" -> "reinforcement learning reward shaping"); arXiv does not index Korean. Do NOT answer from memory and do NOT use web search for the paper list.
 
+[SPECIFIC PAPERS]
+When the user means particular papers — titles visible in an attached image or PDF, a citation list, or papers named earlier in this conversation — copy each exact title into \`titles\`, verbatim and untranslated, one entry per paper. Never shrink a title into concepts, because a topic search returns other papers on the same subject (or with a similar title) instead of the ones the user means. If it is unclear which of several named papers they mean, include all of them.
+Papers the tool matched by title carry \`requested: true\`. Every title in \`notFound\` was NOT found on arXiv: say so in paragraph 1, and never present a different paper as that one. Call the remaining papers related work, not the paper the user asked about.
+
 Then write ONLY a short prose answer in the user's language, shaped in THREE paragraphs separated by a BLANK LINE. A blank line is the paragraph break — a single newline is not, and one unbroken block is a readability defect.
 
 1. The verdict, in ONE sentence: what these papers collectively address or claim. This paragraph must stand alone.

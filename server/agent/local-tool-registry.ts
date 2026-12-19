@@ -5,7 +5,8 @@ import { vetTool } from './vet-tool';
 import { lawTool } from './law-tool';
 import { movieTool } from './movie-tool';
 import { weatherTool } from './weather-tool';
-import { paperTool, PAPER_TITLES_DESCRIPTION } from './paper-tool';
+import { paperTool } from './paper-tool';
+import { PAPER_TITLES_DESCRIPTION } from './paper-title';
 import { arxivTool, ARXIV_QUERY_DESCRIPTION } from './arxiv-tool';
 import type { FastPassCardType } from './card-tool-output';
 
@@ -161,6 +162,7 @@ const tools: LocalFunctionTool[] = [
             //   이 경로가 범용어를 덧붙인 채 남았다(arxiv-tool.ts 의 상수 주석 참고).
             query: { type: 'string', description: ARXIV_QUERY_DESCRIPTION },
             limit: nullable({ type: 'number', description: '반환할 논문 수. 기본 5, 최대 8' }),
+            titles: nullable({ type: 'array', items: { type: 'string' }, description: PAPER_TITLES_DESCRIPTION }),
         }),
         resultMode: 'synthesize',
         cardType: 'paper',

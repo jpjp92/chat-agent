@@ -70,7 +70,7 @@ const T: Record<Lang, {
     excludedTitle: string; excludedNote: string;
     noAbstractTitle: string; noAbstractNote: string;
     lookupFailed: string; lookupFailedNote: Record<Source, string>;
-    requested: string; related: string; notFoundTitle: string; notFoundNote: string;
+    requested: string; related: string; notFoundTitle: string; notFoundNote: Record<Source, string>;
 }> = {
     ko: {
         heading: '근거 논문',
@@ -87,7 +87,7 @@ const T: Record<Lang, {
         noAbstractTitle: '초록이 없어 요약하지 못한 논문', noAbstractNote: 'PubMed 에 초록이 등록돼 있지 않아 내용을 요약할 수 없었습니다. 논문 자체의 문제가 아니니 원문을 직접 확인해 보세요.',
         excludedTitle: '철회되어 제외된 논문', excludedNote: '철회된 논문은 근거 목록에서 빼두었습니다. 다른 곳에서 이 논문을 보더라도 결과를 신뢰하지 마세요.',
         excerpt: '초록 발췌', noAbstract: '초록이 공개되지 않은 논문입니다.',
-        requested: "요청한 논문", related: "관련 논문", notFoundTitle: "찾지 못한 요청 논문", notFoundNote: "PubMed 에서 이 제목과 맞는 논문을 찾지 못했습니다. 카드의 다른 논문은 이 논문이 아닙니다.",
+        requested: "요청한 논문", related: "관련 논문", notFoundTitle: "찾지 못한 요청 논문", notFoundNote: { pubmed: "PubMed 에서 이 제목과 맞는 논문을 찾지 못했습니다. 카드의 다른 논문은 이 논문이 아닙니다.", arxiv: "arXiv 에서 이 제목과 맞는 논문을 찾지 못했습니다. 카드의 다른 논문은 이 논문이 아닙니다." },
     },
     en: {
         heading: 'Supporting research',
@@ -104,7 +104,7 @@ const T: Record<Lang, {
         noAbstractTitle: 'No abstract — not summarised', noAbstractNote: 'PubMed holds no abstract for these, so they could not be summarised. That is a gap in the record, not a flaw in the paper — open the original to read it.',
         excludedTitle: 'Excluded — retracted', excludedNote: 'Retracted papers are kept out of the evidence list. If you meet one elsewhere, do not rely on its results.',
         excerpt: 'Abstract excerpt', noAbstract: 'No abstract is available for this paper.',
-        requested: "Requested paper", related: "Related papers", notFoundTitle: "Requested paper not found", notFoundNote: "No PubMed record matched this title. The other papers on this card are not it.",
+        requested: "Requested paper", related: "Related papers", notFoundTitle: "Requested paper not found", notFoundNote: { pubmed: "No PubMed record matched this title. The other papers on this card are not it.", arxiv: "No arXiv entry matched this title. The other papers on this card are not it." },
     },
     es: {
         heading: 'Estudios de referencia',
@@ -121,7 +121,7 @@ const T: Record<Lang, {
         noAbstractTitle: 'Sin resumen — no sintetizados', noAbstractNote: 'PubMed no tiene resumen de estos artículos, así que no se pudieron sintetizar. Es una laguna del registro, no un defecto del artículo: consulte el original.',
         excludedTitle: 'Excluidos por retractación', excludedNote: 'Los artículos retractados quedan fuera de la lista de evidencia. Si los encuentra en otro sitio, no confíe en sus resultados.',
         excerpt: 'Extracto del resumen', noAbstract: 'Este artículo no tiene resumen disponible.',
-        requested: "Artículo solicitado", related: "Artículos relacionados", notFoundTitle: "Artículo solicitado no encontrado", notFoundNote: "Ningún registro de PubMed coincide con este título. Los demás artículos de la tarjeta no son ese.",
+        requested: "Artículo solicitado", related: "Artículos relacionados", notFoundTitle: "Artículo solicitado no encontrado", notFoundNote: { pubmed: "Ningún registro de PubMed coincide con este título. Los demás artículos de la tarjeta no son ese.", arxiv: "Ningún registro de arXiv coincide con este título. Los demás artículos de la tarjeta no son ese." },
     },
     fr: {
         heading: 'Études de référence',
@@ -138,7 +138,7 @@ const T: Record<Lang, {
         noAbstractTitle: 'Sans résumé — non synthétisés', noAbstractNote: "PubMed ne contient aucun résumé pour ces articles ; ils n'ont donc pas pu être synthétisés. C'est une lacune de la notice, pas un défaut de l'article — consultez l'original.",
         excludedTitle: 'Exclus — rétractés', excludedNote: 'Les articles rétractés sont écartés de la liste de preuves. Si vous en croisez un ailleurs, ne vous fiez pas à ses résultats.',
         excerpt: 'Extrait du résumé', noAbstract: 'Aucun résumé disponible pour cet article.',
-        requested: "Article demandé", related: "Articles liés", notFoundTitle: "Article demandé introuvable", notFoundNote: "Aucune notice PubMed ne correspond à ce titre. Les autres articles de la carte ne sont pas celui-là.",
+        requested: "Article demandé", related: "Articles liés", notFoundTitle: "Article demandé introuvable", notFoundNote: { pubmed: "Aucune notice PubMed ne correspond à ce titre. Les autres articles de la carte ne sont pas celui-là.", arxiv: "Aucune notice arXiv ne correspond à ce titre. Les autres articles de la carte ne sont pas celui-là." },
     },
 };
 
@@ -236,7 +236,7 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                 <p className="text-sm">{failed ? tt.lookupFailed : tt.notFound}</p>
                 {failed && <p className="mt-1 text-xs">{tt.lookupFailedNote[source]}</p>}
                 {!failed && notFound.length > 0 && (
-                    <div className="mt-3"><NotFoundBox titles={notFound} title={tt.notFoundTitle} note={tt.notFoundNote} /></div>
+                    <div className="mt-3"><NotFoundBox titles={notFound} title={tt.notFoundTitle} note={tt.notFoundNote[source]} /></div>
                 )}
             </div>
         );
@@ -266,7 +266,7 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                 </div>
             </div>
 
-            {notFound.length > 0 && <NotFoundBox titles={notFound} title={tt.notFoundTitle} note={tt.notFoundNote} />}
+            {notFound.length > 0 && <NotFoundBox titles={notFound} title={tt.notFoundTitle} note={tt.notFoundNote[source]} />}
 
             {/* 목록 — 가리킨 논문이 앞 번호를 받는다(paper-tool). 그 뒤 첫 논문 위에 "관련 논문" 구분 */}
             <div className="flex w-full flex-col gap-2">

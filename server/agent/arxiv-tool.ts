@@ -1,6 +1,7 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
+import { PAPER_TITLES_DESCRIPTION, promoteTopicMatches, titleMatches, wantedTitles } from "./paper-title";
 
 /**
  * arXiv API 논문 조회 → `json:paper` 카드(`source: 'arxiv'`).
@@ -81,6 +82,18 @@ export const buildArxivQueryPlan = (query: string): string[] => {
     // `all:"<구절>"` 을 가운데 두는 3단 계획은 쓰지 않는다 — `ti:` 가 0건이면 `all:"…"` 도 0건이었고
     // 최악 지연만 늘린다 → DEV_260903
     return [`ti:"${term}"`, and];
+};
+
+/**
+ * 요청 제목 → 조회 계획. 제목 필드 구절(`ti:"…"`)이 먼저 — 원 논문을 1건으로 짚는다.
+ * 0건·불일치면 제목 필드 단어 AND(불용어 제외) — 모델이 문장부호·하이픈을 조금 다르게 옮겼을 때.
+ */
+export const arxivTitleQueries = (title: string): string[] => {
+    const clean = title.replace(/["()\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    const words = clean.split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 1 && !STOPWORDS.has(w.toLowerCase()));
+    const and = words.map(w => `ti:${w}`).join(' AND ');
+    return [`ti:"${clean}"`, ...(and && words.length > 1 ? [and] : [])];
 };
 
 async function fetchArxiv(searchQuery: string, limit: number): Promise<string> {
@@ -188,20 +201,38 @@ export const ARXIV_QUERY_DESCRIPTION =
     "arXiv 검색어. 한국어 질문이라도 학술 용어는 영어로 변환해서 넣는다. " +
     "사용자가 말한 주제어만 넣는다 — 말하지 않은 범용어(neural network, model, deep learning, " +
     "method, system, architecture 등)를 덧붙이지 않는다. '트랜스포머 논문' 은 `transformer` 이지 " +
-    "`transformer neural network` 가 아니다. 논문 제목을 물으면 **제목만** 넣는다 — " +
-    "'Attention Is All You Need' 이지 'Attention Is All You Need Transformer architecture' 가 아니다. " +
+    "`transformer neural network` 가 아니다. 특정 논문을 가리키면 그 제목은 `titles` 에 원문으로 넣고, " +
+    "여기에는 제목만(덧붙이지 않고) 넣는다 — 'Attention Is All You Need' 이지 'Attention Is All You Need Transformer architecture' 가 아니다. " +
     "다만 'graph neural network'·'convolutional neural network' 처럼 그 자체가 하나의 개념이면 통째로 넣는다.";
 
+/** 사용자가 가리킨 논문을 제목으로 찾는다 — 주제어 검색은 이름이 비슷한 다른 논문을 원본처럼 앞에 둔다(DEV_261219 §7). */
+async function findArxivByTitles(titles: string[]): Promise<{ found: ArxivPaper[]; notFound: string[] }> {
+    const found: ArxivPaper[] = [], notFound: string[] = [];
+    for (const t of titles) {
+        let hit: ArxivPaper | undefined;
+        for (const q of arxivTitleQueries(t)) {
+            hit = parseArxivFeed(await fetchArxiv(q, 5)).papers.find(p => titleMatches(t, p.title));
+            if (hit) break;
+        }
+        if (hit && !found.some(p => p.arxivId === hit!.arxivId)) found.push(hit);
+        else if (!hit) notFound.push(t);
+    }
+    return { found, notFound };
+}
+
 export const arxivTool = tool(
-    async ({ query, limit }: { query: string; limit?: number }) => {
-        const term = query?.trim();
-        if (!term) return buildCardToolOutput('paper', { query: '', source: 'arxiv', total: 0, papers: [] });
+    async ({ query, limit, titles }: { query: string; limit?: number; titles?: string[] }) => {
+        const term = query?.trim() ?? '';
+        const wanted = wantedTitles(titles);
+        if (!term && !wanted.length) return buildCardToolOutput('paper', { query: '', source: 'arxiv', total: 0, papers: [] });
 
         try {
+            // 제목 먼저(가리킨 논문이 앞 번호), 그다음 주제 — arXiv 간격(3 s) 때문에 순차다
+            const named = wanted.length ? await findArxivByTitles(wanted) : { found: [] as ArxivPaper[], notFound: [] as string[] };
             // 0건이면 0건이다 — OR 로 넓히지 않는다. arXiv 에 없는 분야는 AND 0건이 정답이고,
             // OR 로 넓히면 단어 하나만 걸린 논문(무의미어면 수만 건)이 근거로 올라온다. 빈손으로 실패하는 편이 낫다.
             // 계획을 앞에서부터 시도하고 **결과가 나오는 첫 항목**을 쓴다. 마지막 항목까지 0건이면 그 0건이 답이다.
-            const plan = buildArxivQueryPlan(term);
+            const plan = term ? buildArxivQueryPlan(term) : [];
             let result = { total: 0, papers: [] as ArxivPaper[] };
             for (const searchQuery of plan) {
                 result = parseArxivFeed(await fetchArxiv(searchQuery, limit ?? 5));
@@ -210,8 +241,15 @@ export const arxivTool = tool(
                     break;
                 }
             }
-            const { total, papers } = result;
-            return buildCardToolOutput('paper', { query: term, source: 'arxiv', total, papers });
+            // 제목 검색이 놓쳤어도 주제 검색에 같은 논문이 있으면 요청 논문으로 올린다
+            const promoted = promoteTopicMatches(named.notFound, result.papers);
+            const requested = [...named.found, ...promoted.found].map(p => ({ ...p, requested: true }));
+            const seen = new Set(requested.map(p => p.arxivId));
+            const papers = [...requested, ...result.papers.filter(p => !seen.has(p.arxivId))].slice(0, Math.max(limit ?? 5, requested.length));
+            return buildCardToolOutput('paper', {
+                query: term || wanted.join(' | '), source: 'arxiv', total: result.total + named.found.length, papers,
+                ...(wanted.length ? { notFound: promoted.notFound } : {}),
+            });
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             console.error('[arxivTool]', message);
@@ -227,6 +265,7 @@ export const arxivTool = tool(
         schema: z.object({
             query: z.string().describe(ARXIV_QUERY_DESCRIPTION),
             limit: z.number().optional().describe(`반환할 논문 수 (기본 5, 최대 ${MAX_RESULTS})`),
+            titles: z.array(z.string()).optional().describe(PAPER_TITLES_DESCRIPTION),
         }),
     },
 );

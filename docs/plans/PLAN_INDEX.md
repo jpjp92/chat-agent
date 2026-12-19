@@ -1,5 +1,6 @@
 # Plan Index
 
+- [arXiv 제목 검색](PLAN_ARXIV_TITLES_261219.md) · PubMed 와 같게 `titles` → 요청한 논문·못 찾은 제목, 제목 판정 공통 모듈. 구현·실측(A 4/4) 완료.
 - [응답 중지(■) 버튼](PLAN_STOP_RESPONSE_261218.md) · 응답 중 전송 자리가 중지 버튼, 요청 단위 중지 신호를 모델 호출까지 이어 생성을 끊고 나간 본문만 저장. 구현 완료·커밋 대기.
 - [개선 우선순위 종합(12-18)](PLAN_IMPROVEMENT_ORDER_261218.md) · 자체 정리 + 외부 검토 2건 대조 → 약 칩·파비콘 이니셜·하니스 타입 검사·논문 라벨·멀티턴 측정·전환 점검·게스트 제거·biosim 압축 순. TC 는 [PLAN_IMPROVEMENT_TC_261218](PLAN_IMPROVEMENT_TC_261218.md).
 

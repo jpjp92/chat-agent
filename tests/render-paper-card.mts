@@ -249,6 +249,13 @@ console.log('\n§R8 요청한 논문 · 관련 논문 · 못 찾은 제목(paper
     const part = splitMessageParts(answer, false).find(p => p.type === 'paper');
     const viaParts = part ? render(part.data) : '';
     check('답 본문의 카드 블록 → 화면까지 요청·관련·못 찾은 제목', viaParts.includes('요청한 논문') && viaParts.includes('관련 논문') && viaParts.includes('Ghost'));
+    // arXiv 카드도 같은 칩·구분, 못 찾음 문구는 arXiv 로(PLAN_ARXIV_TITLES_261219)
+    const ax = render({ query: 'q', source: 'arxiv', total: 2, notFound: ['Ghost'],
+        papers: [{ arxivId: '1706.03762', title: 'Attention Is All You Need', url: 'https://arxiv.org/abs/1706.03762', published: true, summary: 's', requested: true },
+            { arxivId: '2104.04692', title: 'Not All Attention Is All You Need', url: 'https://arxiv.org/abs/2104.04692', published: false, summary: 's' }] });
+    check('arXiv: 요청 칩·관련 구분', ax.includes('요청한 논문') && count(ax, '관련 논문') === 1 && ax.indexOf('관련 논문') < ax.indexOf('Not All Attention'));
+    check('arXiv: 못 찾음 문구가 arXiv(PubMed 아님)', ax.includes('arXiv 에서 이 제목과 맞는 논문을 찾지 못했습니다') && !ax.includes('PubMed 에서 이 제목'));
+    check('arXiv: 영어 못 찾음 문구', render({ query: 'q', source: 'arxiv', total: 0, papers: [], notFound: ['G'] }, 'en').includes('No arXiv entry matched this title'));
     // 4개 언어
     const langs = Object.fromEntries(LANGS.map(l => [l, render({ query: 'q', source: 'pubmed', total: 2, retracted: [], noAbstract: [], notFound: ['G'],
         papers: [paper({ pmid: '1', requested: true }), paper({ pmid: '2' })] }, l)]));

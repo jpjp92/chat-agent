@@ -1,6 +1,7 @@
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
+import { PAPER_TITLES_DESCRIPTION, promoteTopicMatches, titleMatches, wantedTitles } from "./paper-title";
 
 /**
  * PubMed E-utilities 논문 조회 → `json:paper` 카드.
@@ -441,30 +442,6 @@ async function narrowToTopic(papers: Paper[], query: string, limit: number) {
     };
 }
 
-/** 두 경로(LangChain zod·OpenAI 레지스트리)가 같은 문안을 쓴다 — 두 벌이면 한쪽만 고쳐진다. */
-export const PAPER_TITLES_DESCRIPTION =
-    "사용자가 특정 논문을 가리킬 때만 쓴다 — 첨부 사진·PDF, 인용 목록, 이전 대화에 제목이 보이는 경우. " +
-    "제목을 번역·축약하지 말고 원문 그대로, 논문마다 하나씩(최대 3). 일반 주제 검색이면 비운다.";
-
-/** 한 턴에 제목으로 찾는 논문 수 상한 — 제목마다 esearch 가 한 번씩 더 나간다. */
-const MAX_TITLES = 3;
-/** 제목 일치 판정 — 요청·결과 단어 집합의 겹침 비율. 문장부호·대소문자·끝 마침표 차이는 정규화가 흡수한다. */
-const TITLE_MATCH_MIN = 0.8;
-
-const titleWords = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean));
-
-/**
- * 요청한 제목과 PubMed 제목이 같은 논문인가. 주제가 비슷한 다른 논문을 원본으로 대체하지 않으려는 검증이다 —
- * 같은 분야 리뷰는 단어가 절반쯤 겹치므로 기준을 높게 둔다.
- */
-export const titleMatches = (requested: string, found: string): boolean => {
-    const a = titleWords(requested), b = titleWords(found);
-    if (!a.size || !b.size) return false;
-    let shared = 0;
-    for (const w of a) if (b.has(w)) shared++;
-    return shared / Math.max(a.size, b.size) >= TITLE_MATCH_MIN;
-};
-
 // 제목 검색에서 뺄 말 — PubMed 는 이런 말을 색인하지 않아 [ti] 로 붙이면 일치를 깎는다
 const TITLE_STOPWORDS = new Set(['a', 'an', 'the', 'of', 'in', 'on', 'for', 'with', 'and', 'or', 'to', 'by', 'from', 'at', 'as', 'is', 'are', 'be', 'via', 'its', 'into', 'than', 'vs']);
 
@@ -478,19 +455,6 @@ export const titleSearchTerm = (title: string): string =>
     title.normalize('NFKC').split(/[^\p{L}\p{N}]+/u)
         .filter(w => w && !TITLE_STOPWORDS.has(w.toLowerCase()))
         .map(w => `${w}[ti]`).join(' AND ');
-
-/**
- * 제목 검색이 놓친 요청 논문을 주제 검색 결과에서 건진다 — 같은 논문이 "못 찾음" 상자와 목록에
- * 동시에 뜨는 모순을 막는 안전망(검증 기준은 같은 `titleMatches`).
- */
-export const promoteTopicMatches = <P extends { pmid: string; title: string }>(notFound: string[], pool: P[]): { found: P[]; notFound: string[] } => {
-    const found: P[] = [], still: string[] = [];
-    for (const t of notFound) {
-        const hit = pool.find(p => titleMatches(t, p.title) && !found.some(f => f.pmid === p.pmid));
-        if (hit) found.push(hit); else still.push(t);
-    }
-    return { found, notFound: still };
-};
 
 /**
  * 사용자가 가리킨 논문을 제목으로 찾는다. 주제어 검색은 같은 분야 리뷰를 먼저 돌려줘서
@@ -522,7 +486,7 @@ async function findByTitles(titles: string[]): Promise<{ found: Paper[]; notFoun
 export const paperTool = tool(
     async ({ query, limit, titles }: { query: string; limit?: number; titles?: string[] }) => {
         const term = query?.trim() ?? '';
-        const wanted = [...new Set((titles ?? []).map(t => t.trim()).filter(Boolean))].slice(0, MAX_TITLES);
+        const wanted = wantedTitles(titles);
         if (!term && !wanted.length) return buildCardToolOutput('paper', { query: '', source: 'pubmed', total: 0, papers: [], retracted: [], noAbstract: [] });
 
         try {

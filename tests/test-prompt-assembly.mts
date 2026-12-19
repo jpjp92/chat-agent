@@ -255,6 +255,7 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-13: math 새 의도 20,519자 — mathplot 조각(식만, 좌표는 앱) + 수학 INTENT FOCUS(단계 풀이·멀티턴 이어 설명·학생 풀이 첫 오류, PLAN_MATHPLOT_261213). general 보다 짧다(chart 조각 대신 mathplot). 다른 의도는 불변.
 // 2026-12-13: biology 24,848자(+1,474) — biosim type 에 hardy-weinberg·selection 추가(매개변수·예시·본문 규칙) + 숫자만 묻는 질문에도 카드(PLAN_BIOSIM_POPGEN_261213). 다른 의도 불변.
 // 2026-12-13: math 20,846자(+327) — 한 줄에 한 단계·마지막 줄 "검산:"·매개변수 카드면 슬라이더 한 문장(luna 실측: 검산 1/3·0/3 → 3/3·3/3).
+// 2026-12-19: arxiv_search 22,458자(+749) — [SPECIFIC PAPERS]: 가리킨 논문은 `titles` 에 원문, `notFound` 는 1문단에서 밝히고 다른 논문으로 대체 금지(PubMed 와 같은 규칙, PLAN_ARXIV_TITLES_261219). 다른 의도 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 24272, sha: '312d8120de653e72' },
     drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
@@ -273,7 +274,7 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     movie_search:    { len: 18052, sha: 'f4b79ef4107d22f9' },
     weather:         { len: 18871, sha: 'adcd2332082cc536' },
     paper_search:    { len: 24840, sha: '86db28879db4e10c' },
-    arxiv_search:    { len: 21709, sha: '606423c0b7e76a65' },
+    arxiv_search:    { len: 22458, sha: 'c7a4edb23d1eff2f' },
     general:         { len: 23493, sha: 'a8e0d09f4e3deaf6' },
 };
 // 의도가 늘었는데 골든을 안 박으면 하니스는 조용히 초록이다 — 개수 자체를 건다.

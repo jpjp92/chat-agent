@@ -15,9 +15,10 @@ import { BLOCK_TYPES } from '../lib/chat-blocks';
 import { HumanMessage } from '@langchain/core/messages';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly';
 import { getSystemInstruction, getIntentPolicy } from '../server/agent/prompt';
-import { toEvidence, isRetracted, parseAbstracts, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleMatches, titleSearchTerm, promoteTopicMatches } from '../server/agent/paper-tool';
+import { toEvidence, isRetracted, parseAbstracts, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleSearchTerm } from '../server/agent/paper-tool';
+import { titleMatches, promoteTopicMatches } from '../server/agent/paper-title';
 import { decidePaperCardFollowup, buildPaperFollowupRules } from '../server/agent/card-followup';
-import { parseArxivFeed, unescapeXml, buildArxivSearchQuery, buildArxivQueryPlan } from '../server/agent/arxiv-tool';
+import { parseArxivFeed, unescapeXml, buildArxivSearchQuery, buildArxivQueryPlan, arxivTitleQueries } from '../server/agent/arxiv-tool';
 import { pendingCardBlocks, dropMarkersOutsideRange, repairPaperMarkerLinks, sanitizeActiveCards } from '../server/agent/card-tool-output';
 import { classifyIntentByRules, isNonBiomedicalPaperTopic } from '../server/agent/intent-rules';
 
@@ -434,7 +435,7 @@ console.log('\n§4d2 arXiv 검색어 조립 — all:<질의> 는 단어를 OR �
         /ARXIV_QUERY_DESCRIPTION/.test(read('../server/agent/local-tool-registry.ts'))
         && /export const ARXIV_QUERY_DESCRIPTION/.test(read('../server/agent/arxiv-tool.ts')));
     check('설명이 제목 질의를 따로 못박는다 — 제목에 범용어를 붙이면 원 논문이 사라진다',
-        /논문 제목을 물으면/.test(read('../server/agent/arxiv-tool.ts')));
+        /특정 논문을 가리키면 그 제목은 `titles` 에 원문으로/.test(read('../server/agent/arxiv-tool.ts')) && /제목만\(덧붙이지 않고\)/.test(read('../server/agent/arxiv-tool.ts')));
     // 관측점 — 카드가 비는 원인은 대부분 도구가 아니라 모델이 만든 검색어다(§12).
     check('OpenAI 경로가 도구 **인자**를 로그에 남긴다',
         /local tool "\$\{options\.functionTool\.name\}" ← /.test(read('../server/openai/chat.ts')));
@@ -986,8 +987,21 @@ console.log('\n§T 가리킨 논문은 제목으로 찾고, 비슷한 논문으�
     check('안전망: 주제 검색 결과에 같은 논문이 있으면 요청 논문으로 올린다', pr.found.length === 1 && pr.found[0].pmid === '34265844' && JSON.stringify(pr.notFound) === '["Ghost paper"]');
     check('안전망: 비슷한 다른 논문(AlphaFold 3)은 올리지 않는다', promoteTopicMatches([AF], [pool[0]]).found.length === 0);
     check('안전망: 주제 결과 세 칸(목록·철회·초록없음)을 다 본다', /promoteTopicMatches\(named\.notFound, \[\.\.\.topic\.papers, \.\.\.topic\.retracted, \.\.\.topic\.noAbstract\]\)/.test(tool));
+    // arXiv 도 같은 구조(PLAN_ARXIV_TITLES_261219) — 실측: 개념으로 줄인 검색어엔 원본이 빠졌다
+    const ax = read('../server/agent/arxiv-tool.ts');
+    check('arXiv 제목 조회: 제목 필드 구절 먼저, 그다음 단어 AND(불용어 제외)',
+        JSON.stringify(arxivTitleQueries('Attention Is All You Need')) === JSON.stringify(['ti:"Attention Is All You Need"', 'ti:Attention AND ti:Need'])
+        && arxivTitleQueries('BERT: Pre-training of Deep Bidirectional Transformers')[1] === 'ti:BERT AND ti:Pre AND ti:training AND ti:Deep AND ti:Bidirectional AND ti:Transformers');
+    check('arXiv 제목 조회: 빈 제목이면 조회 없음', arxivTitleQueries('  ').length === 0);
+    check('arXiv: titles 를 받아 titleMatches 로 확인·notFound·안전망',
+        /titles: z\.array\(z\.string\(\)\)\.optional\(\)\.describe\(PAPER_TITLES_DESCRIPTION\)/.test(ax)
+        && /find\(p => titleMatches\(t, p\.title\)\)/.test(ax) && /notFound: promoted\.notFound/.test(ax) && /promoteTopicMatches\(named\.notFound, result\.papers\)/.test(ax));
+    check('arXiv: OpenAI 경로도 titles(같은 문안)', (read('../server/agent/local-tool-registry.ts').match(/description: PAPER_TITLES_DESCRIPTION/g) ?? []).length === 2);
+    check('arXiv 정책: 가리킨 논문은 titles, notFound 는 1문단에서 밝힌다',
+        /\[SPECIFIC PAPERS\][\s\S]{0,200}copy each exact title into `titles`/.test(POLICY.arxiv) && /`notFound` was NOT found on arXiv: say so in paragraph 1/.test(POLICY.arxiv));
+    check('PubMed·arXiv 가 같은 제목 판정 모듈', /from "\.\/paper-title"/.test(ax) && /from "\.\/paper-title"/.test(tool));
     check('두 경로가 같은 titles 문안을 쓴다',
-        /PAPER_TITLES_DESCRIPTION/.test(read('../server/agent/local-tool-registry.ts')) && /describe\(PAPER_TITLES_DESCRIPTION\)/.test(tool));
+        /PAPER_TITLES_DESCRIPTION/.test(read('../server/agent/local-tool-registry.ts')) && /describe\(PAPER_TITLES_DESCRIPTION\)/.test(tool) && /from "\.\/paper-title"/.test(tool));
     check('프롬프트: 제목을 개념으로 줄이지 말고 titles 에 원문으로', /copy each exact title into `titles`/.test(POLICY.paper));
     check('프롬프트: notFound 는 1문단에서 밝히고 다른 논문으로 대체하지 않는다',
         /`notFound`[\s\S]{0,120}paragraph 1[\s\S]{0,60}never present a different paper/.test(POLICY.paper));
