@@ -11,8 +11,8 @@
  *   - serialized: 모델·도구 생성자 인자 → 버린다
  *   - extra.metadata·tags: LangGraph 가 붙이는 값 → 허용 목록
  *
- * 원문 모드(`CHAT_TRACING_RAW=true`) — 디버깅용. 배포(`VERCEL`)에선 `CHAT_TRACING_RAW_ALLOW_DEPLOYED=true` 를 함께 둔
- * 경우만(dev 배포는 본인만 쓴다, 11-07), **Production(`VERCEL_ENV=production`)은 어떤 경우에도 무시**한다.
+ * 원문 모드(`CHAT_TRACING_RAW=true`) — 디버깅용. 배포(`VERCEL`)에선 `CHAT_TRACING_RAW_ALLOW_DEPLOYED=true` 를 함께 두고
+ * **`dev` 브랜치 배포일 때만**(아래 `rawModeWhy` — 환경이 아니라 브랜치로 가른다). 운영(main)은 어떤 경우에도 원문을 보내지 않는다.
  * 입출력·오류 원문을 별도 프로젝트(`LANGSMITH_PROJECT_RAW`, 기본 chat-agent-dev-raw)로 보낸다 — 숨김 추적과 섞이지 않고
  * 프로젝트째 지울 수 있게. 첨부 base64 는 길이만, 아주 긴 문자열은 앞부분만. 합성 질문에만 쓴다.
  */
