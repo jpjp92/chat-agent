@@ -49,6 +49,8 @@ check('굵게 안 범위', text('**0~1 전체 범위**로') === '0~1 전체 범�
 const src = fs.readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8');
 check('ChatMessage 에 &#126; 치환 없음', !src.includes('&#126;'));
 check('ChatMessage 가 CHAT_REMARK_PLUGINS 사용', /remarkPlugins=\{CHAT_REMARK_PLUGINS\}/.test(src));
+// 말풍선 틀의 break-all 은 카드가 물려받아 영어 단어를 넘치지 않아도 중간에서 갈랐다(DEV_261219 §6) — 넘칠 때만 끊는 overflowWrap 만
+check('말풍선에 word-break: break-all 없음(카드 영어 단어 갈림)', !/wordBreak:\s*'break-all'/.test(src) && /overflowWrap: 'anywhere', touchAction/.test(src));
 
 console.log(`\n${pass} 통과 / ${fail} 실패`);
 if (fail) process.exit(1);

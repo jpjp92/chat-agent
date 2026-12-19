@@ -147,12 +147,13 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
             })()
           )}
 
+          {/* break-all 을 두지 않는다 — 카드(논문·약·장소)가 물려받아 영어 단어가 넘치지 않아도 중간에서 갈렸다. 넘칠 때만 끊는 overflowWrap 으로 충분(DEV_261219 §6) */}
           <div 
             {...userInteractionProps}
             className={`relative transition-all duration-300 cursor-default ${isUser
             ? 'overflow-hidden px-4 sm:px-5 py-3 rounded-[24px] bg-[#e5eaf9] dark:bg-indigo-500/20 dark:border dark:border-indigo-500/30 text-slate-800 dark:text-indigo-100 shadow-sm w-fit max-w-full ml-auto'
             : 'px-1 py-1 text-slate-800 dark:text-[#e3e3e3] w-full'
-            }`} style={{ overflowWrap: 'anywhere', wordBreak: 'break-all', touchAction: isUser ? 'pan-y' : 'auto', WebkitTouchCallout: isUser ? 'none' : 'default' }}>
+            }`} style={{ overflowWrap: 'anywhere', touchAction: isUser ? 'pan-y' : 'auto', WebkitTouchCallout: isUser ? 'none' : 'default' }}>
             <div className="font-normal leading-relaxed w-full">
               {message.content ? (
                 renderContent(message.content)
