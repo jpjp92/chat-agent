@@ -1,8 +1,8 @@
 # AXVI Agent 문서
 
-> AXVI Agent(액스비 에이전트) — 옛 개발명 Chat-Agent. 저장소·배포 프로젝트 이름(`chat-agent`, `chat-agent-dev`)은 그대로다.
+> AXVI Agent(액스비 에이전트) — 옛 개발명 Chat-Agent. 저장소 이름 `chat-agent` 는 그대로다. Vercel 운영 프로젝트는 `chat-agent`(12-19 `chat-agent-dev` 에서 이름 변경), 옛 운영은 `chat-agent-legacy`(보관).
 
-> 최종 갱신: 2026-11-15
+> 최종 갱신: 2026-12-20
 
 이 페이지는 현재 상태와 최근 작업을 찾는 문서 진입점이다. 장기 이력은 [DEV_HISTORY](DEV_HISTORY.md), 아직 남은 일은 [TODO](TODO.md), 실행 순서는 [PLAN_INDEX](plans/PLAN_INDEX.md)를 기준으로 한다.
 
@@ -18,16 +18,20 @@
 | URL Fetch | Wikidocs는 ScrapingBee render/premium/KR 우선, 일반 URL은 direct 우선. browserless는 후순위, OpenAI URL fallback은 기본 OFF | [2026-08-23 실측](logs/2026/08/DEV_260823.md) |
 | 오류 노출 | 공급자 status/code/message는 서버 로그에만 기록하고 UI에는 지역화된 정제 문구만 표시. 브라우저 쪽 업로드·로그인 오류 원본도 콘솔 대신 `/api/client-log` → 서버 로그(10-14) | [오류 분류 계약](plans/PLAN_MULTI_PROVIDER_ROUTING_260823.md#4-오류-분류-계약) |
 | 오류·결과 코드 | 7종 코드(사용자 분류·`errCode`·`outcome`·재시도 사유·OpenAI 내부·`[trace]`·`[save]`)를 한 문서에. 코드 값은 snake_case, JSON 필드 이름은 camelCase. 화면 분류와 로그 코드 어긋남 4건 정렬(11-10) | [REF_ErrorCodes](guide/REF_ErrorCodes.md), [DEV_261110](logs/2026/11/DEV_261110.md) |
-| 관측 | 요청마다 `[turn]` JSON 한 줄(허용 목록·열거값만 — 질문·답·세션 ID 없음). 턴 ID(`traceId`, 매 턴 새 UUID)가 `[turn]`·LangSmith 루트 run·`chat_messages.trace_id` 를 잇는다(T1~T3, dev 확인). 재시도 사유 `retryReasons`, 11-13 `routerMs`·`needsSearch`·`saveMs`. LangSmith 는 dev 전용·기본 숨김 모드, 운영은 고지 먼저. 🔴 운영 DB 에는 `chat-messages-trace-id.sql` 미적용 — main 반영 전 필수 | [PLAN_TURN_LOG_261105](plans/PLAN_TURN_LOG_261105.md), [PLAN_TRACE_ID_261108](plans/PLAN_TRACE_ID_261108.md), [PLAN_LANGSMITH_TRACING_261107](plans/PLAN_LANGSMITH_TRACING_261107.md) |
+| 관측 | 요청마다 `[turn]` JSON 한 줄(허용 목록·열거값만 — 질문·답·세션 ID 없음). 턴 ID(`traceId`, 매 턴 새 UUID)가 `[turn]`·LangSmith 루트 run·`chat_messages.trace_id` 를 잇는다(T1~T3, dev 확인). 재시도 사유 `retryReasons`, 11-13 `routerMs`·`needsSearch`·`saveMs`. LangSmith 는 **운영(Vercel Production) 전용**·숨김 모드, Preview 는 보내지 않음, 원문 모드는 dev 브랜치 배포에서만(12-19). 12-19 부터 운영도 dev Supabase 라 `trace_id` 적용됨 | [PLAN_TURN_LOG_261105](plans/PLAN_TURN_LOG_261105.md), [PLAN_TRACE_ID_261108](plans/PLAN_TRACE_ID_261108.md), [PLAN_LANGSMITH_TRACING_261107](plans/PLAN_LANGSMITH_TRACING_261107.md) |
 | 안정성 | 떠돌이 rejection 은 근원(LangChain 이 버린 SDK `response` Promise)에서 막고 프로세스 리스너 1개가 로그만 — 요청별 리스너는 제거(동시 요청 전부에 오류 문구가 갔다). 메시지 저장은 `createMessageSaver` 로 순서 연결·응답 뒤 `after()` 마무리·로그는 코드만(11-13, 정상 경로 dev 확인). 남은 것: 라우터 제한 시간(측정 뒤) | [PLAN_STABILITY_261112](plans/PLAN_STABILITY_261112.md), [DEV_261113](logs/2026/11/DEV_261113.md) |
 | 검색 grounding | tier 로 판정(400 물리제약 > 300 사용자 명시 > 200 근거제공 > 100 분류기). **400 은 Gemini 전용** — OpenAI 는 이미지와 web_search 를 함께 보낼 수 있어 신호를 내지 않는다 | [2026-09-02 로그](logs/2026/09/DEV_260902.md), [검색 정책 계획](plans/PLAN_SEARCH_POLICY_260815.md) |
 | 함수 타임아웃 | 🔴 **60s 는 플랫폼 한계가 아니다** — Hobby 도 fluid 기본·최대 **300s** 다. `/api/chat` 은 `maxDuration=300`, Gemini 일반 25s·무거운 미디어 90s, OpenAI **120s(호출당)**. 새 경로를 만들 때 **60 을 베껴 오지 말 것** — 이 정정이 세 번 필요했다 | [2026-08-08 §9](logs/2026/08/DEV_260808.md), [2026-09-28 §11](logs/2026/09/DEV_260928.md) |
 | 오늘 날짜 | 주입된 `[CURRENT_SYSTEM_TIME]` 이 **유일한 출처**이고 블록은 base **맨 앞**(실측). 자정 직후 Gemini 2.5 가 기사 날짜로 "오늘" 을 재추론하는 실패는 **문구로 세 번 못 고쳤다** → 출력 사후 검증이 정정을 덧붙인다 | [2026-09-28 §13·§14](logs/2026/09/DEV_260928.md), [today-guard.ts](../server/agent/today-guard.ts) |
-| 자동 검증 | `npm test` 회귀 하니스 50종(`tests/*.mts` 자동 수집), 외부 공급자 프로브는 `tests/manual/`로 분리 | [tests/README](../tests/README.md) |
-| 서버 경계 | ⚖️ `speech` 는 인증·게스트 차단·회원 일일 한도가 **운영 배포됨**(10-05) — 운영 DB `tts-quota.sql` 적용 여부는 미확인([DEV_261003](logs/2026/10/DEV_261003.md)). ✅ 10-10 `summarize-title` 인증 + **anon 키 Bearer 우회 차단**(chat 포함, 프로필 행 필수), SSRF 공용 판정 `server/ssrf.ts`(IPv6 대괄호·DNS·리다이렉트 hop 재검사) — [DEV_261010](logs/2026/10/DEV_261010.md). ✅ 10-17 **무인증 라우트 해소** — `fetch-url`·`showtimes`·`sync-drug-image` 는 `requireProfile`(토큰 실검증), `proxy-image`·`client-log` 는 공개 + 허용목록. 계약 하니스 `test-route-auth` 가 CI 에서 강제(10-31 실행 **16/16**). ✅ 10-24 보조 라우트 **게스트 일일 한도**(`aux-quota.sql`). SSRF 남은 공백은 DNS 재바인딩 | [TODO §보안](TODO.md), [PLAN_SECURITY_REVIEW_261031](plans/PLAN_SECURITY_REVIEW_261031.md), [DEV_261017](logs/2026/10/DEV_261017.md), [PLAN_HARDENING_260822](plans/PLAN_HARDENING_260822.md) |
+| 자동 검증 | `npm test` 회귀 하니스 75종(`tests/*.mts` 자동 수집), 외부 공급자 프로브는 `tests/manual/`로 분리. CI `verify` 가 dev push·PR 마다 돌고 main merge 의 필수 체크 | [tests/README](../tests/README.md) |
+| 배포 | **dev push → Preview, dev → main PR(필수 체크 `verify`) merge → 운영**(Vercel `chat-agent`, 주소 `chat-gem.vercel.app`·`chat-agent-dev.vercel.app`, dev Supabase). 12-19 main 덮어쓰기 대신 주소를 옮겨 전환 — 옛 운영 프로젝트·DB 는 보관. 배포 주소는 커스텀 도메인 외 Vercel 로그인 필요 | [REF_CICD](guide/REF_CICD.md), [DEV_261219 §11·§13](logs/2026/12/DEV_261219.md) |
+| 공개 저장소 | public. 12-20 점검 — 현재 파일·git 이력 전체 실제 키 0건, secret scanning·push protection 켜짐, `.env*` 는 예시만 추적 | [REF_Security §8](guide/REF_Security.md), [DEV_261220](logs/2026/12/DEV_261220.md) |
+| 서버 경계 | ⚖️ `speech` 는 인증·게스트 차단·회원 일일 한도가 **운영 배포됨**(10-05) — 12-19 부터 운영도 dev Supabase(적용됨, [DEV_261219 §11](logs/2026/12/DEV_261219.md)). ✅ 10-10 `summarize-title` 인증 + **anon 키 Bearer 우회 차단**(chat 포함, 프로필 행 필수), SSRF 공용 판정 `server/ssrf.ts`(IPv6 대괄호·DNS·리다이렉트 hop 재검사) — [DEV_261010](logs/2026/10/DEV_261010.md). ✅ 10-17 **무인증 라우트 해소** — `fetch-url`·`showtimes`·`sync-drug-image` 는 `requireProfile`(토큰 실검증), `proxy-image`·`client-log` 는 공개 + 허용목록. 계약 하니스 `test-route-auth` 가 CI 에서 강제(10-31 실행 **16/16**). ✅ 10-24 보조 라우트 **게스트 일일 한도**(`aux-quota.sql`). SSRF 남은 공백은 DNS 재바인딩 | [TODO §보안](TODO.md), [PLAN_SECURITY_REVIEW_261031](plans/PLAN_SECURITY_REVIEW_261031.md), [DEV_261017](logs/2026/10/DEV_261017.md), [PLAN_HARDENING_260822](plans/PLAN_HARDENING_260822.md) |
 
 ## 최근 문서
 
+- **2026-12-20** — [공개 저장소 보안 점검](logs/2026/12/DEV_261220.md) — 이력 포함 실제 키 0건, `.gitignore` `.env*` 로 넓힘, `.env.example`·README·guide 현행화
+- **2026-12-19** — [운영 전환·배포 흐름](logs/2026/12/DEV_261219.md) — `chat-gem` 을 dev 프로젝트로(안 B), dev=Preview → main PR=운영, Vercel 이름 `chat-agent`, kordoc zod override, biosim 압축·arXiv 제목 검색·GPT 답 길이 실측
 - **2026-11-15** — [UI 실측 · 출처 칩 44px](plans/PLAN_UI_MEASURE_261115.md) — 출처 바 미리보기(`/dev/source-bar-preview`)로 실측, 칩 34.5px → 44px(전 기기, A안). 11-15 배포 확인: 접힌 바·출처 창(데스크톱·모바일) 정상
 - **2026-11-15** — [공개 준비 계획](plans/PLAN_PRODUCTION_READINESS_261115.md) — 소규모 공개 기준으로 공개 전 필수 6·공개 직후 5·규모별 장기 과제 8
 - **2026-11-15** — [재시도 사유 전 경로 · 라우터 제한 시간](logs/2026/11/DEV_261115.md) — 라우터·LangChain·OpenAI PDF 전환의 재시도가 `[turn]` 에 남는다. 라우터 호출 시도당 5초 상한. OpenAI 호출은 429·5xx·끊김에 최대 2회 재시도. 실패를 주입하는 하니스(가짜 fetch)로 재시도·폴백·제한 시간 검증

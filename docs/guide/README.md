@@ -1,6 +1,6 @@
 # Guide Index
 
-> 최종 점검: 2026-12-16
+> 최종 점검: 2026-12-20
 
 현재 동작을 설명하는 레퍼런스와 기능별 테스트 프롬프트의 진입점이다. 전체 프로젝트 현황은 [docs/README](../README.md), 구현 이력은 [DEV_HISTORY](../DEV_HISTORY.md), 실행 순서는 [PLAN_INDEX](../plans/PLAN_INDEX.md)를 따른다.
 
@@ -12,13 +12,13 @@
 | [TTS](REF_TTS.md) | 소리 내어 읽기 — **모델 정책(3.8 Lite → OpenAI 폴백)·가격·흐름·인증/한도·오류 처리** | 2026-10-04 신규 |
 | [한 줄 요약](REF_OneLineSummary.md) | 응답 맨 위 `한 줄 요약` — **경로별로 나오는지·안 나오는지·구조**, 알려진 불일치(YouTube 자막 경로) | 2026-10-10 신규 |
 | [Auth](REF_Auth.md) | 게스트 → **Google(GIS ID 토큰)·카카오(리다이렉트)**, link/signIn·충돌·해시 제거 규칙 + **Google Cloud·Supabase·Kakao Developers 콘솔 설정** | 2026-10-12 신규 |
-| [Security](REF_Security.md) | **보안 아키텍처·방어 경계** — 라우트 인증·`no-store`, SSRF·`undici` DNS 재바인딩(TOCTOU), 본문 크기/시간 제한·이미지 스니핑, 로그/캐시/LangSmith 마스킹, 의존성 현황(`Next.js 16.5.2`)·회귀 하니스 | 2026-12-16 신규 |
+| [Security](REF_Security.md) | **보안 아키텍처·방어 경계** — 라우트 인증·`no-store`, SSRF·`undici` DNS 재바인딩(TOCTOU), 본문 크기/시간 제한·이미지 스니핑, 로그/캐시/LangSmith 마스킹, 의존성 현황(`Next.js 16.5.2`)·회귀 하니스 · **공개 저장소 점검(§8 — 이력 포함 키 0건·`.gitignore`·배포 보호)** | 2026-12-16 신규 · 12-20 §8 |
 | [DB](REF_DB.md) | Supabase Auth, RLS, 채팅 테이블(`chat_messages.trace_id`), Storage, URL 캐시, MFDS | 2026-11-13 `trace_id`·저장 경로 추가 |
 | [ErrorCodes](REF_ErrorCodes.md) | 에러·결과 코드 한곳 — 사용자 분류·`[turn]` errCode·outcome·재시도 사유·OpenAI 내부 코드·`[trace]` 상태, 원인별 대응표·어긋남, 표기 규칙(값 snake_case) | 2026-11-10 신규 |
 | [Document](REF_Document.md) | 업로드, HWP 파싱, PDF(GPT 직접 `input_file`)·영상 capability fallback | 2026-10-11 GPT PDF 직접 |
 | [Search Routing](REF_SearchRouting.md) | 검색 on/off tier 정책(공급자별 400), 이미지+검색 탈출구, 논문↔소프트웨어 산출물 3층 방어 + **테스트 질의 카탈로그** | 2026-09-03 신규 |
 | [라우터 정답 기준](REF_ROUTER_LABELS.md) | 라우터 의도 **정답 라벨 정의** — 사람과 LLM judge 가 같은 기준을 본다. "사용자가 무엇을 받고 싶은가" 원칙, 렌더러·조회 의도 경계, `alt` 로 둘 다 인정하는 경우 | 2026-10-23 신규 |
-| [CI/CD](REF_CICD.md) | GitHub Actions와 dev/main 배포 흐름 | 기능 변경 시 별도 검증 필요 |
+| [CI/CD](REF_CICD.md) | GitHub Actions `verify`, **dev push → Preview · dev → main PR(필수 체크 `verify`) → 운영**, Vercel `chat-agent`·`chat-agent-legacy`, main 보호 규칙, Preview env 기준 | 2026-12-19 운영 전환·배포 흐름 |
 | [Brand](REF_Brand.md) | **AXVI Agent 이름·색·로고** — 공식 표기, 옛 이름을 유지하는 식별자, 브랜드 색(장식용)·글자색(대비), 로고 쓰는 법·제작 상태 | 2026-12-13 신규 |
 
 ## 도구·렌더러
