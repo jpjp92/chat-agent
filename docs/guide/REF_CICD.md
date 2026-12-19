@@ -10,7 +10,7 @@
 |---|---|---|
 | Verify(CI) | GitHub Actions `.github/workflows/verify.yml` | `dev` push, `main`·`dev` 대상 PR |
 | 운영 배포 — main | Vercel **`chat-agent`**(12-19 `chat-agent-dev` 에서 이름 변경 · 주소 `chat-gem.vercel.app`·`chat-agent-dev.vercel.app`) | **main merge → Production**(Production 브랜치 = `main`, 12-19). dev → main PR 은 필수 체크 `verify` 통과 뒤 merge. 문제 배포는 이전 배포 Promote/Instant Rollback |
-| 검증 배포 — dev | 같은 프로젝트의 **Preview**(dev 브랜치 고정 주소 `chat-agent-git-dev-….vercel.app`) | `dev` push. Preview 엔 Production 전용 env 가 빠져 있다(유료 키·LangSmith·카카오·Google 클라이언트 ID 등) — 필요한 것만 Preview 에도 체크. Preview 주소에서 로그인·지도를 쓰려면 Supabase Redirect URLs·카카오 지도 SDK 도메인·Google JS 원본에 그 주소 추가 |
+| 검증 배포 — dev | 같은 프로젝트의 **Preview**(dev 브랜치 고정 주소 `chat-agent-git-dev-….vercel.app`) | `dev` push. Preview env(12-19): 유료 키·TTS·카카오 2·Google 클라이언트 ID·CGV 를 Preview 에도 체크, **`CHAT_TRACING*`·`LANGSMITH_*` 9개는 Production 만**(Preview 트레이스가 운영 LangSmith 에 섞이지 않게 — 켤 땐 Preview 용 `LANGSMITH_PROJECT` 를 다른 값으로). Preview 주소에서 로그인·지도를 쓰려면 Supabase Redirect URLs·카카오 지도 SDK 도메인·Google JS 원본에 그 주소 추가 |
 | 옛 운영(보관) | Vercel **`chat-agent-legacy`**(옛 `chat-agent`, main 11-01 `a92d61f`, 옛 운영 Supabase) | **빌드 없음** — 12-19 주소를 떼고 Git 연결을 끊음(DEV_261219 §11). 2~4주 뒤 삭제 여부 판단 |
 | 의존성 보안 PR | Dependabot(저장소 설정, 파일 없음) | 기본 브랜치 `main` 대상 — 12-19 main = dev 뒤 경고 21 → 8(DEV_261219 §12) |
 | main 보호 규칙 | GitHub Settings → Branches | PR 필수(승인 0) · 필수 체크 `verify` 하나(12-19 — 옛 `Vercel – chat-agent` 체크는 영영 안 오므로 뺌) |
