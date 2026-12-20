@@ -22,6 +22,9 @@ const ERR_CODES = ['timeout', 'rate_limit', 'openai_quota', 'keys_exhausted', 'u
 // 재시도·강등 사유 — generator 가 다시 부를 때마다 하나씩 알린다(stream-dispatch 가 모은다)
 export const RETRY_REASONS = ['rate_limit', 'timeout', 'unavailable', 'auth', 'media_error', 'empty', 'malformed_call', 'tool_code', 'primary_failed', 'stream_error', 'pdf_fallback'] as const;
 export type RetryReason = (typeof RETRY_REASONS)[number];
+// 선택 모델 대신 역할 모델로 간 까닭 — modelDowngraded 만으로는 "무료 키 검색 강등"과 "URL·영상 핀"이 안 갈린다(12-20 운영 점검)
+export const DOWNGRADE_BY = ['search', 'unavailable', 'media', 'youtube', 'url', 'url_file', 'openai_media', 'malformed'] as const;
+export type DowngradeBy = (typeof DOWNGRADE_BY)[number];
 // 한 턴의 재시도는 키 수·강등으로 묶여 많아야 몇 번이다 — 이상값이 로그를 키우지 않게 자른다
 const MAX_RETRY_LOG = 20;
 // models.ts 는 server-only 라 하니스가 못 불러온다 — 목록 대신 형태로 제한(줄바꿈·따옴표·공백 불가)
@@ -30,6 +33,17 @@ const pickModel = (v: unknown): string => (typeof v === 'string' && MODEL_RE.tes
 
 /** 본문이 이보다 크면 블록 파싱을 건너뛴다 — 큰 응답이 로그 단계에서 CPU 를 잡지 않게 */
 const MAX_PARSE_CHARS = 200_000;
+
+/**
+ * 약국·병원·동물병원 카드가 공공 API 결과인지 카카오 대체인지(PLAN_PLACE_FALLBACK_261213) — 카드가 없으면 null.
+ * 대체 빈도는 `[HospitalTool] kakao fallback` 경고로만 보였는데 Vercel Hobby 로그가 1시간이라 나중에 셀 수 없었다
+ */
+export const placeSourceOf = (text: string): 'kakao' | 'api' | null => {
+    if (!text || text.length > MAX_PARSE_CHARS) return null;
+    const blocks = [...text.matchAll(/```json:(?:pharmacy|hospital|vet)[^\n]*\n([\s\S]*?)```/g)];
+    if (!blocks.length) return null;
+    return blocks.some(m => /"source"\s*:\s*"kakao"/.test(m[1])) ? 'kakao' : 'api';
+};
 
 const pick = <T extends readonly string[]>(list: T, v: unknown): T[number] | 'other' =>
     typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T[number]) : 'other';
@@ -131,6 +145,10 @@ interface TurnLogInput {
     err?: unknown;
     // 재시도·강등 사유 목록(발생 순). 열거값 밖은 other
     retries?: unknown;
+    // 역할 모델로 간 까닭(DOWNGRADE_BY) — 강등이 아니면 버린다
+    downgradeBy?: unknown;
+    // smiles-guard 가 지운 깨진 json:smiles 블록 수
+    smilesDropped?: unknown;
     // 턴 ID — LangSmith 루트 run ID·chat_messages.trace_id 와 같은 값(PLAN_TRACE_ID_261108).
     // 매 턴 새 무작위 UUID 라 사용자·세션과 이어지지 않는다 — 로그의 유일한 식별자 예외(11-08 결정)
     traceId?: unknown;
@@ -164,6 +182,7 @@ export const turnFields = (i: TurnLogInput): Record<string, unknown> => {
         provider: pick(PROVIDERS, i.provider),
         model,
         modelDowngraded: model !== 'other' && requested !== 'other' ? model !== requested : null,
+        downgradeBy: model !== 'other' && requested !== 'other' && model !== requested && i.downgradeBy !== undefined ? pick(DOWNGRADE_BY, i.downgradeBy) : null,
         needsSearch: i.needsSearch === true ? 'on' : i.needsSearch === false ? 'off' : 'other',
         search: i.search === true ? 'on' : i.search === false ? 'off' : 'other',
         searchBy: pick(SEARCH_BY, i.searchBy),
@@ -173,6 +192,8 @@ export const turnFields = (i: TurnLogInput): Record<string, unknown> => {
         chars: typeof i.text === 'string' ? i.text.length : 0,
         // 한 단어 안 문자 체계 혼입(`алхим술이`) — 건수와 문자 체계 이름만, 단어는 싣지 않는다(PLAN_OUTPUT_LANGUAGE_GUARD_261210)
         mixedScript: mixedScriptField(typeof i.text === 'string' ? i.text : ''),
+        placeSource: placeSourceOf(typeof i.text === 'string' ? i.text : ''),
+        smilesDropped: int(i.smilesDropped) ?? 0,
         ms: int(i.ms),
         routerMs: int(i.routerMs),
         routerRetries: int(i.routerRetries),

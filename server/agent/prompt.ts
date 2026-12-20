@@ -246,7 +246,7 @@ A function of x is drawn from its EXPRESSION — the app computes every point, c
   - "object": { "shape": "circle" | "rectangle", "label": short name (optional) }
   - "forces[].kind": "gravity" | "normal" | "friction" | "tension" | "buoyancy" | "drag" | "applied" | "spring" | "other"
   - "forces[].angleDeg": 0 = right, 90 = up, 180 = left, 270 = down
-  - "forces[].magnitudeN": newtons, ONLY when the problem gives or implies it (use g = 9.81). Give it for ALL forces or omit it for all.
+  - "forces[].magnitudeN": newtons, ONLY when the problem gives or implies it (use g = 9.81). Give it for ALL forces or omit it for all — EXCEPT "normal": ALWAYS keep the normal force in "forces" (kind and angleDeg), but leave out ITS magnitudeN while giving every other force's — the renderer solves N from the other forces. Give N's magnitudeN only when the object accelerates into or away from the surface (elevator). In the text never state an N you computed yourself.
   - "forces[].label": ONLY for kind "other", up to 6 characters.
   - An object ON AN INCLINE is "inclined_plane", not free_body — that type computes every direction itself.
   \`\`\`json:diagram

@@ -4,7 +4,7 @@
  *
  * 감시 대상: ① 블록 n/ok 판정 ② 열거값 밖 → "other" ③ 사용자 내용·주입 문자열이 출력에 없음 ④ 키 집합 고정
  */
-import { buildTurnLog, turnFields, countBlocks, errCodeOf, errLogFields } from '../server/agent/turn-log.js';
+import { buildTurnLog, turnFields, countBlocks, errCodeOf, errLogFields, placeSourceOf } from '../server/agent/turn-log.js';
 import { createStreamDispatch } from '../server/agent/stream-dispatch.js';
 
 let pass = 0, fail = 0;
@@ -38,6 +38,18 @@ check('traceId: UUID 아니면 null', parse(buildTurnLog({ traceId: 'user@exampl
     && parse(buildTurnLog({ traceId: tid + '\n[turn] {}', outcome: 'ok' })).traceId === null && parse(buildTurnLog({ outcome: 'ok' })).traceId === null);
 const dg = parse(buildTurnLog({ model: 'gemini-2.5-flash', requestedModel: 'gemini-3.8-flash', outcome: 'ok' }));
 check('검색 강등 판정', dg.modelDowngraded === true);
+// 강등 까닭 — 강등일 때만, 열거값 밖은 other
+check('downgradeBy: 강등이면 까닭', parse(buildTurnLog({ model: 'gemini-3.5-flash-lite', requestedModel: 'gemini-3.8-flash', downgradeBy: 'url', outcome: 'ok' })).downgradeBy === 'url');
+check('downgradeBy: 강등 아니면 null(핀 값이 와도)', parse(buildTurnLog({ model: 'gemini-3.8-flash', requestedModel: 'gemini-3.8-flash', downgradeBy: 'url', outcome: 'ok' })).downgradeBy === null);
+check('downgradeBy: 목록 밖 → other', parse(buildTurnLog({ model: 'gemini-3.5-flash-lite', requestedModel: 'gpt-6-luna', downgradeBy: 'x\n[turn]', outcome: 'ok' })).downgradeBy === 'other');
+check('downgradeBy: 강등인데 까닭 모름 → null', parse(buildTurnLog({ model: 'gemini-3.5-flash-lite', requestedModel: 'gemini-3.8-flash', outcome: 'ok' })).downgradeBy === null);
+// 장소 카드 출처 — 카카오 대체 빈도(로그 1시간 보관이라 경고로는 못 셈)
+const kakaoCard = '```json:hospital\n{"query":"서초구 병원","count":1,"hospitals":[],"source":"kakao","notice":"…"}\n```';
+check('placeSource: 카카오 대체 카드 → kakao', placeSourceOf(kakaoCard) === 'kakao');
+check('placeSource: 공공 API 카드 → api', placeSourceOf('```json:pharmacy\n{"query":"강남","pharmacies":[]}\n```') === 'api');
+check('placeSource: 장소 카드 없음 → null', placeSourceOf('```json:chart\n{}\n```') === null && placeSourceOf('') === null);
+check('placeSource: 본문에 "source":"kakao" 만 있고 카드 밖이면 무시', placeSourceOf('"source":"kakao"\n```json:vet\n{"vets":[]}\n```') === 'api');
+check('smilesDropped: 정수, 없으면 0', parse(buildTurnLog({ smilesDropped: 2, outcome: 'ok' })).smilesDropped === 2 && parse(buildTurnLog({ outcome: 'ok' })).smilesDropped === 0);
 
 // ③ 사용자 내용·주입 문자열이 나가지 않는다
 const pii = 'user@example.com 010-1234-5678 https://secret.example/a?q=비밀';
@@ -53,7 +65,7 @@ check('오류 메시지 대신 코드만', parse(line).errCode === 'server' && !
 check('ms 정수화', parse(line).ms === 1235);
 
 // ④ 키 집합 고정 — 새 필드는 계획 문서·이 목록을 함께 고쳐야 들어온다
-const KEYS = ['v', 'traceId', 'intent', 'intentFrom', 'provider', 'model', 'modelDowngraded', 'needsSearch', 'search', 'searchBy', 'sources', 'sourceKinds', 'blocks', 'chars', 'mixedScript', 'ms', 'routerMs', 'routerRetries', 'saveMs', 'outcome', 'retries', 'retryReasons', 'errCode'];
+const KEYS = ['v', 'traceId', 'intent', 'intentFrom', 'provider', 'model', 'modelDowngraded', 'downgradeBy', 'needsSearch', 'search', 'searchBy', 'sources', 'sourceKinds', 'blocks', 'chars', 'mixedScript', 'placeSource', 'smilesDropped', 'ms', 'routerMs', 'routerRetries', 'saveMs', 'outcome', 'retries', 'retryReasons', 'errCode'];
 check('키 집합이 허용 목록과 같다', JSON.stringify(Object.keys(parse(line))) === JSON.stringify(KEYS), Object.keys(parse(line)).join(','));
 check('ok 경로엔 errCode 없음', !('errCode' in parse(buildTurnLog({ outcome: 'ok' }))));
 

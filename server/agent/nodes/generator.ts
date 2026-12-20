@@ -1,5 +1,5 @@
 import { AgentStateType } from "../state";
-import type { RetryReason } from '../turn-log';
+import type { DowngradeBy, RetryReason } from '../turn-log';
 import { GoogleGenAI } from "@google/genai";
 import { getNextApiKey, getRoleApiKey, markKeyInvalid, isPaidKey, API_KEYS } from "../../config";
 import { DEFAULT_CHAT_MODEL, SERVER_MODELS, ROLE_MODEL, modelCaps, isThreeXFlash, roleGenConfig, usesThinkingLevel } from "../../models";
@@ -53,7 +53,7 @@ export const createGeneratorNode = (
     const generate = async (state: AgentStateType): Promise<any> => {
         // [turn] 로그용 내부 이벤트 — 디스패치가 상태에만 담고 클라이언트로 보내지 않는다(stream-dispatch trackingEvent).
         // 값은 열거값·모델 ID 만. 여러 번 보내면 뒤 값이 이긴다(폴백·재시도가 모델을 바꾼다)
-        const turnMeta = (meta: { provider?: 'gemini' | 'openai'; model?: string; search?: boolean; searchBy?: string }) => { if (sendEvent) sendEvent({ turnMeta: meta }); };
+        const turnMeta = (meta: { provider?: 'gemini' | 'openai'; model?: string; search?: boolean; searchBy?: string; downgradeBy?: DowngradeBy }) => { if (sendEvent) sendEvent({ turnMeta: meta }); };
         // 재시도·강등 사유 — [turn].retryReasons 로 모이고(디스패치), 다음 호출 span 의 retry_reason 이 된다
         let retryWhy: RetryReason | undefined;
         const noteRetry = (r: RetryReason) => { retryWhy = r; if (sendEvent) sendEvent({ turnRetry: r }); };
@@ -161,6 +161,9 @@ export const createGeneratorNode = (
         const resolvedModel = (pinYoutube || pinUrlFileData || pinOpenAIUnsupportedMedia || (pinUrl && !isOpenAIChatModel(sel)))
             ? ROLE_MODEL
             : sel;
+        // [turn].downgradeBy — 선택 모델이 아닌 까닭. 핀은 여기서, 검색·503·미디어 강등은 SDK 호출 직전에 정한다
+        const pinBy: DowngradeBy | undefined = pinYoutube ? 'youtube' : pinUrlFileData ? 'url_file' : pinOpenAIUnsupportedMedia ? 'openai_media'
+            : (pinUrl && !isOpenAIChatModel(sel)) ? 'url' : undefined;
         if (pinYoutube) {
             // L23 로그는 state.model(클라 선택)을 찍어 오해 소지 — 핀 실제값을 명시.
             console.log(`[LangGraph] YouTube video turn → model pinned to ${resolvedModel} (was state.model=${state.model})`);
@@ -406,7 +409,8 @@ export const createGeneratorNode = (
                     if (pinMedia) {
                         console.log('[LangGraph] Image/video turn → pinning to', SEARCH_FALLBACK_MODEL, '(free-tier', resolvedModel, 'multimodal exceeds 60s cap)');
                     }
-                    turnMeta({ provider: 'gemini', model: effectiveModel, search: useGoogleSearch, searchBy });
+                    turnMeta({ provider: 'gemini', model: effectiveModel, search: useGoogleSearch, searchBy,
+                        downgradeBy: unavailableDowngrade ? 'unavailable' : (useGoogleSearch && needsSearchFallback) ? 'search' : pinMedia ? 'media' : pinBy });
                     console.log('[LangGraph] Starting SDK stream | model:', effectiveModel, '| useGoogleSearch:', useGoogleSearch, '| maxTokens:', effectiveMaxTokens, '| contentsLen:', sdkContents.length);
 
                     // Thinking config — 모델별 분기(상세는 generation-config.ts):
@@ -573,7 +577,7 @@ export const createGeneratorNode = (
                             // 더 견고한 2.5-flash로 1회 폴백한다 (tool 없이; useGoogleSearch면 grounding 유지).
                             if (finishReason === 'MALFORMED_FUNCTION_CALL' && effectiveModel !== SEARCH_FALLBACK_MODEL) {
                                 console.warn('[LangGraph] MALFORMED_FUNCTION_CALL on', effectiveModel, '— retrying on', SEARCH_FALLBACK_MODEL);
-                                turnMeta({ model: SEARCH_FALLBACK_MODEL });
+                                turnMeta({ model: SEARCH_FALLBACK_MODEL, downgradeBy: 'malformed' });
                                 noteRetry('malformed_call');
                                 const mfRetry = await traceGemini('malformed_retry', callGenai.models, {
                                     model: SEARCH_FALLBACK_MODEL,
@@ -620,7 +624,7 @@ export const createGeneratorNode = (
                         console.warn('[LangGraph] tool_code hallucination detected — retrying with Google Search grounding');
                         try {
                             const groundModel = needsSearchFallback ? SEARCH_FALLBACK_MODEL : effectiveModel;
-                            turnMeta({ model: groundModel, search: true });
+                            turnMeta({ model: groundModel, search: true, ...(needsSearchFallback ? { downgradeBy: 'search' as const } : {}) });
                             noteRetry('tool_code');
                             const groundRetry = await traceGemini('ground_retry', callGenai.models, {
                                 model: groundModel,
