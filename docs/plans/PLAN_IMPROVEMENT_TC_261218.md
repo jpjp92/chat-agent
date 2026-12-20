@@ -3,7 +3,7 @@
 - 작성일: 2026-12-18 KST
 - 상태: 항목이 끝날 때마다 TC 를 채운다. 결과는 TC 번호별 ✅/❌ 로 이 표의 "결과" 칸에
 - 계획: [PLAN_IMPROVEMENT_ORDER_261218](PLAN_IMPROVEMENT_ORDER_261218.md)
-- 공통: 운영(`chat-gem.vercel.app`, Vercel `chat-agent` — 12-19 전환) 에서, PC 크롬 + 아이폰(사파리·크롬). 유료 호출이 드는 TC 는 회원 계정으로(GPT-6 luna 기준 전체 약 $0.03~0.05)
+- 공통: 운영(`axvi.app` — 12-20 부터, 또는 `chat-gem.vercel.app`, Vercel `chat-agent`) 에서, PC 크롬 + 아이폰(사파리·크롬). 유료 호출이 드는 TC 는 회원 계정으로(GPT-6 luna 기준 전체 약 $0.03~0.05)
 - 순서(12-20): **§8 막힌 기능을 푸는 TC 먼저** → §0~3 새 기능 → §9 밀린 확인
 
 ## 0. 약 칩 파싱(`extractDrugChips`)

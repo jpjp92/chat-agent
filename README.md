@@ -245,7 +245,7 @@ Dates use `YYMMDD` (e.g. `261014` = 2026-10-14). A new work log also gets a line
 
 ### Deployment
 
-Vercel project `chat-agent` (region icn1, Node 26). Work happens on `dev`: a push to `dev` builds a **Preview**, and a pull request from `dev` to `main` (required check `verify`) deploys **Production** on merge. Preview and deployment URLs require a Vercel login; only the production domains are public. Pipeline details: [REF_CICD](docs/guide/REF_CICD.md)
+Vercel project `chat-agent` (region icn1, Node 26), served at **https://axvi.app**. Work happens on `dev`: a push to `dev` builds a **Preview**, and a pull request from `dev` to `main` (required check `verify`) deploys **Production** on merge. Preview and deployment URLs require a Vercel login; only the production domains are public. Pipeline details: [REF_CICD](docs/guide/REF_CICD.md)
 
 ### Public API keys
 

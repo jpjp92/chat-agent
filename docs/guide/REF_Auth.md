@@ -63,10 +63,10 @@ flowchart TB
 | | dev | prod |
 |---|---|---|
 | ref | `ghdpnuwbvlrxmxcazzci` | `gaomgqnpsjtabrvwnpad` |
-| 쓰는 곳 | `.env.local`(localhost) · `chat-agent-dev.vercel.app` · **`chat-gem.vercel.app`(12-19 부터, 운영)** | 옛 운영(main 11-01, 로그인 이전 구조) — 12-19 부터 아무 주소도 안 붙음, 보관 |
+| 쓰는 곳 | `.env.local`(localhost) · `chat-agent-dev.vercel.app` · `chat-gem.vercel.app`(12-19 부터, 운영) · **`axvi.app`(12-20 부터, 운영 대표 주소)** | 옛 운영(main 11-01, 로그인 이전 구조) — 12-19 부터 아무 주소도 안 붙음, 보관 |
 | 콜백 | `https://ghdpnuwbvlrxmxcazzci.supabase.co/auth/v1/callback` | `https://gaomgqnpsjtabrvwnpad.supabase.co/auth/v1/callback` |
 
-12-19 운영 전환(안 B, [DEV_261219 §11](../logs/2026/12/DEV_261219.md)): 운영도 dev Supabase 를 쓴다 — URL Configuration 의 Redirect URLs = `https://chat-agent-dev.vercel.app` · `https://chat-gem.vercel.app`, Site URL = `http://localhost:3000`(로컬 폴백). 주소를 새로 붙이면 Redirect URLs·카카오 지도 SDK 도메인·Google JavaScript 원본에 한 줄씩.
+12-19 운영 전환(안 B, [DEV_261219 §11](../logs/2026/12/DEV_261219.md)): 운영도 dev Supabase 를 쓴다 — URL Configuration 의 Redirect URLs = `https://chat-agent-dev.vercel.app` · `https://chat-gem.vercel.app` · `https://axvi.app` · `https://axvi.app/**`(12-20 — 코드는 `redirectTo: window.location.origin` 이라 끝 `/` 없는 주소가 들어온다, 두 형태 다 둠), Site URL = `http://localhost:3000`(로컬 폴백). 주소를 새로 붙이면 Redirect URLs·카카오 지도 SDK 도메인·Google JavaScript 원본에 한 줄씩.
 
 ⚠️ 두 프로젝트가 **다른 Supabase 계정**에 있다. 콘솔 화면이 같아 착각하기 쉽다 — 항상 Callback URL 의 ref 로 확인한다.
 
@@ -78,7 +78,7 @@ Authentication → Providers:
 ### 4-2. Google Cloud — 프로젝트 `Gemini-Model-Test`
 
 - OAuth 클라이언트 **`chat-agent-web`**(웹), ID `486413513531-bq3th0te8hpdollo3q674meg6s6gvu5q.apps.googleusercontent.com` — **dev·prod 공용**.
-- 승인된 JavaScript 원본: `http://localhost:3000` · `https://chat-agent-dev.vercel.app` · `https://chat-gem.vercel.app` (GIS 필수. 로컬은 `127.0.0.1` 이 아니라 `localhost`).
+- 승인된 JavaScript 원본: `http://localhost:3000` · `https://chat-agent-dev.vercel.app` · `https://chat-gem.vercel.app` · `https://axvi.app`(12-20) (GIS 필수. 로컬은 `127.0.0.1` 이 아니라 `localhost`).
 - 승인된 리디렉션 URI: 위 두 Supabase 콜백(리다이렉트 폴백).
 - 브랜딩(앱 이름·로고)·브랜드 인증: 미완 — 팝업에 앱 이름을 띄우려면 필요.
 
@@ -88,7 +88,7 @@ Authentication → Providers:
 
 | 메뉴 | 설정 |
 |---|---|
-| 앱 → 일반 | 앱 이름 AXVI Agent · 아이콘(AXVI 정사각형 심볼) · 회사명 AXVI Agent · 카테고리 · 대표 도메인(임시 dev — 12-19 운영 전환 뒤에도 그대로, 나중에 `https://chat-gem.vercel.app` 또는 커스텀 도메인으로. 로그인 동작과 무관) |
+| 앱 → 일반 | 앱 이름 AXVI Agent · 아이콘(AXVI 정사각형 심볼) · 회사명 AXVI Agent · 카테고리 · 대표 도메인 `https://axvi.app`(12-20, 로그인 동작과 무관 — 동의 화면 등에 보이는 서비스 주소) |
 | 비즈니스 인증 | **개인 개발자 비즈 앱**(본인인증) — 이메일 필수 동의에 필요. `biz_account_email` 항목은 쓰지 않음 |
 | 카카오 로그인 → 일반 | 사용 설정 **ON** · OpenID Connect **OFF**(리다이렉트라 불필요) |
 | 카카오 로그인 → 동의항목 | 닉네임 `profile_nickname` **필수** · 프로필 사진 `profile_image` **선택** · 카카오계정(이메일) `account_email` **필수[수집]** |
@@ -96,7 +96,7 @@ Authentication → Providers:
 | 앱 → 플랫폼 키 → **Default Rest API Key** 수정 | 카카오 로그인 리다이렉트 URI = **두 Supabase 콜백**(입력 후 **＋ 로 추가 → 저장**) · 호출 허용 IP **비움**(Supabase 서버 IP 비고정) · 클라이언트 시크릿 **카카오 로그인 ON** · 비즈니스 인증 OFF |
 | 웹훅(연결 해제) | 미설정 — 탈퇴 연동과 함께 후속 |
 
-지도 앱 **지도정보개발**(1204352)은 로그인과 별개 — JavaScript SDK 도메인에 지도가 뜰 주소를 모두 등록한다(localhost 3000·3100 · `chat-agent-dev` · `chat-gem`, [PLAN_INLINE_MAP_261213](../plans/PLAN_INLINE_MAP_261213.md)).
+지도 앱 **지도정보개발**(1204352)은 로그인과 별개 — JavaScript SDK 도메인에 지도가 뜰 주소를 모두 등록한다(localhost 3000·3100 · `chat-agent-dev` · `chat-gem` · `axvi.app`(12-20), [PLAN_INLINE_MAP_261213](../plans/PLAN_INLINE_MAP_261213.md)).
 
 테스트 앱 Chat Agent-TEST(1604375)는 만들었지만 쓰지 않는다. 처음엔 dev 용으로 나누려 했으나 설정이 전부 원본 앱에 들어갔고, dev 콜백 미등록으로 **KOE006** 이 났다 →
 원본 앱에 dev 콜백을 추가해 공용으로 정리. 오류 화면의 앱 이름과 URL 의 `client_id` 로 어느 앱인지 가린다.
@@ -122,5 +122,5 @@ Authentication → Providers:
 
 - [ ] 게스트(대화 있음) → 카카오 연결 → 대화 유지 · 이미 쓰는 카카오 → 충돌 → 카카오로 재로그인
 - [ ] 같은 이메일의 Google·카카오 자동 연결 여부(카카오 `email_verified: true`) — 갈리면 정책 결정
-- [x] ~~prod: Supabase Kakao 입력 · Vercel `chat-gem` env~~ — 12-19 안 B 로 필요 없음(운영 = dev Supabase) · [ ] 카카오 대표 도메인 `chat-gem`(선택)
-- [ ] 카카오 연결 해제 웹훅 · Google 브랜드 인증
+- [x] ~~prod: Supabase Kakao 입력 · Vercel `chat-gem` env~~ — 12-19 안 B 로 필요 없음(운영 = dev Supabase) · [x] ~~카카오 대표 도메인~~ `axvi.app`(12-20)
+- [ ] 카카오 연결 해제 웹훅 · Google 브랜드 인증 — 12-20 자체 도메인 `axvi.app` 이 생겨 막혀 있던 B안(Search Console 소유 확인 → 동의 화면 승인된 도메인·브랜딩, [PLAN_AUTH_PROD_ROLLOUT §5-1](../plans/PLAN_AUTH_PROD_ROLLOUT_260719.md))을 시도할 수 있다
