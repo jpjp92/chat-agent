@@ -31,10 +31,10 @@ interface ConstellationRendererProps {
 }
 
 const labels = {
-    ko: { title: '별자리 지도', snapshot: '스냅샷', analyzing: '별자리 분석 중...', mag: '등급', observer: '관측지 모드 (서울 실시간 하늘)', staticBadge: '정적', observerBadge: '관측지 · 서울', zoomIn: '확대', zoomOut: '축소', rotate: '회전', reset: '초기화' },
-    en: { title: 'Constellation Map', snapshot: 'Snapshot', analyzing: 'Analyzing constellation...', mag: 'Mag', observer: 'Observer mode (live Seoul sky)', staticBadge: 'Static', observerBadge: 'Observer · Seoul', zoomIn: 'Zoom in', zoomOut: 'Zoom out', rotate: 'Rotate', reset: 'Reset' },
-    es: { title: 'Mapa de Constelaciones', snapshot: 'Captura', analyzing: 'Analizando constelación...', mag: 'Mag', observer: 'Modo observador (cielo de Seúl en vivo)', staticBadge: 'Estática', observerBadge: 'Observador · Seúl', zoomIn: 'Acercar', zoomOut: 'Alejar', rotate: 'Rotar', reset: 'Restablecer' },
-    fr: { title: 'Carte des Constellations', snapshot: 'Capture', analyzing: 'Analyse de constellation...', mag: 'Mag', observer: 'Mode observateur (ciel de Séoul en direct)', staticBadge: 'Statique', observerBadge: 'Observateur · Séoul', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', rotate: 'Rotation', reset: 'Réinitialiser' }
+    ko: { title: '별자리 지도', snapshot: '스냅샷', analyzing: '별자리 분석 중...', mag: '등급', observer: '관측지 모드 (서울 실시간 하늘)', staticBadge: '정적', observerBadge: '관측지 · 서울', zoomIn: '확대', zoomOut: '축소', rotate: '회전', reset: '초기화', wheelHint: 'Ctrl/⌘ + 스크롤로 확대' },
+    en: { title: 'Constellation Map', snapshot: 'Snapshot', analyzing: 'Analyzing constellation...', mag: 'Mag', observer: 'Observer mode (live Seoul sky)', staticBadge: 'Static', observerBadge: 'Observer · Seoul', zoomIn: 'Zoom in', zoomOut: 'Zoom out', rotate: 'Rotate', reset: 'Reset', wheelHint: 'Ctrl/⌘ + scroll to zoom' },
+    es: { title: 'Mapa de Constelaciones', snapshot: 'Captura', analyzing: 'Analizando constelación...', mag: 'Mag', observer: 'Modo observador (cielo de Seúl en vivo)', staticBadge: 'Estática', observerBadge: 'Observador · Seúl', zoomIn: 'Acercar', zoomOut: 'Alejar', rotate: 'Rotar', reset: 'Restablecer', wheelHint: 'Ctrl/⌘ + desplazar para ampliar' },
+    fr: { title: 'Carte des Constellations', snapshot: 'Capture', analyzing: 'Analyse de constellation...', mag: 'Mag', observer: 'Mode observateur (ciel de Séoul en direct)', staticBadge: 'Statique', observerBadge: 'Observateur · Séoul', zoomIn: 'Zoom avant', zoomOut: 'Zoom arrière', rotate: 'Rotation', reset: 'Réinitialiser', wheelHint: 'Ctrl/⌘ + défilement pour zoomer' }
 };
 
 // 등급별 별 색온도 (O/B → K/M 형)
@@ -70,6 +70,8 @@ const ConstellationRenderer: React.FC<ConstellationRendererProps> = ({ data, lan
     const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
     const [hasAutoCentered, setHasAutoCentered] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
+    const [wheelHint, setWheelHint] = useState(false);
+    const wheelHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // 호버 판정용 투영된 별 위치
     const projectedStarsRef = useRef<Array<Star & { canvasX: number; canvasY: number; visible?: boolean }>>([]);
@@ -175,7 +177,8 @@ const ConstellationRenderer: React.FC<ConstellationRendererProps> = ({ data, lan
             const isMobile = window.innerWidth < 640;
             // 카드 실제 폭에 맞춘다. 모바일은 세로 여유를 위해 조금 더 높은 프레임 — 0.8 이면 폭을 다 채웠을 때 화면을 거의 덮는다.
             const width = Math.max(280, Math.round(container.clientWidth));
-            const height = Math.round(width * (isMobile ? 0.7 : 0.6));
+            // 데스크톱은 화면 높이의 45% 를 넘지 않게 — 세로가 짧은 노트북에서 카드가 화면을 다 덮지 않도록(최소 260)
+            const height = isMobile ? Math.round(width * 0.7) : Math.max(260, Math.round(Math.min(width * 0.6, window.innerHeight * 0.45)));
 
             canvas.width = width * 2; // 레티나(2x) — renderConstellation/handleSnapshot 이 이 배율을 전제한다
             canvas.height = height * 2;
@@ -514,7 +517,15 @@ const ConstellationRenderer: React.FC<ConstellationRendererProps> = ({ data, lan
         const canvas = canvasRef.current;
         if (!canvas) return;
 
+        // 그냥 휠은 페이지 스크롤에 양보한다 — 긴 답을 내리다 카드 위에서 스크롤이 멈추지 않게.
+        // Ctrl/⌘+휠(트랙패드 핀치는 ctrlKey 로 온다)만 확대
         const handleWheelPassive = (e: WheelEvent) => {
+            if (!e.ctrlKey && !e.metaKey) {
+                setWheelHint(true);
+                if (wheelHintTimerRef.current) clearTimeout(wheelHintTimerRef.current);
+                wheelHintTimerRef.current = setTimeout(() => setWheelHint(false), 1200);
+                return;
+            }
             e.preventDefault();
             handleWheel(e as any);
         };
@@ -522,6 +533,7 @@ const ConstellationRenderer: React.FC<ConstellationRendererProps> = ({ data, lan
         canvas.addEventListener('wheel', handleWheelPassive, { passive: false });
         return () => {
             canvas.removeEventListener('wheel', handleWheelPassive);
+            if (wheelHintTimerRef.current) clearTimeout(wheelHintTimerRef.current);
         };
     }, [zoom]);
 
@@ -765,6 +777,11 @@ const ConstellationRenderer: React.FC<ConstellationRendererProps> = ({ data, lan
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
             />
+            {wheelHint && (
+                <div role="status" className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-30 flex justify-center">
+                    <span className="rounded-lg bg-black/70 px-3 py-1.5 text-xs text-amber-100 backdrop-blur-md">{currentLabels.wheelHint}</span>
+                </div>
+            )}
 
             {/* 조작 패널 */}
             <div className="absolute bottom-2.5 right-2.5 sm:bottom-3 sm:right-3 flex flex-col gap-1 sm:gap-1.5 z-20">

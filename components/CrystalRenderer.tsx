@@ -171,7 +171,8 @@ const CrystalRenderer: React.FC<{ data: CrystalData; language?: Lang }> = ({ dat
                     </button>
                 </div>
 
-                <div className="relative mt-3 h-[220px] sm:h-auto sm:aspect-video sm:min-h-[280px] w-full" style={{ background: viewerBackground(isDark) }}>
+                {/* 노트북처럼 세로가 짧으면 16:9 뷰어가 화면을 다 덮는다 — 데스크톱은 화면 높이 기준 상·하한 */}
+                <div className="relative mt-3 h-[220px] sm:h-[clamp(260px,45dvh,400px)] w-full" style={{ background: viewerBackground(isDark) }}>
                     <div ref={stageRef} className="absolute inset-0 cursor-grab active:cursor-grabbing" />
                 </div>
 
