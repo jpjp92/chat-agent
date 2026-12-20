@@ -43,7 +43,7 @@ export interface DispatchState {
     /** 마지막으로 보낸 진행 상태 — 같은 상태를 두 번 보내지 않는다(재시도 루프가 검색을 다시 켜도). */
     lastStatus: string;
     /** [turn] 로그 재료 — 클라이언트로 보내지 않는다(turn-log.ts 가 열거값으로 다시 거른다) */
-    turn: { intentFrom?: string; provider?: string; model?: string; search?: boolean; searchBy?: string; retries?: string[];
+    turn: { intentFrom?: string; provider?: string; model?: string; search?: boolean; searchBy?: string; retries?: string[]; downgradeBy?: string; smilesDropped?: number;
         /** 라우터 노드 소요(ms)·검색 필요 판정 — 제한 시간·검색 미실행을 [turn] 으로 보기 위해(PLAN_STABILITY_261112 §3) */
         routerStartedAt?: number; routerMs?: number; routerRetries?: number; needsSearch?: boolean };
 }
@@ -195,7 +195,7 @@ export function createStreamDispatch(
           : stripCitations(rawMsgText.replace(/(.)\1{49,}/g, '$1$1$1').replace(/`?json:drug`?\s*블록은\s*생성(?:하지\s*마세요|할\s*수\s*없습니다)[.]?\s*/g, '').replace(/\[MFDS_NOT_FOUND\][^\n]*/g, ''));
         // SMILES 생성 루프로 닫히지 않은·비정상적으로 긴 블록은 보내지도 저장하지도 않는다(smiles-guard.ts)
         const guarded = dropBrokenSmilesBlocks(cleaned);
-        if (guarded.dropped) console.warn(`[smiles-guard] 깨진 json:smiles 블록 ${guarded.dropped}개 제거 | model: ${st.turn.model ?? '-'} | intent: ${st.detectedIntent}`);
+        if (guarded.dropped) { st.turn.smilesDropped = (st.turn.smilesDropped ?? 0) + guarded.dropped; console.warn(`[smiles-guard] 깨진 json:smiles 블록 ${guarded.dropped}개 제거 | model: ${st.turn.model ?? '-'} | intent: ${st.detectedIntent}`); }
         const msgText = guarded.text;
         if (msgText && !st.fullAiResponse) { st.fullAiResponse = msgText; sendEvent({ text: msgText }); }
         // **고정된 카드는 스트리밍과 별개로 보낸다.**
@@ -293,7 +293,7 @@ export function createStreamDispatch(
         if (data?.text) {
             // Gemini SDK 는 완성본을 이 콜백으로 한 번에 보낸다 — 같은 정리를 여기서도(smiles-guard.ts)
             const guarded = dropBrokenSmilesBlocks(data.text);
-            if (guarded.dropped) { console.warn(`[smiles-guard] 깨진 json:smiles 블록 ${guarded.dropped}개 제거 | model: ${st.turn.model ?? '-'} | intent: ${st.detectedIntent}`); data = { ...data, text: guarded.text }; }
+            if (guarded.dropped) { st.turn.smilesDropped = (st.turn.smilesDropped ?? 0) + guarded.dropped; console.warn(`[smiles-guard] 깨진 json:smiles 블록 ${guarded.dropped}개 제거 | model: ${st.turn.model ?? '-'} | intent: ${st.detectedIntent}`); data = { ...data, text: guarded.text }; }
             if (!data.text) return;
             st.fullAiResponse += data.text;
         }

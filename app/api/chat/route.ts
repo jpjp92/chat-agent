@@ -319,6 +319,7 @@ export async function POST(req: NextRequest) {
           search: ts?.turn.search, needsSearch: ts?.turn.needsSearch, searchBy: ts?.turn.searchBy,
           sources: ts?.allSources.length, sourceKinds: ts ? countSourceKinds(ts.allSources) : null, text: ts?.fullAiResponse ?? '',
           ms: Date.now() - turnStartedAt, routerMs: ts?.turn.routerMs, routerRetries: ts?.turn.routerRetries, saveMs, outcome: turnOutcome, err: turnErr, traceId, retries: ts?.turn.retries,
+          downgradeBy: ts?.turn.downgradeBy, smilesDropped: ts?.turn.smilesDropped,
         });
         attachTurnMeta(traceId, turnLogFields);
         clearInterval(heartbeatInterval);

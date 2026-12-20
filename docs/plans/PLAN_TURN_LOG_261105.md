@@ -37,12 +37,15 @@
 | `provider` | `gemini` · `openai` | 실제 응답 경로 |
 | `model` | 서버 모델 ID 허용 목록 중 하나 | generator 실제 사용 모델(**신규**) |
 | `modelDowngraded` | boolean | 검색 턴 강등 여부(**신규**) |
+| `downgradeBy` | 강등일 때 까닭: `search`(무료 키 검색 강등)·`unavailable`(503)·`media`(이미지·영상 핀)·`youtube`·`url`(URL 요약 핀)·`url_file`·`openai_media`·`malformed`, 밖은 `other`, 강등 아니거나 모르면 null (12-20 추가 — 운영 점검에서 강등 2건의 까닭을 못 가름) | generator `turnMeta` |
 | `search` | `on` · `off` | search-gate 판정(**신규** — 지금은 `[SearchPolicy]` 문자열뿐) |
 | `searchBy` | 신호 source 열거값(`router-llm`·`renderer`·`user-explicit`·`medical-qa`·`multimodal`·`url-content`·`doc-content`·`followup-guard`·…) | search-gate `winner.source`(**신규**) |
 | `sources` | 정수 | `st.allSources.length` |
 | `blocks` | `{ [종류]: { n, ok } }` — 종류는 허용 목록(`chart`·`diagram`·`smiles`·`bio`·`constellation`·`drug`·`weather`·…) | 완성 본문을 한 번 훑음 |
 | `chars` | 정수 | `fullAiResponse.length` |
 | `mixedScript` | `{n, scripts}` · null | 한 단어 안 문자 체계 혼입(`алхим술이`) 건수와 문자 체계 이름(열거값). 단어·본문은 싣지 않는다. 본문이 블록 파싱 상한보다 크면 null — [PLAN_OUTPUT_LANGUAGE_GUARD_261210](PLAN_OUTPUT_LANGUAGE_GUARD_261210.md) (12-10 추가) |
+| `placeSource` | `kakao`·`api`·null — 약국·병원·동물병원 카드가 카카오 대체인지(카드 JSON 의 `source`). 카드 없으면 null (12-20 — `[HospitalTool] kakao fallback` 경고는 Vercel 로그 1시간이라 사후 집계 불가) | 완성 본문을 훑음 |
+| `smilesDropped` | 정수(없으면 0) — smiles-guard 가 지운 깨진 `json:smiles` 블록 수 (12-20, 같은 이유) | stream-dispatch |
 | `ms` | 정수 | route 시작~종료 |
 | `routerMs` · `saveMs` | 정수 또는 null. 라우터 노드 소요 · assistant 저장 대기 — 둘 다 `ms` 에 포함. 라우터 제한 시간을 정할 근거(11-13) | stream-dispatch(라우터 `on_chain_start`~`on_chain_end`) · route |
 | `routerRetries` | 정수 또는 null. 라우터 LLM 호출이 실패한 횟수(0~2) — 사유는 `retryReasons` 에 같이. `routerMs` 가 느린 1회인지 재시도인지 가른다(11-15) | 라우터 출력 → stream-dispatch |
