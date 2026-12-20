@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { claimHomeUrl } from '../../lib/chat-route';
 import { createSession, fetchUrlData, streamChatResponse, summarizeConversation, updateSessionTitle, uploadToStorage, GuestLimitError, UserFacingChatError } from '../../services/geminiService';
 import { pickWaitingStatus, SLOW_TURN_MS, type WaitingStatus } from '../lib/loading-status';
 import { ChatSession, Language, Message, MessageAttachment, Role } from '../../types';
@@ -237,6 +238,7 @@ export const useChatStream = ({
           return updated;
         });
         setCurrentSessionId(session.id);
+        claimHomeUrl(session.id);
         activeSessionId = session.id;
       } catch (error: any) {
         setIsTyping(false);

@@ -41,12 +41,19 @@ const buildUserProfile = (user: SupabaseUser): UserProfile => ({
 const AUTH_HASH = /(^|&)(access_token|refresh_token|provider_token|expires_at|token_type|error_code)=/;
 const stripAuthHash = () => {
   if (typeof window === 'undefined') return;
-  if (AUTH_HASH.test(window.location.hash.replace(/^#/, ''))) {
-    window.history.replaceState({}, '', window.location.pathname + window.location.search);
+  // supabase-js 는 토큰을 읽고 해시를 비우는데 `#` 하나가 주소 끝에 남는다(location.hash 는 '' 라 위 검사로는 못 잡는다)
+  const danglingHash = window.location.hash === '' && window.location.href.endsWith('#');
+  if (danglingHash || AUTH_HASH.test(window.location.hash.replace(/^#/, ''))) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }
 };
+/** 같은 사람으로 이어 가는 새로고침(게스트 → 연결) — 보던 대화 주소 그대로. */
 const reloadWithoutAuthHash = () => {
   window.location.replace(window.location.pathname + window.location.search);
+};
+/** 사람이 바뀌는 새로고침(다른 계정 로그인·로그아웃) — 새 채팅 주소로. 남의 대화 주소에서 "찾을 수 없음"이 뜨지 않게. */
+const reloadHome = () => {
+  window.location.replace('/' + window.location.search);
 };
 
 /**
@@ -254,7 +261,7 @@ export const useAuthSession = () => {
   const signInGoogleIdToken = useCallback(async (cred: { token: string; nonce: string }) => {
     const { error } = await getSupabaseClient().auth.signInWithIdToken({ provider: 'google', token: cred.token, nonce: cred.nonce });
     if (error) throw error;
-    reloadWithoutAuthHash();
+    reloadHome();
   }, []);
 
   const signOut = useCallback(async () => {
@@ -273,7 +280,7 @@ export const useAuthSession = () => {
       clearSessionsCache();
       // 네트워크 signOut 이 실패해도 로컬 세션은 지워졌으니 리로드로 마무리한다.
       // 새로고침하면 ensureSession()이 새 게스트를 만든다.
-      reloadWithoutAuthHash();
+      reloadHome();
     }
   }, []);
 

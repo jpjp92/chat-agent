@@ -117,9 +117,11 @@ export const createSession = async (title?: string) => {
   return response.json();
 };
 
+/** 대화 하나(세션 행 + 메시지). `status` 404·400 = 없거나 남의 것·형식 오류 — 대화 주소 딥링크가 가른다. */
 export const fetchSessionMessages = async (sessionId: string) => {
-  const response = await authedFetch(`/api/sessions?session_id=${sessionId}`);
-  return response.json();
+  const response = await authedFetch(`/api/sessions?session_id=${encodeURIComponent(sessionId)}`);
+  const body = await response.json().catch(() => ({}));
+  return { ...body, status: response.status };
 };
 
 export const deleteSession = async (sessionId: string) => {

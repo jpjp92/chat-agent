@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { deleteSession, fetchSessionMessages, fetchSessions, updateSessionTitle } from '../../services/geminiService';
 import { ChatSession, Message, Role } from '../../types';
+import { chatPath as chatPathOf, routeFromPath, setChatUrl } from '../../lib/chat-route';
 
 interface UseChatSessionsOptions {
   userId: string | null;
@@ -32,6 +33,12 @@ const SESSION_ERRORS: Record<string, Record<string, string>> = {
     en: 'Failed to delete session.',
     es: 'Error al eliminar la sesión.',
     fr: 'Échec de la suppression de la session.',
+  },
+  notFound: {
+    ko: '대화를 찾을 수 없습니다.',
+    en: 'Conversation not found.',
+    es: 'No se encontró la conversación.',
+    fr: 'Conversation introuvable.',
   },
   renameSession: {
     ko: '세션 이름 변경에 실패했습니다.',
@@ -185,6 +192,11 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [sessionOffset, setSessionOffset] = useState(0);
+  // 처음 들어온 주소의 대화 — 인증·첫 목록 로드가 끝난 뒤 한 번 연다(아래 딥링크 effect).
+  // 주소를 currentSessionId 에 맞춰 따라가게 하면 인증 초기화 중 잠깐 null 인 순간 딥링크가 지워진다(PLAN_APP_ROUTING_260802)
+  // → 주소는 사용자 행동에서만 바꾸고, 여기선 처음 주소를 붙잡아 둔다.
+  const [initialRoute] = useState(() => routeFromPath(window.location.pathname));
+  const deepLinkRef = useRef<string | null>(initialRoute.kind === 'chat' ? initialRoute.id : null);
 
   const lang = (['ko', 'en', 'es', 'fr'].includes(language ?? '')) ? language! : 'ko';
 
@@ -202,10 +214,21 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
       clearSessionsCache();
       setSessions([]);
       setCurrentSessionId(null);
+      // 처음 들어온 대화 주소는 새 사용자 것일 수 있다 — 딥링크 effect 가 열어 보고 판단한다
+      if (!deepLinkRef.current) setChatUrl(null, 'replace');
     }
   }, [userId]);
 
-  const createNewSession = async (targetUserId?: string) => {
+  // `/c/` 뒤가 uuid 가 아닌 주소(잘린 링크) — 열 대화가 없으니 새 채팅 주소로 돌리고 알린다
+  useEffect(() => {
+    if (initialRoute.kind !== 'bad') return;
+    setChatUrl(null, 'replace');
+    reportError('notFound');
+    // 처음 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const showWelcome = (targetUserId?: string) => {
     const resolvedUserId = targetUserId ?? userId;
     if (!resolvedUserId) {
       return null;
@@ -215,6 +238,13 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
     // 미리 만들면 들어오기만 하고 안 쓴 세션이 빈 "New Chat" 으로 쌓인다 → DEV_261016
     setCurrentSessionId(null);
     return true;
+  };
+
+  /** 사용자가 "새 채팅"을 눌렀을 때 — 주소도 `/` 로 쌓는다. 목록이 비어 웰컴으로 가는 경우(showWelcome)는 주소를 건드리지 않는다. */
+  const createNewSession = async (targetUserId?: string) => {
+    const ok = showWelcome(targetUserId);
+    if (ok) setChatUrl(null, 'push');
+    return ok;
   };
 
   const loadUserSessions = async (targetUserId?: string) => {
@@ -244,7 +274,7 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
         return;
       }
 
-      await createNewSession(resolvedUserId);
+      showWelcome(resolvedUserId);
     } catch (error) {
       console.error('Failed to load sessions', error);
       reportError('loadSessions');
@@ -295,8 +325,9 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
     void loadUserSessions(userId);
   }, [userId]);
 
-  const selectSession = async (id: string) => {
+  const selectSession = async (id: string, opts: { pushUrl?: boolean } = {}) => {
     setCurrentSessionId(id);
+    if (opts.pushUrl !== false) setChatUrl(id, 'push');
 
     const session = sessions.find(item => item.id === id);
     if (!session || session.messages.length > 0) {
@@ -327,16 +358,77 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
       const updated = sessions.filter(session => session.id !== id);
       setSessions(updated);
       writeSessionsCache(updated, userId);
+      // 보던 대화를 지우면 새 채팅으로 — 다른 대화로 옮기면 그 대화 메시지를 불러오지 않은 채 열렸다.
+      // replace: 지운 대화 주소가 뒤로가기에 남지 않게
       if (currentSessionId === id) {
-        setCurrentSessionId(updated.length > 0 ? updated[0].id : null);
-      }
-      if (updated.length === 0) {
-        await createNewSession();
+        showWelcome();
+        setChatUrl(null, 'replace');
       }
     } catch (error) {
       reportError('deleteSession');
     }
   };
+
+  /**
+   * 목록(첫 30개)에 없는 대화를 주소로 연다 — 단건 조회. 404(없음·남의 것)·400 이면 새 채팅으로 돌리고 알린다.
+   * 찾은 대화는 목록 **끝**에 붙인다: 첫 페이지보다 오래된 대화라 날짜순 자리가 거기다("더 보기"는 id 로 중복을 거른다).
+   */
+  const openById = async (id: string) => {
+    setIsLoadingMessages(true);
+    try {
+      const { session, messages, status } = await fetchSessionMessages(id);
+      if (status === 404 || status === 400 || !session) {
+        if (status !== 404 && status !== 400) throw new Error(`session ${status}`);
+        setCurrentSessionId(null);
+        setChatUrl(null, 'replace');
+        reportError('notFound');
+        return;
+      }
+      const opened: ChatSession = {
+        id: session.id,
+        title: session.title,
+        messages: (messages ?? []).map(mapDbMessage),
+        createdAt: new Date(session.created_at).getTime(),
+      };
+      setSessions(prev => (prev.some(item => item.id === id) ? prev : [...prev, opened]));
+      setCurrentSessionId(id);
+    } catch {
+      reportError('loadMessages');
+    } finally {
+      setIsLoadingMessages(false);
+    }
+  };
+
+  /** 주소가 가리키는 대화를 화면에 — 주소는 이미 그 값이라 다시 쌓지 않는다(딥링크·뒤로가기 공용). */
+  const showRoute = (pathname: string) => {
+    const route = routeFromPath(pathname);
+    if (route.kind === 'chat') {
+      if (route.id === currentSessionId) return;
+      if (sessions.some(item => item.id === route.id)) void selectSession(route.id, { pushUrl: false });
+      else void openById(route.id);
+    } else {
+      showWelcome();
+      if (route.kind === 'bad') setChatUrl(null, 'replace');
+    }
+  };
+
+  // 딥링크: 인증과 첫 목록 로드가 끝난 뒤 한 번
+  useEffect(() => {
+    const id = deepLinkRef.current;
+    if (!id || !userId || isLoadingSessions) return;
+    deepLinkRef.current = null;
+    showRoute(chatPathOf(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, isLoadingSessions]);
+
+  // 뒤로·앞으로 — 리스너는 한 번 걸고, 매 렌더의 최신 목록을 ref 로 본다
+  const showRouteRef = useRef(showRoute);
+  useEffect(() => { showRouteRef.current = showRoute; });
+  useEffect(() => {
+    const onPop = () => showRouteRef.current(window.location.pathname);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   const renameSession = async (id: string, newTitle: string) => {
     try {

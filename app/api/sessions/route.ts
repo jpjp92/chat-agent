@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteClient, isAuthError, unauthorized } from '../../../lib/supabase/route';
+import { isSessionId } from '../../../lib/chat-route';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,14 +26,20 @@ export async function GET(req: NextRequest) {
     const session_id = searchParams.get('session_id');
 
     if (session_id) {
-        // RLS: 소속 세션이 본인 것일 때만 메시지가 보인다.
-        const { data: messages, error } = await db
-            .from('chat_messages')
-            .select('id, role, content, attachment_url, grounding_sources, created_at')
-            .eq('session_id', session_id)
-            .order('created_at', { ascending: true });
-        if (error) return fail(error, 'GET messages');
-        return NextResponse.json({ messages });
+        // 대화 주소(/c/<id>)로 들어온 값이라 형식부터 본다 — uuid 가 아니면 DB 가 형 변환 오류(500)를 낸다
+        if (!isSessionId(session_id)) return NextResponse.json({ error: 'Invalid session_id' }, { status: 400 });
+        // RLS: 본인 세션만 보인다. 남의 세션·지운 세션은 둘 다 0행이라 메시지 빈 배열과 가르려면 세션 행을 따로 본다.
+        const [sessionRes, messagesRes] = await Promise.all([
+            db.from('chat_sessions').select('id, title, created_at, updated_at').eq('id', session_id).maybeSingle(),
+            db.from('chat_messages')
+                .select('id, role, content, attachment_url, grounding_sources, created_at')
+                .eq('session_id', session_id)
+                .order('created_at', { ascending: true }),
+        ]);
+        if (sessionRes.error) return fail(sessionRes.error, 'GET session');
+        if (messagesRes.error) return fail(messagesRes.error, 'GET messages');
+        if (!sessionRes.data) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+        return NextResponse.json({ session: sessionRes.data, messages: messagesRes.data });
     }
 
     const offset = parseInt(searchParams.get('offset') || '0', 10);
