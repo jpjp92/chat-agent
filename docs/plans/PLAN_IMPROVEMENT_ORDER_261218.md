@@ -22,17 +22,38 @@
 | 7 | biosim 프롬프트 조각 압축 | 중 | — | 완료 `037a34e`(4,131 → 3,403자, DEV_261219 §9) |
 | 8 | GPT 답 길이(verbosity) 실측(사용자 요청) | 조사 | — | 완료 `fc5ed7a`(DEV_261219 §10) — 네 방법 모두 ≤10%, 프롬프트 그대로 |
 
-### 1-1. 남은 순서(12-19 재정리)
+### 1-1. 남은 순서(12-20 재정리)
+병목은 사용자 TC — TC 없이 Claude 가 할 수 있는 건 로그 신호 기록(완료 12-20)과 별자리 선 판단 정도다. 지난 정리(12-19)의 A 전환은 완료, B 는 아래 ①~⑤, C 는 [PLAN_SIM_IMPROVEMENT_261220](PLAN_SIM_IMPROVEMENT_261220.md).
 
-| 순서 | 항목 | 누가 | 왜 이 순서 |
+**사용자 TC(다음 개발을 정한다)**
+
+| 순서 | TC | 풀리는 것 |
+| --- | --- | --- |
+| ① | 포물선 끊김 + PHY-02·04·05·06·09·10b, SIM-A4 | B1 경사면 재생 → B2 충돌 재생 |
+| ② | SIM-A6(오리온·사자), SIM-A1(창 세로 줄여서)·A2·A3·A5 | A 마감, 별자리 선 보정 여부 |
+| ③ | HW-1~3·SEL-1~3·BIO-01~05 | 심장 주기, B3 HH 비교 |
+| ④ | MT-1·수학 폰 폭 | B4 MathPlot 2단계 |
+| ⑤ | STOP·INP·FAV·DRUG-C·PAP-L·ARX·WRAP·VV-M | 12-18~19 기능 마감 |
+
+TC 표: [PLAN_IMPROVEMENT_TC](PLAN_IMPROVEMENT_TC_261218.md) §8·§0~3·3-1·§9, [PLAN_SIM §5](PLAN_SIM_IMPROVEMENT_261220.md).
+
+**Claude — TC 뒤 개발**
+
+| 순서 | 항목 | 막는 TC | 메모 |
 | --- | --- | --- | --- |
-| A | ~~**5. main → dev 전환**~~ — 완료(안 B, DEV_261219 §11) · 남은 것: main 이력 합치기(CUT-1~6 ✅) | — | dev DB 가 곧 운영이라 "교체 뒤 운영 표본" 조건은 풀림 |
-| B | **배포 뒤 TC 한 번에** — PAP-L1~6·arXiv·STOP-2~7·INP-1~6·FAV-1~6·DRUG-C1~3·WRAP-1/2·VV-M1/2 + 밀린 HW·SEL·수학·포물선 끊김 | 🙋 사용자 | 운영 반영 = dev → main PR merge(12-19). 아래 C 의 막힌 셋이 이 결과를 기다린다 — TC 표는 [PLAN_IMPROVEMENT_TC](PLAN_IMPROVEMENT_TC_261218.md) §8(먼저)·§0~3·3-1·§9 |
-| C | **TC 로 풀리는 기능** — 심장 주기(HW·SEL TC) · MathPlot 2단계(수학 TC) · 물리 경사면 → 충돌 재생(끊김 ✅) · 생물 3단계(type 하나 여유). 그 전에 TC 없이 되는 A(뷰어 높이·별자리 휠·화살표 포커스·공통 재생 훅) 완료 12-20 — [PLAN_SIM_IMPROVEMENT_261220](PLAN_SIM_IMPROVEMENT_261220.md) | Claude | B 결과 순서대로 |
-| D | **6. 게스트 모드 제거(안 A)** | 🙋 기존 익명 사용자·대화 처리 정책 → Claude | 전환(A)과 다른 배포. 교체가 안정된 뒤 |
-| E | 지켜보기(운영 로그) — 라우터가 문장 속 논문 제목을 `general` 로 · luna biosim 카드 4장 · `mixedScript` · `[smiles-guard]` · kakao fallback | Claude(주기 점검) | 교체 뒤 표본이 쌓이면 |
+| 1 | B1 경사면 미끄러짐 재생 | ① | 사용 1위 물리 카드, 공통 재생 훅(A4) 준비됨 |
+| 2 | B2 충돌 재생 | ① | 같은 훅 |
+| 3 | 심장 주기 `cardiac-cycle` | ③ | 새 type 하나 — 조각 ~3,900/4,200자 |
+| 4 | C1 biosim 프롬프트 분할 | — | 두 번째 새 type 직전(PLAN_SIM §7) |
+| 5 | B3 HH 비교 · B4 MathPlot 2 | ③ · ④ | |
 
-TC 가 먼저인 것(그대로 막힘): 심장 주기(HW·SEL TC) · MathPlot 2단계(수학 TC) · 물리 충돌 재생(포물선 끊김).
+**TC 없이 지금**
+- ~~로그 신호 기록~~ — 완료 12-20(DEV_261220 §10): `[turn]`·LangSmith 루트에 `downgradeBy`·`placeSource`·`smilesDropped`.
+- 별자리 선(`lines`) 보정 — SIM-A6 결과 뒤 판단. Dependabot `sharp` 업데이트 실패 원인 확인(가벼움).
+
+**🙋 사용자 결정**: D 게스트 제거(보류 — 익명 계정 676·대화 200 처리 정책) · TODO 5-1 보안(문서 속 이메일·실명, DB UUID 3곳, 안 쓰는 Vercel env 5개, wiki) · guide 문서 `REF_ExternalAgents`·`REF_Gemini_Prompt_Guide` 남길지.
+
+**날짜가 되면**: ~01-03 운영 점검(E) 다시(새 신호 포함) · 01-02~01-16 `chat-agent-legacy` 삭제 판단 · ~01-19 `audit-evidence-recall` 다시.
 
 ### 외부 검토에서 받아들이지 않은 것
 - **파비콘 서버 경유(`/api/favicon`)** — 서버가 구글에 묻으면 사용자 IP 는 끊기지만 출처 도메인은 계속 간다. 이니셜은 외부 전송 0·서버 비용·SSRF 면 없음, 칩에 도메인 글자가 이미 있어 알아보기 손해가 작다 → 이니셜로(GPT 안).
