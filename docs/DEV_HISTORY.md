@@ -6,6 +6,7 @@
 
 ## 최근 작업 로그
 
+- **2026-12-20 · 기존 시뮬레이터 개선 A** → [DEV_261220 §4](logs/2026/12/DEV_261220.md) · 사용 현황(경사면 1위·HH 45)으로 순서를 정하고, TC 없이 되는 넷 — 3D·별자리 뷰어 높이 상·하한, 별자리 휠은 페이지 스크롤에 양보(Ctrl/⌘ 확대), 화살표 포커스 사각형 제거, 공통 재생 훅(`useSimClock`) 분리.
 - **2026-12-20 · 공개 저장소 보안 점검** → [DEV_261220 §1](logs/2026/12/DEV_261220.md) · 현재 파일·git 이력 전체(1,073 커밋)에서 실제 키 0건, secret scanning·push protection 켜짐, 옛 운영 배포는 Vercel 로그인 뒤. `.gitignore` 를 `.env*`(예시만 추적)로 넓히고 `.env.example` 낡은 설명 정리. 개인정보·안 쓰는 env 정리는 사용자 판단.
 - **2026-12-19 · 배포 흐름 dev=Preview → main=운영** → [DEV_261219 §13](logs/2026/12/DEV_261219.md) · Vercel Production 브랜치 main, 프로젝트 이름 `chat-agent`(옛 것 `chat-agent-legacy`), main 필수 체크 `verify` 하나.
 - **2026-12-19 · kordoc zod 4 override 복구** → [DEV_261219 §12](logs/2026/12/DEV_261219.md) · `-s ours` 병합으로 옛 main 에만 있던 override 가 빠진 것(Dependabot high 1) — 다시 넣고 HWPX 파싱·4단계 verify.

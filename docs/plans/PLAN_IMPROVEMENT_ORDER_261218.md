@@ -28,7 +28,7 @@
 | --- | --- | --- | --- |
 | A | ~~**5. main → dev 전환**~~ — 완료(안 B, DEV_261219 §11) · 남은 것: main 이력 합치기(CUT-1~6 ✅) | — | dev DB 가 곧 운영이라 "교체 뒤 운영 표본" 조건은 풀림 |
 | B | **배포 뒤 TC 한 번에** — PAP-L1~6·arXiv·STOP-2~7·INP-1~6·FAV-1~6·DRUG-C1~3·WRAP-1/2·VV-M1/2 + 밀린 HW·SEL·수학·포물선 끊김 | 🙋 사용자 | 운영 반영 = dev → main PR merge(12-19). 아래 C 의 막힌 셋이 이 결과를 기다린다 — TC 표는 [PLAN_IMPROVEMENT_TC](PLAN_IMPROVEMENT_TC_261218.md) §8(먼저)·§0~3·3-1·§9 |
-| C | **TC 로 풀리는 기능** — 심장 주기(HW·SEL TC) · MathPlot 2단계(수학 TC) · 물리 충돌 재생(끊김 ✅) · 생물 3단계(type 하나 여유) | Claude | B 결과 순서대로 |
+| C | **TC 로 풀리는 기능** — 심장 주기(HW·SEL TC) · MathPlot 2단계(수학 TC) · 물리 경사면 → 충돌 재생(끊김 ✅) · 생물 3단계(type 하나 여유). 그 전에 TC 없이 되는 A(뷰어 높이·별자리 휠·화살표 포커스·공통 재생 훅) 완료 12-20 — [PLAN_SIM_IMPROVEMENT_261220](PLAN_SIM_IMPROVEMENT_261220.md) | Claude | B 결과 순서대로 |
 | D | **6. 게스트 모드 제거(안 A)** | 🙋 기존 익명 사용자·대화 처리 정책 → Claude | 전환(A)과 다른 배포. 교체가 안정된 뒤 |
 | E | 지켜보기(운영 로그) — 라우터가 문장 속 논문 제목을 `general` 로 · luna biosim 카드 4장 · `mixedScript` · `[smiles-guard]` · kakao fallback | Claude(주기 점검) | 교체 뒤 표본이 쌓이면 |
 
