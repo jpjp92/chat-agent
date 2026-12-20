@@ -1,0 +1,112 @@
+/**
+ * 대화 주소 `/c/<uuid>` — `npx tsx tests/test-chat-route.mts`
+ *
+ * ① 경로 규칙(lib/chat-route.ts) 경계값 ② 주소 바꾸기(push/replace·같은 주소 건너뜀·`/` 일 때만 차지)
+ * ③ 배선(소스 정규식): 사용자 행동에서만 주소를 바꾸는지, 인증 초기화 중 null 에서 건드리지 않는지,
+ *    세션 단건 조회 400·404, `/c/[id]` noindex, 계정이 바뀌는 새로고침은 `/` 로.
+ * (docs/plans/PLAN_CHAT_URL_261221.md)
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { chatPath, claimHomeUrl, isSessionId, routeFromPath, setChatUrl } from '../lib/chat-route.js';
+
+let pass = 0, fail = 0;
+const check = (name: string, ok: boolean, got?: unknown) => {
+  ok ? pass++ : fail++;
+  console.log(`${ok ? '✅' : '❌'} ${name}${ok || got === undefined ? '' : `  → ${JSON.stringify(got)}`}`);
+};
+
+const ID = '3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b';
+
+// ── ① 경로 규칙 ──────────────────────────────────────────────
+check('isSessionId: uuid', isSessionId(ID));
+check('isSessionId: 짧은 값 거절', !isSessionId('abc'));
+check('isSessionId: 하이픈 없는 32자 거절', !isSessionId(ID.replace(/-/g, '')));
+check('chatPath(id)', chatPath(ID) === `/c/${ID}`, chatPath(ID));
+check('chatPath(null) = /', chatPath(null) === '/');
+
+const r = (p: string) => routeFromPath(p);
+check('/ → home', r('/').kind === 'home');
+check('빈 경로 → home', r('').kind === 'home');
+check('/c/<uuid> → chat', JSON.stringify(r(`/c/${ID}`)) === JSON.stringify({ kind: 'chat', id: ID }), r(`/c/${ID}`));
+check('끝 / 허용', r(`/c/${ID}/`).kind === 'chat');
+check('대문자 → 소문자 id', JSON.stringify(r(`/c/${ID.toUpperCase()}`)) === JSON.stringify({ kind: 'chat', id: ID }), r(`/c/${ID.toUpperCase()}`));
+check('/c/abc → bad', r('/c/abc').kind === 'bad');
+check('/c → bad', r('/c').kind === 'bad');
+check('/c/<uuid>/x → bad', r(`/c/${ID}/x`).kind === 'bad');
+check('잘린 uuid → bad', r(`/c/${ID.slice(0, 20)}`).kind === 'bad');
+check('잘못된 % 인코딩 → bad', r('/c/%E0%A4%A').kind === 'bad');
+check('/cats 는 대화 경로 아님 → home', r('/cats').kind === 'home');
+
+// ── ② 주소 바꾸기 — 가짜 window ───────────────────────────────
+type Call = [string, string];
+const calls: Call[] = [];
+const loc = { pathname: '/', search: '', hash: '' };
+(globalThis as any).window = {
+  location: loc,
+  history: {
+    pushState: (_s: unknown, _t: string, url: string) => { calls.push(['push', url]); Object.assign(loc, { pathname: url.split('?')[0], hash: '' }); },
+    replaceState: (_s: unknown, _t: string, url: string) => { calls.push(['replace', url]); Object.assign(loc, { pathname: url.split('?')[0], hash: '' }); },
+  },
+};
+const reset = (pathname: string, search = '') => { calls.length = 0; Object.assign(loc, { pathname, search, hash: '' }); };
+
+reset('/'); setChatUrl(ID, 'push');
+check('대화 고름 → push /c/<id>', JSON.stringify(calls) === JSON.stringify([['push', `/c/${ID}`]]), calls);
+reset(`/c/${ID}`); setChatUrl(ID, 'push');
+check('이미 그 주소면 쌓지 않음', calls.length === 0, calls);
+reset(`/c/${ID}`, '?vv=1'); setChatUrl(null, 'push');
+check('쿼리는 남긴다', JSON.stringify(calls) === JSON.stringify([['push', '/?vv=1']]), calls);
+reset(`/c/${ID}`); setChatUrl(null, 'replace');
+check('replace 는 replaceState', calls[0]?.[0] === 'replace', calls);
+
+reset('/'); claimHomeUrl(ID);
+check('첫 메시지: / 에서 replace /c/<새 id>', JSON.stringify(calls) === JSON.stringify([['replace', `/c/${ID}`]]), calls);
+const OTHER = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+reset(`/c/${OTHER}`); claimHomeUrl(ID);
+check('첫 메시지: 그새 다른 대화로 옮겼으면 덮지 않음', calls.length === 0, calls);
+
+// ── ③ 배선 ───────────────────────────────────────────────────
+const ROOT = path.resolve(import.meta.dirname, '..');
+const read = (p: string) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const sessions = read('src/hooks/useChatSessions.ts');
+const stream = read('src/hooks/useChatStream.ts');
+const auth = read('src/hooks/useAuthSession.ts');
+const api = read('app/api/sessions/route.ts');
+const fnBody = (src: string, head: RegExp) => {
+  const m = head.exec(src);
+  if (!m) return '';
+  const rest = src.slice(m.index);
+  const end = rest.search(/\n  };\n/);
+  return end < 0 ? rest : rest.slice(0, end);
+};
+
+check('라우터 이동(router.push·next/navigation) 안 씀', !/next\/navigation|router\.push/.test(sessions + stream));
+check('selectSession → push(뒤로가기용 끄기 옵션)', /const selectSession[\s\S]{0,200}pushUrl !== false\) setChatUrl\(id, 'push'\)/.test(sessions));
+check('새 채팅 → push /', /const createNewSession[\s\S]{0,200}setChatUrl\(null, 'push'\)/.test(sessions));
+check('목록이 비어 웰컴으로 가는 건 주소 안 건드림', !/setChatUrl/.test(fnBody(sessions, /const showWelcome/)));
+check('보던 대화 삭제 → replace /', /setChatUrl\(null, 'replace'\)/.test(fnBody(sessions, /const removeSession/)));
+const nullEffect = /if \(!userId\) \{[\s\S]*?return;\n    \}/.exec(sessions)?.[0] ?? '';
+check('인증 초기화 중(userId null)엔 주소를 안 건드림', nullEffect.length > 0 && !/setChatUrl/.test(nullEffect), nullEffect.slice(0, 80));
+check('딥링크는 첫 목록 로드 뒤', /if \(!id \|\| !userId \|\| isLoadingSessions\) return;/.test(sessions));
+check('뒤로·앞으로(popstate) 리스너', /addEventListener\('popstate'/.test(sessions) && /removeEventListener\('popstate'/.test(sessions));
+check('뒤로가기로 연 대화는 다시 쌓지 않음', /selectSession\(route\.id, \{ pushUrl: false \}\)/.test(sessions));
+check('단건 404·400 → / + 안내', /status === 404 \|\| status === 400[\s\S]{0,250}setChatUrl\(null, 'replace'\)[\s\S]{0,60}reportError\('notFound'\)/.test(sessions));
+check('안내 4개 언어', /notFound: \{[\s\S]*?ko:[\s\S]*?en:[\s\S]*?es:[\s\S]*?fr:/.test(sessions));
+check('첫 메시지로 만든 대화 → claimHomeUrl', /setCurrentSessionId\(session\.id\);\s*claimHomeUrl\(session\.id\);/.test(stream));
+
+check('API: uuid 아니면 400', /!isSessionId\(session_id\)\) return NextResponse\.json\([^)]*\{ status: 400 \}/.test(api));
+check('API: 세션 행 없으면 404', /if \(!sessionRes\.data\) return NextResponse\.json\([^)]*\{ status: 404 \}/.test(api));
+check('API: { session, messages }', /NextResponse\.json\(\{ session: sessionRes\.data, messages: messagesRes\.data \}\)/.test(api));
+
+const cPage = read('app/c/[sessionId]/page.tsx');
+check('/c/[id] noindex', /robots: \{ index: false/.test(cPage) && /<AppShell \/>/.test(cPage));
+check('/ 도 같은 셸', /<AppShell \/>/.test(read('app/page.tsx')));
+
+check('로그아웃 → /', /reloadHome\(\);/.test(fnBody(auth, /const signOut = /)));
+check('다른 계정 로그인(ID 토큰) → /', /signInWithIdToken[\s\S]{0,120}reloadHome\(\)/.test(auth));
+check('게스트 연결(같은 uuid) → 같은 주소', /linkIdentity\(\{ provider: 'google', token[\s\S]{0,120}reloadWithoutAuthHash\(\)/.test(auth));
+check('복귀 주소 끝 # 제거', /href\.endsWith\('#'\)/.test(auth));
+
+console.log(`\n${pass}/${pass + fail} 통과`);
+if (fail) process.exit(1);
