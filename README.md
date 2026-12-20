@@ -188,7 +188,7 @@ npm run dev      # http://localhost:3000
 
 ```bash
 npm run verify   # strict typecheck (incl. harnesses) + ESLint errors + knip + harnesses
-npm test         # 75 harnesses, no network or secrets needed
+npm test         # 77 harnesses, no network or secrets needed
 ```
 
 Harness list and how to add one: [tests/README.md](tests/README.md). CI runs `verify` on every push to `dev` and on pull requests; it is a required check for merging into `main`.
@@ -272,4 +272,4 @@ Production builds strip `console.log/info/debug/warn`, server and client alike. 
 
 This repository has no open-source license file, so no reuse rights are granted beyond viewing it on GitHub.
 
-Third-party packages are used as npm dependencies and stay under their own licenses (`package.json`). ApexCharts is pinned to 4.7.0, the last MIT-licensed release (5.x moved to its own dual license).
+Third-party packages are used as npm dependencies and stay under their own licenses (`package.json`). ApexCharts is pinned to 4.7.0, the last MIT-licensed release (5.x moved to its own dual license). The star table `data/bright-stars.json` is derived from [d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD-3-Clause, © 2015 Olaf Frohn — notice in `data/bright-stars.LICENSE`).

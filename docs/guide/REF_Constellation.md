@@ -36,6 +36,12 @@ Reference prompts for testing the `json:constellation` renderer (HTML5 Canvas st
 - `lines`: Star connection lines using `id` pairs to form constellation patterns
 - `center` + `zoom`: Optional viewport control
 
+### 별 좌표 보정(12-20)
+- 모델이 같은 별자리 안에서 밝은 별 좌표를 뒤섞는다(운영 답 8개의 이름 있는 별 58개 중 17개가 1° 넘게 틀림 — 오리온 Bellatrix 8.0°·Saiph 6.8°, 사자 Subra 10.4°·Chertan 9.7°). 카드가 그리기 전에 **이름으로 표 값**(RA·Dec·등급)으로 바꾼다 — `lib/constellation/catalog.ts` `withCatalogStars`, 지연·호출 없음.
+- 표: `data/bright-stars.json`(이름 있는 별 493개, 영어·한국어 + 화면 언어 es·fr 별칭) — d3-celestial(BSD-3, `data/bright-stars.LICENSE`). 다시 만들기 `node docs/guide/db/sync-bright-stars.mjs`, 화면 언어를 늘리면(ja·zh 예정) `ALIAS_LANGS` 에 더한다.
+- 이름은 대소문자·악센트·공백 무시, "베텔게우스 (Betelgeuse)" 처럼 섞어 써도 찾는다. 표 밖 이름(성운·"Eta Aqr" 같은 표기)은 모델 값 그대로. 선(`lines`)은 고치지 않는다 — 실제 별자리 선과 다른 연결이 있으나(오리온 Betelgeuse→Mintaka) 좌표가 맞으면 모양이 대부분 돌아온다.
+- 화면: 데스크톱 높이 `max(260, min(폭×0.6, 창 높이×0.45))`, 그냥 휠은 페이지 스크롤 + "Ctrl/⌘ + 스크롤로 확대" 안내, Ctrl/⌘+휠·핀치만 확대(12-20).
+
 ---
 
 ## 1. Zodiac Constellations

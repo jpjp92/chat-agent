@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { Language } from '../types';
 import { magnitudeToSize, magnitudeToOpacity, projectStaticChart, applyViewTransform } from '../utils/celestialMath';
 import { equatorialToHorizontal, horizontalToCanvas, isNighttime } from '../utils/astronomyHelper';
+import { withCatalogStars } from '../lib/constellation/catalog';
 
 interface Star {
     id: number;
@@ -54,7 +55,9 @@ const hexToRgba = (hex: string, a: number): string => {
     return `rgba(${r},${g},${b},${a})`;
 };
 
-const ConstellationRenderer: React.FC<ConstellationRendererProps> = ({ data, language }) => {
+const ConstellationRenderer: React.FC<ConstellationRendererProps> = ({ data: raw, language }) => {
+    // 모델이 쓴 밝은 별 좌표는 이름으로 표 값에 맞춘다 — 같은 별자리 안 좌표 뒤섞임(lib/constellation/catalog)
+    const data = useMemo(() => ({ ...raw, stars: withCatalogStars(raw.stars ?? []) }), [raw]);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const animationIntervalRef = useRef<NodeJS.Timeout | null>(null);
     const [isLoading, setIsLoading] = useState(true);
