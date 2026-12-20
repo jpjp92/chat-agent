@@ -171,7 +171,7 @@ const Metrics: React.FC<{ items: [string, string][] }> = ({ items }) => (
 );
 
 const Card: React.FC<{ title: string; sub: string; t: T; hint?: string; children: React.ReactNode; formula: string[]; note: string; caution?: string;
-    file: string; onReset: () => void; detail: string | null }> =
+    file: string; onReset?: () => void; detail: string | null }> =
     ({ title, sub, t, hint, children, formula, note, caution, file, onReset, detail }) => {
     const [open, setOpen] = useState(false);
     const fig = useRef<HTMLElement>(null);
@@ -197,7 +197,8 @@ const Card: React.FC<{ title: string; sub: string; t: T; hint?: string; children
             <p className="text-[11px] sm:text-[13px] text-slate-600 dark:text-slate-300 mt-2 min-h-5" aria-live="polite">{detail ?? hint ?? t.hint}</p>
             <div className="mt-2 flex items-center justify-between gap-3">
                 <button className="text-[11px] sm:text-[13px] text-slate-700 dark:text-slate-200" aria-expanded={open} onClick={() => setOpen(o => !o)}>{open ? '▾' : '▸'} {t.formula}</button>
-                <button onClick={onReset} className="flex-shrink-0 rounded-lg border border-slate-200 dark:border-white/10 px-2 py-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">↺ {t.reset}</button>
+                {/* 조절할 값이 없는 카드(자유물체도)는 되돌릴 것이 없다 — 강조·알짜힘은 같은 버튼을 다시 누르면 풀린다 */}
+                {onReset && <button onClick={onReset} className="flex-shrink-0 rounded-lg border border-slate-200 dark:border-white/10 px-2 py-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">↺ {t.reset}</button>}
             </div>
             {open && <pre className="mt-1 text-xs leading-relaxed whitespace-pre-wrap rounded-xl bg-slate-50 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 p-3">{[...formula, '', `${t.assume}: ${note}`].join('\n')}</pre>}
         </figure>
@@ -371,7 +372,6 @@ const FreeBodyView: React.FC<{ init: { object: { shape: 'circle' | 'rectangle'; 
     return (
         <Card title={title ?? t.freeBody} t={t} sub={`${init.object.label ? `${init.object.label} · ` : ''}${t.forceCount(init.forces.length)}`}
             note={t.fbNote} caution={fb.known ? undefined : t.fbNoteRel} file="free-body" detail={sel ? descOf(sel) : null}
-            onReset={() => { setSel(null); setShowNet(false); }}
             formula={[
                 ...init.forces.map((f, i) => `${name(i)} = ${f.magnitudeN !== undefined ? `${f2(f.magnitudeN)} N` : '?'} @ ${f.angleDeg}°`),
                 ...(fb.known && fb.net ? [`ΣF = (${f2(fb.net.x)}, ${f2(fb.net.y)}) N → ${netText}`] : []),
