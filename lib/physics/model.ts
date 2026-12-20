@@ -95,6 +95,23 @@ export const freeBody = (forces: BodyForce[]) => {
 };
 
 /**
+ * 수직항력 풀기 — 면에 수직으로 가속하지 않으면 N 은 다른 힘의 법선 성분과 맞선다(N = −Σ 다른 힘 · n̂).
+ * 모델이 이 값을 직접 쓰면 틀렸다(12-20 gpt-6-luna: 2kg·30° 위로 20N 에서 N 2.54, 실제 9.62 → 알짜힘이 바닥 속으로).
+ * 그래서 N 크기만 비워 보내면 여기서 계산한다. N 을 준 경우(엘리베이터처럼 면에 수직으로 가속)는 그대로 둔다.
+ * 계산값이 0 이하면 다른 힘이 물체를 면에서 떼어 낸 것 — 접촉이 없으니 수직항력·마찰을 뺀다.
+ */
+export const solveNormal = (forces: BodyForce[]): { forces: BodyForce[]; normal?: 'solved' | 'lift_off' } => {
+    const normals = forces.filter(f => f.kind === 'normal');
+    if (normals.length !== 1 || normals[0].magnitudeN !== undefined) return { forces };
+    const n = normals[0], others = forces.filter(f => f !== n);
+    if (!others.length || others.some(f => f.magnitudeN === undefined)) return { forces };
+    const nx = Math.cos(rad(n.angleDeg)), ny = Math.sin(rad(n.angleDeg));
+    const along = others.reduce((s, f) => s + f.magnitudeN! * (Math.cos(rad(f.angleDeg)) * nx + Math.sin(rad(f.angleDeg)) * ny), 0);
+    if (-along <= 1e-9) return { forces: others.filter(f => f.kind !== 'friction'), normal: 'lift_off' };
+    return { forces: forces.map(f => (f === n ? { ...f, magnitudeN: -along } : f)), normal: 'solved' };
+};
+
+/**
  * 마찰 방향 바로잡기 — 마찰은 접촉면을 따라(수직항력에 수직), 다른 힘이 면을 따라 미는 쪽의 반대로 작용한다.
  * 자유물체도는 각도를 LLM 이 정하는데, 경사면 물체의 마찰을 수직항력과 수직이 아닌 방향으로 넣어(11-04 Gemini, 150°)
  * 알짜힘이 11.88 N(실제 6.41 N)으로 나왔다. 면을 따라 미는 힘이 없으면(정지·평형) 주어진 각에 가까운 면 방향으로만 맞춘다.

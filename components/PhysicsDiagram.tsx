@@ -4,13 +4,13 @@ import { incline, type Vec } from '../lib/physics/model';
 import { projectileScene } from '../lib/physics/projectile-scene';
 import { collisionScene } from '../lib/physics/collision-scene';
 import { freeBodyScene } from '../lib/physics/freebody-scene';
-import type { BodyForce, CollisionParams } from '../lib/physics/model';
+import type { CollisionParams } from '../lib/physics/model';
 import { inclineScene } from '../lib/physics/incline-scene';
 import { downloadPhysicsPng } from './physics-export';
 import { playDurationMs } from '../lib/physics/play';
 import { useSimClock } from './sim/useSimClock';
 import { PlaybackButton } from './sim/PlaybackButton';
-import { RANGE, SLIDER, sliderRange, type PhysicsData } from '../lib/physics/params';
+import { RANGE, SLIDER, sliderRange, type FreeBodyParams, type PhysicsData } from '../lib/physics/params';
 
 /**
  * 물리 도해 SVG — json:diagram 의 `parameters` 형식(PLAN_PHYSICS_SVG_261103).
@@ -34,7 +34,7 @@ const I18N = {
         pBefore: '운동량 (전)', pAfter: '운동량 (후)', keLoss: '운동에너지 손실', after1: '충돌 후 v₁′', after2: '충돌 후 v₂′', afterV: '충돌 후 함께 V',
         colNote: '1차원 · 오른쪽이 + 방향 · 화살표 길이는 속도에 비례', hintCol: '슬라이더로 질량·속도를 바꿔 보세요',
         freeBody: '자유물체도', net: '알짜힘', balanced: '평형 (알짜힘 0)', showNet: '알짜힘 표시', fbNote: '각도: 0° = 오른쪽, 90° = 위',
-        fbNoteRel: '크기가 주어지지 않아 화살표 길이는 같게 그림', forceCount: (n: number) => `힘 ${n}개`,
+        fbNoteRel: '크기가 주어지지 않아 화살표 길이는 같게 그림', dir: '방향', solvedN: '다른 힘과 균형으로 계산', liftOff: '다른 힘이 물체를 면에서 떼어 냄 — 수직항력 없음', forceCount: (n: number) => `힘 ${n}개`,
         desc: {
             weight: '중력 — 질량 × g, 언제나 수직 아래.', normal: '수직항력 — 면이 물체를 미는 힘. 면에 수직이고 크기는 mg cosθ.',
             friction: '마찰력 — 미끄러짐을 막는 방향(경사 위쪽).', parallel: '중력의 경사 방향 성분. 별도의 힘이 아니라 mg 를 나눈 것.',
@@ -55,7 +55,7 @@ const I18N = {
         pBefore: 'Momentum (before)', pAfter: 'Momentum (after)', keLoss: 'KE lost', after1: 'After v₁′', after2: 'After v₂′', afterV: 'After, together V',
         colNote: '1-D · right is + · arrow length ∝ speed', hintCol: 'Change mass and velocity with the sliders',
         freeBody: 'Free-body diagram', net: 'Net force', balanced: 'Balanced (net force 0)', showNet: 'Show net force', fbNote: 'Angles: 0° = right, 90° = up',
-        fbNoteRel: 'No magnitudes given — arrows drawn equal length', forceCount: (n: number) => `${n} forces`,
+        fbNoteRel: 'No magnitudes given — arrows drawn equal length', dir: 'direction', solvedN: 'from force balance', liftOff: 'The other forces lift it off the surface — no normal force', forceCount: (n: number) => `${n} forces`,
         desc: {
             weight: 'Gravity — mass × g, always straight down.', normal: 'Normal force — the surface pushing back, perpendicular to it, magnitude mg cosθ.',
             friction: 'Friction — opposes sliding (up the slope).', parallel: 'Component of gravity along the slope — part of mg, not a separate force.',
@@ -76,7 +76,7 @@ const I18N = {
         pBefore: 'Momento (antes)', pAfter: 'Momento (después)', keLoss: 'Energía cinética perdida', after1: 'Después v₁′', after2: 'Después v₂′', afterV: 'Después, juntos V',
         colNote: '1-D · derecha es + · longitud de flecha ∝ rapidez', hintCol: 'Cambia la masa y la velocidad con los controles',
         freeBody: 'Diagrama de cuerpo libre', net: 'Fuerza neta', balanced: 'Equilibrio (fuerza neta 0)', showNet: 'Mostrar fuerza neta', fbNote: 'Ángulos: 0° = derecha, 90° = arriba',
-        fbNoteRel: 'Sin magnitudes — flechas de igual longitud', forceCount: (n: number) => `${n} fuerzas`,
+        fbNoteRel: 'Sin magnitudes — flechas de igual longitud', dir: 'dirección', solvedN: 'por equilibrio de fuerzas', liftOff: 'Las otras fuerzas lo separan de la superficie — sin fuerza normal', forceCount: (n: number) => `${n} fuerzas`,
         desc: {
             weight: 'Peso — masa × g, siempre hacia abajo.', normal: 'Fuerza normal — la superficie empuja, perpendicular a ella, de magnitud mg cosθ.',
             friction: 'Fricción — se opone al deslizamiento (hacia arriba del plano).', parallel: 'Componente del peso a lo largo del plano — parte de mg, no otra fuerza.',
@@ -97,7 +97,7 @@ const I18N = {
         pBefore: 'Quantité de mvt (avant)', pAfter: 'Quantité de mvt (après)', keLoss: 'Énergie cinétique perdue', after1: 'Après v₁′', after2: 'Après v₂′', afterV: 'Après, ensemble V',
         colNote: '1-D · la droite est + · longueur des flèches ∝ vitesse', hintCol: 'Modifiez la masse et la vitesse avec les curseurs',
         freeBody: 'Diagramme des forces', net: 'Force résultante', balanced: 'Équilibre (résultante 0)', showNet: 'Afficher la résultante', fbNote: 'Angles : 0° = droite, 90° = haut',
-        fbNoteRel: 'Intensités non données — flèches de même longueur', forceCount: (n: number) => `${n} forces`,
+        fbNoteRel: 'Intensités non données — flèches de même longueur', dir: 'direction', solvedN: 'par équilibre des forces', liftOff: 'Les autres forces le soulèvent de la surface — pas de force normale', forceCount: (n: number) => `${n} forces`,
         desc: {
             weight: 'Poids — masse × g, toujours vers le bas.', normal: 'Réaction normale — la surface repousse, perpendiculaire à elle, d’intensité mg cosθ.',
             friction: 'Frottement — s’oppose au glissement (vers le haut du plan).', parallel: 'Composante du poids le long du plan — une partie de mg, pas une autre force.',
@@ -109,7 +109,8 @@ const I18N = {
     },
 };
 type T = typeof I18N.ko;
-const f2 = (n: number) => n.toFixed(2);
+// 평형 합의 부동소수 찌꺼기(−1e-15)가 "-0.00" 으로 찍히지 않게 — 반올림해서 0 이면 부호를 뗀다
+const f2 = (n: number) => { const s = n.toFixed(2); return Number(s) === 0 ? '0.00' : s; };
 
 // 폰 폭에선 viewBox 여백을 잘라 도해를 키운다 — 760 폭을 340px 에 넣으면 0.45배라 라벨이 읽히지 않는다
 const useNarrow = () => {
@@ -355,7 +356,7 @@ const CollisionView: React.FC<{ init: CollisionParams; title?: string; t: T }> =
 const FB_COLOR: Record<string, string> = { gravity: '#e8963c', normal: '#2fb58a', friction: '#e0558b', tension: '#5aa9f0', buoyancy: '#22b8cf',
     drag: '#a78bfa', applied: '#f43f5e', spring: '#84cc16', other: '#94a3b8', net: '#f59e0b' };
 
-const FreeBodyView: React.FC<{ init: { object: { shape: 'circle' | 'rectangle'; label?: string }; forces: BodyForce[] }; title?: string; t: T }> = ({ init, title, t }) => {
+const FreeBodyView: React.FC<{ init: FreeBodyParams; title?: string; t: T }> = ({ init, title, t }) => {
     const [sel, setSel] = useState<string | null>(null);
     const [showNet, setShowNet] = useState(false);
     const narrow = useNarrow();
@@ -371,9 +372,12 @@ const FreeBodyView: React.FC<{ init: { object: { shape: 'circle' | 'rectangle'; 
     const netText = fb.known ? (fb.balanced ? t.balanced : `${f2(fb.netMag!)} N · ${Math.round(((fb.netDeg! % 360) + 360) % 360)}°`) : null;
     return (
         <Card title={title ?? t.freeBody} t={t} sub={`${init.object.label ? `${init.object.label} · ` : ''}${t.forceCount(init.forces.length)}`}
-            note={t.fbNote} caution={fb.known ? undefined : t.fbNoteRel} file="free-body" detail={sel ? descOf(sel) : null}
+            note={t.fbNote} caution={init.normal === 'lift_off' ? t.liftOff : fb.known ? undefined : t.fbNoteRel} file="free-body" detail={sel ? descOf(sel) : null}
             formula={[
-                ...init.forces.map((f, i) => `${name(i)} = ${f.magnitudeN !== undefined ? `${f2(f.magnitudeN)} N` : '?'} @ ${f.angleDeg}°`),
+                // 크기가 없으면 방향만 — `mg = ? @ 270°` 의 `?` 가 빠진 값(오류)처럼 읽혔다. 크기가 없다는 건 위 노란 안내가 말한다
+                ...init.forces.map((f, i) => f.magnitudeN !== undefined
+                    ? `${name(i)} = ${f2(f.magnitudeN)} N @ ${f.angleDeg}°${init.normal === 'solved' && f.kind === 'normal' ? ` (${t.solvedN})` : ''}`
+                    : `${name(i)} — ${t.dir} ${f.angleDeg}°`),
                 ...(fb.known && fb.net ? [`ΣF = (${f2(fb.net.x)}, ${f2(fb.net.y)}) N → ${netText}`] : []),
             ]}>
             {fb.known && !fb.balanced && (

@@ -3,7 +3,7 @@
  * 방향은 LLM 이 아니라 이 코드가 정하므로(PLAN_PHYSICS_SVG_261103) 방향 오류는 여기서만 잡힌다.
  * 라벨 겹침은 5°~60° × 탭 2 × 폭 2 × 마찰 3 전 장면을 본다 — 각도 하나만 보면 37°~48° 같은 구간 회귀를 놓친다.
  */
-import { incline, projectile, collision, freeBody, fixFrictionDirection, FORCE_KINDS, G } from '../lib/physics/model.js';
+import { incline, projectile, collision, freeBody, fixFrictionDirection, solveNormal, FORCE_KINDS, G } from '../lib/physics/model.js';
 import { inclineScene } from '../lib/physics/incline-scene.js';
 import { overlaps, inside, hitsSegment } from '../lib/physics/layout.js';
 import { projectileScene } from '../lib/physics/projectile-scene.js';
@@ -148,6 +148,20 @@ ok(`라벨 겹침·잘림 — ${total}개 장면`, bad === 0, `${bad}개`);
     ok('수평으로 민 상자 — 마찰을 미는 방향(0°)으로 넣어도 반대(180°)로', pushed[3].angleDeg === 180);
     const rest = fixFrictionDirection([{ kind: 'gravity', angleDeg: 270 }, { kind: 'normal', angleDeg: 90 }, { kind: 'friction', angleDeg: 170 }]);
     ok('면을 따라 미는 힘 없음 — 가까운 면 방향(180°)으로만', rest[2].angleDeg === 180);
+    // 12-20 gpt-6-luna: 2kg 상자를 30° 위로 20N — 모델이 N 2.54(실제 9.62)를 써서 ΣF 가 바닥 속으로(−7.08)
+    const pull = solveNormal([{ kind: 'gravity', angleDeg: 270, magnitudeN: 19.62 }, { kind: 'normal', angleDeg: 90 }, { kind: 'applied', angleDeg: 30, magnitudeN: 20 }]);
+    const pf = freeBody(pull.forces);
+    ok('수직항력 풀기: 30° 위로 20N → N 9.62, ΣF 17.32 N 수평(0°)', pull.normal === 'solved' && near(pull.forces[1].magnitudeN!, 9.62, 1e-9) && near(pf.netMag!, 17.32, 0.01) && near(pf.netDeg!, 0, 0.01));
+    const hang = solveNormal([{ kind: 'gravity', angleDeg: 270, magnitudeN: 19.62 }, { kind: 'normal', angleDeg: 90 }, { kind: 'applied', angleDeg: 0, magnitudeN: 10 }, { kind: 'friction', angleDeg: 180, magnitudeN: 4 }]);
+    ok('수직항력 풀기: 수평으로 당김 → N = mg(19.62)', near(hang.forces[1].magnitudeN!, 19.62, 1e-9));
+    const lift = solveNormal([{ kind: 'gravity', angleDeg: 270, magnitudeN: 19.62 }, { kind: 'normal', angleDeg: 90 }, { kind: 'applied', angleDeg: 90, magnitudeN: 30 }, { kind: 'friction', angleDeg: 180, magnitudeN: 2 }]);
+    ok('수직항력 풀기: 위로 30N(mg 19.62 보다 큼) → 면에서 떨어짐, 수직항력·마찰 뺌', lift.normal === 'lift_off' && lift.forces.every(f => f.kind !== 'normal' && f.kind !== 'friction') && lift.forces.length === 2);
+    const slopeN = solveNormal([{ kind: 'gravity', angleDeg: 270, magnitudeN: 19.62 }, { kind: 'normal', angleDeg: 120 }]);
+    ok('수직항력 풀기: 기운 면(법선 120°) → mg cos30° = 16.99', near(slopeN.forces[1].magnitudeN!, 19.62 * Math.cos(Math.PI / 6), 1e-9));
+    const elev = solveNormal([{ kind: 'gravity', angleDeg: 270, magnitudeN: 19.62 }, { kind: 'normal', angleDeg: 90, magnitudeN: 23.62 }]);
+    ok('수직항력 풀기: N 을 준 경우(엘리베이터)는 그대로', elev.normal === undefined && elev.forces[1].magnitudeN === 23.62);
+    ok('수직항력 풀기: 다른 힘 크기가 없으면 손대지 않음', solveNormal([{ kind: 'gravity', angleDeg: 270 }, { kind: 'normal', angleDeg: 90 }]).normal === undefined);
+    ok('normalizePhysics 가 풀어 normal: solved 표시', (() => { const d = normalizePhysics({ type: 'free_body', parameters: { forces: [{ kind: 'gravity', angleDeg: 270, magnitudeN: 19.62 }, { kind: 'normal', angleDeg: 90 }, { kind: 'applied', angleDeg: 30, magnitudeN: 20 }] } }); return d?.type === 'free_body' && d.parameters.normal === 'solved' && near(d.parameters.forces[1].magnitudeN!, 9.62, 1e-9); })());
     ok('크기 일부 없음 — 알짜힘 내지 않음', freeBody([{ kind: 'gravity', angleDeg: 270, magnitudeN: 10 }, { kind: 'tension', angleDeg: 90 }]).net === null);
 
     // 각도 조합: 흔한 배치(상하·좌우·대각) + 같은 방향 중복 + 30° 간격 다수
