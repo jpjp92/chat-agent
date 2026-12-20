@@ -11,6 +11,7 @@ import { collisionScene } from '../lib/physics/collision-scene.js';
 import { freeBodyScene } from '../lib/physics/freebody-scene.js';
 import { normalizePhysics } from '../lib/physics/params.js';
 import { playFrac, playDurationMs, PLAY_MAX_MS } from '../lib/physics/play.js';
+import { clockAt } from '../lib/simclock.js';
 
 let fail = 0;
 const ok = (name: string, cond: boolean, d = '') => { console.log(`${cond ? '✅' : '🔴'} ${name}${d ? ` — ${d}` : ''}`); if (!cond) fail++; };
@@ -204,6 +205,9 @@ ok('재생: 착지 뒤엔 1 에서 멈춤', playFrac(5000, 2) === 1 && playFrac(
 ok(`재생: 긴 비행은 ${PLAY_MAX_MS / 1000} s 안에 끝(T 20 s)`, playDurationMs(20) === PLAY_MAX_MS && playFrac(PLAY_MAX_MS, 20) === 1 && playFrac(PLAY_MAX_MS / 2, 20) === 0.5);
 ok('재생: 이어서 재생은 멈춘 자리부터', Math.abs(playFrac(500, 2, 0.4) - 0.65) < 1e-9);
 ok('재생: T 0·음수 경과는 안전(1·시작점)', playFrac(100, 0) === 1 && playFrac(-50, 2, 0.3) === 0.3);
+ok('시계: 배속 2 면 절반 시간에 끝', clockAt(500, { durationMs: 1000, speed: 2 }) === 1 && Math.abs(clockAt(250, { durationMs: 1000, speed: 2 }) - 0.5) < 1e-9);
+ok('시계: 반복이면 끝에서 처음으로(1.25 → 0.25)', Math.abs(clockAt(1250, { durationMs: 1000, loop: true }) - 0.25) < 1e-9);
+ok('시계: 반복 없으면 1 에서 멈춤', clockAt(1250, { durationMs: 1000 }) === 1);
 
 console.log(`\n✅ 통과 · 실패 ${fail}`);
 if (fail) process.exit(1);

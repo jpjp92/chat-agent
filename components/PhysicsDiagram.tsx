@@ -7,7 +7,9 @@ import { freeBodyScene } from '../lib/physics/freebody-scene';
 import type { BodyForce, CollisionParams } from '../lib/physics/model';
 import { inclineScene } from '../lib/physics/incline-scene';
 import { downloadPhysicsPng } from './physics-export';
-import { playFrac } from '../lib/physics/play';
+import { playDurationMs } from '../lib/physics/play';
+import { useSimClock } from './sim/useSimClock';
+import { PlaybackButton } from './sim/PlaybackButton';
 import { RANGE, SLIDER, sliderRange, type PhysicsData } from '../lib/physics/params';
 
 /**
@@ -131,7 +133,7 @@ const Arrow: React.FC<{ id: string; from: Vec; to: Vec; dashed?: boolean; sel: s
     const on = sel === id;
     return (
         <g role="button" tabIndex={0} aria-label={`${LABEL[id]}: ${t.desc[id]}`} aria-pressed={on} opacity={sel !== null && !on ? 0.3 : 1}
-            className="cursor-pointer transition-opacity focus-visible:outline-2 focus-visible:outline-orange-500" onClick={() => onSel(id)}
+            className="cursor-pointer transition-opacity [-webkit-tap-highlight-color:transparent] focus:outline-none focus-visible:outline-2 focus-visible:outline-orange-500" onClick={() => onSel(id)}
             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSel(id); } }}>
             <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke="transparent" strokeWidth={22} />
             <line x1={from.x} y1={from.y} x2={to.x - ux * hl * 0.6} y2={to.y - uy * hl * 0.6} stroke={color} strokeWidth={on ? 4.5 : 3}
@@ -255,44 +257,19 @@ const ProjectileView: React.FC<{ init: { launchDeg: number; speed: number }; tit
     const [deg, setDeg] = useState(init.launchDeg), [speed, setSpeed] = useState(init.speed), [frac, setFrac] = useState(0.5);
     const [sel, setSel] = useState<string | null>(null);
     const narrow = useNarrow();
-    const [playing, setPlaying] = useState(false);
     const sc = projectileScene({ launchDeg: deg, speed }, { frac, narrow });
     const p = sc.model, now = sc.now, vb = sc.viewBox, o = sc.origin;
     // 재생은 frac 만 움직인다 — 궤적·T·H·R 은 그대로, 공·속도 화살표·|v| 만 따라 바뀐다
-    const fromRef = useRef(0);
-    // 사용자가 멈추거나 시간 슬라이더로 옮긴 자리에서만 이어서 — 처음 보이는 0.5(궤적 한가운데)나 초기화 뒤엔 발사부터
-    const resumeRef = useRef(false);
-    useEffect(() => {
-        if (!playing) return;
-        const from = fromRef.current, T = p.T;
-        let id = 0, t0 = -1;
-        const tick = (ts: number) => {
-            if (t0 < 0) t0 = ts;
-            const f = playFrac(ts - t0, T, from);
-            setFrac(f);
-            if (f >= 1) { resumeRef.current = false; setPlaying(false); } else id = requestAnimationFrame(tick);
-        };
-        id = requestAnimationFrame(tick);
-        return () => cancelAnimationFrame(id);
-    }, [playing, p.T]);
-    const togglePlay = () => {
-        if (playing) { resumeRef.current = true; setPlaying(false); return; }
-        // 동작 줄이기 설정이면 움직이지 않고 착지 순간으로 — 도해·수치는 재생 없이도 다 보인다
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setFrac(1); return; }
-        const from = resumeRef.current && frac < 1 ? frac : 0;
-        fromRef.current = from;
-        setFrac(from);
-        setPlaying(true);
-    };
+    const { playing, toggle: togglePlay, seek, reset } = useSimClock(playDurationMs(p.T), frac, setFrac);
     // 조건을 바꾸면 재생 중인 궤적이 달라지므로 멈추고 처음으로
-    const changeLaunch = (set: (n: number) => void) => (n: number) => { if (playing) { resumeRef.current = false; setPlaying(false); setFrac(0); } set(n); };
+    const changeLaunch = (set: (n: number) => void) => (n: number) => { if (playing) reset(0); set(n); };
     const lab = (id: string) => sc.labels.find(l => l.id === id)!;
     const pick = (id: string) => setSel(s => (s === id ? null : id));
     const muted = 'fill-slate-500 dark:fill-slate-400';
     return (
         <Card title={title ?? t.projectile} t={t} hint={t.hintMotion} sub={`${deg}° · ${speed} m/s`} note={t.projNote} file={`projectile-${deg}deg-${speed}mps`}
             detail={sel ? `${LABEL[sel]} — ${t.desc[sel]}${sel === 'velocity' ? ` vₓ=${f2(now.vel.x)}, vᵧ=${f2(now.vel.y)} m/s` : ''}` : null}
-            onReset={() => { resumeRef.current = false; setPlaying(false); setDeg(init.launchDeg); setSpeed(init.speed); setFrac(0.5); setSel(null); }}
+            onReset={() => { reset(0.5); setDeg(init.launchDeg); setSpeed(init.speed); setSel(null); }}
             formula={[`x(t) = v₀ cosθ · t = ${f2(now.pos.x)} m`, `y(t) = v₀ sinθ · t − ½gt² = ${f2(now.pos.y)} m`,
                 `T = 2v₀ sinθ / g = ${f2(p.T)} s`, `H = (v₀ sinθ)² / 2g = ${f2(p.H)} m`, `R = v₀² sin2θ / g = ${f2(p.R)} m`]}>
             <svg viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role="img" aria-label={`θ ${deg}°, v₀ ${speed} m/s`} className="w-full h-auto block mt-2 text-slate-400 dark:text-slate-500">
@@ -315,13 +292,9 @@ const ProjectileView: React.FC<{ init: { launchDeg: number; speed: number }; tit
                 <Slider label={t.speed} value={speed} range={sliderRange(SLIDER.speed, init.speed)} step={1} unit=" m/s" onChange={changeLaunch(setSpeed)} />
                 <div className="flex items-center gap-2 min-w-0 sm:col-span-2">
                     <div className="flex-1 min-w-0">
-                        <Slider label={t.time} value={Number((p.T * frac).toFixed(2))} range={[0, Number(p.T.toFixed(2))]} step={0.01} unit=" s" onChange={n => { resumeRef.current = true; setPlaying(false); setFrac(n / p.T); }} />
+                        <Slider label={t.time} value={Number((p.T * frac).toFixed(2))} range={[0, Number(p.T.toFixed(2))]} step={0.01} unit=" s" onChange={n => seek(n / p.T)} />
                     </div>
-                    {/* 이름이 재생/일시정지로 바뀌므로 aria-pressed 는 두지 않는다(둘 다 쓰면 "일시정지, 눌림"으로 겹쳐 읽힌다) */}
-                    <button type="button" onClick={togglePlay} aria-label={playing ? t.pause : t.play} title={playing ? t.pause : t.play}
-                        className="flex-shrink-0 grid place-items-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-slate-200 dark:border-white/10 text-indigo-500 hover:bg-slate-50 dark:hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-indigo-500">
-                        <i className={`fa-solid ${playing ? 'fa-pause' : 'fa-play'} text-[11px] sm:text-xs`} aria-hidden />
-                    </button>
+                    <PlaybackButton playing={playing} onToggle={togglePlay} playLabel={t.play} pauseLabel={t.pause} />
                 </div>
             </div>
             <Metrics items={[[t.T, `${f2(p.T)} s`], [t.H, `${f2(p.H)} m`], [t.R, `${f2(p.R)} m`], [t.v, `${f2(Math.hypot(now.vel.x, now.vel.y))} m/s`]]} />
@@ -417,7 +390,7 @@ const FreeBodyView: React.FC<{ init: { object: { shape: 'circle' | 'rectangle'; 
                     const on = sel === a.id, l = lab(a.id);
                     return (
                         <g key={a.id} role="button" tabIndex={0} aria-label={descOf(a.id)} aria-pressed={on} opacity={sel !== null && !on ? 0.3 : 1}
-                            className="cursor-pointer transition-opacity" onClick={() => setSel(s => (s === a.id ? null : a.id))}
+                            className="cursor-pointer transition-opacity [-webkit-tap-highlight-color:transparent] focus:outline-none focus-visible:outline-2 focus-visible:outline-orange-500" onClick={() => setSel(s => (s === a.id ? null : a.id))}
                             onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(s => (s === a.id ? null : a.id)); } }}>
                             <line x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} stroke="transparent" strokeWidth={22} />
                             <line x1={a.from.x} y1={a.from.y} x2={a.to.x - ux * hl * 0.6} y2={a.to.y - uy * hl * 0.6} stroke={col} strokeWidth={on ? 4.5 : 3}

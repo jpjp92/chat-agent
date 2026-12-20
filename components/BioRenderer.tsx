@@ -405,7 +405,8 @@ const BioRenderer: React.FC<BioRendererProps> = ({ bioData, language = 'ko' }) =
                         </div>
 
                         {/* 몰입형 캔버스 영역 */}
-                        <div className="aspect-[4/3] sm:aspect-video min-h-[300px] sm:min-h-[350px] relative w-full overflow-hidden" style={{ background: viewerBackground(isDark) }}>
+                        {/* 데스크톱은 화면 높이 기준 상·하한 — 세로가 짧은 노트북에서 16:9 가 화면을 다 덮지 않게 */}
+                        <div className="aspect-[4/3] min-h-[300px] sm:aspect-auto sm:min-h-0 sm:h-[clamp(260px,45dvh,400px)] relative w-full overflow-hidden" style={{ background: viewerBackground(isDark) }}>
                             {isLoading && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#f8fafc]/80 dark:bg-[#1a2438]/80 z-10 backdrop-blur-md">
                                     <div className="relative">
