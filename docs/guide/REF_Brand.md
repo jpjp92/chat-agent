@@ -50,12 +50,12 @@
 | 항목 | 상태 |
 |---|---|
 | 기획 시안 | ✅ 확정(이미지) |
-| 벡터(SVG) 원본 | ⬜ 없음 — 사람이 다시 그린다(심볼·대표 조합·리본 로고 밝은/어두운·1도) |
+| 벡터(SVG) 원본 | ⬜ 없음 — 12-20 사용자가 GPT 로 SVG 코드(path·linearGradient, `<image>`·글자 `<text>` 없이) 4종(심볼·타일 없는 심볼·가로형 밝은/어두운)을 받기로. 받으면 `<image>` 숨김·16~512px 렌더·크기 검증 |
 | 글꼴 | ⬜ "AXVI Agent"·부제를 실제 OFL 글꼴(Montserrat·Inter 등)로 조판 |
 | 실제 크기 시험 | ⬜ SVG 를 16·32·64·128px 로 줄여 흰 배경·남색 배경·브라우저 탭에서 확인(시안의 크기 표는 그림이다). 16px 이 뭉개지면 단순화 버전 |
 | 카카오 앱 아이콘 | ✅ 정사각형 심볼(시안 이미지를 잘라 512px PNG 213KB, 상한 250KB) |
 | Google 동의 화면 로고 | ⬜ 비워 둠 — 올리면 Google 인증 검토가 따른다(홈페이지·개인정보처리방침·약관 링크, 도메인 확인 필요) |
-| 앱 파비콘·아이콘 | ⬜ **지금 앱에 파비콘이 없다**(아이콘 파일 0개). SVG 확정 뒤 `app/icon.svg`·`app/apple-icon.png`·`app/opengraph-image.png` |
+| 앱 파비콘·아이콘 | 🟡 **임시 적용 12-20** — 사용자가 준 정사각형 심볼 PNG(256, 투명 모서리)로 `app/icon.png`(탭 파비콘) · `app/apple-icon.png`(180, 모서리까지 타일색 `#060738` 로 채움 — iOS 가 스스로 둥글게 자르므로 투명 모서리는 검게 보인다). 크기 시험: 32·48px 또렷, 16px 은 알아볼 정도, 남색 탭에선 타일 가장자리가 묻힘. 안드로이드 "홈 화면에 추가"용 `app/manifest.ts`(이름 AXVI Agent·짧은 이름 AXVI, `display: browser` — standalone 은 카카오 리다이렉트 로그인·iOS 키보드 보정 때문에 따로 시험 뒤) + `public/icon-192.png`·`icon-192-maskable.png`(타일째 86% 로 줄여 같은 색 바탕 — 원형으로 잘라도 심볼 온전). SVG 확정 뒤 `app/icon.svg`·512px 아이콘으로 바꾸고 `app/opengraph-image.png`(가로형 1200×630) 추가 |
 | README 로고 | ⬜ SVG 확정 뒤 |
 
 이미지 파일(시안·카카오 아이콘)은 `reference/AXVI_Brand/`(git 제외)에 둔다.
