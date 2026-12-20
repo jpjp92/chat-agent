@@ -1,7 +1,7 @@
 # REF: Architecture
 
 > 작성일: 2026-06-26 · 최종 수정: 2026-10-14
-> 관련: [README §2](../../README.md#2-architecture)
+> 관련: [README — How it works](../../README.md#how-it-works)
 
 상세 다이어그램과 런타임 정책을 모아둔 레퍼런스. README는 개요 다이어그램만 유지하고 상세는 여기에 기록한다.
 
