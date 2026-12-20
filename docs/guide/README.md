@@ -34,9 +34,8 @@
 
 ## 설계 참고자료
 
-- [App2 Agent 검토](REF_App2_Agent.md)와 [External Agents](REF_ExternalAgents.md)는 외부 에이전트에서 가져올 설계 원칙을 기록한 분석 문서다. 현재 런타임의 최종 계약은 `REF_Architecture.md`가 우선한다.
+- [External Agents](REF_ExternalAgents.md)는 외부 에이전트에서 가져올 설계 원칙을 기록한 분석 문서다(`app2` 검토본 `REF_App2_Agent` 는 내부 참고라 12-20 저장소에서 뺐다 — 채택한 결정은 DEV_260731·DEV_260801 에 남아 있다). 현재 런타임의 최종 계약은 `REF_Architecture.md`가 우선한다.
 - [Gemini Prompt Guide](REF_Gemini_Prompt_Guide.md)는 공급자 원문 성격의 참고자료다. 프로젝트의 멀티 공급자 정책을 설명하는 문서가 아니다.
-- [Understand Anything](REF_UnderstandAnything.md)는 개발 도구 참고 문서다.
 - 추적되는 DB DDL과 실행 순서의 유일한 출처는 [db/README](db/README.md)다.
 
 ## 유지 규칙

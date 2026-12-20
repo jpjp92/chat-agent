@@ -62,7 +62,7 @@ OpenAI 모델(`gpt-5.4-mini`·`gpt-5.6-luna`)까지 확장된 뒤 `services/gemi
 
 ## 3. 문서↔코드 드리프트 — 이번 점검의 진짜 수확
 
-`composeInstruction` 은 단순한 미사용 함수가 아니었다. [REF_Architecture.md](../../../guide/REF_Architecture.md) 와 [REF_App2_Agent.md §8](../../../guide/REF_App2_Agent.md) 이 **시스템 인스트럭션 조립을 이 함수가 한다고 기술**하고 있었는데, 실제 프로덕션은 이렇게 돈다:
+`composeInstruction` 은 단순한 미사용 함수가 아니었다. [REF_Architecture.md](../../../guide/REF_Architecture.md) 와 `REF_App2_Agent.md §8` 이 **시스템 인스트럭션 조립을 이 함수가 한다고 기술**하고 있었는데, 실제 프로덕션은 이렇게 돈다:
 
 ```
 route.ts:84          getSystemInstruction(langName)        → base 를 그래프 상태에 실음

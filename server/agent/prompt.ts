@@ -73,7 +73,7 @@ When presenting weather information, ALWAYS use the following structure. Do NOT 
  *
  * 모든 턴에 상주시키면 무관한 턴을 오염시킨다(예: [WEATHER FORMATTING]의 "날씨엔 ALWAYS 5일 표"가
  * general 후속 대화에서 표를 재출력하게 함 → DEV_260731 §3-3). 레퍼런스 app2 처럼 의도별로 응답 가이드를
- * 교체해 이 누수를 구조적으로 막는다. 상세: docs/guide/REF_App2_Agent.md §4·§8
+ * 교체해 이 누수를 구조적으로 막는다. 경위: docs/logs/2026/08/DEV_260801.md
  */
 export const RENDERER_SECTIONS: Record<string, string> = {
   chart: `[CHART VISUALIZATION]
