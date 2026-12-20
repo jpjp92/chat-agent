@@ -56,7 +56,7 @@
 | 카카오 앱 아이콘 | ✅ 정사각형 심볼(시안 이미지를 잘라 512px PNG 213KB, 상한 250KB) |
 | Google 동의 화면 로고 | ⬜ 비워 둠 — 올리면 Google 인증 검토가 따른다(홈페이지·개인정보처리방침·약관 링크, 도메인 확인 필요) |
 | 앱 파비콘·아이콘 | 🟡 **임시 적용 12-20** — 사용자가 준 정사각형 심볼 PNG(256, 투명 모서리)로 `app/icon.png`(탭 파비콘) · `app/apple-icon.png`(180, 모서리까지 타일색 `#060738` 로 채움 — iOS 가 스스로 둥글게 자르므로 투명 모서리는 검게 보인다). 크기 시험: 32·48px 또렷, 16px 은 알아볼 정도, 남색 탭에선 타일 가장자리가 묻힘. 안드로이드 "홈 화면에 추가"용 `app/manifest.ts`(이름 AXVI Agent·짧은 이름 AXVI, `display: browser` — standalone 은 카카오 리다이렉트 로그인·iOS 키보드 보정 때문에 따로 시험 뒤) + `public/icon-192.png`·`icon-192-maskable.png`(타일째 86% 로 줄여 같은 색 바탕 — 원형으로 잘라도 심볼 온전). SVG 확정 뒤 `app/icon.svg`·512px 아이콘으로 바꾸고 `app/opengraph-image.png`(가로형 1200×630) 추가 |
-| README 로고 | ⬜ SVG 확정 뒤 |
+| README 로고 | ⬜ 12-20 정사각형 심볼을 넣어 봤다가(가운데 120px → 제목 왼쪽 88px) 배치가 어울리지 않아 12-21 뺌. SVG 가로형 밝은/어두운이 오면 `<picture>`(`prefers-color-scheme`)로 다시 판단 |
 
 이미지 파일(시안·카카오 아이콘)은 `reference/AXVI_Brand/`(git 제외)에 둔다.
 

@@ -1,6 +1,6 @@
 # REF_CICD — GitHub Actions CI/CD 가이드
 
-> 작성일: 2026-05-26 · 최종 확인: 2026-12-19
+> 작성일: 2026-05-26 · 최종 확인: 2026-12-21
 
 ---
 
@@ -49,6 +49,27 @@ CI 에선 `CI=true` 라 통과한 하니스 출력은 접고 실패만 전문을
 커밋을 여러 단위로 나눌 때만 worktree 에서 단위별로 쌓는다. 개발 서버(next dev)가 켜져 있으면 가용 메모리가 ~0.9 GB 로 떨어지므로 끄고 돌린다. 절차 전문은 로컬 skill `verify-commit`(git 제외), 측정 경위는 [DEV_261208](../logs/2026/12/DEV_261208.md) §6 · [DEV_261209](../logs/2026/12/DEV_261209.md) · [DEV_261217](../logs/2026/12/DEV_261217.md).
 
 ---
+
+## 운영 메모(12-21 README 에서 옮김)
+
+### 공공 API 키 만료
+data.go.kr 서비스는 계정 키 하나(`PHARM_KEY`)를 같이 쓰지만 서비스마다 승인이 따로라, 하나가 만료되면 그 카드만 멈춘다. 만료 전에 연장한다.
+
+| 서비스 | 쓰는 곳 | 만료 |
+| --- | --- | --- |
+| 전국 약국 정보 조회 | 약국 카드 | 2028-05-06 |
+| 병원정보서비스 (`hospInfoServicev2`) | 병원 카드 | 2028-05-07 |
+| 동물병원 조회서비스 | 동물병원 카드 | 2028-05-10 |
+| 의료기관별상세정보서비스 (`MadmDtlInfoService2.8`) | 병원 진료시간·응급실 | 2028-08-23 |
+
+### 트레이싱
+`CHAT_TRACING=true` + `LANGSMITH_API_KEY` 면 정리된 트레이스를 보낸다(`LANGSMITH_TRACING=false` 유지). Vercel 에선 Production 에만 넣어 Preview 트레이스가 섞이지 않는다. `CHAT_TRACING_RAW=true` 는 원문 프롬프트·답을 별도 프로젝트로 — 합성 질문 디버깅용, 로컬 또는 `CHAT_TRACING_RAW_ALLOW_DEPLOYED=true` 인 `dev` 브랜치 배포에서만, `main` 에선 절대 안 돈다. 쓰고 나면 끈다. 변수: [.env.example](../../.env.example).
+
+### 로그
+운영 빌드는 서버·클라이언트 모두 `console.log/info/debug/warn` 을 지운다. 진단할 땐 Vercel 에 `KEEP_LOGS=1` 을 넣고 다시 배포한 뒤, 끝나면 뺀다. Hobby 런타임 로그는 1시간 보관이라 사후 집계는 `[turn]`·LangSmith 루트 메타데이터로(DEV_261220 §6·§10).
+
+### 도메인
+운영 대표 주소 `axvi.app` — Vercel 에서 구매(첫해 $9.99, 갱신 $15/년, 자동 갱신 ON). 새 주소를 붙일 땐 Supabase Redirect URLs·Google JS 원본·카카오 지도 SDK 도메인에 한 줄씩([REF_Auth §4](REF_Auth.md)).
 
 ## 수동 PR 생성
 
