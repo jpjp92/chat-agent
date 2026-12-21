@@ -87,3 +87,7 @@
 
 - 추천 ④(② 위에). 착수 조건: 두 번째 새 type(심장 주기 + 생물 3단계 중 하나)을 넣을 때 — 그 전엔 상한 안이라 라우터를 건드릴 이유가 없다. 착수하면 라우터 A/B(biology 문장 + 다른 의도 회귀)와 `probe-biosim-generation` 수정 전후를 같이 잰다.
 
+
+## 8. 후속 — A2 휠 안내가 안 닫힘(12-21 외부 검토, 코드 확인)
+- `ConstellationRenderer` 휠 effect 가 `[zoom]` 에 걸려 있어, 그냥 휠로 안내가 뜬 뒤 1.2 s 안에 Ctrl/⌘+휠로 확대하면 zoom 이 바뀌며 정리 함수가 **닫기 타이머를 지운다** → 안내가 계속 떠 있다.
+- 고칠 것: Ctrl/⌘+휠이면 안내를 바로 닫고, 타이머 정리는 언마운트 때만(별도 effect). TC SIM-A2 에 "일반 휠 직후 확대 → 안내 닫힘" 추가. 상태: 대기([PLAN_IMPROVEMENT_ORDER §1-0](PLAN_IMPROVEMENT_ORDER_261218.md) 2번).
