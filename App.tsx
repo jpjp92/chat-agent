@@ -341,20 +341,21 @@ const App: React.FC = () => {
 
   return (
     <div
-      className="app-viewport-shell flex h-screen h-dvh w-full text-slate-900 dark:text-[#e3e3e3] overflow-hidden font-sans"
+      className="app-viewport-shell isolate flex h-screen h-dvh w-full text-slate-900 dark:text-[#e3e3e3] overflow-hidden font-sans"
       style={{ background: isDark
         ? 'radial-gradient(ellipse at top left, #1a2b5c 0%, transparent 60%), radial-gradient(ellipse at bottom right, #0f1e3d 0%, transparent 55%), linear-gradient(160deg, #080d1a 0%, #0f1830 100%)'
         : 'linear-gradient(135deg, #f0f2ff 0%, #eef2ff 40%, #e6fff7 100%)'
       }}
     >
       {vvDebug && <Suspense fallback={null}><ViewportDebug /></Suspense>}
-      {/* 배경 오브 */}
+      {/* 배경 오브 — 셸이 isolate(쌓임 맥락)라 -z-10 이 셸 배경 위·내용 아래에 그려진다.
+          isolate 가 없으면 셸 배경 뒤로 숨어, 셸에 transform 이 붙는 iOS 크롬에서만 보였다(PLAN_EDGE_COLOR_ORB_261221) */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
         {isDark ? (
           <>
-            <div className="orb w-[520px] h-[520px] -top-20 -left-24" style={{background:'oklch(0.45 0.18 240)', opacity:0.45, animationDelay:'0s'}} />
-            <div className="orb w-[640px] h-[640px] -bottom-48 -right-36" style={{background:'oklch(0.5 0.16 270)', opacity:0.32, animationDelay:'-7s'}} />
-            <div className="orb w-[400px] h-[400px]" style={{background:'oklch(0.42 0.2 210)', opacity:0.25, top:'40%', left:'55%', animationDelay:'-13s'}} />
+            <div className="orb w-[520px] h-[520px] -top-20 -left-24" style={{background:'oklch(0.45 0.18 240)', opacity:0.30, animationDelay:'0s'}} />
+            <div className="orb w-[640px] h-[640px] -bottom-48 -right-36" style={{background:'oklch(0.5 0.16 270)', opacity:0.21, animationDelay:'-7s'}} />
+            <div className="orb w-[400px] h-[400px]" style={{background:'oklch(0.42 0.2 210)', opacity:0.17, top:'40%', left:'55%', animationDelay:'-13s'}} />
           </>
         ) : (
           <>
