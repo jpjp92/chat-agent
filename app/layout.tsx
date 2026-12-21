@@ -58,7 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           crossOrigin="anonymous"
         />
       </head>
-      <body className="bg-white dark:bg-[#131314] text-slate-900 dark:text-[#e3e3e3] antialiased">
+      <body className="text-slate-900 dark:text-[#e3e3e3] antialiased">
         {/* 다크 모드 초기화 — 페인트 전에 실행해 FOUC 방지 */}
         <Script id="theme-init" strategy="beforeInteractive">
           {`try{if(localStorage.theme==='dark'||(!('theme' in localStorage)&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}else{document.documentElement.classList.remove('dark')}}catch(_){}`}

@@ -43,6 +43,20 @@ const App: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
+  // 안드로이드 크롬은 주소창에 페이지 배경이 아니라 theme-color 를 칠한다. 테마가 시스템 설정이 아닌
+  // 앱 설정(html.dark)이라 미디어쿼리 meta 로는 못 따라간다 → 바뀔 때 위 띠 색(globals.css --edge-top)을 넣는다
+  useEffect(() => {
+    const top = getComputedStyle(document.documentElement).getPropertyValue('--edge-top').trim();
+    if (!top) return;
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.appendChild(meta);
+    }
+    meta.content = top;
+  }, [isDark]);
+
   // iOS Chrome(CriOS)은 WKWebView 키보드 + 100dvh 충돌로 타이핑마다 문서 스크롤이 흔들린다.
   // Safari·구글 앱·Android·데스크톱은 그대로 두고 CriOS 에서만 visualViewport 에 맞춰 고정한다.
   useEffect(() => {
@@ -341,26 +355,28 @@ const App: React.FC = () => {
 
   return (
     <div
-      className="app-viewport-shell flex h-screen h-dvh w-full text-slate-900 dark:text-[#e3e3e3] overflow-hidden font-sans"
+      className="app-viewport-shell isolate flex h-screen h-dvh w-full text-slate-900 dark:text-[#e3e3e3] overflow-hidden font-sans"
       style={{ background: isDark
         ? 'radial-gradient(ellipse at top left, #1a2b5c 0%, transparent 60%), radial-gradient(ellipse at bottom right, #0f1e3d 0%, transparent 55%), linear-gradient(160deg, #080d1a 0%, #0f1830 100%)'
         : 'linear-gradient(135deg, #f0f2ff 0%, #eef2ff 40%, #e6fff7 100%)'
       }}
     >
       {vvDebug && <Suspense fallback={null}><ViewportDebug /></Suspense>}
-      {/* 배경 오브 */}
+      {/* 배경 오브 — 셸이 isolate(쌓임 맥락)라 -z-10 이 셸 배경 위·내용 아래에 그려진다.
+          isolate 가 없으면 셸 배경 뒤로 숨어, 셸에 transform 이 붙는 iOS 크롬에서만 보였다(PLAN_EDGE_COLOR_ORB_261221).
+          색은 --orb 로만 — 흐림은 globals.css .orb 의 방사형 그라데이션이 만든다 */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
         {isDark ? (
           <>
-            <div className="orb w-[520px] h-[520px] -top-20 -left-24" style={{background:'oklch(0.45 0.18 240)', opacity:0.45, animationDelay:'0s'}} />
-            <div className="orb w-[640px] h-[640px] -bottom-48 -right-36" style={{background:'oklch(0.5 0.16 270)', opacity:0.32, animationDelay:'-7s'}} />
-            <div className="orb w-[400px] h-[400px]" style={{background:'oklch(0.42 0.2 210)', opacity:0.25, top:'40%', left:'55%', animationDelay:'-13s'}} />
+            <div className="orb w-[520px] h-[520px] -top-20 -left-24" style={{'--orb':'oklch(0.45 0.18 240)', opacity:0.30, animationDelay:'0s'} as React.CSSProperties} />
+            <div className="orb w-[640px] h-[640px] -bottom-48 -right-36" style={{'--orb':'oklch(0.5 0.16 270)', opacity:0.21, animationDelay:'-7s'} as React.CSSProperties} />
+            <div className="orb w-[400px] h-[400px]" style={{'--orb':'oklch(0.42 0.2 210)', opacity:0.17, top:'40%', left:'55%', animationDelay:'-13s'} as React.CSSProperties} />
           </>
         ) : (
           <>
-            <div className="orb w-[600px] h-[600px] -top-32 right-0" style={{background:'#c7d2fe', opacity:0.4, animationDelay:'0s'}} />
-            <div className="orb w-[500px] h-[500px] bottom-0 -left-24" style={{background:'#bae6fd', opacity:0.32, animationDelay:'-8s'}} />
-            <div className="orb w-[400px] h-[400px]" style={{background:'#ddd6fe', opacity:0.25, top:'50%', left:'50%', animationDelay:'-15s'}} />
+            <div className="orb w-[600px] h-[600px] -top-32 right-0" style={{'--orb':'#c7d2fe', opacity:0.4, animationDelay:'0s'} as React.CSSProperties} />
+            <div className="orb w-[500px] h-[500px] bottom-0 -left-24" style={{'--orb':'#bae6fd', opacity:0.32, animationDelay:'-8s'} as React.CSSProperties} />
+            <div className="orb w-[400px] h-[400px]" style={{'--orb':'#ddd6fe', opacity:0.25, top:'50%', left:'50%', animationDelay:'-15s'} as React.CSSProperties} />
           </>
         )}
       </div>

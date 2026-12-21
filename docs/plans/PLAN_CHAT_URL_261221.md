@@ -90,3 +90,12 @@
 ## 7. 결과(12-21)
 - 구현: 3-1 표 그대로(+ 위 두 군데 바꿈). 하니스 `test-chat-route` 43/43, `test-route-auth` 17/17, `tsc -p .`·strict tsc 통과.
 - 화면 확인 전 — Preview 배포 뒤 §6 CHU-1~11.
+
+## 8. 후속 — 경쟁 상태(12-21 외부 검토, 코드 확인)
+| 자리 | 문제 | 고칠 것 |
+|---|---|---|
+| `useChatSessions` `openById` | 30개 밖 대화 A 를 불러오는 동안 B 로 옮기면, A 의 늦은 응답이 `setCurrentSessionId(A)` 로 화면을 A 로 되돌린다(주소는 B). 404 면 B 의 주소까지 `/` 로 지운다 | 응답 뒤 **주소가 아직 A 일 때만** 화면을 바꾸고 404 처리. 아니면 목록에만 넣는다 |
+| `useChatStream` 첫 메시지 | 대화 생성(`createSession`) 중 다른 대화로 옮기면 화면이 새 대화로 돌아간다(주소는 `claimHomeUrl` 이 지킴) | 아직 `/` 일 때만 화면을 옮긴다 — 답은 어느 쪽이든 새 대화에 저장 |
+| `selectSession`(기존) | 메시지 로딩 표시(`isLoadingMessages`)를 요청끼리 공유 — 앞 요청의 `finally` 가 뒤 요청 로딩을 끔 | 같이 — 요청이 지금 대화일 때만 끈다 |
+
+하니스 `test-chat-route` 에 "응답 뒤 주소 확인" 배선을 더한다. 상태: 대기([PLAN_IMPROVEMENT_ORDER §1-0](PLAN_IMPROVEMENT_ORDER_261218.md) 1번).

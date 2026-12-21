@@ -264,6 +264,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-google-id.mts` | **Google 로그인(GIS ID 토큰)** — nonce 원문/SHA-256 일치, 충돌 판정, link 는 게스트에게만, 계정 전환 버튼 없음, 충돌 시 토큰 재사용, 클라이언트 ID 없으면 리다이렉트 폴백, CSP · 카카오 link/signIn, 충돌 재시도는 시도한 공급자로 (DEV_261011 §5·§6) |
 | `test-openai-pdf.mts` | **GPT PDF 직접** — PDF part → Responses `input_file`(업로드·링크 `file_url`, 인라인 `file_data`, image_url 분기보다 먼저), 핀은 영상·오디오만, 링크 다운로드 400 만 2.5 재시도, generator 배선 (DEV_261011) |
 | `test-chat-route.mts` | **대화 주소 `/c/<uuid>`** — 경로 규칙(uuid·대문자·끝 `/`·잘린 값·`/c/abc`→bad), push/replace(같은 주소 안 쌓음·쿼리 유지·첫 메시지는 `/` 일 때만 차지), 배선(사용자 행동에서만 주소 갱신·인증 중 null 에서 안 건드림·딥링크는 첫 목록 뒤·popstate), 세션 API 400·404, `/c/[id]` noindex, 로그아웃·계정 전환은 `/` (PLAN_CHAT_URL_261221) |
+| `test-edge-color.mts` | **배경 오브·가장자리 색** — 셸 `isolate`(없으면 오브가 셸 배경 뒤로 숨음)·다크 오브 투명도·`--edge-top/bottom`·`color-scheme`·`html` 위→아래 그라데이션·`body` 배경 없음·`theme-color` 배선(PLAN_EDGE_COLOR_ORB_261221) |
 | `test-route-auth.mts` | **API 라우트 인증 소스 계약** — 공개 허용목록(`client-log`·`proxy-image`) 밖의 모든 라우트가 토큰을 실제로 검증하는지(`requireProfile` 또는 user-scoped DB/Storage), 인증이 본문 파싱·직행 분기보다 앞인지, proxy-image 가 약품 호스트 허용목록을 쓰는지(DEV_261017) |
 | `test-drug-card-urls.mts` | **약 카드 URL 덮어쓰기** — 모델이 깨뜨린 `image_url`·`mfds_url`·`connectdi_url` 을 `[MFDS_DRUG_DATA]` 후보 값으로(후보 선택·못 고르면 원문·null 처리, DEV_261024 §7) |
 | `test-drug-imprint.mts` | **MFDS 각인 정리** — `PRINT_BACK` 이 "마크" 일 때 `MARK_CODE_*_ANAL` 분석값으로 "마크(dHP)" 를 만들고 비전 호출을 생략하는지(마그네스정, 2026-10-18) |

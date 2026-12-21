@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { Language } from '../types';
 import { CHAT_MODEL_OPTIONS, CHAT_MODEL_SECTIONS, pickLabel, type ChatModelId } from '../src/lib/models';
 
-const modelColors: Record<string, { accent: string; highlight: string }> = {
-  gemini: { accent: 'text-sky-800 dark:text-sky-300', highlight: 'from-sky-100 to-indigo-50 dark:from-sky-400/15 dark:to-indigo-400/5' },
-  openai: { accent: 'text-violet-800 dark:text-violet-300', highlight: 'from-violet-100 to-fuchsia-50 dark:from-violet-400/15 dark:to-fuchsia-400/5' },
-  legacy: { accent: 'text-slate-600 dark:text-slate-300', highlight: 'from-slate-100 to-slate-50 dark:from-white/10 dark:to-white/5' },
+const modelColors: Record<string, { accent: string; name: string; highlight: string }> = {
+  gemini: { accent: 'text-sky-800 dark:text-sky-300', name: 'text-sky-700 dark:text-sky-300', highlight: 'from-sky-100 to-indigo-50 dark:from-sky-400/15 dark:to-indigo-400/5' },
+  openai: { accent: 'text-violet-800 dark:text-violet-300', name: 'text-violet-700 dark:text-violet-300', highlight: 'from-violet-100 to-fuchsia-50 dark:from-violet-400/15 dark:to-fuchsia-400/5' },
+  legacy: { accent: 'text-slate-600 dark:text-slate-300', name: 'text-slate-800 dark:text-white/90', highlight: 'from-slate-100 to-slate-50 dark:from-white/10 dark:to-white/5' },
 };
 
 interface ModelSelectProps {
@@ -68,7 +68,7 @@ export default function ModelSelect({ language, selectedModel, onModelChange, op
       {isModelMenuOpen && (
         <div style={{ maxHeight: modelMenuMaxH }} className={`model-menu-scrollbar absolute w-60 sm:w-64 max-h-[min(19rem,60vh)] overflow-y-auto overscroll-contain bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-white/10 py-1 z-50 ${opensDown ? 'top-full mt-2' : 'bottom-full mb-2'} ${alignStart ? 'left-0 max-w-[calc(100vw-4.25rem)]' : 'right-0 max-w-[calc(100vw-2rem)]'}`}>
           {CHAT_MODEL_SECTIONS.map((section, sectionIndex) => {
-            const { accent, highlight } = modelColors[section.id] ?? modelColors.legacy;
+            const { accent, name, highlight } = modelColors[section.id] ?? modelColors.legacy;
             return (
               <div key={section.id} className={sectionIndex > 0 ? 'border-t border-slate-100 dark:border-white/10' : ''}>
                 <div className={`flex items-center gap-1.5 px-4 pb-1 pt-2.5 text-[10px] font-bold uppercase tracking-[0.12em] ${accent}`}>
@@ -82,7 +82,8 @@ export default function ModelSelect({ language, selectedModel, onModelChange, op
                       selectedModel === option.id ? `bg-gradient-to-r ${highlight}` : 'hover:bg-slate-50 dark:hover:bg-white/5'
                     }`}>
                     <span className="min-w-0">
-                      <span className="block text-sm font-semibold text-slate-800 dark:text-white/90">{pickLabel(option.label, language)}</span>
+                      {/* 이름도 회사 색 — 입력창의 모델 이름과 같은 색이라 목록에서 회사가 한눈에 갈린다(12-21) */}
+                      <span className={`block text-sm font-semibold ${name}`}>{pickLabel(option.label, language)}</span>
                       <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-slate-600 dark:text-slate-400 sm:text-xs">{pickLabel(option.description, language)}</span>
                     </span>
                     {selectedModel === option.id && <i className={`fa-solid fa-check shrink-0 ${accent}`} aria-hidden="true" />}

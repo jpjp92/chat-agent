@@ -12,8 +12,23 @@ body {
   height: 100%;
 }
 
+/* 브라우저 가장자리(툴바 뒤·오버스크롤)는 페이지 배경을 비춘다 — 앱 화면의 위·아래 끝색이 달라
+   한 색으론 둘 다 못 맞춰 html 을 위→아래 그라데이션으로, body 는 투명(PLAN_EDGE_COLOR_ORB_261221 안 B).
+   --edge-top 은 안드로이드 크롬 theme-color 에도 쓴다(App.tsx) */
+:root {
+  --edge-top: #e2e8fe;
+  --edge-bottom: #e3f5fa;
+  color-scheme: light;
+}
+:root.dark {
+  --edge-top: #0c264e;
+  --edge-bottom: #172750;
+  color-scheme: dark;
+}
+
 html {
   height: 100%;
+  background: linear-gradient(var(--edge-top), var(--edge-bottom)) fixed;
 }
 
 /* Custom Scrollbar */
@@ -160,7 +175,11 @@ html {
 .orb {
   position: fixed;
   border-radius: 50%;
-  filter: blur(80px);
+  /* filter: blur 대신 방사형 그라데이션 — 블러 원이 움직이면 위의 유리 효과(backdrop-filter)가 매 프레임
+     흐림을 다시 계산해 폰에서 프레임이 87ms·메뉴 열기 156ms 까지 늘었다(오브 없음 16.7ms·31ms, DEV_261221 §3).
+     그라데이션은 32ms 로 오브 없음과 같다. scale 은 블러가 원을 넓혀 보이던 만큼 */
+  background: radial-gradient(closest-side, var(--orb), transparent);
+  scale: 1.4;
   pointer-events: none;
   z-index: 0;
   will-change: transform;
