@@ -196,6 +196,13 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
   // 주소를 currentSessionId 에 맞춰 따라가게 하면 인증 초기화 중 잠깐 null 인 순간 딥링크가 지워진다(PLAN_APP_ROUTING_260802)
   // → 주소는 사용자 행동에서만 바꾸고, 여기선 처음 주소를 붙잡아 둔다.
   const [initialRoute] = useState(() => routeFromPath(window.location.pathname));
+  // 메시지 로딩 표시는 마지막 요청 것만 끈다 — 앞 요청의 finally 가 뒤 요청 로딩을 끄지 않게
+  const loadSeqRef = useRef(0);
+  /** 응답이 온 뒤에도 사용자가 아직 그 대화 주소에 있는가 — 늦게 온 응답이 옮겨 간 화면·주소를 되돌리지 않게 */
+  const stillAt = (id: string) => {
+    const route = routeFromPath(window.location.pathname);
+    return route.kind === 'chat' && route.id === id;
+  };
   const deepLinkRef = useRef<string | null>(initialRoute.kind === 'chat' ? initialRoute.id : null);
 
   const lang = (['ko', 'en', 'es', 'fr'].includes(language ?? '')) ? language! : 'ko';
@@ -334,6 +341,7 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
       return;
     }
 
+    const seq = ++loadSeqRef.current;
     setIsLoadingMessages(true);
     try {
       const { messages, error } = await fetchSessionMessages(id);
@@ -346,9 +354,9 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
         setSessions(prev => prev.map(item => (item.id === id ? { ...item, messages: mappedMessages } : item)));
       }
     } catch (error) {
-      reportError('loadMessages');
+      if (stillAt(id)) reportError('loadMessages');
     } finally {
-      setIsLoadingMessages(false);
+      if (seq === loadSeqRef.current) setIsLoadingMessages(false);
     }
   };
 
@@ -374,11 +382,14 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
    * 찾은 대화는 목록 **끝**에 붙인다: 첫 페이지보다 오래된 대화라 날짜순 자리가 거기다("더 보기"는 id 로 중복을 거른다).
    */
   const openById = async (id: string) => {
+    const seq = ++loadSeqRef.current;
     setIsLoadingMessages(true);
     try {
       const { session, messages, status } = await fetchSessionMessages(id);
       if (status === 404 || status === 400 || !session) {
         if (status !== 404 && status !== 400) throw new Error(`session ${status}`);
+        // 그새 다른 대화로 옮겼으면 그 주소를 지우지 않는다
+        if (!stillAt(id)) return;
         setCurrentSessionId(null);
         setChatUrl(null, 'replace');
         reportError('notFound');
@@ -391,11 +402,12 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
         createdAt: new Date(session.created_at).getTime(),
       };
       setSessions(prev => (prev.some(item => item.id === id) ? prev : [...prev, opened]));
-      setCurrentSessionId(id);
+      // 그새 다른 대화로 옮겼으면 목록에만 넣고 화면은 그대로
+      if (stillAt(id)) setCurrentSessionId(id);
     } catch {
-      reportError('loadMessages');
+      if (stillAt(id)) reportError('loadMessages');
     } finally {
-      setIsLoadingMessages(false);
+      if (seq === loadSeqRef.current) setIsLoadingMessages(false);
     }
   };
 

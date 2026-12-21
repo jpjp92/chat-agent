@@ -529,16 +529,19 @@ const ConstellationRenderer: React.FC<ConstellationRendererProps> = ({ data: raw
                 wheelHintTimerRef.current = setTimeout(() => setWheelHint(false), 1200);
                 return;
             }
+            // 확대를 시작하면 안내는 바로 닫는다 — 아래 정리 함수는 zoom 이 바뀔 때마다 돌아 닫기 타이머를 지운다
+            if (wheelHintTimerRef.current) clearTimeout(wheelHintTimerRef.current);
+            setWheelHint(false);
             e.preventDefault();
             handleWheel(e as any);
         };
 
         canvas.addEventListener('wheel', handleWheelPassive, { passive: false });
-        return () => {
-            canvas.removeEventListener('wheel', handleWheelPassive);
-            if (wheelHintTimerRef.current) clearTimeout(wheelHintTimerRef.current);
-        };
+        return () => canvas.removeEventListener('wheel', handleWheelPassive);
     }, [zoom]);
+
+    // 안내 닫기 타이머는 카드가 사라질 때만 정리한다(위 effect 에 두면 확대 때 지워져 안내가 남았다)
+    useEffect(() => () => { if (wheelHintTimerRef.current) clearTimeout(wheelHintTimerRef.current); }, []);
 
     // 줌 조작
     const handleZoomIn = () => {

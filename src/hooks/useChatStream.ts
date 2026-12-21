@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { claimHomeUrl } from '../../lib/chat-route';
+import { claimHomeUrl, routeFromPath } from '../../lib/chat-route';
 import { createSession, fetchUrlData, streamChatResponse, summarizeConversation, updateSessionTitle, uploadToStorage, GuestLimitError, UserFacingChatError } from '../../services/geminiService';
 import { pickWaitingStatus, SLOW_TURN_MS, type WaitingStatus } from '../lib/loading-status';
 import { ChatSession, Language, Message, MessageAttachment, Role } from '../../types';
@@ -237,8 +237,11 @@ export const useChatStream = ({
           writeSessionsCache(updated, currentUser?.id ?? null);
           return updated;
         });
-        setCurrentSessionId(session.id);
-        claimHomeUrl(session.id);
+        // 대화를 만드는 동안 다른 대화로 옮겼으면 화면을 끌고 오지 않는다 — 답은 새 대화에 그대로 저장된다
+        if (routeFromPath(window.location.pathname).kind === 'home') {
+          setCurrentSessionId(session.id);
+          claimHomeUrl(session.id);
+        }
         activeSessionId = session.id;
       } catch (error: any) {
         setIsTyping(false);

@@ -95,6 +95,18 @@ check('단건 404·400 → / + 안내', /status === 404 \|\| status === 400[\s\S
 check('안내 4개 언어', /notFound: \{[\s\S]*?ko:[\s\S]*?en:[\s\S]*?es:[\s\S]*?fr:/.test(sessions));
 check('첫 메시지로 만든 대화 → claimHomeUrl', /setCurrentSessionId\(session\.id\);\s*claimHomeUrl\(session\.id\);/.test(stream));
 
+// 경쟁 상태(12-21) — 늦게 온 응답이 옮겨 간 화면·주소를 되돌리지 않음
+const openBody = fnBody(sessions, /const openById/);
+check('단건 조회: 응답 뒤 아직 그 주소일 때만 화면 전환', /if \(stillAt\(id\)\) setCurrentSessionId\(id\)/.test(openBody));
+check('단건 조회: 404 도 아직 그 주소일 때만 / 로', /if \(!stillAt\(id\)\) return;[\s\S]{0,80}setChatUrl\(null, 'replace'\)/.test(openBody));
+check('로딩 표시는 마지막 요청만 끔', (sessions.match(/if \(seq === loadSeqRef\.current\) setIsLoadingMessages\(false\)/g) ?? []).length === 2);
+check('첫 메시지: 아직 / 일 때만 화면을 새 대화로', /if \(routeFromPath\(window\.location\.pathname\)\.kind === 'home'\) \{\s*setCurrentSessionId\(session\.id\);\s*claimHomeUrl\(session\.id\);/.test(stream));
+
+// 별자리 휠 안내(12-21) — 확대 때 닫기 타이머가 지워져 안내가 남던 것
+const constel = read('components/ConstellationRenderer.tsx');
+check('별자리: Ctrl+휠이면 안내 바로 닫음', /setWheelHint\(false\);\s*e\.preventDefault\(\);\s*handleWheel/.test(constel));
+check('별자리: [zoom] effect 정리 함수가 안내 타이머를 지우지 않음', /return \(\) => canvas\.removeEventListener\('wheel', handleWheelPassive\);\s*\}, \[zoom\]\);/.test(constel));
+
 check('API: uuid 아니면 400', /!isSessionId\(session_id\)\) return NextResponse\.json\([^)]*\{ status: 400 \}/.test(api));
 check('API: 세션 행 없으면 404', /if \(!sessionRes\.data\) return NextResponse\.json\([^)]*\{ status: 404 \}/.test(api));
 check('API: { session, messages }', /NextResponse\.json\(\{ session: sessionRes\.data, messages: messagesRes\.data \}\)/.test(api));
