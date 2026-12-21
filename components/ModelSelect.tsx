@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { Language } from '../types';
 import { CHAT_MODEL_OPTIONS, CHAT_MODEL_SECTIONS, pickLabel, type ChatModelId } from '../src/lib/models';
 
-const modelColors: Record<string, { accent: string; name: string; highlight: string }> = {
-  gemini: { accent: 'text-sky-800 dark:text-sky-300', name: 'text-sky-700 dark:text-sky-300', highlight: 'from-sky-100 to-indigo-50 dark:from-sky-400/15 dark:to-indigo-400/5' },
-  openai: { accent: 'text-violet-800 dark:text-violet-300', name: 'text-violet-700 dark:text-violet-300', highlight: 'from-violet-100 to-fuchsia-50 dark:from-violet-400/15 dark:to-fuchsia-400/5' },
-  legacy: { accent: 'text-slate-600 dark:text-slate-300', name: 'text-slate-800 dark:text-white/90', highlight: 'from-slate-100 to-slate-50 dark:from-white/10 dark:to-white/5' },
+const modelColors: Record<string, { accent: string; name: string; chip: string; highlight: string }> = {
+  gemini: { accent: 'text-sky-800 dark:text-sky-300', name: 'text-sky-700 dark:text-sky-300', chip: 'bg-sky-100 text-sky-800 ring-sky-300/70 dark:bg-sky-400/15 dark:text-sky-200 dark:ring-sky-300/30', highlight: 'from-sky-100 to-indigo-50 dark:from-sky-400/15 dark:to-indigo-400/5' },
+  openai: { accent: 'text-violet-800 dark:text-violet-300', name: 'text-violet-700 dark:text-violet-300', chip: 'bg-violet-100 text-violet-800 ring-violet-300/70 dark:bg-violet-400/15 dark:text-violet-200 dark:ring-violet-300/30', highlight: 'from-violet-100 to-fuchsia-50 dark:from-violet-400/15 dark:to-fuchsia-400/5' },
+  legacy: { accent: 'text-slate-600 dark:text-slate-300', name: 'text-slate-800 dark:text-white/90', chip: 'bg-slate-100 text-slate-700 ring-slate-300/70 dark:bg-white/10 dark:text-slate-200 dark:ring-white/20', highlight: 'from-slate-100 to-slate-50 dark:from-white/10 dark:to-white/5' },
 };
 
 interface ModelSelectProps {
@@ -68,12 +68,15 @@ export default function ModelSelect({ language, selectedModel, onModelChange, op
       {isModelMenuOpen && (
         <div style={{ maxHeight: modelMenuMaxH }} className={`model-menu-scrollbar absolute w-60 sm:w-64 max-h-[min(19rem,60vh)] overflow-y-auto overscroll-contain bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-white/10 py-1 z-50 ${opensDown ? 'top-full mt-2' : 'bottom-full mb-2'} ${alignStart ? 'left-0 max-w-[calc(100vw-4.25rem)]' : 'right-0 max-w-[calc(100vw-2rem)]'}`}>
           {CHAT_MODEL_SECTIONS.map((section, sectionIndex) => {
-            const { accent, name, highlight } = modelColors[section.id] ?? modelColors.legacy;
+            const { accent, name, chip, highlight } = modelColors[section.id] ?? modelColors.legacy;
             return (
               <div key={section.id} className={sectionIndex > 0 ? 'border-t border-slate-100 dark:border-white/10' : ''}>
-                <div className={`flex items-center gap-1.5 px-4 pb-1 pt-2.5 text-[10px] font-bold uppercase tracking-[0.12em] ${accent}`}>
-                  <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                  {pickLabel(section.label, language)}
+                {/* 회사 제목은 옅은 색 바탕 칩 — 아래 모델 이름과 같은 색 글자만으론 묻혔다(12-22) */}
+                <div className="px-3 pb-0.5 pt-2">
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-[0.02em] ring-1 ring-inset ${chip}`}>
+                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                    {pickLabel(section.label, language)}
+                  </span>
                 </div>
                 {CHAT_MODEL_OPTIONS.filter(option => option.section === section.id).map(option => (
                   <button type="button" key={option.id} aria-pressed={selectedModel === option.id}
