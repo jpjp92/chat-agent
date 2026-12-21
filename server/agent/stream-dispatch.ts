@@ -21,6 +21,11 @@ import { dropBrokenSmilesBlocks } from './smiles-guard';
 export interface DispatchState {
     /** 사용자에게 나간 본문 전체 — 비어 있으면 `empty_model_response` 다. */
     fullAiResponse: string;
+    /**
+     * GPT 스트리밍 조각으로 화면에 미리 나간 글(정리 전 원문). 최종 본문은 generator 끝에 정해진다 —
+     * 다르면 `replaceText` 로 바꿔 끼우고 비운다. 중지(■)·끊김 때는 이것이라도 저장한다.
+     */
+    previewText: string;
     allSources: any[];
     /** router 가 정한 intent. 카드 전송 판정과 sports 게이트가 함께 본다. */
     detectedIntent: string;
@@ -73,6 +78,7 @@ export function createStreamDispatch(
     const lang: WeatherLang = options.lang ?? 'ko';
     const st: DispatchState = {
         fullAiResponse: '',
+        previewText: '',
         allSources: [],
         detectedIntent: '',
         lcCitationBuffer: '',
@@ -83,7 +89,7 @@ export function createStreamDispatch(
     };
     /** 진행 상태(server/agent/status-event.ts) — 본문이 이미 나가기 시작했으면 의미가 없으니 보내지 않는다. */
     const sendStatus = (kind: string | null) => {
-        if (!kind || kind === st.lastStatus || st.fullAiResponse) return;
+        if (!kind || kind === st.lastStatus || st.fullAiResponse || st.previewText) return;
         st.lastStatus = kind;
         sendEvent({ status: kind });
     };
@@ -197,7 +203,13 @@ export function createStreamDispatch(
         const guarded = dropBrokenSmilesBlocks(cleaned);
         if (guarded.dropped) { st.turn.smilesDropped = (st.turn.smilesDropped ?? 0) + guarded.dropped; console.warn(`[smiles-guard] 깨진 json:smiles 블록 ${guarded.dropped}개 제거 | model: ${st.turn.model ?? '-'} | intent: ${st.detectedIntent}`); }
         const msgText = guarded.text;
-        if (msgText && !st.fullAiResponse) { st.fullAiResponse = msgText; sendEvent({ text: msgText }); }
+        if (msgText && !st.fullAiResponse) {
+            st.fullAiResponse = msgText;
+            // 조각으로 미리 나간 글이 있으면 완성본(인용 번호·카드 고정·깨진 블록 제거)과 다를 때만 바꿔 끼운다
+            if (st.previewText) { if (msgText !== st.previewText) sendEvent({ replaceText: msgText }); st.previewText = ''; }
+            else sendEvent({ text: msgText });
+        }
+        else if (!msgText && st.previewText && !st.fullAiResponse) { sendEvent({ replaceText: '' }); st.previewText = ''; }
         // **고정된 카드는 스트리밍과 별개로 보낸다.**
         // Gemini 는 산문을 토큰 단위로 흘려 st.fullAiResponse 를 먼저 채운다. 카드는 그 뒤
         // langchain-path 의 pinCardToProse 가 **최종 메시지**에 붙이므로, 위 `!st.fullAiResponse`
@@ -290,6 +302,11 @@ export function createStreamDispatch(
         // 내부 전용 — 생성기가 실제 모델·검색 판정을 알린다. 클라이언트 SSE 로 새지 않게 여기서 끊는다
         if (data?.turnMeta) { Object.assign(st.turn, data.turnMeta); return; }
         if (typeof data?.turnRetry === 'string') { (st.turn.retries ??= []).push(data.turnRetry); return; }
+        // GPT 스트리밍 조각 — 미리보기로만 보낸다(저장·최종 본문은 generator 끝에서)
+        if (typeof data?.textDelta === 'string') {
+            if (data.textDelta && !st.fullAiResponse) { st.previewText += data.textDelta; sendEvent({ text: data.textDelta }); }
+            return;
+        }
         if (data?.text) {
             // Gemini SDK 는 완성본을 이 콜백으로 한 번에 보낸다 — 같은 정리를 여기서도(smiles-guard.ts)
             const guarded = dropBrokenSmilesBlocks(data.text);

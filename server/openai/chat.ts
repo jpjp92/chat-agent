@@ -70,6 +70,11 @@ export type OpenAIChatOptions = {
     /** 재시도 전 대기(ms) 목록 — 길이가 최대 재시도 횟수. 하니스가 0 으로 줄인다 */
     retryDelaysMs?: readonly number[];
     functionTool?: LocalFunctionTool;
+    /**
+     * 답 글을 쓰는 호출(함수 도구가 없으면 initial, 있으면 followup)을 스트리밍으로 받아 조각마다 부른다.
+     * 없으면 지금처럼 완성본만 — 날씨 보충·약 웹 검색 같은 내부 호출은 넘기지 않는다(PLAN_STREAMING_ANSWER_261221).
+     */
+    onTextDelta?: (delta: string) => void;
 };
 
 type OpenAIRequestState = {
@@ -308,6 +313,60 @@ export const normalizeOpenAIWebCitations = (
     return { text: rawText, sources: [...new Map(consulted.map(source => [source.uri, source])).values()] };
 };
 
+/**
+ * Responses API 스트림(SSE)을 읽어 완성 응답을 돌려준다 — 글 조각(`response.output_text.delta`)은 받는 대로 `onTextDelta`.
+ * 완성 응답은 `response.completed`(·`incomplete`)의 `response` — 비스트리밍 응답과 같은 모양이라 뒤 처리(인용·카드)가 그대로 돈다.
+ * 조각이 나간 뒤 끊기면 **나간 만큼을 답으로** 돌려준다: 다시 보내면 화면에 같은 글이 두 번 찍힌다(응답 중지 ■ 와 같은 처리).
+ */
+export const readResponseStream = async (
+    stream: ReadableStream<Uint8Array>,
+    onTextDelta: (delta: string) => void,
+): Promise<JsonObject> => {
+    const reader = stream.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let emitted = '';
+    let final: JsonObject | null = null;
+    const handle = (raw: string) => {
+        const data = raw.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart()).join('\n');
+        if (!data || data === '[DONE]') return;
+        let ev: JsonObject;
+        try { ev = JSON.parse(data); } catch { return; }
+        if (ev.type === 'response.output_text.delta' && typeof ev.delta === 'string' && ev.delta) {
+            emitted += ev.delta;
+            onTextDelta(ev.delta);
+        } else if ((ev.type === 'response.completed' || ev.type === 'response.incomplete') && ev.response) {
+            final = ev.response;
+        } else if (ev.type === 'response.failed' || ev.type === 'error') {
+            const detail = ev.response?.error ?? ev.error ?? ev;
+            // 스트림 안 오류는 대부분 공급자 쪽 — 조각이 아직 없으면 재시도 대상(unavailable)
+            throw new OpenAIChatError(detail?.message || 'OpenAI stream failed', { status: 500, code: detail?.code ?? undefined, type: detail?.type ?? undefined });
+        }
+    };
+    try {
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            let cut: number;
+            while ((cut = buffer.search(/\r?\n\r?\n/)) >= 0) {
+                handle(buffer.slice(0, cut));
+                buffer = buffer.slice(cut).replace(/^\r?\n\r?\n/, '');
+            }
+        }
+        if (buffer.trim()) handle(buffer);
+    } catch (error) {
+        if (!emitted || isTurnAborted()) throw error;
+        console.warn('[OpenAI] stream broke after text — keeping partial', (error as Error)?.message);
+        return { output: [], output_text: emitted, partial: true };
+    } finally {
+        reader.releaseLock?.();
+    }
+    if (final) return final;
+    if (emitted) return { output: [], output_text: emitted, partial: true };
+    throw new OpenAIChatError('OpenAI stream ended without a response', { status: 502, code: 'stream_ended' });
+};
+
 export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<OpenAIChatResult> {
     const apiKey = options.apiKey ?? process.env.OPENAI_API_KEY_TIER1;
     if (!apiKey) throw new OpenAIChatError('OPENAI_API_KEY_TIER1 is not configured', { status: 401, code: 'key_missing' });
@@ -320,7 +379,7 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
          */
         // 호출 1회 = LangSmith llm run 1개(추적이 꺼져 있으면 그대로 호출). 반환 json 의 usage 가 토큰 수가 된다
         const delays = options.retryDelaysMs ?? OPENAI_RETRY_DELAYS_MS;
-        const request = async (body: JsonObject, phase: string) => {
+        const request = async (body: JsonObject, phase: string, stream = false) => {
             let why: RetryReason | undefined;
             for (let attempt = 0; ; attempt++) {
                 try {
@@ -329,7 +388,7 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
                         model: typeof body.model === 'string' ? body.model : 'other',
                         search: Array.isArray(body.tools) && body.tools.some((t: JsonObject) => t?.type === 'web_search'),
                         attempt, retryReason: why,
-                    }, () => requestOnce(body, phase), () => ({ ...body }));
+                    }, () => requestOnce(body, phase, stream), () => ({ ...body }));
                 } catch (error: any) {
                     // 응답 중지(■)로 끊긴 요청은 다시 보내지 않는다
                     if (isTurnAborted()) throw error;
@@ -342,7 +401,7 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
                 }
             }
         };
-        const requestOnce = async (body: JsonObject, phase: string) => {
+        const requestOnce = async (body: JsonObject, phase: string, stream: boolean) => {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             const started = Date.now();
@@ -355,12 +414,16 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
                         Authorization: `Bearer ${apiKey}`,
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify(body),
+                    body: JSON.stringify(stream ? { ...body, stream: true } : body),
                 });
+                // 스트림은 본문을 다 읽을 때까지 같은 상한 안에서 — 머리만 받고 타이머를 풀면 멈춘 스트림을 못 끊는다
+                if (stream && response.ok && response.body && options.onTextDelta) {
+                    return await readResponseStream(response.body, options.onTextDelta);
+                }
             } finally {
                 clearTimeout(timer);
                 // 소요시간을 남긴다 — 상한(120s)을 측정값으로 다시 정하기 위한 관측점이다.
-                console.log(`[OpenAI] ${phase} ${Date.now() - started}ms · websearch=${options.useWebSearch} · 상한 ${timeoutMs}ms`);
+                console.log(`[OpenAI] ${phase} ${Date.now() - started}ms · websearch=${options.useWebSearch} · stream=${stream} · 상한 ${timeoutMs}ms`);
             }
             const json = await response.json().catch(() => ({})) as JsonObject;
             if (!response.ok) {
@@ -378,10 +441,11 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
             const role = messageRole(message);
             return { role, content: toInputContent(message, role) };
         });
+        // 함수 도구가 있으면 initial 은 도구 호출만 낸다(tool_choice 강제) — 답 글은 followup 이 쓴다
         let json = await request(buildOpenAIChatRequest(options, {
             input,
             functionPhase: 'initial',
-        }), 'initial');
+        }), 'initial', !!options.onTextDelta && !options.functionTool);
 
         let pinnedCardOutput = '';
         /** 이번 턴의 로컬 조회가 빈손이었나 — followup 요청에 규칙을 얹을지 정한다. */
@@ -468,7 +532,7 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
                     functionPhase: 'followup',
                     extraInstructions: emptyCardTurn ? buildEmptyCardRules() : undefined,
                     followupWebSearch: options.functionTool.followupWebSearch,
-                }), 'followup');
+                }), 'followup', !!options.onTextDelta);
             }
         }
 

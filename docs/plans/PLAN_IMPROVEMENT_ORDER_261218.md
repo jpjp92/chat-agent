@@ -34,7 +34,7 @@
 | 3 | 배경 오브 켜기 + 브라우저 가장자리 색 잇기(커밋 둘) | 소 | [PLAN_EDGE_COLOR_ORB_261221](PLAN_EDGE_COLOR_ORB_261221.md) | 구현 12-21(DEV_261221 §3), TC EDGE |
 | 4 | 게스트 제거 + 등급·모델별 하루 한도 계획서 — Gemini 단가 2배(2027-01-01) 전에 한도 | 계획 | 결정 12-21(게스트 없앰·admin·pro·free·모델 계열별), 숫자는 공개 문서에 쓰지 않음 | 대기 |
 
-| 5 | 답을 흘려 보내기(첫 글자 지연) — 0 `firstTextMs` → 1 GPT 스트리밍 | 중 | [PLAN_STREAMING_ANSWER_261221](PLAN_STREAMING_ANSWER_261221.md) — LangSmith 183턴 측정 | 계획 |
+| 5 | 답을 흘려 보내기(첫 글자 지연) — 0 `firstTextMs` → 1 GPT 스트리밍 | 중 | [PLAN_STREAMING_ANSWER_261221](PLAN_STREAMING_ANSWER_261221.md) — LangSmith 183턴 측정 | 0·1 구현 12-21(DEV_261221 §6), 2 대기 |
 
 1~3 은 화면 동작이라 한 번 배포해 TC ⓪ 과 같이 본다.
 
