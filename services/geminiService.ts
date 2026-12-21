@@ -383,6 +383,8 @@ export const streamChatResponse = async (
           // /api/chat은 공급자 원문 대신 화이트리스트 메시지만 보낸다.
           if (data.error) throw new UserFacingChatError(data.error);
           if (data.text) { onChunk(data.text, false); receivedAnyText = true; }
+          // 스트리밍으로 흘린 글을 서버의 완성본(인용 번호·카드 정리)으로 바꿔 끼운다
+          if (typeof data.replaceText === 'string') { onChunk(data.replaceText, true); receivedAnyText = receivedAnyText || !!data.replaceText; }
           if (data.sources && onMetadata) onMetadata(data.sources);
           if (data.status && onStatus) onStatus(data.status);
         }

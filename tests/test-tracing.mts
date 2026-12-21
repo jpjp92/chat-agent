@@ -355,6 +355,7 @@ check('grounding 출처는 개수만', JSON.stringify(gr).includes('"grounding_s
     const mD = turnMetaOf({ model: 'gemini-3.5-flash-lite', modelDowngraded: true, downgradeBy: 'url', placeSource: 'kakao', smilesDropped: 1, outcome: 'ok' });
     check('T2: 강등 까닭·장소 카드 출처·SMILES 제거 수가 메타데이터로(12-20)', mD.downgradeBy === 'url' && mD.placeSource === 'kakao' && mD.smilesDropped === 1, JSON.stringify(mD));
     const mN = turnMetaOf({ outcome: 'ok', needsSearch: 'on', search: 'off', routerMs: 813, saveMs: 41 });
+    check('T2 계측: firstTextMs 메타로', turnMetaOf({ outcome: 'ok', firstTextMs: 1500 }).firstTextMs === 1500);
     check('T2 계측: needsSearch 불리언·routerMs·saveMs', mN.needsSearch === true && mN.search === false && mN.routerMs === 813 && mN.saveMs === 41, JSON.stringify(mN));
     check('T2 계측: needsSearch other 는 싣지 않음', !('needsSearch' in turnMetaOf({ outcome: 'ok', needsSearch: 'other' })));
     const mR = turnMetaOf({ outcome: 'ok', retries: 3, retryReasons: ['rate_limit', 'timeout', 'Bad Value!'] });

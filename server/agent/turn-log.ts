@@ -141,6 +141,8 @@ interface TurnLogInput {
     // 라우터 LLM 재시도 횟수(키를 바꿔 다시 부른 수) — routerMs 가 '느린 1회'인지 '재시도'인지 가른다. 사유는 retries 에 같이 든다
     routerRetries?: unknown;
     saveMs?: unknown;
+    // 요청 시작 → 첫 본문 조각 전송(ms). 비스트리밍 경로는 ms 와 거의 같다 — 스트리밍 효과를 재는 자(PLAN_STREAMING_ANSWER_261221)
+    firstTextMs?: unknown;
     outcome?: unknown;
     err?: unknown;
     // 재시도·강등 사유 목록(발생 순). 열거값 밖은 other
@@ -198,6 +200,7 @@ export const turnFields = (i: TurnLogInput): Record<string, unknown> => {
         routerMs: int(i.routerMs),
         routerRetries: int(i.routerRetries),
         saveMs: int(i.saveMs),
+        firstTextMs: int(i.firstTextMs),
         outcome,
         ...retryFields(i.retries),
     };

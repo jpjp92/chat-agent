@@ -110,7 +110,9 @@ export async function POST(req: NextRequest) {
       let turnErr: unknown;
       let saveMs: number | undefined;
       let turnState: DispatchState | null = null;
+      let firstTextMs: number | undefined;
       const sendEvent = (data: any) => {
+        if (firstTextMs === undefined && typeof data?.text === 'string' && data.text) firstTextMs = Date.now() - turnStartedAt;
         try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch {}
       };
 
@@ -248,7 +250,8 @@ export async function POST(req: NextRequest) {
           dispatch.handle(event);
         }
         if (stop.signal.aborted) {
-          await saveStopped(st.fullAiResponse, st.allSources);
+          // 스트리밍 중 멈추면 완성본이 없다 — 화면에 나간 미리보기를 저장한다
+          await saveStopped(st.fullAiResponse || st.previewText, st.allSources);
           return;
         }
 
@@ -297,7 +300,7 @@ export async function POST(req: NextRequest) {
       } catch (error: any) {
         // 중지로 끊긴 호출은 실패가 아니다 — 나간 데까지 저장만
         if (stop.signal.aborted) {
-          await saveStopped(turnState?.fullAiResponse ?? '', turnState?.allSources ?? []);
+          await saveStopped(turnState?.fullAiResponse || turnState?.previewText || '', turnState?.allSources ?? []);
           return;
         }
         // 원문은 서버 로그에만 남긴다. UI에는 아래 화이트리스트 안내 문구만 보낸다.
@@ -318,7 +321,7 @@ export async function POST(req: NextRequest) {
           provider: ts?.turn.provider, model: ts?.turn.model, requestedModel: finalModel,
           search: ts?.turn.search, needsSearch: ts?.turn.needsSearch, searchBy: ts?.turn.searchBy,
           sources: ts?.allSources.length, sourceKinds: ts ? countSourceKinds(ts.allSources) : null, text: ts?.fullAiResponse ?? '',
-          ms: Date.now() - turnStartedAt, routerMs: ts?.turn.routerMs, routerRetries: ts?.turn.routerRetries, saveMs, outcome: turnOutcome, err: turnErr, traceId, retries: ts?.turn.retries,
+          ms: Date.now() - turnStartedAt, routerMs: ts?.turn.routerMs, routerRetries: ts?.turn.routerRetries, saveMs, firstTextMs, outcome: turnOutcome, err: turnErr, traceId, retries: ts?.turn.retries,
           downgradeBy: ts?.turn.downgradeBy, smilesDropped: ts?.turn.smilesDropped,
         });
         attachTurnMeta(traceId, turnLogFields);

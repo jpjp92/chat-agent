@@ -249,6 +249,8 @@ export const createGeneratorNode = (
                     maxOutputTokens: effectiveMaxTokens,
                     functionTool,
                     onRetry: noteRetry,
+                    // 글 조각을 바로 흘린다 — 디스패치가 미리보기로 보내고, 끝에 완성본(인용·카드 정리)과 다르면 바꿔 끼운다
+                    onTextDelta: sendEvent ? (delta: string) => sendEvent({ textDelta: delta }) : undefined,
                 });
             } catch (error: any) {
                 // OpenAI 가 PDF 링크를 못 받아 왔다(봇 차단·로그인 필요·만료 — 400 "Error while downloading file.").
@@ -259,8 +261,8 @@ export const createGeneratorNode = (
                 console.warn(`[LangGraph] OpenAI PDF fetch failed — retrying this turn on ${ROLE_MODEL}`);
                 return generate({ ...state, model: ROLE_MODEL });
             }
-            // Responses API는 현재 비스트리밍 호출이다. 텍스트 전송·DB 누적은 route의
-            // generator on_chain_end 한 곳에서만 처리해 중복 전송을 막는다.
+            // 조각은 위 onTextDelta 로 미리보기만 나갔다. 저장·최종 본문은 route 의
+            // generator on_chain_end 한 곳에서 — 미리보기와 다르면 그때 바꿔 끼운다(중복 전송 방지).
             return { messages: [new AIMessage(result.text)], groundingSources: result.sources, provider: 'openai' };
         }
 

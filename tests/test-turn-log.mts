@@ -65,7 +65,7 @@ check('오류 메시지 대신 코드만', parse(line).errCode === 'server' && !
 check('ms 정수화', parse(line).ms === 1235);
 
 // ④ 키 집합 고정 — 새 필드는 계획 문서·이 목록을 함께 고쳐야 들어온다
-const KEYS = ['v', 'traceId', 'intent', 'intentFrom', 'provider', 'model', 'modelDowngraded', 'downgradeBy', 'needsSearch', 'search', 'searchBy', 'sources', 'sourceKinds', 'blocks', 'chars', 'mixedScript', 'placeSource', 'smilesDropped', 'ms', 'routerMs', 'routerRetries', 'saveMs', 'outcome', 'retries', 'retryReasons', 'errCode'];
+const KEYS = ['v', 'traceId', 'intent', 'intentFrom', 'provider', 'model', 'modelDowngraded', 'downgradeBy', 'needsSearch', 'search', 'searchBy', 'sources', 'sourceKinds', 'blocks', 'chars', 'mixedScript', 'placeSource', 'smilesDropped', 'ms', 'routerMs', 'routerRetries', 'saveMs', 'firstTextMs', 'outcome', 'retries', 'retryReasons', 'errCode'];
 check('키 집합이 허용 목록과 같다', JSON.stringify(Object.keys(parse(line))) === JSON.stringify(KEYS), Object.keys(parse(line)).join(','));
 check('ok 경로엔 errCode 없음', !('errCode' in parse(buildTurnLog({ outcome: 'ok' }))));
 
@@ -108,6 +108,8 @@ const rr = parse(buildTurnLog({ outcome: 'ok', routerRetries: 2, retries: ['time
 check('새 사유 stream_error·pdf_fallback 은 열거값', rr.routerRetries === 2 && JSON.stringify(rr.retryReasons) === '["timeout","pdf_fallback","stream_error"]', JSON.stringify(rr));
 const ns = parse(buildTurnLog({ outcome: 'ok', needsSearch: true, search: false, routerMs: 812.6, saveMs: 41 }));
 check('needsSearch on/off·routerMs·saveMs 정수', ns.needsSearch === 'on' && ns.search === 'off' && ns.routerMs === 813 && ns.saveMs === 41, JSON.stringify(ns));
+const ft = parse(buildTurnLog({ outcome: 'ok', ms: 9000, firstTextMs: 1234.4 }));
+check('firstTextMs 정수(첫 본문 조각까지)', ft.firstTextMs === 1234, JSON.stringify(ft));
 const nsBad = parse(buildTurnLog({ outcome: 'ok', needsSearch: 'yes; user@example.com', routerMs: '1200ms', saveMs: NaN }));
 check('형식 밖 → other·null', nsBad.needsSearch === 'other' && nsBad.routerMs === null && nsBad.saveMs === null && !JSON.stringify(nsBad).includes('example'), JSON.stringify(nsBad));
 
