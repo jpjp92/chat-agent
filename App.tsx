@@ -43,6 +43,20 @@ const App: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
+  // 안드로이드 크롬은 주소창에 페이지 배경이 아니라 theme-color 를 칠한다. 테마가 시스템 설정이 아닌
+  // 앱 설정(html.dark)이라 미디어쿼리 meta 로는 못 따라간다 → 바뀔 때 위 띠 색(globals.css --edge-top)을 넣는다
+  useEffect(() => {
+    const top = getComputedStyle(document.documentElement).getPropertyValue('--edge-top').trim();
+    if (!top) return;
+    let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = 'theme-color';
+      document.head.appendChild(meta);
+    }
+    meta.content = top;
+  }, [isDark]);
+
   // iOS Chrome(CriOS)은 WKWebView 키보드 + 100dvh 충돌로 타이핑마다 문서 스크롤이 흔들린다.
   // Safari·구글 앱·Android·데스크톱은 그대로 두고 CriOS 에서만 visualViewport 에 맞춰 고정한다.
   useEffect(() => {

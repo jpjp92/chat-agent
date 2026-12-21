@@ -1,6 +1,6 @@
 # 배경 오브 켜기 · 브라우저 가장자리 색 잇기
 
-> 작성: 2026-12-21 · **상태: 계획** · 계기: 사용자 — Safari·네이버·다음 인앱에서 화면 위아래 띠 색이 앱과 따로 놂(GPT 와 별도 검토, 시안 `edge_dark`·`edge_light` A/B/C 비교) · 관련: [PLAN_UI_PALETTE_261206](PLAN_UI_PALETTE_261206.md)(오브 팔레트), [DEV_261218 §1~4](../logs/2026/12/DEV_261218.md)(iOS 크롬 셸 보정)
+> 작성: 2026-12-21 · **상태: 구현 → 커밋 전**(12-21, [DEV_261221 §3](../logs/2026/12/DEV_261221.md) — 실기기 TC 대기) · 계기: 사용자 — Safari·네이버·다음 인앱에서 화면 위아래 띠 색이 앱과 따로 놂(GPT 와 별도 검토, 시안 `edge_dark`·`edge_light` A/B/C 비교) · 관련: [PLAN_UI_PALETTE_261206](PLAN_UI_PALETTE_261206.md)(오브 팔레트), [DEV_261218 §1~4](../logs/2026/12/DEV_261218.md)(iOS 크롬 셸 보정)
 
 ## 1. 지금(12-21 코드에서 확인)
 - **배경 오브가 대부분의 브라우저에서 안 보인다.** 오브 층은 `fixed inset-0 -z-10`(`App.tsx` 셸 안)인데 셸이 쌓임 맥락(stacking context)을 만들지 않아, 음수 z 층이 셸 배경 **뒤**에 그려진다. iOS 크롬만 키보드 보정으로 셸에 `position: fixed` + `will-change: transform`(`globals.css` `html.ios-chrome-viewport-lock .app-viewport-shell`)이 붙어 쌓임 맥락이 생기고 오브가 보인다 — 브라우저마다 배경이 다르다.

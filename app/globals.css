@@ -12,8 +12,23 @@ body {
   height: 100%;
 }
 
+/* 브라우저 가장자리(툴바 뒤·오버스크롤)는 페이지 배경을 비춘다 — 앱 화면의 위·아래 끝색이 달라
+   한 색으론 둘 다 못 맞춰 html 을 위→아래 그라데이션으로, body 는 투명(PLAN_EDGE_COLOR_ORB_261221 안 B).
+   --edge-top 은 안드로이드 크롬 theme-color 에도 쓴다(App.tsx) */
+:root {
+  --edge-top: #e2e8fe;
+  --edge-bottom: #e3f5fa;
+  color-scheme: light;
+}
+:root.dark {
+  --edge-top: #0c264e;
+  --edge-bottom: #172750;
+  color-scheme: dark;
+}
+
 html {
   height: 100%;
+  background: linear-gradient(var(--edge-top), var(--edge-bottom)) fixed;
 }
 
 /* Custom Scrollbar */
