@@ -98,4 +98,4 @@
 | `useChatStream` 첫 메시지 | 대화 생성(`createSession`) 중 다른 대화로 옮기면 화면이 새 대화로 돌아간다(주소는 `claimHomeUrl` 이 지킴) | 아직 `/` 일 때만 화면을 옮긴다 — 답은 어느 쪽이든 새 대화에 저장 |
 | `selectSession`(기존) | 메시지 로딩 표시(`isLoadingMessages`)를 요청끼리 공유 — 앞 요청의 `finally` 가 뒤 요청 로딩을 끔 | 같이 — 요청이 지금 대화일 때만 끈다 |
 
-하니스 `test-chat-route` 에 "응답 뒤 주소 확인" 배선을 더한다. 상태: 대기([PLAN_IMPROVEMENT_ORDER §1-0](PLAN_IMPROVEMENT_ORDER_261218.md) 1번).
+하니스 `test-chat-route` 에 "응답 뒤 주소 확인" 배선을 더한다. 상태: 수정 12-21([DEV_261221 §5](../logs/2026/12/DEV_261221.md)).
