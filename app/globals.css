@@ -175,7 +175,11 @@ html {
 .orb {
   position: fixed;
   border-radius: 50%;
-  filter: blur(80px);
+  /* filter: blur 대신 방사형 그라데이션 — 블러 원이 움직이면 위의 유리 효과(backdrop-filter)가 매 프레임
+     흐림을 다시 계산해 폰에서 프레임이 87ms·메뉴 열기 156ms 까지 늘었다(오브 없음 16.7ms·31ms, DEV_261221 §3).
+     그라데이션은 32ms 로 오브 없음과 같다. scale 은 블러가 원을 넓혀 보이던 만큼 */
+  background: radial-gradient(closest-side, var(--orb), transparent);
+  scale: 1.4;
   pointer-events: none;
   z-index: 0;
   will-change: transform;

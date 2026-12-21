@@ -363,19 +363,20 @@ const App: React.FC = () => {
     >
       {vvDebug && <Suspense fallback={null}><ViewportDebug /></Suspense>}
       {/* 배경 오브 — 셸이 isolate(쌓임 맥락)라 -z-10 이 셸 배경 위·내용 아래에 그려진다.
-          isolate 가 없으면 셸 배경 뒤로 숨어, 셸에 transform 이 붙는 iOS 크롬에서만 보였다(PLAN_EDGE_COLOR_ORB_261221) */}
+          isolate 가 없으면 셸 배경 뒤로 숨어, 셸에 transform 이 붙는 iOS 크롬에서만 보였다(PLAN_EDGE_COLOR_ORB_261221).
+          색은 --orb 로만 — 흐림은 globals.css .orb 의 방사형 그라데이션이 만든다 */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
         {isDark ? (
           <>
-            <div className="orb w-[520px] h-[520px] -top-20 -left-24" style={{background:'oklch(0.45 0.18 240)', opacity:0.30, animationDelay:'0s'}} />
-            <div className="orb w-[640px] h-[640px] -bottom-48 -right-36" style={{background:'oklch(0.5 0.16 270)', opacity:0.21, animationDelay:'-7s'}} />
-            <div className="orb w-[400px] h-[400px]" style={{background:'oklch(0.42 0.2 210)', opacity:0.17, top:'40%', left:'55%', animationDelay:'-13s'}} />
+            <div className="orb w-[520px] h-[520px] -top-20 -left-24" style={{'--orb':'oklch(0.45 0.18 240)', opacity:0.30, animationDelay:'0s'} as React.CSSProperties} />
+            <div className="orb w-[640px] h-[640px] -bottom-48 -right-36" style={{'--orb':'oklch(0.5 0.16 270)', opacity:0.21, animationDelay:'-7s'} as React.CSSProperties} />
+            <div className="orb w-[400px] h-[400px]" style={{'--orb':'oklch(0.42 0.2 210)', opacity:0.17, top:'40%', left:'55%', animationDelay:'-13s'} as React.CSSProperties} />
           </>
         ) : (
           <>
-            <div className="orb w-[600px] h-[600px] -top-32 right-0" style={{background:'#c7d2fe', opacity:0.4, animationDelay:'0s'}} />
-            <div className="orb w-[500px] h-[500px] bottom-0 -left-24" style={{background:'#bae6fd', opacity:0.32, animationDelay:'-8s'}} />
-            <div className="orb w-[400px] h-[400px]" style={{background:'#ddd6fe', opacity:0.25, top:'50%', left:'50%', animationDelay:'-15s'}} />
+            <div className="orb w-[600px] h-[600px] -top-32 right-0" style={{'--orb':'#c7d2fe', opacity:0.4, animationDelay:'0s'} as React.CSSProperties} />
+            <div className="orb w-[500px] h-[500px] bottom-0 -left-24" style={{'--orb':'#bae6fd', opacity:0.32, animationDelay:'-8s'} as React.CSSProperties} />
+            <div className="orb w-[400px] h-[400px]" style={{'--orb':'#ddd6fe', opacity:0.25, top:'50%', left:'50%', animationDelay:'-15s'} as React.CSSProperties} />
           </>
         )}
       </div>
