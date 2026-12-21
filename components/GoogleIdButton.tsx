@@ -85,9 +85,11 @@ const GoogleIdButton: React.FC<Props> = ({ onCredential, onUnavailable, language
                     <span className="opacity-60">{PLACEHOLDER_LABEL[language as keyof typeof PLACEHOLDER_LABEL] ?? PLACEHOLDER_LABEL.en}</span>
                 </div>
             )}
+            {/* color-scheme 을 라이트로 고정 — 페이지가 다크(color-scheme: dark)면 GIS iframe 문서(라이트)와 어긋나
+                브라우저가 iframe 바탕을 불투명 흰색으로 칠해 알약 버튼 둘레에 흰 사각형이 생겼다(12-22) */}
             <div
                 ref={box}
-                className={`w-full min-h-[44px] flex justify-center transition-opacity duration-200 ${!ready ? 'opacity-0' : disabled ? 'opacity-60' : 'opacity-100'} ${disabled ? 'pointer-events-none' : ''}`}
+                className={`[color-scheme:light] w-full min-h-[44px] flex justify-center transition-opacity duration-200 ${!ready ? 'opacity-0' : disabled ? 'opacity-60' : 'opacity-100'} ${disabled ? 'pointer-events-none' : ''}`}
                 aria-busy={disabled}
             />
         </div>
