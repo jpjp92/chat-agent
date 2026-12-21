@@ -1,6 +1,7 @@
 # 개선 우선순위 — 사용자 확인 TC(12-18)
 
 - 작성일: 2026-12-18 KST
+- **12-22: TC 를 [docs/tc](../tc/README.md) 로 옮김** — 확인 필요는 [TC_PENDING](../tc/TC_PENDING.md), 결과는 [TC_RESULTS](../tc/TC_RESULTS.md) 에 적는다. 아래 표는 정의로 남긴다(결과 칸은 더 채우지 않음).
 - 상태: 항목이 끝날 때마다 TC 를 채운다. 결과는 TC 번호별 ✅/❌ 로 이 표의 "결과" 칸에
 - 계획: [PLAN_IMPROVEMENT_ORDER_261218](PLAN_IMPROVEMENT_ORDER_261218.md)
 - 공통: 운영(`axvi.app` — 12-20 부터, 또는 `chat-gem.vercel.app`, Vercel `chat-agent`) 에서, PC 크롬 + 아이폰(사파리·크롬). 유료 호출이 드는 TC 는 회원 계정으로(GPT-6 luna 기준 전체 약 $0.03~0.05)

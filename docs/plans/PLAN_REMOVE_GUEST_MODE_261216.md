@@ -2,7 +2,7 @@
 
 - 작성일: 2026-12-16 KST
 - 기준 브랜치: `dev` (`904b4da`)
-- 상태: **기획 확정 대기 (구현 전)**
+- 상태: **12-22 [PLAN_MEMBERS_ONLY_261222](PLAN_MEMBERS_ONLY_261222.md) 로 이어감** — 안 A 그대로, 하루 한도·대화 주소·12-22 데이터를 더함
 - 관련 문서: [REF_Auth](../guide/REF_Auth.md) · [REF_Security](../guide/REF_Security.md)
 
 ---

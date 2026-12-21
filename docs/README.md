@@ -4,7 +4,7 @@
 
 > 최종 갱신: 2026-12-20
 
-이 페이지는 현재 상태와 최근 작업을 찾는 문서 진입점이다. 장기 이력은 [DEV_HISTORY](DEV_HISTORY.md), 아직 남은 일은 [TODO](TODO.md), 실행 순서는 [PLAN_INDEX](plans/PLAN_INDEX.md)를 기준으로 한다.
+이 페이지는 현재 상태와 최근 작업을 찾는 문서 진입점이다. 장기 이력은 [DEV_HISTORY](DEV_HISTORY.md), 아직 남은 일은 [TODO](TODO.md), 실행 순서는 [PLAN_INDEX](plans/PLAN_INDEX.md), **사람이 화면·기기로 확인할 TC 와 결과는 [tc/](tc/README.md)**(확인 필요 [TC_PENDING](tc/TC_PENDING.md) · 결과 [TC_RESULTS](tc/TC_RESULTS.md))를 기준으로 한다.
 
 ## 현재 상태
 
@@ -30,6 +30,7 @@
 
 ## 최근 문서
 
+- **2026-12-22** — [사용자 확인 TC 폴더](tc/README.md) — 계획서·DEV 로그·TODO 에 흩어진 TC 를 확인 필요(이번 배포 → 막힌 기능 → 새 기능 → 밀린 것)와 결과(날짜순)로 모음
 - **2026-12-20** — [공개 저장소 보안 점검](logs/2026/12/DEV_261220.md) — 이력 포함 실제 키 0건, `.gitignore` `.env*` 로 넓힘, `.env.example`·README·guide 현행화
 - **2026-12-19** — [운영 전환·배포 흐름](logs/2026/12/DEV_261219.md) — `chat-gem` 을 dev 프로젝트로(안 B), dev=Preview → main PR=운영, Vercel 이름 `chat-agent`, kordoc zod override, biosim 압축·arXiv 제목 검색·GPT 답 길이 실측
 - **2026-11-15** — [UI 실측 · 출처 칩 44px](plans/PLAN_UI_MEASURE_261115.md) — 출처 바 미리보기(`/dev/source-bar-preview`)로 실측, 칩 34.5px → 44px(전 기기, A안). 11-15 배포 확인: 접힌 바·출처 창(데스크톱·모바일) 정상

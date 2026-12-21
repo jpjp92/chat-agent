@@ -34,5 +34,8 @@ check('html 위→아래 그라데이션', /html \{[^}]*background: linear-gradi
 check('body 배경 없음(html 이 비치게)', !/<body className="[^"]*\bbg-/.test(layout));
 check('theme-color 를 --edge-top 으로, 테마 바뀔 때', /getPropertyValue\('--edge-top'\)[\s\S]{0,400}meta\.content = top;\s*\}, \[isDark\]\);/.test(app));
 
+// 다크 페이지 안 Google 로그인 버튼(iframe) — 색 체계가 어긋나면 흰 사각형 바탕(12-22)
+check('Google 버튼 감싸개는 color-scheme 라이트', /\[color-scheme:light\] w-full min-h-\[44px\]/.test(read('components/GoogleIdButton.tsx')));
+
 console.log(`\n${pass}/${pass + fail} 통과`);
 if (fail) process.exit(1);

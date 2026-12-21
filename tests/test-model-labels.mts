@@ -31,7 +31,8 @@ const check = (name: string, condition: boolean, detail = '') => {
 type L10n = Record<Language, string>;
 
 const GOLDEN_SECTIONS: Record<string, L10n> = {
-    gemini: { ko: 'Google Gemini', en: 'Google Gemini', es: 'Google Gemini', fr: 'Google Gemini' },
+    // 12-22 사용자 요청으로 회사 이름만(Google·OpenAI) — 메뉴 제목 칩
+    gemini: { ko: 'Google', en: 'Google', es: 'Google', fr: 'Google' },
     openai: { ko: 'OpenAI', en: 'OpenAI', es: 'OpenAI', fr: 'OpenAI' },
     // legacy(이전 모델) 섹션과 3.5·2.5·5.4 mini 는 11-13 화면에서 내렸다 — 골든은 화면에 나가는 것만 담는다
 };

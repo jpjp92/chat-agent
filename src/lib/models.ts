@@ -32,7 +32,7 @@ export const pickLabel = (value: Localized, language: Language): string =>
   typeof value === 'string' ? value : (value[language] ?? value.ko);
 
 const ALL_CHAT_MODEL_SECTIONS: ReadonlyArray<{ id: string; label: Localized }> = [
-  { id: 'gemini', label: 'Google Gemini' },
+  { id: 'gemini', label: 'Google' },
   { id: 'openai', label: 'OpenAI' },
   {
     id: 'legacy',
