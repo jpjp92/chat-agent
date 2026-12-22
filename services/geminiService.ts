@@ -1,14 +1,22 @@
 import { Message, MessageAttachment, Language, GroundingSource } from "../types";
 import { getAccessToken } from "../lib/supabase/client";
-import { GUEST_LIMIT_ERROR } from "../lib/limits";
+import { AUTH_REQUIRED, QUOTA_REACHED_ERROR, type ChatFamily } from "../lib/limits";
 import { DEFAULT_CHAT_MODEL } from "../src/lib/models";
 import { reportClientError } from "../src/lib/client-error";
 
-/** 게스트 메시지 한도 초과. 호출부가 토스트 대신 로그인 모달을 띄우도록 구분한다. */
-export class GuestLimitError extends Error {
+/** 오늘 이 모델 계열 한도를 다 씀(429). 호출부가 오류 토스트 대신 "다른 모델로 계속" 안내를 띄운다. */
+export class QuotaReachedError extends Error {
+  constructor(readonly family: ChatFamily) {
+    super(QUOTA_REACHED_ERROR);
+    this.name = 'QuotaReachedError';
+  }
+}
+
+/** 로그인이 필요함(401 auth_required — 세션 없음·만료·옛 익명 세션). 호출부가 로그인 창을 연다. */
+export class AuthRequiredError extends Error {
   constructor() {
-    super(GUEST_LIMIT_ERROR);
-    this.name = 'GuestLimitError';
+    super(AUTH_REQUIRED);
+    this.name = 'AuthRequiredError';
   }
 }
 
@@ -147,7 +155,7 @@ export const updateSessionTitle = async (sessionId: string, title: string) => {
 /**
  * URL에서 직접 텍스트 또는 파일을 추출 (백엔드 프록시 이용)
  */
-export const fetchUrlData = async (url: string): Promise<{ isPdf?: boolean, content: string, pdfText?: string }> => {
+export const fetchUrlData = async (url: string): Promise<{ isPdf?: boolean, content: string, pdfText?: string, quota?: boolean }> => {
   const controller = new AbortController();
   // 65초: Brunch direct 최대 10s + OpenAI URL 추출 최대 45s + 네트워크 여유.
   // 성공 결과는 url_cache에 저장되므로 이후 요청은 즉시 반환된다.
@@ -161,6 +169,8 @@ export const fetchUrlData = async (url: string): Promise<{ isPdf?: boolean, cont
     });
     // 401 이면 링크 내용 없이 답하게 돼 화면에선 드러나지 않는다 → 서버 로그로 남긴다.
     if (response.status === 401) reportClientError('auth.route', null, { status: 401, body: 'fetch-url' });
+    // 하루 한도 — 링크 없이 답하게 되므로 호출부가 안내한다
+    if (response.status === 429) return { isPdf: false, content: '', quota: true };
     const data = await response.json();
     return { isPdf: data.isPdf, content: data.content || "", pdfText: data.pdfText || undefined };
   } catch (error) {
@@ -342,11 +352,12 @@ export const streamChatResponse = async (
         const ct = response.headers.get('content-type') || '';
         if (ct.includes('application/json')) {
           const errorData = await response.json();
-          // 게스트 횟수 초과는 에러 토스트가 아니라 로그인 유도로 이어져야 한다.
-          if (errorData.error === GUEST_LIMIT_ERROR) throw new GuestLimitError();
+          // 한도 초과·로그인 필요는 오류 문구가 아니라 각자 안내(다른 모델 권유·로그인 창)로 이어져야 한다.
+          if (errorData.error === QUOTA_REACHED_ERROR) throw new QuotaReachedError(errorData.family === 'gpt' ? 'gpt' : 'gemini');
+          if (response.status === 401) throw new AuthRequiredError();
         }
       } catch (e) {
-        if (e instanceof GuestLimitError) throw e;
+        if (e instanceof QuotaReachedError || e instanceof AuthRequiredError) throw e;
       }
       console.error('[Chat API] Non-success response hidden from UI', { status: response.status });
       throw new UserFacingChatError(CHAT_REQUEST_FAILED[language] || CHAT_REQUEST_FAILED.ko);
@@ -414,9 +425,9 @@ export const streamChatResponse = async (
       onCutOff();
       return;
     }
-    // 게스트 한도 초과는 실패가 아니라 정상 전환 신호다. 콘솔을 시끄럽게 하지 않고
-    // 그대로 전파해 useChatStream 이 로그인 모달을 띄우게 한다.
-    if (error instanceof GuestLimitError) throw error;
+    // 하루 한도·로그인 필요는 실패가 아니라 안내 신호다. 콘솔을 시끄럽게 하지 않고
+    // 그대로 전파해 useChatStream 이 안내(다른 모델로 계속)·로그인 창을 띄우게 한다.
+    if (error instanceof QuotaReachedError || error instanceof AuthRequiredError) throw error;
     console.error("Chat streaming failed", error);
     throw error;
   } finally {

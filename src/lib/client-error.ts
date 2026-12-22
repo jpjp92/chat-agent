@@ -4,7 +4,6 @@
 
 type ClientErrorScope =
     | 'upload'
-    | 'auth.link'
     | 'auth.idToken'
     | 'auth.kakao'
     | 'auth.signIn'

@@ -70,33 +70,10 @@ export function consumeOAuthError(): string | null {
 }
 
 /**
- * 세션을 보장한다. 없으면 익명 로그인으로 게스트를 만든다.
- *
- * 진행 중인 로그인을 공유하는 게 핵심이다. React StrictMode 는 dev 에서 effect 를
- * 두 번 실행하는데, 두 실행이 각자 getSession()→null 을 보고 signInAnonymously() 를
- * 부르면 **익명 유저가 두 명 생기고 하나는 고아가 된다**(실제로 발생함).
- * 익명 로그인은 IP당 시간당 30회 제한이고 자동 정리가 없어 그대로 남는다.
+ * 지금 로그인한 사용자 id — 없으면 null(로그아웃 상태, 오류 아님).
+ * 익명 게스트를 만들지 않는다 — 회원 전용(PLAN_MEMBERS_ONLY_261222). 전에는 첫 방문마다 익명 계정이 생겼다.
  */
-let signInInFlight: Promise<string | null> | null = null;
-
-export async function ensureSession(): Promise<string | null> {
-    const supabase = getSupabaseClient();
-
-    const { data } = await supabase.auth.getSession();
-    if (data.session?.user) return data.session.user.id;
-
-    if (!signInInFlight) {
-        signInInFlight = (async () => {
-            // 대기 사이에 다른 호출이 세션을 만들었을 수 있다.
-            const { data: again } = await supabase.auth.getSession();
-            if (again.session?.user) return again.session.user.id;
-
-            const { data: signed, error } = await supabase.auth.signInAnonymously();
-            if (error) throw new Error(`Anonymous sign-in failed: ${error.message}`);
-            return signed.user?.id ?? null;
-        })().finally(() => {
-            signInInFlight = null;
-        });
-    }
-    return signInInFlight;
+export async function getSessionUserId(): Promise<string | null> {
+    const { data } = await getSupabaseClient().auth.getSession();
+    return data.session?.user?.id ?? null;
 }

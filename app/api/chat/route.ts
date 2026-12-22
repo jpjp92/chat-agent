@@ -1,6 +1,7 @@
 import { NextRequest, after } from 'next/server';
 import { createRouteClient, unauthorized, isAuthError } from '../../../lib/supabase/route';
-import { GUEST_MESSAGE_LIMIT, GUEST_LIMIT_ERROR } from '../../../lib/limits';
+import { AUTH_REQUIRED } from '../../../lib/limits';
+import { chatFamilyOf, consumeChatQuota, refundChatQuota, QUOTA_REACHED_ERROR } from '../../../server/chat-quota';
 import { getSystemInstruction } from '../../../server/agent/prompt';
 import { hasVideoPart } from '../../../server/agent/video-turn';
 import { toLangName, pickByLang, type LangName } from '../../../server/agent/lang';
@@ -11,7 +12,7 @@ import { runWithTurnSignal } from '../../../server/turn-abort';
 import { runWithKeyTier } from '../../../server/key-tier';
 import { HumanMessage } from '@langchain/core/messages';
 import { buildHistoryMessages, deriveLastTurnSearched, deriveLastTurnSourceLabels } from '../../../server/agent/history';
-import { classifyChatError, forGuest, type ChatErrorType } from '../../../server/chat-error-policy';
+import { classifyChatError, type ChatErrorType } from '../../../server/chat-error-policy';
 import { sanitizeActiveCards, sanitizeCardContexts } from '../../../server/agent/card-tool-output';
 import { createStreamDispatch, type DispatchState } from '../../../server/agent/stream-dispatch';
 import { weatherQuickAnswer } from '../../../server/agent/weather-answer';
@@ -42,7 +43,6 @@ const CHAT_ERRORS: Record<ChatErrorType, Record<string, string>> = {
   openai_quota:    { ko: 'GPT 토큰 할당량이 모두 소진되었습니다. 나중에 다시 시도해주세요.', en: 'The GPT token quota has been exhausted. Please try again later.', es: 'La cuota de tokens de GPT se ha agotado. Inténtelo de nuevo más tarde.', fr: 'Le quota de jetons GPT est épuisé. Veuillez réessayer plus tard.' },
   unavailable:     { ko: '서버가 일시적으로 불안정합니다. 잠시 후 다시 시도해주세요.', en: 'Server temporarily unavailable. Please try again shortly.', es: 'Servidor temporalmente no disponible. Por favor, inténtelo de nuevo.', fr: 'Serveur temporairement indisponible. Veuillez réessayer.' },
   auth:            { ko: '인증 오류가 발생했습니다. 관리자에게 문의해주세요.', en: 'Authentication error. Please contact the administrator.', es: 'Error de autenticación. Por favor, contacte al administrador.', fr: "Erreur d'authentification. Veuillez contacter l'administrateur." },
-  guest_capacity:  { ko: '지금은 무료 이용량이 많아 응답하지 못했습니다. 로그인 후 사용해주세요.', en: 'Free usage is at capacity right now. Please sign in to continue.', es: 'El uso gratuito está al límite en este momento. Inicie sesión para continuar.', fr: "L'utilisation gratuite est saturée pour le moment. Veuillez vous connecter pour continuer." },
   safety:          { ko: '안전 정책에 의해 응답이 차단되었습니다. 질문을 다르게 표현해보세요.', en: 'Response blocked by safety policy. Please rephrase your question.', es: 'Respuesta bloqueada por política de seguridad. Reformule su pregunta.', fr: 'Réponse bloquée par la politique de sécurité. Reformulez votre question.' },
   generic:         { ko: '응답 생성 중 문제가 발생했습니다. 다시 시도해주세요.', en: 'Failed to generate a response. Please try again.', es: 'Error al generar la respuesta. Por favor, inténtelo de nuevo.', fr: 'Échec de la génération de la réponse. Veuillez réessayer.' },
 };
@@ -60,14 +60,11 @@ export async function POST(req: NextRequest) {
   const saver = createMessageSaver({ traceId, insert: (row) => db.from('chat_messages').insert(row) });
   after(() => saver.settle());
 
-  // 게스트 횟수 제한 — LLM 을 호출하기 전에 막는다. 목적은 회원 전환이 아니라
-  // 무료 키의 일일 할당량(RPD) 방어다. 소진되면 소유자 본인이 24시간 못 쓴다.
-  //
-  // is_guest / message_count 는 컬럼 레벨 GRANT 로 사용자가 쓸 수 없고 트리거만 기록한다.
-  // message_count 는 증가 전용이라 세션을 지워도 리셋되지 않는다. 따라서 신뢰할 수 있다.
+  // 회원 전용(PLAN_MEMBERS_ONLY_261222) — 게스트(옛 익명 세션)는 LLM 을 부르기 전에 401.
+  // is_guest 는 컬럼 레벨 GRANT 로 사용자가 쓸 수 없다. 하루 한도는 아래 consumeChatQuota 가 센다.
   const { data: profile, error: profileError } = await db
     .from('profiles')
-    .select('is_guest, message_count')
+    .select('id, is_guest, plan')
     .maybeSingle();
 
   if (profileError) {
@@ -80,12 +77,7 @@ export async function POST(req: NextRequest) {
   // 프로필 없음 = 공개 anon 키를 Bearer 로 보낸 요청(유효 JWT·role=anon → RLS 로 빈 결과).
   // 통과시키면 게스트 한도를 우회한다. 정상 유저는 가입 트리거로 항상 행이 있다.
   if (!profile) return unauthorized();
-  if (profile.is_guest && (profile.message_count ?? 0) >= GUEST_MESSAGE_LIMIT) {
-    return Response.json(
-      { error: GUEST_LIMIT_ERROR, limit: GUEST_MESSAGE_LIMIT },
-      { status: 403 },
-    );
-  }
+  if (profile.is_guest !== false) return Response.json({ error: 'Login required', reason: AUTH_REQUIRED }, { status: 401 });
 
   const encoder = new TextEncoder();
   const { prompt, history, language, attachment, attachments, webContent, session_id, model, timeZone, movieContext, activeCards, cardContexts } = await req.json();
@@ -94,9 +86,19 @@ export async function POST(req: NextRequest) {
   const finalModel = resolveChatModel(model);
   const publicLang = (['ko', 'en', 'es', 'fr'].includes(language)) ? language : 'ko';
 
-  // 회원만 유료 키를 먼저 쓴다(PLAN_GEMINI_PAID_FIRST_261004 §2-1). 게스트는 무료 로테이션.
+  // 하루 한도 — 사용자가 고른 모델의 계열로 한 턴 차감(스트림 열기 전 — 429 를 상태코드로 돌려줄 수 있게).
+  // 서버 오류로 답을 못 받은 턴은 finally 에서 되돌린다(■ 로 멈춘 턴은 센다)
+  const family = chatFamilyOf(finalModel);
+  const quota = await consumeChatQuota(db, family, traceId, profile.plan);
+  if (!quota.allowed) {
+    if (quota.reason === 'quota') return Response.json({ error: QUOTA_REACHED_ERROR, family, used: quota.used, limit: quota.limit }, { status: 429 });
+    if (quota.reason === 'unavailable') return Response.json({ error: 'Quota check unavailable' }, { status: 503 });
+    return Response.json({ error: 'Login required', reason: AUTH_REQUIRED }, { status: 401 });
+  }
+
+  // 회원은 유료 키 먼저(PLAN_GEMINI_PAID_FIRST_261004 §2-1). 무료 키로 넘어가지 않는 건 GEMINI_PAID_ONLY 스위치(server/config.ts).
   // start 는 생성자 안에서 동기 호출되므로 생성을 감싸면 그래프 실행 전체가 이 등급을 물려받는다.
-  const keyTier = profile.is_guest === false ? 'paid-first' : 'free';
+  const keyTier = 'paid-first';
   // 응답 중지(■)·연결 끊김 — 모델 호출까지 이어 생성을 멈추고, 그때까지 나간 본문만 저장한다(PLAN_STOP_RESPONSE_261218)
   const stop = new AbortController();
   const onClientAbort = () => stop.abort();
@@ -308,9 +310,9 @@ export async function POST(req: NextRequest) {
           // 원문은 싣지 않는다 — 입력 일부·모델 출력·URL 이 섞여 온다. 분류 오진은 표지(markers)와 traceId(LangSmith)로 쫓는다
           traceId, model: finalModel, ...errLogFields(error),
         });
-        const errorType = forGuest(classifyChatError(error, {
+        const errorType = classifyChatError(error, {
           geminiDailyQuota: isDailyQuotaError(error) || isAllKeysDailyExhausted(),
-        }), profile.is_guest === true);
+        });
         sendEvent({ error: CHAT_ERRORS[errorType][publicLang] });
         turnOutcome = 'error';
         turnErr = error;
@@ -325,6 +327,8 @@ export async function POST(req: NextRequest) {
           downgradeBy: ts?.turn.downgradeBy, smilesDropped: ts?.turn.smilesDropped,
         });
         attachTurnMeta(traceId, turnLogFields);
+        // 답을 못 받은 턴(오류·빈 답·URL 읽기 실패)은 한도에서 되돌린다(응답을 막지 않게 뒤에서)
+        if ((turnOutcome === 'error' || turnOutcome === 'empty' || turnOutcome === 'url_fetch_failed') && quota.counted) after(() => refundChatQuota(profile.id, family, traceId));
         clearInterval(heartbeatInterval);
         req.signal.removeEventListener('abort', onClientAbort);
         try { controller.close(); } catch { /* 취소된 스트림은 이미 닫혀 있다 */ }

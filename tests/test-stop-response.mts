@@ -89,7 +89,7 @@ const svc = src('../services/geminiService.ts');
 check('요청 함수: 사용자 중지는 무활동 중단보다 먼저 — 던지지 않고 끝냄', /if \(stoppedByUser\) return;\s*if \(error\.name === 'AbortError'\)/.test(svc));
 const hook = src('../src/hooks/useChatStream.ts');
 check('훅: 중지면 재시도 안 함·중지 표시·오류 안내 안 함', /if \(stop\.signal\.aborted\) throw firstError;/.test(hook)
-    && /isStopped: true/.test(hook) && /if \(stop\.signal\.aborted\) markStopped\(\);\s*\/\/[^\n]*\n\s*else if \(error instanceof GuestLimitError\)/.test(hook) && /stopStreaming,/.test(hook));
+    && /isStopped: true/.test(hook) && /if \(stop\.signal\.aborted\) markStopped\(\);\s*\/\/[^\n]*\n\s*else if \(error instanceof QuotaReachedError \|\| error instanceof AuthRequiredError\)/.test(hook) && /stopStreaming,/.test(hook));
 const input = src('../components/ChatInput.tsx');
 check('입력창: 응답 중엔 같은 자리에 중지 버튼(type=button)', /isResponding && onStop \?/.test(input) && /type="button"\s*onClick=\{onStop\}/.test(input) && /fa-stop/.test(input));
 check('App: 입력창 두 곳 모두 중지 연결', (src('../App.tsx').match(/onStop=\{stopStreaming\}/g) ?? []).length === 2);

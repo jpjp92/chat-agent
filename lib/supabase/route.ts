@@ -92,7 +92,7 @@ export function unauthorized(): Response {
 export async function requireProfile(
     req: Request,
     tag: string,
-): Promise<{ db: SupabaseClient; userId: string; isGuest: boolean; res?: undefined } | { res: Response }> {
+): Promise<{ db: SupabaseClient; userId: string; res?: undefined } | { res: Response }> {
     const db = createRouteClient(req);
     if (!db) return { res: unauthorized() };
     const { data, error } = await db.from('profiles').select('id, is_guest').maybeSingle();
@@ -101,6 +101,7 @@ export async function requireProfile(
         return { res: unauthorized() };
     }
     if (!data?.id) return { res: unauthorized() };
-    // isGuest — 회원이면 유료 Gemini 키를 먼저 쓰게 하는 데 쓴다(server/key-tier.ts).
-    return { db, userId: data.id as string, isGuest: data.is_guest !== false };
+    // 회원 전용(PLAN_MEMBERS_ONLY_261222) — 옛 익명 세션은 로그인 필요. is_guest 는 사용자가 못 쓰는 컬럼
+    if (data.is_guest !== false) return { res: Response.json({ error: 'Login required', reason: 'auth_required' }, { status: 401 }) };
+    return { db, userId: data.id as string };
 }

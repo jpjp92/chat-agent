@@ -12,8 +12,11 @@ import WelcomeMessage from './components/WelcomeMessage';
 import SuggestChips from './components/SuggestChips';
 import ChatArea from './components/ChatArea';
 import { UserProfile, Language, MessageAttachment } from './types';
-import { useAuthSession, lastOAuthProvider } from './src/hooks/useAuthSession';
-import { consumeOAuthError } from './lib/supabase/client';
+import { useAuthSession } from './src/hooks/useAuthSession';
+import { consumeOAuthError, getSupabaseClient } from './lib/supabase/client';
+import { restoreAuthReturnPath, stashAuthReturn, takeAuthReturn } from './src/lib/auth-return';
+import { routeFromPath } from './lib/chat-route';
+import type { ChatFamily } from './lib/limits';
 import { useChatSessions } from './src/hooks/useChatSessions';
 import { useChatStream } from './src/hooks/useChatStream';
 import { resolveStoredModel, type ChatModelId } from './src/lib/models';
@@ -137,22 +140,17 @@ const App: React.FC = () => {
     avatarUrl: 'https://ui-avatars.com/api/?name=U&background=6366f1&color=fff&rounded=true&bold=true'
   });
 
-  const { currentUser, isAuthLoading, isSigningOut, updateProfile, linkGoogle, signInWithGoogle, linkGoogleIdToken, signInGoogleIdToken, linkKakao, signInWithKakao, signOut, hydratedUserProfile } = useAuthSession();
-  // null 이면 닫힘. 'limit' = 한도 도달 자동 유도, 'save' = 설정에서 사용자가 직접 연 경우.
-  const [authModalReason, setAuthModalReason] = useState<'save' | 'limit' | null>(null);
-  // OAuth 리다이렉트 **후** 거절은 예외가 아니라 URL 로 온다. 읽지 않으면 사용자는
-  // 아무 설명 없이 돌아와 같은 버튼을 다시 누르게 된다.
-  const [linkConflict, setLinkConflict] = useState(false);
+  const { currentUser, isAuthLoading, isSigningOut, updateProfile, signInWithGoogle, signInGoogleIdToken, signInWithKakao, signOut, hydratedUserProfile } = useAuthSession();
+  // 카카오 로그인은 `/` 로 돌아온다 — 보던 대화 주소로 되돌리기. 대화 목록 훅이 처음 주소를 읽기 **전**이어야 해서 여기(아래 useChatSessions 보다 위)
+  useState(() => { restoreAuthReturnPath(); return 0; });
+  // null 이면 닫힘. 'send' = 보내기·첨부를 눌러서, 'login' = 계정 메뉴·대화 주소에서.
+  const [authModalReason, setAuthModalReason] = useState<'send' | 'login' | null>(null);
+  const signedOut = !currentUser;
 
   useEffect(() => {
+    // OAuth 리다이렉트 뒤 오류(취소·거절)는 예외가 아니라 URL 로 온다 — 읽고 주소에서 지운다
     const code = consumeOAuthError();
-    if (!code) return;
-    if (code === 'identity_already_exists') {
-      setLinkConflict(true);
-      setAuthModalReason('save');
-    } else {
-      console.error('[Auth] OAuth 리다이렉트 에러:', code);
-    }
+    if (code) console.error('[Auth] OAuth 리다이렉트 에러:', code);
   }, []);
   const {
     sessions,
@@ -175,26 +173,74 @@ const App: React.FC = () => {
     onError: (message) => showToast(message, 'error'),
   });
 
-  // 게스트가 승계할 실데이터가 있는가 — 빈 기본 세션('New Chat' + 메시지 0)이 아닌
-  // 세션이 하나라도 있으면 참. 게스트 데이터는 전부 이 브라우저 안에 있으므로
-  // 클라이언트 sessions 상태가 실시간 진실이다(profiles.message_count 는 로드 시점
-  // 값이라 대화 직후엔 stale → 그걸 쓰면 대화한 게스트가 고아가 된다).
-  // 빈 New Chat 은 로드 시 자동 생성돼 sessions.length 는 항상 ≥1이라 개수로는 못 센다.
-  const guestHasData = sessions.some(s => !(s.title === 'New Chat' && s.messages.length === 0));
-  // link 는 **게스트**에게만. guestHasData 는 정식 사용자에게도 참이다(자기 대화) — 정식 사용자가
-  // 이 모달에 오면 지금 계정에 다른 Google 신원이 붙는다 → DEV_261011 §5
-  const shouldLinkGuest = (currentUser?.is_guest ?? true) && guestHasData;
-
-  // 게스트는 언젠가 로그인 모달을 연다 — GIS 스크립트를 한가할 때 미리 받아 두면 모달에서 구글 버튼이 카카오보다 늦게 뜨지 않는다
-  const isGuest = currentUser?.is_guest ?? true;
+  // 로그인 전이면 언젠가 로그인 창을 연다 — GIS 스크립트를 한가할 때 미리 받아 두면 창에서 구글 버튼이 카카오보다 늦게 뜨지 않는다
   useEffect(() => {
-    if (!isGuest || isAuthLoading) return;
+    if (!signedOut || isAuthLoading) return;
     const run = () => { loadGoogleIdentity().catch(() => { /* 실패해도 모달에서 다시 시도하고, 안 되면 리다이렉트 버튼 */ }); };
     const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
     if (w.requestIdleCallback) { const id = w.requestIdleCallback(run, { timeout: 4000 }); return () => w.cancelIdleCallback?.(id); }
     const t = setTimeout(run, 2000);
     return () => clearTimeout(t);
-  }, [isGuest, isAuthLoading]);
+  }, [signedOut, isAuthLoading]);
+
+  // 로그인 전에 대화 주소(/c/…)로 들어오면 로그인 창 — 로그인 뒤 같은 주소로 돌아와 그 대화가 열린다
+  useEffect(() => {
+    if (isAuthLoading || !signedOut) return;
+    const path = window.location.pathname;
+    if (routeFromPath(path).kind !== 'chat') return;
+    stashAuthReturn({ path });
+    setAuthModalReason('login');
+  }, [isAuthLoading, signedOut]);
+
+  /** 로그인 창 — 쓰던 질문·모델·보던 대화 주소를 붙잡아 둔다(카카오는 `/` 로 돌아온다). 질문은 입력칸에 그대로 */
+  const askLogin = (draft?: string) => {
+    const path = window.location.pathname;
+    stashAuthReturn({ draft, model: selectedModel, path: routeFromPath(path).kind === 'chat' ? path : undefined });
+    if (draft) setPrefill({ text: draft, ts: Date.now() });
+    setIsSidebarOpen(false);
+    setAuthModalReason(draft ? 'send' : 'login');
+  };
+
+  // 로그인된 뒤 한 번 — 붙잡아 둔 질문·모델을 되살린다(자동 전송은 하지 않는다)
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    const back = takeAuthReturn();
+    if (back?.model) handleModelChange(resolveStoredModel(back.model));
+    if (back?.draft) setPrefill({ text: back.draft, ts: Date.now() });
+    // 로그인 직후 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id]);
+
+  // 오늘 남은 횟수(계정 메뉴) — 한도 없는 계열은 빠진다. 로그인 때·답이 끝날 때 다시 읽는다
+  const [quotaLeft, setQuotaLeft] = useState<{ gpt?: number; gemini?: number } | null>(null);
+  const refreshQuota = async (): Promise<{ gpt?: number; gemini?: number } | null> => {
+    if (!currentUser?.id) { setQuotaLeft(null); return null; }
+    const { data, error } = await getSupabaseClient().rpc('get_chat_quota');
+    if (error || !data) { setQuotaLeft(null); return null; }
+    const left = (f: { used?: number; limit?: number | null } | undefined) =>
+      f && typeof f.limit === 'number' ? Math.max(0, f.limit - (f.used ?? 0)) : undefined;
+    const next = { gpt: left(data.gpt), gemini: left(data.gemini) };
+    setQuotaLeft(next);
+    return next;
+  };
+
+  // 다른 계열도 0 이면 바꾸라는 안내가 틀리다 — 그땐 다시 채워지는 시각(KST 0시, 사용량이 KST 날짜로 나뉜다)을 알린다
+  const quotaMessage = (family: ChatFamily, otherLeft: number | undefined) => {
+    const other = family === 'gemini' ? 'GPT' : 'Gemini';
+    const name = family === 'gemini' ? 'Gemini' : 'GPT';
+    if (otherLeft === 0) return {
+      ko: '오늘 한도를 다 썼어요 · 자정에 다시 채워져요',
+      en: "Today's limit reached · Resets at midnight KST",
+      es: 'Límite de hoy alcanzado · Se renueva a medianoche (KST)',
+      fr: 'Limite du jour atteinte · Renouvelée à minuit (KST)',
+    }[language] ?? '';
+    return {
+      ko: `오늘 ${name} 한도를 다 썼어요 · ${other}로 계속할 수 있어요`,
+      en: `Today's ${name} limit reached · Continue with ${other}`,
+      es: `Límite de ${name} de hoy alcanzado · Continúa con ${other}`,
+      fr: `Limite ${name} du jour atteinte · Continuez avec ${other}`,
+    }[language] ?? '';
+  };
 
 
 
@@ -223,8 +269,19 @@ const App: React.FC = () => {
     language,
     selectedModel,
     onError: (message) => showToast(message, 'error'),
-    onGuestLimit: () => setAuthModalReason('limit'),
+    onQuota: (family, content) => {
+      setPrefill({ text: content, ts: Date.now() });
+      void refreshQuota().then(left => showToast(quotaMessage(family, family === 'gemini' ? left?.gpt : left?.gemini), 'info'));
+    },
+    onAuthRequired: (content) => askLogin(content),
   });
+
+  // 로그인 때·답이 끝날 때 남은 횟수를 다시 읽는다
+  useEffect(() => {
+    if (isTyping) return;
+    void refreshQuota();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser?.id, isTyping]);
 
   useEffect(() => {
     const savedLang = localStorage.getItem('gemini_language') as Language;
@@ -272,6 +329,8 @@ const App: React.FC = () => {
     attachment?: MessageAttachment,
     attachments: MessageAttachment[] = [],
   ) => {
+    // 회원 전용 — 로그인 전이면 보내지 않고 로그인 창. 질문은 입력칸에 그대로 되돌린다(첨부는 다시 골라야 한다)
+    if (signedOut) { askLogin(message); return; }
     setPrefill(null);
     return handleSendMessage(message, attachment, attachments);
   };
@@ -337,20 +396,6 @@ const App: React.FC = () => {
     return <LoadingScreen message={outMsg} />;
   }
 
-  if (!currentUser && !isAuthLoading) {
-    const errMsg = language === 'es' ? 'Error de conexión.' : language === 'fr' ? 'Erreur de connexion.' : language === 'en' ? 'Connection failed.' : '연결에 실패했습니다.';
-    return (
-      <LoadingScreen message={errMsg}>
-        <button
-          onClick={() => window.location.reload()}
-          className="mt-4 px-5 py-2 rounded-full bg-indigo-500 hover:bg-indigo-600 active:scale-95 transition text-white text-sm font-medium shadow"
-        >
-          {language === 'es' ? 'Reintentar' : language === 'fr' ? 'Réessayer' : language === 'en' ? 'Retry' : '다시 시도'}
-        </button>
-      </LoadingScreen>
-    );
-  }
-
   const isWelcome = !currentSession || currentSession.messages.length === 0;
 
   return (
@@ -396,9 +441,10 @@ const App: React.FC = () => {
           userProfile={userProfile}
           onUpdateProfile={handleUpdateProfile}
           showToast={showToast}
-          isGuest={currentUser?.is_guest ?? true}
+          signedOut={signedOut}
+          quotaLeft={quotaLeft}
           userEmail={currentUser?.email}
-          onLogin={() => { setIsSidebarOpen(false); setAuthModalReason('save'); }}
+          onLogin={() => askLogin()}
           onSignOut={signOut}
           language={language}
           onLanguageChange={handleLanguageChange}
@@ -425,9 +471,10 @@ const App: React.FC = () => {
             userProfile={userProfile}
             onUpdateProfile={handleUpdateProfile}
             showToast={showToast}
-            isGuest={currentUser?.is_guest ?? true}
+            signedOut={signedOut}
+            quotaLeft={quotaLeft}
             userEmail={currentUser?.email}
-            onLogin={() => { setIsSidebarOpen(false); setAuthModalReason('save'); }}
+            onLogin={() => askLogin()}
             onSignOut={signOut}
             language={language}
             onLanguageChange={handleLanguageChange}
@@ -536,26 +583,12 @@ const App: React.FC = () => {
 
       <AuthModal
         isOpen={authModalReason !== null}
-        reason={authModalReason ?? 'save'}
-        onClose={() => { setAuthModalReason(null); setLinkConflict(false); }}
-        guestName={userProfile.name}
-        guestAvatarUrl={userProfile.avatarUrl}
-        // "승계할 실데이터가 있나"는 세션 개수가 아니라 message_count 로 판정한다.
-        // 빈 New Chat 세션이 로드 시 자동 생성돼 sessions.length 는 항상 ≥1 이다 → DEV_260719
-        sessionCount={guestHasData ? sessions.length : 0}
-        // 승계할 게 없으면 연결이 아니라 로그인이다. 빈 게스트(= 캐시를 지운 사용자)에게
-        // linkIdentity 를 태우면, 이미 쓰던 계정을 고른 순간 충돌로 튕겨나갔다가
-        // "기존 계정으로 로그인"을 한 번 더 눌러야 한다. 잃을 게 없을 땐 처음부터 로그인으로.
-        onLink={shouldLinkGuest ? linkGoogle : signInWithGoogle}
-        // 충돌 재시도 — 방금 계정을 골라 돌아왔으니 select_account 를 빼 자동 통과시킨다(두 번 고르는 체감 제거).
-        // 리다이렉트 충돌은 **시도한 공급자**로 다시 로그인한다 — 카카오로 시도했는데 Google 로 보내면 엉뚱한 계정이 된다.
-        onSignIn={() => lastOAuthProvider() === 'kakao' ? signInWithKakao() : signInWithGoogle({ chooseAccount: false })}
-        // ID 토큰 경로(GIS) — link/signIn 기준은 onLink 와 같다.
-        onCredential={shouldLinkGuest ? linkGoogleIdToken : signInGoogleIdToken}
-        onSignInWithCredential={signInGoogleIdToken}
+        reason={authModalReason ?? 'login'}
+        onClose={() => setAuthModalReason(null)}
+        onGoogleRedirect={signInWithGoogle}
+        onCredential={signInGoogleIdToken}
+        onKakao={signInWithKakao}
         isDark={isDark}
-        onKakao={shouldLinkGuest ? linkKakao : signInWithKakao}
-        initialConflict={linkConflict}
         language={language}
       />
 

@@ -7,6 +7,7 @@ import type { MapPlace } from '../lib/geo/places';
 import { setChainShowtimes } from '../lib/movie-context';
 import { authedFetch } from '../services/geminiService';
 import { reportClientError } from '../src/lib/client-error';
+import { auxQuotaMessage } from '../src/lib/aux-quota-notice';
 
 /**
  * 영화 상영시간표 카드 — CGV·롯데시네마·메가박스.
@@ -17,7 +18,7 @@ import { reportClientError } from '../src/lib/client-error';
 
 interface Showtime { start: string; end: string; screen: string; screenFull?: string; left: number; total: number }
 interface MovieEntry { chain: string; cinema: string; movie: string; date: string; poster: string; rating: string; format: string; showtimes: Showtime[] }
-interface Payload { cinema?: string; movies?: number; total?: number; date?: string; list?: MovieEntry[]; ms?: number; cached?: boolean | string; age?: number; error?: string }
+interface Payload { cinema?: string; movies?: number; total?: number; date?: string; list?: MovieEntry[]; ms?: number; cached?: boolean | string; age?: number; error?: string; reason?: string }
 interface MovieData { region?: string; defaults?: Partial<Record<ChainKey, Branch>> }
 
 const MOVIE_CAP = 3;   // 체인당 최초 노출 영화 수 (나머지는 더보기)
@@ -35,7 +36,7 @@ type Lang = 'ko' | 'en' | 'es' | 'fr';
 const T: Record<Lang, Record<string, string>> = {
   ko: {
     pickBranch: '지점 선택', collapse: '접기', moreChips: '더보기 +{n}', moreMovies: '영화 {n}개 더보기',
-    fetchFail: '조회 실패', loading: '{branch} 조회 중', noShowtimes: '상영 회차 없음 (오늘/내일 모두)', noSearch: '검색 결과 없음', tomorrow: '내일',
+    fetchFail: '조회 실패', quota: auxQuotaMessage('showtimes', 'ko'), loading: '{branch} 조회 중', noShowtimes: '상영 회차 없음 (오늘/내일 모두)', noSearch: '검색 결과 없음', tomorrow: '내일',
     mapLabel: '영화관 위치 지도', noBranchShort: "'{region}'에는 지점이 없습니다", noBranchShortBare: '지점이 없습니다',
     noBranchLong: "{chain}는 '{region}' 지역에 지점이 없습니다. 위 목록에서 다른 지점을 선택할 수 있어요.",
     noBranchLongBare: '{chain}는 이 지역에 지점이 없습니다. 위 목록에서 다른 지점을 선택할 수 있어요.',
@@ -43,7 +44,7 @@ const T: Record<Lang, Record<string, string>> = {
   },
   en: {
     pickBranch: 'Select a location', collapse: 'Collapse', moreChips: 'More +{n}', moreMovies: 'Show {n} more films',
-    fetchFail: 'Lookup failed', loading: 'Loading {branch}', noShowtimes: 'No showtimes (today or tomorrow)', noSearch: 'No results', tomorrow: 'Tomorrow',
+    fetchFail: 'Lookup failed', quota: auxQuotaMessage('showtimes', 'en'), loading: 'Loading {branch}', noShowtimes: 'No showtimes (today or tomorrow)', noSearch: 'No results', tomorrow: 'Tomorrow',
     mapLabel: 'Theater map', noBranchShort: "No location in '{region}'", noBranchShortBare: 'No location',
     noBranchLong: "{chain} has no location in '{region}'. Pick another one from the list above.",
     noBranchLongBare: '{chain} has no location in this area. Pick another one from the list above.',
@@ -51,7 +52,7 @@ const T: Record<Lang, Record<string, string>> = {
   },
   es: {
     pickBranch: 'Elegir sede', collapse: 'Contraer', moreChips: 'Más +{n}', moreMovies: 'Ver {n} películas más',
-    fetchFail: 'Error de consulta', loading: 'Cargando {branch}', noShowtimes: 'Sin funciones (hoy ni mañana)', noSearch: 'Sin resultados', tomorrow: 'Mañana',
+    fetchFail: 'Error de consulta', quota: auxQuotaMessage('showtimes', 'es'), loading: 'Cargando {branch}', noShowtimes: 'Sin funciones (hoy ni mañana)', noSearch: 'Sin resultados', tomorrow: 'Mañana',
     mapLabel: 'Mapa de cines', noBranchShort: "Sin sedes en '{region}'", noBranchShortBare: 'Sin sedes',
     noBranchLong: "{chain} no tiene sedes en '{region}'. Elige otra en la lista de arriba.",
     noBranchLongBare: '{chain} no tiene sedes en esta zona. Elige otra en la lista de arriba.',
@@ -59,7 +60,7 @@ const T: Record<Lang, Record<string, string>> = {
   },
   fr: {
     pickBranch: 'Choisir un cinéma', collapse: 'Réduire', moreChips: 'Plus +{n}', moreMovies: 'Voir {n} films de plus',
-    fetchFail: 'Échec de la requête', loading: 'Chargement de {branch}', noShowtimes: "Aucune séance (ni aujourd'hui ni demain)", noSearch: 'Aucun résultat', tomorrow: 'Demain',
+    fetchFail: 'Échec de la requête', quota: auxQuotaMessage('showtimes', 'fr'), loading: 'Chargement de {branch}', noShowtimes: "Aucune séance (ni aujourd'hui ni demain)", noSearch: 'Aucun résultat', tomorrow: 'Demain',
     mapLabel: 'Carte des cinémas', noBranchShort: "Aucun cinéma à '{region}'", noBranchShortBare: 'Aucun cinéma',
     noBranchLong: "{chain} n'a aucun cinéma à '{region}'. Choisissez-en un autre dans la liste ci-dessus.",
     noBranchLongBare: "{chain} n'a aucun cinéma dans cette zone. Choisissez-en un autre dans la liste ci-dessus.",
@@ -298,6 +299,7 @@ const ChainSection: React.FC<{ chainKey: ChainKey; nm: string; color: string; in
         <span className="inline-flex items-center text-[11px] text-slate-500 dark:text-slate-400">
           {!branch ? (region ? fill(tt.noBranchShort, { region }) : tt.noBranchShortBare)
             : loading ? <>{fill(tt.loading, { branch: branch.nm })}<LoadingDots /></>
+            : payload?.reason === 'quota' ? tt.quota
             : payload?.error ? tt.fetchFail
             : `${payload?.cinema || branch.nm} · ${fill(tt.summary, { movies: payload?.movies || 0, total: payload?.total || 0 })}${at ? ` · ${fill(tt.at, { at })}` : ''}`}
         </span>
@@ -310,6 +312,8 @@ const ChainSection: React.FC<{ chainKey: ChainKey; nm: string; color: string; in
             </p>
           : loading
           ? <><SkeletonCard /><SkeletonCard /></>
+          : payload?.reason === 'quota'
+            ? <p className="text-xs text-slate-500 dark:text-slate-400 py-3">{tt.quota}</p>
           : payload?.error
             ? <p className="text-xs text-slate-500 dark:text-slate-400 py-3">{tt.fetchFail}: {payload.error}</p>
             : movies.length === 0
