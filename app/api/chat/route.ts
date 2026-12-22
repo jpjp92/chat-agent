@@ -328,7 +328,10 @@ export async function POST(req: NextRequest) {
         });
         attachTurnMeta(traceId, turnLogFields);
         // 답을 못 받은 턴(오류·빈 답·URL 읽기 실패)은 한도에서 되돌린다(응답을 막지 않게 뒤에서)
-        if ((turnOutcome === 'error' || turnOutcome === 'empty' || turnOutcome === 'url_fetch_failed') && quota.counted) after(() => refundChatQuota(profile.id, family, traceId));
+        // 되돌리기: 모델을 부르기 전에 끝난 URL 실패 턴, 또는 오류·빈 답인데 답 글이 하나도 안 나간 턴만 —
+        // 스트리밍 조각도 text 로 나가 firstTextMs 가 찍힌다. 일부를 받고 한도는 안 깎이는 길을 막는다
+        const noAnswer = turnOutcome === 'url_fetch_failed' || ((turnOutcome === 'error' || turnOutcome === 'empty') && firstTextMs === undefined);
+        if (noAnswer && quota.counted) after(() => refundChatQuota(profile.id, family, traceId));
         clearInterval(heartbeatInterval);
         req.signal.removeEventListener('abort', onClientAbort);
         try { controller.close(); } catch { /* 취소된 스트림은 이미 닫혀 있다 */ }
