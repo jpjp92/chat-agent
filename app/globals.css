@@ -62,7 +62,7 @@ html {
 .model-menu-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: rgba(124, 58, 237, 0.55) transparent;
-  scrollbar-gutter: stable;
+  /* 스크롤바 자리를 미리 비우지 않는다 — 보통은 스크롤 없이 다 들어가는데, 비워 두면 선택한 줄 배경이 오른쪽 끝에 닿지 않았다 */
 }
 
 .model-menu-scrollbar::-webkit-scrollbar {
