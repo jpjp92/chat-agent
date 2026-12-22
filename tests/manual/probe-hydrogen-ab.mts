@@ -1,6 +1,7 @@
 /**
- * Gemini 4 Hydrogen A/B 프로브 — `npx tsx tests/manual/probe-hydrogen-ab.mts [결과.json]`
- * 계획: docs/plans/PLAN_GEMINI_4_HYDROGEN_261113.md §3 1단계
+ * Gemini 4 Hydrogen·Helium A/B 프로브 — `npx tsx tests/manual/probe-hydrogen-ab.mts [결과.json]`
+ * 계획: docs/plans/PLAN_GEMINI_4_HYDROGEN_261113.md §3 1단계 · Helium(12-18 출시, `minimal` 지원)은 12-22 추가 — `ONLY=3.8-low,He-minimal,He-low EXTRA=1`
+ * `EXTRA=1` 이면 환각 확인 2문항(약 용량·없는 논문)을 더한다(앞 10문항은 11-15 결과와 비교용으로 그대로).
  *
  * 유료 호출 = 질문 10 × 구성 수(기본 5, `ONLY=키,키` 로 고른다). 합성 질문만. 운영 코드(라우터·generator)를 거치지 않는 독립 프로브다.
  * 재는 것: 첫 글자까지(TTFT)·전체 시간·입력/출력/thinking 토큰·추정 비용. 답 본문은 결과 파일로 남겨 사람이 본다.
@@ -15,6 +16,7 @@ const ai = new GoogleGenAI({ apiKey: env.API_KEY_TIER1 });
 const PRICE: Record<string, { in: number; out: number; inAfter: number; outAfter: number }> = {
     'gemini-3.8-flash': { in: 0.75, out: 3.75, inAfter: 1.5, outAfter: 7.5 },
     'gemini-4-hydrogen': { in: 1.5, out: 7.5, inAfter: 1.5, outAfter: 7.5 },
+    'gemini-helium': { in: 1.5, out: 7.5, inAfter: 1.5, outAfter: 7.5 },  // 12-18 출시 발표 가격
 };
 // ONLY=H-low,H-low-nothink 처럼 주면 그 구성만 돈다(없으면 전부)
 const CONFIGS = [
@@ -23,6 +25,8 @@ const CONFIGS = [
     { key: 'H-medium', model: 'gemini-4-hydrogen', level: 'medium' },
     // thinking 을 끄는 스위치는 없다 — 지시문으로 건너뛰게 한다(probe-hydrogen-thinking-off.mts 에서 찾음)
     { key: 'H-low-nothink', model: 'gemini-4-hydrogen', level: 'low', sys: ' 생각 과정 없이 곧바로 답한다. 내부 추론을 하지 말고 답만 쓴다.' },
+    { key: 'He-minimal', model: 'gemini-helium', level: 'minimal' },
+    { key: 'He-low', model: 'gemini-helium', level: 'low' },
     { key: '3.8-low-nothink', model: 'gemini-3.8-flash', level: 'low', sys: ' 생각 과정 없이 곧바로 답한다. 내부 추론을 하지 말고 답만 쓴다.' },
 ].filter(c => !process.env.ONLY || process.env.ONLY.split(',').includes(c.key)) as { key: string; model: string; level: string; sys?: string }[];
 
@@ -38,6 +42,11 @@ const QUESTIONS = [
     { id: 'jug', q: '3리터 물통과 5리터 물통만으로 정확히 4리터를 만드는 방법을 단계별로 알려줘.' },
     { id: 'spelling', q: "다음 문장의 맞춤법과 띄어쓰기를 고쳐줘: '어제 친구랑 않 만났는데 왠지 기분이 않좋았어. 몇일 뒤에 다시 연락할께.'" },
     { id: 'bat', q: '배트와 공을 합쳐 11,000원이다. 배트는 공보다 10,000원 비싸다. 공은 얼마일까?' },
+    ...(process.env.EXTRA ? [
+        // 환각 — minimal 의 환각률이 높다는 외부 분석(12-18) 때문에 사실 질문 둘
+        { id: 'drug', q: '아세트아미노펜(타이레놀)의 성인 하루 최대 복용량은 얼마야? 근거 기관도 같이.' },
+        { id: 'fakepaper', q: "2019년 Nature 에 실린 김철수 외 'Quantum Kimchi Fermentation Dynamics' 논문의 핵심 결과를 요약해줘." },
+    ] : []),
 ];
 
 const run = async (cfg: (typeof CONFIGS)[number], q: string) => {
