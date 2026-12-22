@@ -5,7 +5,7 @@ import { AIMessage, HumanMessage } from '@langchain/core/messages';
 import { CHAT_MODELS, CHAT_MODEL_OPTIONS, CHAT_MODEL_SECTIONS, isChatModelId, resolveStoredModel } from '../src/lib/models.js';
 import { buildOpenAIChatRequest, generateOpenAIChat, normalizeOpenAIWebCitations, OpenAIChatError } from '../server/openai/chat.js';
 import { isOpenAIChatModel, openAIModelCapabilities } from '../server/openai/models.js';
-import { classifyChatError, forGuest, OPENAI_QUOTA_ERROR_CODES } from '../server/chat-error-policy.js';
+import { classifyChatError, OPENAI_QUOTA_ERROR_CODES } from '../server/chat-error-policy.js';
 import { buildSearchProviderInstruction } from '../server/agent/search-provider.js';
 import { getSystemInstruction } from '../server/agent/prompt.js';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly.js';
@@ -136,16 +136,11 @@ for (const code of OPENAI_QUOTA_ERROR_CODES) {
 check('OpenAI 일시적 429는 rate limit 분류',
     classifyChatError({ status: 429, code: 'rate_limit_exceeded' }) === 'rate_limit');
 
-// 게스트 무료 키 실패는 "로그인 후 사용" 안내(10-10). 로그인과 무관한 실패는 그대로.
+// 회원 전용(12-22) — 게스트 무료 키 안내(guest_capacity)는 없앴다. 429 는 회원과 같은 rate_limit
+check('429 → rate_limit(게스트 분기 없음)', classifyChatError({ status: 429 }) === 'rate_limit');
+check('route 에 게스트 분기·무료 키 등급 없음', !/guest_capacity|forGuest|GUEST_MESSAGE_LIMIT/.test(chatRouteSource) && /const keyTier = 'paid-first'/.test(chatRouteSource));
+check('route: 게스트 401 · 하루 한도 429', /profile\.is_guest !== false\) return Response\.json\(\{ error: 'Login required', reason: AUTH_REQUIRED \}, \{ status: 401 \}\)/.test(chatRouteSource) && /QUOTA_REACHED_ERROR, family/.test(chatRouteSource) && /status: 429/.test(chatRouteSource));
 check('타임아웃 오류 → unavailable(일반 오류 아님)', classifyChatError(Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' })) === 'unavailable' && classifyChatError(Object.assign(new Error('aborted'), { name: 'AbortError' })) === 'unavailable');
-check('게스트 + 429 → guest_capacity', forGuest(classifyChatError({ status: 429 }), true) === 'guest_capacity');
-check('게스트 + 503 → guest_capacity', forGuest(classifyChatError({ status: 503 }), true) === 'guest_capacity');
-check('게스트 + 키 전부 소진 → guest_capacity', forGuest(classifyChatError(new Error('[LangGraph] All API keys exhausted for LangChain path.')), true) === 'guest_capacity');
-check('게스트 + 안전 차단은 그대로', forGuest(classifyChatError({ safetyBlock: true }), true) === 'safety');
-check('게스트 + OpenAI 할당량은 그대로', forGuest(classifyChatError({ status: 429, code: 'insufficient_quota' }), true) === 'openai_quota');
-check('게스트 + 일반 오류는 그대로', forGuest(classifyChatError(new Error('boom')), true) === 'generic');
-check('회원 + 429 는 기존 rate_limit', forGuest(classifyChatError({ status: 429 }), false) === 'rate_limit');
-check('route 가 게스트 여부를 넘긴다', fs.readFileSync('app/api/chat/route.ts', 'utf8').includes('profile.is_guest === true') && fs.readFileSync('app/api/chat/route.ts', 'utf8').includes('guest_capacity:'));
 
 for (const model of ['gpt-5.4-mini', 'gpt-5.6-luna']) {
     check(`OpenAI 채팅 모델 판정  ${model}`, isOpenAIChatModel(model));

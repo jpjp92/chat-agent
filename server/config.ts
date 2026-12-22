@@ -94,6 +94,13 @@ const paidKey = (): string | null => process.env.API_KEY_TIER1 || null;
 /** 회원 유료 우선 스위치 — 끄면 현행(무료 로테이션만)과 동일. 비용이 튀면 배포 없이 끈다. */
 const isPaidFirstEnabled = (): boolean => process.env.GEMINI_PAID_FIRST === 'true' && !!paidKey();
 
+/**
+ * 회원이 무료 키로 넘어가지 않게 — 유료 키가 쿨다운이면 무료 풀 대신 null(호출부가 "잠시 후 다시")을 준다.
+ * 무료 등급 요청은 Google 제품 개선에 쓰일 수 있어 회원 전용이 되면 끈다(PLAN_MEMBERS_ONLY_261222 §7-4).
+ * 키 순환 재시도 경로가 많아 기본은 꺼 둔다 — 배포·확인 뒤 Vercel env 로 켠다(GEMINI_PAID_ONLY=true).
+ */
+const isPaidOnly = (): boolean => process.env.GEMINI_PAID_ONLY === 'true' && isPaidFirstEnabled();
+
 /** 이 키로 부르는 호출이 유료 등급인가 — 검색 강등(freeTierSearch) 판단에 쓴다. */
 export const isPaidKey = (apiKey: string | null | undefined): boolean => !!apiKey && apiKey === paidKey();
 
@@ -107,6 +114,7 @@ export const getRoleApiKey = (): string | null => {
         const key = paidKey()!;
         const cooldownUntil = rateLimitedUntil.get(key);
         if (!cooldownUntil || Date.now() > cooldownUntil) return key;
+        if (isPaidOnly()) return null;
     }
     return getNextApiKey();
 };
@@ -121,6 +129,7 @@ export const getNextApiKey = (): string | null => {
             if (cooldownUntil) rateLimitedUntil.delete(key);
             return key;
         }
+        if (isPaidOnly()) return null;
     }
     if (API_KEYS.length === 0) return null;
 

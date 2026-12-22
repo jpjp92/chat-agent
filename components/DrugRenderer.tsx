@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { authedFetch } from '../services/geminiService';
 import ImageLightbox from './ImageLightbox';
 import { reportClientError } from '../src/lib/client-error';
+import { notifyAuxQuota } from '../src/lib/aux-quota-notice';
 
 interface PillVisual {
     shape: 'round' | 'oval' | 'capsule' | 'triangle' | 'pentagon' | 'hexagon' | 'diamond' | 'square' | 'octagon' | 'semicircle' | string;
@@ -199,6 +200,7 @@ export const DrugRenderer: React.FC<DrugRendererProps> = ({ data, language = 'ko
         data.image_url?.includes('health.kr') ||
         (data.image_url?.includes('nedrug.mfds.go.kr') && !data.image_url?.includes('itemImageDownload'));
 
+    const hasProxyFallback = isValidUrl(data.image_url) && !isSearchOrEntryPage;
     const proxiedImageUrl = syncedUrl
         ? syncedUrl
         : (isValidUrl(data.image_url) && !isSearchOrEntryPage)
@@ -246,6 +248,8 @@ export const DrugRenderer: React.FC<DrugRendererProps> = ({ data, language = 'ko
                 } else {
                     // ConnectDI 약품은 폴백 이미지가 없어 401 이면 이미지가 조용히 사라진다 → 서버 로그로.
                     if (response.status === 401) reportClientError('auth.route', null, { status: 401, body: 'sync-drug-image' });
+                    // 하루 한도 — 프록시 사진으로 대신 뜨는 약은 알릴 것 없고, 대신할 사진이 없을 때만
+                    if (response.status === 429 && !hasProxyFallback) notifyAuxQuota('drug_image', language);
                     console.warn(`[DrugRenderer] sync failed: HTTP ${response.status} | url: ${data.image_url} | drug: ${data.name}`);
                 }
                 // sync 실패 시 imageError를 건드리지 않음:

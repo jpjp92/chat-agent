@@ -5,7 +5,6 @@ export type ChatErrorType =
     | 'unavailable'
     | 'auth'
     | 'safety'
-    | 'guest_capacity'
     | 'generic';
 
 // OpenAI 결제·쿼터 실패는 크레딧이나 계정 한도가 바뀔 때까지 계속된다.
@@ -49,12 +48,3 @@ export const classifyChatError = (
     return 'generic';
 };
 
-/**
- * 게스트는 무료 키 로테이션만 쓴다(PLAN_GEMINI_PAID_FIRST_261004 §2-1). 무료 등급이 막혀
- * 실패한 경우(429·일일 소진·503)엔 "잠시 후 다시"가 아니라 **로그인하면 계속 쓸 수 있다**고 안내한다 —
- * 회원은 유료 키가 먼저라 같은 순간에도 대부분 성공한다(DEV_261010).
- * 안전 차단·인증·OpenAI 할당량·일반 오류는 로그인과 무관하므로 그대로 둔다.
- */
-const GUEST_CAPACITY_TYPES: ReadonlySet<ChatErrorType> = new Set(['rate_limit', 'daily_exhausted', 'unavailable']);
-export const forGuest = (type: ChatErrorType, isGuest: boolean): ChatErrorType =>
-    isGuest && GUEST_CAPACITY_TYPES.has(type) ? 'guest_capacity' : type;

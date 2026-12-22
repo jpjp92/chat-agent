@@ -54,10 +54,3 @@ export const loadGoogleIdentity = (): Promise<any> => {
 
 /** GIS 버튼 로케일 — 앱 언어를 그대로. */
 export const gisLocale = (lang: string): string => ({ ko: 'ko', en: 'en', es: 'es', fr: 'fr' } as Record<string, string>)[lang] ?? 'en';
-
-/**
- * Supabase 가 "이 Google 신원은 이미 다른 유저 것" 이라고 거절했나 — 충돌 분기 판정.
- * 리다이렉트 경로와 같은 기준(AuthModal 기존 판정)을 한 곳으로 모았다.
- */
-export const isIdentityConflict = (e: any): boolean =>
-    e?.code === 'identity_already_exists' || /already/i.test(String(e?.message ?? ''));

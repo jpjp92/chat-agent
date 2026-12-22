@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
     const auth = await requireProfile(req, 'Title API');
     if (auth.res) return auth.res;
     // 회원이면 유료 키 우선 — 회원의 제목 생성이 무료(게스트) 키 한도를 깎지 않게.
-    return runWithKeyTier(auth.isGuest ? 'free' : 'paid-first', () => generateTitle(req));
+    return runWithKeyTier('paid-first', () => generateTitle(req));
 }
 
 async function generateTitle(req: NextRequest) {

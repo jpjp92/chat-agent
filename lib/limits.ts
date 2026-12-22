@@ -1,13 +1,11 @@
 /**
- * 게스트가 로그인 없이 보낼 수 있는 사용자 메시지 수.
- *
- * 강제는 **서버에서만** 한다(app/api/chat/route.ts). 클라이언트는 이 값을
- * 안내 문구에만 쓴다 — 클라이언트 카운터는 우회가 자명하므로 방어가 아니다.
- *
- * 목적은 회원 전환이 아니라 무료 Gemini 키의 일일 할당량(RPD) 방어다.
- * 소진되면 소유자 본인이 24시간 못 쓴다(DEV_260624 §7).
+ * 회원 하루 채팅 한도 — 서버가 넘었을 때 돌려주는 오류 코드(429). 값(횟수)은 DB `plan_limits` 에만 있다
+ * (공개 저장소에 숫자를 두지 않는다, docs/guide/db/member-quota.sql). 클라이언트는 계열을 보고 다른 모델로 계속을 안내한다.
  */
-export const GUEST_MESSAGE_LIMIT = 5;
+export const QUOTA_REACHED_ERROR = 'quota_reached';
 
-/** 서버가 제한 초과 시 반환하는 에러 코드. 클라이언트가 이 값으로 로그인 모달을 띄운다. */
-export const GUEST_LIMIT_ERROR = 'guest_limit_reached';
+/** 로그인이 필요하다(게스트 제거 뒤 세션 없음·옛 익명 세션) — 서버 401 의 reason. 클라이언트가 로그인 창을 연다. */
+export const AUTH_REQUIRED = 'auth_required';
+
+/** 한도를 따로 세는 모델 계열. 사용자가 **고른** 모델 기준(서버가 다른 모델로 돌려도). */
+export type ChatFamily = 'gpt' | 'gemini';

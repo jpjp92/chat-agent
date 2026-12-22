@@ -1,0 +1,33 @@
+/**
+ * 로그인하는 동안 쓰던 것 붙잡아 두기 — 질문·고른 모델·보던 대화 주소(PLAN_MEMBERS_ONLY_261222 §3-2).
+ * Google(GIS)은 같은 화면에서 새로고침, 카카오는 리다이렉트로 `/` 에 돌아온다 → sessionStorage(탭 단위, 왕복에 살아남는다).
+ * 질문은 자동 전송하지 않고 입력칸에만 되살린다(로그인 뒤 무엇이 나갈지 사용자가 본다).
+ */
+const KEY = 'axvi.authReturn';
+
+type Stash = { path?: string; draft?: string; model?: string };
+
+export const stashAuthReturn = (stash: Stash): void => {
+    try { sessionStorage.setItem(KEY, JSON.stringify(stash)); } catch { /* 저장 불가 — 되살리지 못할 뿐 */ }
+};
+
+const read = (): Stash | null => {
+    try { const raw = sessionStorage.getItem(KEY); return raw ? JSON.parse(raw) as Stash : null; } catch { return null; }
+};
+
+/**
+ * 카카오로 `/` 에 돌아왔으면 보던 대화 주소로 되돌린다 — 대화 목록 훅이 **처음 주소를 읽기 전에** 불러야 한다(App 맨 앞).
+ * 대화 주소(`/c/…`)만 받는다 — 다른 경로를 넣어 엉뚱한 곳으로 보내지 못하게.
+ */
+export const restoreAuthReturnPath = (): void => {
+    const s = read();
+    if (!s?.path || window.location.pathname !== '/' || !/^\/c\/[0-9a-f-]{36}$/i.test(s.path)) return;
+    window.history.replaceState(null, '', s.path + window.location.search);
+};
+
+/** 되살릴 질문·모델을 꺼내고 지운다(로그인된 뒤 한 번). */
+export const takeAuthReturn = (): Stash | null => {
+    const s = read();
+    try { sessionStorage.removeItem(KEY); } catch { /* 무시 */ }
+    return s;
+};

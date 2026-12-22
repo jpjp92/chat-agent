@@ -2,7 +2,7 @@
 // 인증 없이 열려 있으므로 범위는 허용 목록으로 묶고, 길이를 자르고, 제어문자를 지워 로그 위조·도배를 막는다.
 // 인증 단계 오류는 code·status 만 남긴다 — 응답 본문에 이메일·토큰 조각이 섞여 들어올 수 있다.
 
-const SCOPES = new Set(['upload', 'auth.link', 'auth.idToken', 'auth.kakao', 'auth.signIn', 'auth.route']);
+const SCOPES = new Set(['upload', 'auth.idToken', 'auth.kakao', 'auth.signIn', 'auth.route']);
 const MAX_BODY = 2_000;
 
 const clean = (v: unknown, max: number) =>

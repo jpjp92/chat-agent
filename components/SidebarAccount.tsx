@@ -5,7 +5,10 @@ interface SidebarAccountProps {
   userProfile: UserProfile;
   onUpdateProfile: (profile: UserProfile) => void;
   showToast: (message: string, type?: 'error' | 'success' | 'info') => void;
-  isGuest: boolean;
+  /** 로그인 전(세션 없음) — 회원 전용이라 게스트는 없다 */
+  signedOut: boolean;
+  /** 오늘 남은 채팅 횟수(계열별) — 한도 없는 계열은 빠진다 */
+  quotaLeft?: { gpt?: number; gemini?: number } | null;
   userEmail?: string | null;
   onLogin: () => void;
   onSignOut: () => void;
@@ -16,9 +19,26 @@ interface SidebarAccountProps {
 }
 
 const languages = { ko: '한국어', en: 'English', es: 'Español', fr: 'Français' } as const;
+/**
+ * 프로필 사진 — Google 사진 서버(lh3)는 Referer 가 붙거나 요청이 몰리면 거절해 깨진 아이콘이 남았다 →
+ * Referer 를 보내지 않고, 그래도 실패하면 이름 첫 글자.
+ */
+function Avatar({ src, name, className }: { src?: string; name: string; className: string }) {
+  // 실패한 주소를 기억한다 — 사진을 바꾸면(다른 주소) 다시 시도
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (!src || failedSrc === src) {
+    return (
+      <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-indigo-500 font-semibold text-white dark:bg-indigo-400/80`}>
+        {(name.trim()[0] ?? '?').toUpperCase()}
+      </span>
+    );
+  }
+  return <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailedSrc(src)} className={`${className} object-cover`} />;
+}
+
 const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm md:text-[13px] font-medium hover:bg-indigo-100/60 dark:hover:bg-indigo-300/[0.08]';
 
-export default function SidebarAccount({ userProfile, onUpdateProfile, showToast, isGuest, userEmail,
+export default function SidebarAccount({ userProfile, onUpdateProfile, showToast, signedOut, quotaLeft, userEmail,
   onLogin, onSignOut, language, onLanguageChange, compact, mobileTrigger = false }: SidebarAccountProps) {
   const baseId = useId();
   const titleId = `${baseId}-title`;
@@ -41,7 +61,8 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
       sizeError: "용량 초과 (최대 10MB)",
       signIn: "로그인",
       signOut: "로그아웃",
-      guestLabel: "게스트",
+      guestLabel: "로그인 전",
+      quotaLabel: "오늘 남은 횟수",
     },
     en: {
       accountLabels: ["Account and settings", "Edit profile", "Language", "Theme", "Dark", "Light", "Close"],
@@ -54,7 +75,8 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
       sizeError: "File too large (Max 10MB)",
       signIn: "Sign in",
       signOut: "Sign out",
-      guestLabel: "Guest",
+      guestLabel: "Not signed in",
+      quotaLabel: "Left today",
     },
     es: {
       accountLabels: ["Cuenta y ajustes", "Editar perfil", "Idioma", "Tema", "Oscuro", "Claro", "Cerrar"],
@@ -67,7 +89,8 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
       sizeError: "Archivo muy grande (Máx 10MB)",
       signIn: "Iniciar sesión",
       signOut: "Cerrar sesión",
-      guestLabel: "Invitado",
+      guestLabel: "Sin sesión",
+      quotaLabel: "Restantes hoy",
     },
     fr: {
       accountLabels: ["Compte et paramètres", "Modifier le profil", "Langue", "Thème", "Sombre", "Clair", "Fermer"],
@@ -80,14 +103,15 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
       sizeError: "Fichier trop lourd (Max 10Mo)",
       signIn: "Se connecter",
       signOut: "Se déconnecter",
-      guestLabel: "Invité",
+      guestLabel: "Non connecté",
+      quotaLabel: "Restant aujourd'hui",
     }
   };
 
 
   const t = i18n[language];
   const [accountLabel, editLabel, languageLabel, themeLabel, darkLabel, lightLabel, closeLabel] = t.accountLabels;
-  const name = isGuest ? t.guestLabel : userProfile.name;
+  const name = signedOut ? t.guestLabel : userProfile.name;
 
   function closeAccount() {
     const element = dialog.current;
@@ -157,7 +181,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
     <div className={mobileTrigger ? 'md:hidden' : 'mx-3 hidden shrink-0 border-t border-indigo-200/50 py-3 dark:border-white/10 md:block'}>
       <button ref={trigger} type="button" aria-haspopup="dialog" aria-label={accountLabel} title={accountLabel}
         onClick={openAccount} className={mobileTrigger ? 'flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10' : `${row} ${compact ? 'justify-center px-0' : ''}`}>
-        <img src={userProfile.avatarUrl} alt="" className="h-9 w-9 shrink-0 rounded-full bg-indigo-100 object-cover dark:bg-indigo-900" />
+        <Avatar src={userProfile.avatarUrl} name={name} className="h-9 w-9 shrink-0 rounded-full bg-indigo-100 text-sm dark:bg-indigo-900" />
         {!compact && !mobileTrigger && <><span className="min-w-0 flex-1 truncate">{name}</span><i className="fa-solid fa-ellipsis" aria-hidden="true" /></>}
       </button>
       <dialog ref={dialog} popover="auto" aria-labelledby={titleId}
@@ -171,10 +195,10 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
         className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-indigo-200/90 bg-white/95 p-0 text-slate-800 shadow-[0_18px_48px_rgba(49,46,129,0.2)] backdrop-blur-2xl backdrop:bg-slate-950/45 dark:border-indigo-300/25 dark:bg-[#232d52]/95 dark:text-slate-100 dark:shadow-[0_20px_56px_rgba(2,6,23,0.72)] md:right-auto md:rounded-xl md:text-[13px] md:backdrop:bg-transparent z-[80]">
         <div className="space-y-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:space-y-1 md:p-2">
           <div className="flex items-center gap-3 border-b border-indigo-200/50 pb-3 dark:border-indigo-200/10">
-            <img src={userProfile.avatarUrl} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+            <Avatar src={userProfile.avatarUrl} name={name} className="h-10 w-10 shrink-0 rounded-full text-base" />
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="truncate text-sm font-semibold">{draft ? editLabel : name}</h2>
-              {!isGuest && userEmail && <p className="truncate text-xs text-slate-500 dark:text-slate-400">{userEmail}</p>}
+              {!signedOut && userEmail && <p className="truncate text-xs text-slate-500 dark:text-slate-400">{userEmail}</p>}
             </div>
             <button type="button" aria-label={closeLabel} onClick={closeAccount} className="h-9 w-9 rounded-xl hover:bg-slate-100 dark:hover:bg-white/10">
               <i className="fa-solid fa-xmark" aria-hidden="true" />
@@ -187,7 +211,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
               setDraft(null);
             }}>
               <div className="flex items-center gap-3">
-                <img src={draft.avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
+                <Avatar src={draft.avatarUrl} name={draft.name || name} className="h-12 w-12 rounded-full text-lg" />
                 <div>
                   <button type="button" onClick={() => fileInput.current?.click()} className="text-sm font-semibold text-indigo-700 dark:text-indigo-300">{t.changePhoto}</button>
                   <p className="text-xs text-slate-500 dark:text-slate-400">{t.photoDesc}</p>
@@ -206,9 +230,33 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
             </form>
           ) : (
             <div>
-              <button type="button" className={row} onClick={() => setDraft(userProfile)}>
-                <i className="fa-solid fa-user-pen w-4" aria-hidden="true" />{editLabel}
-              </button>
+              {!signedOut && (
+                <button type="button" className={row} onClick={() => setDraft(userProfile)}>
+                  <i className="fa-solid fa-user-pen w-4" aria-hidden="true" />{editLabel}
+                </button>
+              )}
+              {quotaLeft && (quotaLeft.gpt !== undefined || quotaLeft.gemini !== undefined) && (
+                // 제목과 값을 한 줄에 두면 좁은 메뉴(접힌 사이드바 248px·프랑스어)에서 제목이 여러 줄로 접힌다 → 값은 아랫줄 칩
+                <div className={`${row} cursor-default items-start hover:bg-transparent dark:hover:bg-transparent`}>
+                  <i className="fa-solid fa-gauge-high mt-0.5 w-4" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <span className="block whitespace-nowrap">{t.quotaLabel}</span>
+                    {/* 두 칩 폭을 같게 — 1fr 열은 더 넓은 쪽에 맞춰진다 */}
+                    <span className={`mt-1.5 inline-grid gap-1.5 ${quotaLeft.gemini !== undefined && quotaLeft.gpt !== undefined ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                      {quotaLeft.gemini !== undefined && (
+                        <span className="inline-flex items-center justify-center gap-1 rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-300/70 dark:bg-sky-400/15 dark:text-sky-200 dark:ring-sky-300/30">
+                          Gemini <span className="tabular-nums">{quotaLeft.gemini}</span>
+                        </span>
+                      )}
+                      {quotaLeft.gpt !== undefined && (
+                        <span className="inline-flex items-center justify-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-800 ring-1 ring-inset ring-violet-300/70 dark:bg-violet-400/15 dark:text-violet-200 dark:ring-violet-300/30">
+                          GPT <span className="tabular-nums">{quotaLeft.gpt}</span>
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                </div>
+              )}
               <div>
                 <button type="button" className={row} aria-expanded={languageOpen} aria-controls={languagesId}
                   onClick={() => setLanguageOpen(!languageOpen)}>
@@ -250,9 +298,9 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
                 <span className="flex-1">{themeLabel}</span><span className="text-slate-600 dark:text-indigo-200/80">{isDarkMode ? darkLabel : lightLabel}</span>
               </button>
               <div className="mt-2 border-t border-indigo-200/50 pt-2 dark:border-indigo-200/10">
-                <button type="button" className={row} onClick={() => { closeAccount(); if (isGuest) onLogin(); else onSignOut(); }}>
-                  <i className={`fa-solid w-4 ${isGuest ? 'fa-right-to-bracket' : 'fa-arrow-right-from-bracket'}`} aria-hidden="true" />
-                  {isGuest ? t.signIn : t.signOut}
+                <button type="button" className={row} onClick={() => { closeAccount(); if (signedOut) onLogin(); else onSignOut(); }}>
+                  <i className={`fa-solid w-4 ${signedOut ? 'fa-right-to-bracket' : 'fa-arrow-right-from-bracket'}`} aria-hidden="true" />
+                  {signedOut ? t.signIn : t.signOut}
                 </button>
               </div>
             </div>

@@ -10,6 +10,7 @@ AXVI Agent의 서버·클라이언트·의존성 보안 경계와 검증 하니�
 ## 1. 인증·인가·응답 헤더 경계
 
 - **라우트 인증 (`lib/supabase/route.ts`)**: 유료 외부 호출이나 `service_role` 쓰기를 수행하는 API(`/api/fetch-url`, `/api/sync-drug-image`, `/api/parse-document`, `/api/chat`, `/api/speech` 등)는 핸들러 최상단에서 `requireProfile()`로 세션을 검증하고 `consumeAuxQuota()`로 보조 호출 할당량을 차감한다.
+- **회원 전용·하루 한도 (12-22, [PLAN_MEMBERS_ONLY_261222](../plans/PLAN_MEMBERS_ONLY_261222.md))**: `requireProfile()` 은 정식 회원만 통과(`is_guest` 는 401 `auth_required`) — 익명 계정을 찍어 내 한도를 우회하는 길이 없다. 채팅은 등급(`profiles.plan`, 사용자 쓰기 불가 컬럼) × 고른 모델 계열로 `consume_chat_quota` RPC(원자적 조건부 upsert)가 한 턴씩 차감. 🔴 **fail-closed** — RPC 실패·한도 값 없음이면 503(admin 만 통과), 보조 라우트도 RPC 실패 시 503: 설정 누락·SQL 보다 먼저 배포가 유료 모델 무제한으로 이어지지 않게. 되돌리기 `refund_chat_quota` 는 **service_role 만** 실행(사용자가 직접 한도를 되돌리지 못함), 서버 오류로 답을 못 받고 실제로 차감된 턴에만 한 번 — **답 글이 한 글자라도 나간 턴(스트리밍 조각 포함)은 되돌리지 않는다**(일부를 받고 한도는 안 깎이는 길 차단, 12-23 보안 검토). 한도 값은 DB `plan_limits`(RLS on·정책 없음)에만 — 공개 저장소에 숫자 없음. 관리용 뷰는 API 에 노출 안 되는 `admin` 스키마([admin-members.sql](db/admin-members.sql), 이메일 조인).
 - **응답 캐시 헤더 (`next.config.ts`)**: `/api/*` 전체에 기본 `Cache-Control: private, no-store`를 부여해 공유 프록시·CDN에 개인 응답이 남지 않게 한다(공개 이미지 프록시 `/api/proxy-image`와 공개 지도 키 `/api/map-key`만 예외).
 - **Storage 경로·덮어쓰기 차단**:
   - `/api/parse-document`: `STORAGE_PATH_RE`(`${uid}/${timestamp}_${safeBaseName}.ext`)로 경로 traversal(`..`·중첩 슬래시) 차단.
@@ -85,6 +86,7 @@ AXVI Agent의 서버·클라이언트·의존성 보안 경계와 검증 하니�
 | `tests/test-security-downloads.mts` | 과대 `Content-Length`, 길이 미지정 과대 스트림 취소, 본문 지연 중 abort, `safe-log` 인증정보 마스킹, `fetch-url` 무제한 `.text()` 금지 |
 | `tests/test-tracing.mts` | LangSmith 숨김/원문 모드 민감정보 마스킹, 오류 상세 제외, 민감 의도·첨부 턴 보류/숨김 — 111건 |
 | `tests/test-route-auth.mts` | 주요 API 라우트 `requireProfile` 인증 배선 |
+| `tests/test-member-quota.mts` | 회원 전용 401·한도 429·확인 불가 503(fail-closed, admin 통과)·되돌리기 조건과 service_role 전용·로그인 복귀 경로 제한·공개 저장소 한도 숫자 없음 |
 | `tests/test-storage-name.mts` | Storage 파일명·경로 정규화 및 traversal 차단 |
 | `tests/test-source-meta.mts` | 출처 링크 `http(s)` 전용 검증 및 발췌문 HTML 태그 정제 |
 

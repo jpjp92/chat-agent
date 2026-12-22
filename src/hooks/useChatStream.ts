@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { claimHomeUrl, routeFromPath } from '../../lib/chat-route';
-import { createSession, fetchUrlData, streamChatResponse, summarizeConversation, updateSessionTitle, uploadToStorage, GuestLimitError, UserFacingChatError } from '../../services/geminiService';
+import { notifyAuxQuota } from '../lib/aux-quota-notice';
+import { createSession, fetchUrlData, streamChatResponse, summarizeConversation, updateSessionTitle, uploadToStorage, QuotaReachedError, AuthRequiredError, UserFacingChatError } from '../../services/geminiService';
+import type { ChatFamily } from '../../lib/limits';
 import { pickWaitingStatus, SLOW_TURN_MS, type WaitingStatus } from '../lib/loading-status';
 import { ChatSession, Language, Message, MessageAttachment, Role } from '../../types';
 import { ChatModelId } from '../lib/models';
@@ -125,7 +127,10 @@ interface UseChatStreamOptions {
   selectedModel: ChatModelId;
   onError: (message: string) => void;
   /** 게스트 메시지 한도 초과 — 에러 토스트 대신 로그인 유도를 띄운다. */
-  onGuestLimit?: () => void;
+  /** 오늘 이 계열 한도를 다 씀 — 보낸 질문은 화면에서 거두고 돌려준다(입력칸에 되살리게) */
+  onQuota?: (family: ChatFamily, content: string) => void;
+  /** 로그인이 필요함 — 보낸 질문을 돌려준다(로그인 뒤 되살리게) */
+  onAuthRequired?: (content: string) => void;
 }
 
 
@@ -166,7 +171,8 @@ export const useChatStream = ({
   language,
   selectedModel,
   onError,
-  onGuestLimit,
+  onQuota,
+  onAuthRequired,
 }: UseChatStreamOptions) => {
   const [isTyping, setIsTyping] = useState(false);
   const [loadingStatus, setLoadingStatus] = useState<string | null>(null);
@@ -213,8 +219,8 @@ export const useChatStream = ({
     let latestHistory: Message[] = [];
 
     if (!activeSessionId) {
-      // 세션 소유자는 서버가 Bearer 토큰으로 정한다. 여기선 인증 완료 여부만 확인.
-      if (!currentUser?.id) return;
+      // 세션 소유자는 서버가 Bearer 토큰으로 정한다. 로그인 전이면 로그인 창으로(App 이 먼저 막지만 한 번 더)
+      if (!currentUser?.id) { onAuthRequired?.(content); return; }
       setIsTyping(true);
       try {
         const { session, error } = await createSession();
@@ -444,7 +450,7 @@ export const useChatStream = ({
       } else if (isPdf) {
         // 첫 턴은 모델이 URL 을 직접 읽는다. 텍스트층은 후속 턴 근거용으로 서버에서 받아 둔다(실패해도 진행).
         setLoadingStatus(status.fetchingUrl);
-        const pdfText = await fetchUrlData(url).then(d => d.pdfText).catch(() => undefined);
+        const pdfText = await fetchUrlData(url).then(d => { if (d.quota) notifyAuxQuota('fetch_url', language); return d.pdfText; }).catch(() => undefined);
         setLoadingStatus(null);
         urlPdf = { fileName: pdfFileName(url), mimeType: 'application/pdf', data: url, pdfText };
         finalAttachments.push(urlPdf);
@@ -456,6 +462,7 @@ export const useChatStream = ({
           setLoadingStatus(status.fetchingUrl);
           const urlData = await fetchUrlData(url);
           const { content } = urlData;
+          if (urlData.quota) notifyAuxQuota('fetch_url', language);
 
           if (urlData.isPdf) {
             // 확장자 없는 다운로드형 PDF — 서버가 응답으로 판별했다(fetch-url isPdfResponse). .pdf 링크와 같은 경로.
@@ -707,8 +714,14 @@ export const useChatStream = ({
     } catch (error: any) {
       // 중지 뒤의 오류(업로드·제목 등)는 알리지 않는다 — 사용자가 멈춘 것이다
       if (stop.signal.aborted) markStopped();
-      // 한도 초과는 실패가 아니라 전환 지점이다. 에러 문구 대신 로그인 유도를 띄운다.
-      else if (error instanceof GuestLimitError) onGuestLimit?.();
+      // 하루 한도·로그인 필요는 실패가 아니라 안내 지점 — 보낸 질문을 화면에서 거두고(답이 없으니) 입력칸으로 돌려준다
+      else if (error instanceof QuotaReachedError || error instanceof AuthRequiredError) {
+        setSessions(prev => prev.map(session => session.id !== activeSessionId ? session : {
+          ...session, messages: session.messages.filter(message => message.id !== userMessage.id && message.id !== modelMessageId),
+        }));
+        if (error instanceof QuotaReachedError) onQuota?.(error.family, content);
+        else onAuthRequired?.(content);
+      }
       else if (error instanceof UserFacingChatError) onError(error.message);
       else {
         console.error('[useChatStream] Internal chat error hidden from UI:', error);

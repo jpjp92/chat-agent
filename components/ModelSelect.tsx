@@ -55,7 +55,8 @@ export default function ModelSelect({ language, selectedModel, onModelChange, op
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           const space = opensDown ? window.innerHeight - r.bottom : r.top;
-          setModelMenuMaxH(Math.max(120, Math.min(304, space - 16)));
+          // 상한은 모델 4개 + 회사 제목 2개가 스크롤 없이 들어가는 높이(304 에선 몇 px 모자라 스크롤바가 떴다)
+          setModelMenuMaxH(Math.max(120, Math.min(352, space - 16)));
           setIsModelMenuOpen(prev => !prev);
         }}
         aria-expanded={isModelMenuOpen}
@@ -66,15 +67,15 @@ export default function ModelSelect({ language, selectedModel, onModelChange, op
         <i className={`fa-solid fa-chevron-down text-[10px] opacity-65 transition-transform ${isModelMenuOpen ? 'rotate-180' : ''}`}></i>
       </button>
       {isModelMenuOpen && (
-        <div style={{ maxHeight: modelMenuMaxH }} className={`model-menu-scrollbar absolute w-60 sm:w-64 max-h-[min(19rem,60vh)] overflow-y-auto overscroll-contain bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-white/10 py-1 z-50 ${opensDown ? 'top-full mt-2' : 'bottom-full mb-2'} ${alignStart ? 'left-0 max-w-[calc(100vw-4.25rem)]' : 'right-0 max-w-[calc(100vw-2rem)]'}`}>
+        <div style={{ maxHeight: modelMenuMaxH }} className={`model-menu-scrollbar absolute w-60 sm:w-64 max-h-[min(22rem,60vh)] overflow-y-auto overscroll-contain bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-white/10 py-1 z-50 ${opensDown ? 'top-full mt-2' : 'bottom-full mb-2'} ${alignStart ? 'left-0 max-w-[calc(100vw-4.25rem)]' : 'right-0 max-w-[calc(100vw-2rem)]'}`}>
           {CHAT_MODEL_SECTIONS.map((section, sectionIndex) => {
             const { accent, name, chip, highlight } = modelColors[section.id] ?? modelColors.legacy;
             return (
               <div key={section.id} className={sectionIndex > 0 ? 'border-t border-slate-100 dark:border-white/10' : ''}>
-                {/* 회사 제목은 옅은 색 바탕 칩 — 아래 모델 이름과 같은 색 글자만으론 묻혔다(12-22) */}
-                <div className="px-3 pb-0.5 pt-2">
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-[0.02em] ring-1 ring-inset ${chip}`}>
-                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                {/* 회사 제목은 옅은 색 바탕 칩 — 아래 모델 이름과 같은 색 글자만으론 묻혔다(12-22).
+                    칩 왼쪽 끝을 모델 이름(px-4)에 맞춘다. 앞의 점은 한글 줄 높이에서 위로 떠 보여 뺐다 */}
+                <div className="px-4 pb-0.5 pt-2">
+                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold leading-4 tracking-[0.02em] ring-1 ring-inset ${chip}`}>
                     {pickLabel(section.label, language)}
                   </span>
                 </div>
