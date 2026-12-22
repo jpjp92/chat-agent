@@ -1,6 +1,6 @@
 # Plan Index
 
-- [회원 전용 전환 — 게스트 제거 + 등급·모델별 하루 한도](PLAN_MEMBERS_ONLY_261222.md) · 게스트만 없애면 무료 가입이 무제한 유료 사용자가 된다 → 등급(admin·pro·free)·계열별 하루 한도와 **한 배포로**. 한도 값은 DB `plan_limits`(공개 저장소에 숫자 없음), 로그인 전 홈 화면·보내는 순간 로그인·쓰던 질문 보관, 서버 401, 배포 뒤 Anonymous 끄기. 12-16 안 A 를 이음. 계획 — 정할 것 8개.
+- [회원 전용 전환 — 게스트 제거 + 등급·모델별 하루 한도](PLAN_MEMBERS_ONLY_261222.md) · 게스트만 없애면 무료 가입이 무제한 유료 사용자가 된다 → 등급(admin·pro·free)·계열별 하루 한도와 **한 배포로**. 한도 값은 DB `plan_limits`(공개 저장소에 숫자 없음), 로그인 전 홈 화면·보내는 순간 로그인·쓰던 질문 보관, 서버 401, 배포 뒤 Anonymous 끄기. 12-16 안 A 를 이음. **구현 12-22**(확인 못 하면 막음 — fail-closed), 배포·TC 대기.
 - [답을 흘려 보내기 — 첫 글자 지연](PLAN_STREAMING_ANSWER_261221.md) · LangSmith 183턴: GPT·Gemini 일반 경로가 답을 다 만든 뒤 한 번에 보내 첫 글자까지 = 턴 전체(p50 4.7 s, 검색 17 s). 0 `firstTextMs` 측정 → 1 GPT 스트리밍 → 2 Gemini. **0·1 구현 12-21**(첫 조각 1.7~2.8 s), 2 대기.
 - [배경 오브 켜기 · 브라우저 가장자리 색 잇기](PLAN_EDGE_COLOR_ORB_261221.md) · 오브가 셸 쌓임 맥락이 없어 iOS 크롬 외엔 안 보이던 것 → `isolation: isolate` + 다크 투명도 2/3, 위아래 띠는 `html` 위→아래 그라데이션·`color-scheme`·안드로이드 `theme-color`(안 B). 구현 12-21, TC EDGE 대기.
 - [대화마다 주소 `/c/<uuid>`](PLAN_CHAT_URL_261221.md) · `history.pushState` 로 주소만(스트림 안 끊김), 사용자 행동에서만 갱신, 30개 밖 딥링크 단건 조회·못 찾으면 `/`, 계정 전환은 `/` 로, `noindex`. 08-02 PLAN_APP_ROUTING 을 이음. **구현 12-21**(DEV_261221 §1), TC CHU 대기 · §8 경쟁 상태 후속.

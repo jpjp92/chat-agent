@@ -1,6 +1,6 @@
-# REF: Auth — 게스트 · Google · 카카오
+# REF: Auth — 회원 전용 · Google · 카카오
 
-> 회원 전용 전환은 기획 단계다. 현재 동작은 아래 인증 흐름을 따른다. [게스트 모드 제거 계획](../plans/PLAN_REMOVE_GUEST_MODE_261216.md)
+> 12-22 **회원 전용**으로 바꿈(게스트·익명 로그인·계정 연결 제거, 등급별 하루 한도) — [PLAN_MEMBERS_ONLY_261222](../plans/PLAN_MEMBERS_ONLY_261222.md) · [DEV_261222 §5](../logs/2026/12/DEV_261222.md). 배포 전에는 운영이 아직 옛 흐름(익명 게스트 → link)이다.
 
 > 작성일: 2026-10-12 · 관련: [REF_DB](REF_DB.md)(테이블·RLS·트리거) · [DEV_261011 §5·§6](../logs/2026/10/DEV_261011.md) · [PLAN_AUTH_MVP_260709](../plans/PLAN_AUTH_MVP_260709.md)
 
@@ -13,43 +13,43 @@
 
 ```mermaid
 flowchart TB
-    Start([첫 방문]) --> Anon["Supabase 익명 로그인<br/>게스트 · is_guest=true"]
-    Anon --> Modal["로그인 모달<br/>(헤더 '로그인' · 게스트 한도)"]
-    Modal -->|Google 공식 버튼| GIS["GIS ID 토큰<br/>팝업 / FedCM — 우리 도메인"]
-    Modal -->|카카오 로그인| Kakao["카카오 리다이렉트 OAuth<br/>동의 화면에 앱 이름"]
-    GIS --> Decide{"게스트 + 대화 있음?<br/>shouldLinkGuest"}
-    Kakao --> Decide
-    Decide -->|예| Link["linkIdentity<br/>같은 uuid · 대화 승계"]
-    Decide -->|아니오| SignIn["signInWithIdToken / signInWithOAuth<br/>그 계정으로 로그인"]
-    Link -->|이미 다른 유저의 신원| Conflict["충돌 화면<br/>'기존 계정으로 로그인'"]
-    Conflict --> SignIn
+    Start([첫 방문]) --> Home["로그인 전 홈<br/>세션 없음 · 익명 계정 만들지 않음"]
+    Home -->|질문 전송 · 계정 메뉴 '로그인' · 로그인 전 /c/ 주소| Modal["로그인 모달<br/>질문·모델·주소를 sessionStorage 에"]
+    Modal -->|Google 공식 버튼| GIS["GIS ID 토큰 → signInWithIdToken<br/>같은 화면 새로고침"]
+    Modal -->|카카오 로그인| Kakao["카카오 리다이렉트 → signInWithOAuth<br/>/ 로 돌아옴"]
+    GIS --> Restore["보던 /c/ 주소 · 질문(입력칸) · 모델 되살림<br/>자동 전송 안 함"]
+    Kakao --> Restore
+    Restore --> Quota["채팅마다 하루 한도 차감<br/>등급 × 모델 계열"]
 ```
 
 | 단계 | 코드 |
 |---|---|
-| 게스트 생성·세션 보장 | [lib/supabase/client.ts](../../lib/supabase/client.ts) `ensureSession` · `consumeOAuthError` |
-| 로그인·연결·로그아웃 | [src/hooks/useAuthSession.ts](../../src/hooks/useAuthSession.ts) |
+| 세션 확인 · OAuth 오류 | [lib/supabase/client.ts](../../lib/supabase/client.ts) `getSessionUserId` · `consumeOAuthError` |
+| 로그인·로그아웃 · 옛 익명 세션 정리 | [src/hooks/useAuthSession.ts](../../src/hooks/useAuthSession.ts) |
 | 모달 · Google 버튼 | [components/AuthModal.tsx](../../components/AuthModal.tsx) · [components/GoogleIdButton.tsx](../../components/GoogleIdButton.tsx) · [src/lib/google-id.ts](../../src/lib/google-id.ts) |
-| link/signIn 판정 · 충돌 재시도 | [App.tsx](../../App.tsx) `shouldLinkGuest` · `onSignIn` |
+| 로그인 왕복 뒤 복귀 | [src/lib/auth-return.ts](../../src/lib/auth-return.ts) · [App.tsx](../../App.tsx) `askLogin` |
+| 서버 차단 | [lib/supabase/route.ts](../../lib/supabase/route.ts) `requireProfile`(게스트 401 `auth_required`) · [app/api/chat/route.ts](../../app/api/chat/route.ts) |
+| 하루 한도 | [server/chat-quota.ts](../../server/chat-quota.ts) · [server/aux-quota.ts](../../server/aux-quota.ts) · SQL [member-quota.sql](db/member-quota.sql) |
 | 프로필 이름·사진 | DB 트리거 — [REF_DB](REF_DB.md), [auth-mvp-schema.sql](db/auth-mvp-schema.sql), [auth-mvp-identity-sync.sql](db/auth-mvp-identity-sync.sql) |
-| 하니스 | [tests/test-google-id.mts](../../tests/test-google-id.mts) (32건) |
+| 하니스 | [tests/test-google-id.mts](../../tests/test-google-id.mts) · [tests/test-member-quota.mts](../../tests/test-member-quota.mts) |
 
 ## 2. 규칙
 
-- **link 는 게스트에게만.** `shouldLinkGuest = is_guest && guestHasData`. `guestHasData` 는 정식 사용자에게도 참이라(자기 대화) 게스트 조건 없이 쓰면 **정식 계정에 다른 신원이 붙는다.**
-  같은 이유로 "다른 계정으로 로그인" 버튼은 없다 — 로그아웃 → 새 게스트 → 모달에서 계정 선택(DEV_261011 §5).
-- **충돌**(`identity_already_exists`): GIS 는 예외로, 리다이렉트는 돌아온 URL 의 `error_code` 로 온다.
-  "기존 계정으로 로그인" 은 **시도한 공급자로** 간다 — GIS 는 받은 토큰 재사용(계정 재선택 없음), 리다이렉트는 `sessionStorage` 의 마지막 공급자(`lastOAuthProvider`).
+- **회원 전용.** 세션이 없으면 로그인 전 상태(오류 아님). 브라우저에 남은 **옛 익명 세션은 시작할 때 로컬 로그아웃**하고 대화 목록 캐시를 지운다. 서버는 `is_guest !== false` 를 401 로 막는다.
+- **계정 연결(linkIdentity) 없음** — 붙일 익명 계정이 없다. "다른 계정으로 로그인" 버튼도 없다(로그아웃 → 로그인).
+- **로그인 왕복에 쓰던 것 보존**: 질문·고른 모델·보던 `/c/<uuid>` 를 `sessionStorage`(`axvi.authReturn`)에. 카카오는 `/` 로 돌아오므로 대화 목록 훅보다 먼저 주소를 되돌린다(`restoreAuthReturnPath`, 대화 주소만). 질문은 입력칸에만 — 자동 전송 안 함.
+- **하루 한도**: 등급(`profiles.plan` free·pro·admin, 사용자는 못 바꿈) × 사용자가 **고른** 모델 계열(gpt·gemini). 값은 DB `plan_limits` 에만(공개 저장소에 숫자 없음). 🔴 확인 못 하면 막는다(RPC 실패·값 없음 → 503, admin 만 통과). 서버 오류로 답을 못 받은 턴만 되돌린다(service_role). 남은 횟수는 계정 메뉴(`get_chat_quota`).
 - **로그인·로그아웃 뒤엔 새로고침**하되 주소의 `#access_token…` 을 버린다(`location.replace`). 리다이렉트(implicit) 로그인 뒤 토큰이 해시에 남고,
-  그대로 `reload()` 하면 끝난 세션 토큰을 다시 싣는다(카카오 → 로그아웃 → Google 실패, 10-11). 세션 확보 직후에도 `stripAuthHash()`.
+  그대로 `reload()` 하면 끝난 세션 토큰을 다시 싣는다(카카오 → 로그아웃 → Google 실패, 10-11). 세션 확인 직후에도 `stripAuthHash()`.
 - **폴백**: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` 가 없거나 GIS 스크립트가 막히면(6s) 기존 Google 리다이렉트 버튼. 로그인이 깨지지 않는다.
-- **표시 지연**(11-04): GIS 버튼은 모달이 열린 뒤 스크립트·iframe 을 받아야 떠서 카카오(우리 `<button>`)보다 늦었다. 게스트는 앱 유휴 시간에 `loadGoogleIdentity()` 선로딩(`App.tsx`), 버튼 자리는 iframe `load`(최대 1.5s)까지 같은 크기 알약 자리표시자(`GoogleIdButton.tsx`).
+- **표시 지연**(11-04): GIS 버튼은 모달이 열린 뒤 스크립트·iframe 을 받아야 떠서 카카오(우리 `<button>`)보다 늦었다. 로그인 전에는 앱 유휴 시간에 `loadGoogleIdentity()` 선로딩(`App.tsx`), 버튼 자리는 iframe `load`(최대 1.5s)까지 같은 크기 알약 자리표시자(`GoogleIdButton.tsx`).
+- 12-22 전(게스트 → link·충돌 재시도) 흐름은 [DEV_261011 §5·§6](../logs/2026/10/DEV_261011.md).
 
 ## 3. 공급자별
 
 | | Google | 카카오 |
 |---|---|---|
-| 방식 | **GIS ID 토큰**(앱 안) → `signInWithIdToken` / `linkIdentity({ token, nonce })` | **리다이렉트 OAuth** → `signInWithOAuth` / `linkIdentity({ provider })` |
+| 방식 | **GIS ID 토큰**(앱 안) → `signInWithIdToken` | **리다이렉트 OAuth** → `signInWithOAuth` |
 | 왜 | 리다이렉트면 계정 선택 화면에 **"…supabase.co(으)로 이동"** 이 뜬다 | 카카오 동의 화면엔 **앱 이름·아이콘**("AXVI Agent")이 뜬다 — 바꿀 이유 없음 |
 | nonce | Google 에 SHA-256 hex, Supabase 에 원문. Supabase "Skip nonce checks" **끔** | — |
 | scopes | (GIS 기본) | `profile_nickname profile_image account_email` **명시** — 생략 시 사진이 안 왔다(10-11 실측) |
@@ -71,7 +71,7 @@ flowchart TB
 ⚠️ 두 프로젝트가 **다른 Supabase 계정**에 있다. 콘솔 화면이 같아 착각하기 쉽다 — 항상 Callback URL 의 ref 로 확인한다.
 
 Authentication → Providers:
-- **Anonymous** 켬 · **Manual linking** 켬(게스트 → linkIdentity).
+- **Anonymous**: 회원 전용 배포·확인 **뒤에** 끈다(먼저 끄면 옛 앱이 익명 로그인에 실패). **Manual linking**: 회원 전용 뒤엔 안 씀(꺼도 됨).
 - **Google**: Client IDs = 아래 웹 클라이언트 · Client Secret(리다이렉트 폴백용) · **Skip nonce checks 끔** · Allow users without email 끔.
 - **Kakao**: REST API Key · Client Secret Code(카카오 로그인 시크릿) · Allow users without an email **끔**. dev ✅ — 12-19 부터 운영도 dev Supabase 라 옛 prod 에는 넣지 않는다.
 
@@ -120,7 +120,7 @@ Authentication → Providers:
 
 ## 6. 남은 것
 
-- [ ] 게스트(대화 있음) → 카카오 연결 → 대화 유지 · 이미 쓰는 카카오 → 충돌 → 카카오로 재로그인
+- [ ] 회원 전용 배포 뒤: Supabase Anonymous 끄기 → 1~2주 뒤 익명 계정 정리(백업·대상 확인 뒤) — TC MEM·QUO([docs/tc](../tc/TC_PENDING.md))
 - [ ] 같은 이메일의 Google·카카오 자동 연결 여부(카카오 `email_verified: true`) — 갈리면 정책 결정
 - [x] ~~prod: Supabase Kakao 입력 · Vercel `chat-gem` env~~ — 12-19 안 B 로 필요 없음(운영 = dev Supabase) · [x] ~~카카오 대표 도메인~~ `axvi.app`(12-20)
 - [ ] 카카오 연결 해제 웹훅 · Google 브랜드 인증 — 12-20 자체 도메인 `axvi.app` 이 생겨 막혀 있던 B안(Search Console 소유 확인 → 동의 화면 승인된 도메인·브랜딩, [PLAN_AUTH_PROD_ROLLOUT §5-1](../plans/PLAN_AUTH_PROD_ROLLOUT_260719.md))을 시도할 수 있다
