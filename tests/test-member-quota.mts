@@ -71,7 +71,7 @@ check('되돌리기는 모델 전 URL 실패 턴 또는 답 글이 하나도 안
     && /if \(noAnswer && quota\.counted\) after\(\(\) => refundChatQuota/.test(route));
 const dispatch = fs.readFileSync('server/agent/stream-dispatch.ts', 'utf8');
 check('🔴 스트리밍 조각도 text 로 나가 firstTextMs 가 찍힌다 — 일부를 받고 되돌려 받는 길 차단',
-    /data\.textDelta && !st\.fullAiResponse\) \{ st\.previewText \+= data\.textDelta; sendEvent\(\{ text: data\.textDelta \}\)/.test(dispatch)
+    /sendEvent\(\{ text: shown\.slice\(st\.previewText\.length\) \}\)/.test(dispatch)
     && /firstTextMs === undefined && typeof data\?\.text === 'string' && data\.text\) firstTextMs =/.test(route));
 check('중지(■)한 턴은 센다(되돌리기 조건에 stopped 없음)', !/turnOutcome === 'stopped'[^\n]*refundChatQuota/.test(route));
 const cq = fs.readFileSync('server/chat-quota.ts', 'utf8');

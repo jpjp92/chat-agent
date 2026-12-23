@@ -1,3 +1,4 @@
+import { previewWithoutSourceLinks } from '../../lib/stream-preview';
 import { cardHasResults, pendingCardBlocks, dropMarkersOutsideRange, repairPaperMarkerLinks, PINNED_CARD_INTENT_SET } from './card-tool-output';
 import { interleaveWeatherSummaries } from './weather-summary';
 import { isInternalLlmEvent } from './internal-llm';
@@ -26,6 +27,8 @@ export interface DispatchState {
      * 다르면 `replaceText` 로 바꿔 끼우고 비운다. 중지(■)·끊김 때는 이것이라도 저장한다.
      */
     previewText: string;
+    /** 조각 원문 누적 — 화면엔 출처 링크를 뺀 앞부분만 나간다(lib/stream-preview.ts) */
+    previewRaw: string;
     allSources: any[];
     /** router 가 정한 intent. 카드 전송 판정과 sports 게이트가 함께 본다. */
     detectedIntent: string;
@@ -79,6 +82,7 @@ export function createStreamDispatch(
     const st: DispatchState = {
         fullAiResponse: '',
         previewText: '',
+        previewRaw: '',
         allSources: [],
         detectedIntent: '',
         lcCitationBuffer: '',
@@ -304,7 +308,15 @@ export function createStreamDispatch(
         if (typeof data?.turnRetry === 'string') { (st.turn.retries ??= []).push(data.turnRetry); return; }
         // GPT 스트리밍 조각 — 미리보기로만 보낸다(저장·최종 본문은 generator 끝에서)
         if (typeof data?.textDelta === 'string') {
-            if (data.textDelta && !st.fullAiResponse) { st.previewText += data.textDelta; sendEvent({ text: data.textDelta }); }
+            if (data.textDelta && !st.fullAiResponse) {
+                st.previewRaw += data.textDelta;
+                // 출처 링크를 뺀 화면 글이 앞서 보낸 것에 이어질 때만 그 차이를 보낸다(덜 온 링크는 보류)
+                const shown = previewWithoutSourceLinks(st.previewRaw);
+                if (shown.length > st.previewText.length && shown.startsWith(st.previewText)) {
+                    sendEvent({ text: shown.slice(st.previewText.length) });
+                    st.previewText = shown;
+                }
+            }
             return;
         }
         if (data?.text) {

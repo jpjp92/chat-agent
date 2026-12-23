@@ -5,6 +5,8 @@ import { chatPath as chatPathOf, routeFromPath, setChatUrl } from '../../lib/cha
 
 interface UseChatSessionsOptions {
   userId: string | null;
+  /** 인증 확인이 끝났는가 — 끝났는데 userId 가 null 이면 로그아웃 상태(회원 전용 뒤로 null 은 잠깐이 아니다) */
+  authReady: boolean;
   language?: string;
   onError?: (message: string) => void;
 }
@@ -115,9 +117,8 @@ const DEFAULT_SESSION_TITLE = 'New Chat';
  * 캐시가 유저를 구분하지 않으면 로그아웃 후 새 게스트가 이전 유저의 대화 제목을 본다 —
  * RLS 는 DB 를 지키지만 localStorage 는 못 지킨다.
  *
- * 소유자가 바뀌면 캐시는 버린다. 유저 전환은 signOut(→새 게스트) 과
- * signIn(→다른 uuid) 두 경로로 일어난다. linkIdentity 는 uuid 가 유지되므로
- * 캐시가 그대로 유효하다.
+ * **소유자가 확인되기 전에는 그리지 않는다**(12-23 — 로그아웃 상태에서 이전 사용자의 제목이 보였다).
+ * 인증이 끝나 로그인 사용자 = 캐시 소유자일 때만 캐시로 먼저 그리고, 로그아웃·다른 사용자면 버린다.
  */
 interface SessionsCache {
   ownerId: string;
@@ -180,12 +181,12 @@ const mergeSessionsPreservingLocalMessages = (localSessions: ChatSession[], dbSe
   return [...localOnlySessions, ...mergedDbSessions];
 };
 
-export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOptions) => {
-  // localStorage 캐시로 즉시 렌더, API 갱신은 백그라운드에서.
-  // 마운트 시점엔 아직 userId 를 모른다(익명 로그인이 진행 중) → 일단 그리고, 아래 effect 가
-  // 소유자를 확인해 남의 캐시면 즉시 버린다.
+export const useChatSessions = ({ userId, authReady, language, onError }: UseChatSessionsOptions) => {
+  // localStorage 캐시는 소유자가 확인된 뒤에만 그린다(아래 effect) — 처음엔 빈 목록. API 갱신은 그 뒤 백그라운드
   const cachedRef = useRef(readSessionsCacheRaw());
-  const [sessions, setSessions] = useState<ChatSession[]>(() => cachedRef.current?.sessions ?? []);
+  const [sessions, setSessions] = useState<ChatSession[]>([]);
+  // 지금 목록의 주인 — 늦게 온 이전 사용자의 목록 응답을 버리는 데 쓴다
+  const ownerRef = useRef<string | null>(null);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isLoadingSessions, setIsLoadingSessions] = useState(true);
@@ -214,9 +215,32 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
   // 유저가 바뀌면 남의 캐시를 즉시 버린다. signOut 이 미리 지우지만, signInWithGoogle
   // (다른 uuid 로 로그인)로도 전환이 일어나므로 여기서 한 번 더 막는다.
   useEffect(() => {
-    if (!userId) return;
+    if (!authReady) return;
+    if (!userId) {
+      // 로그아웃·세션 만료·다른 탭 로그아웃 — 화면·메모리·저장소의 목록을 모두 비운다
+      ownerRef.current = null;
+      cachedRef.current = null;
+      clearSessionsCache();
+      setSessions([]);
+      setCurrentSessionId(null);
+      return;
+    }
+    // 새로고침 없이 다른 계정으로 바뀐 경우(다른 탭 로그인) — 캐시가 이미 비어 있어도 메모리의 이전 목록은 남는다.
+    // 이전 주인과 비교해 먼저 비운다(뒤의 목록 응답이 남의 목록에 합쳐지지 않게)
+    const prevOwner = ownerRef.current;
+    ownerRef.current = userId;
+    if (prevOwner && prevOwner !== userId) {
+      cachedRef.current = null;
+      clearSessionsCache();
+      setSessions([]);
+      setCurrentSessionId(null);
+      setChatUrl(null, 'replace');
+      return;
+    }
     const cached = cachedRef.current;
-    if (cached && cached.ownerId !== userId) {
+    if (cached && cached.ownerId === userId) {
+      setSessions(prev => (prev.length ? prev : cached.sessions));
+    } else if (cached) {
       cachedRef.current = null;
       clearSessionsCache();
       setSessions([]);
@@ -224,7 +248,7 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
       // 처음 들어온 대화 주소는 새 사용자 것일 수 있다 — 딥링크 effect 가 열어 보고 판단한다
       if (!deepLinkRef.current) setChatUrl(null, 'replace');
     }
-  }, [userId]);
+  }, [userId, authReady]);
 
   // `/c/` 뒤가 uuid 가 아닌 주소(잘린 링크) — 열 대화가 없으니 새 채팅 주소로 돌리고 알린다
   useEffect(() => {
@@ -263,6 +287,8 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
     setIsLoadingSessions(true);
     try {
       const { sessions: dbSessions, hasMore: apiHasMore } = await fetchSessions(0, SESSION_PAGE_SIZE);
+      // 기다리는 사이 로그아웃·계정 전환 — 이전 사용자의 목록을 그리지 않는다
+      if (ownerRef.current !== resolvedUserId) return;
 
       if (dbSessions && dbSessions.length > 0) {
         const mappedSessions: ChatSession[] = dbSessions.map((session: any) => ({
@@ -273,7 +299,7 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
         }));
         setSessions(prev => {
           const updated = mergeSessionsPreservingLocalMessages(prev, mappedSessions);
-          writeSessionsCache(updated, userId);
+          writeSessionsCache(updated, resolvedUserId);
           return updated;
         });
         setSessionOffset(SESSION_PAGE_SIZE);
@@ -295,7 +321,9 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
 
     setIsLoadingMore(true);
     try {
+      const requestedBy = userId;
       const { sessions: dbSessions, hasMore: apiHasMore } = await fetchSessions(sessionOffset, SESSION_PAGE_SIZE);
+      if (ownerRef.current !== requestedBy) return;
       if (dbSessions && dbSessions.length > 0) {
         const mappedSessions: ChatSession[] = dbSessions.map((session: any) => ({
           id: session.id,
@@ -321,16 +349,11 @@ export const useChatSessions = ({ userId, language, onError }: UseChatSessionsOp
   };
 
   useEffect(() => {
-    if (!userId) {
-      // userId null = auth 초기화 중인 transient 상태.
-      // sessions는 localStorage 캐시 hydration 값을 유지해 세션 목록 깜빡임 방지.
-      // 실제 유저 리셋은 호출부에서 window.location.reload()로 처리.
-      setCurrentSessionId(null);
-      return;
-    }
-
+    // 인증 확인 전·로그아웃이면 부르지 않는다(비우기는 위 소유자 effect 몫)
+    if (!authReady || !userId) return;
+    // 주인은 위 effect 가 정한다(여기서 덮어쓰면 계정 전환을 못 알아챈다)
     void loadUserSessions(userId);
-  }, [userId]);
+  }, [userId, authReady]);
 
   const selectSession = async (id: string, opts: { pushUrl?: boolean } = {}) => {
     setCurrentSessionId(id);

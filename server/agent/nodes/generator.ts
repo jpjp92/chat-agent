@@ -415,13 +415,9 @@ export const createGeneratorNode = (
                         downgradeBy: unavailableDowngrade ? 'unavailable' : (useGoogleSearch && needsSearchFallback) ? 'search' : pinMedia ? 'media' : pinBy });
                     console.log('[LangGraph] Starting SDK stream | model:', effectiveModel, '| useGoogleSearch:', useGoogleSearch, '| maxTokens:', effectiveMaxTokens, '| contentsLen:', sdkContents.length);
 
-                    // Thinking config — 모델별 분기(상세는 generation-config.ts):
-                    // 3.x 는 thinkingLevel enum (thinkingBudget deprecated):
-                    //   - YouTube native video: "minimal" — 사고를 꺼서 영상 분석 시간을 줄인다
-                    //   - 렌더러 인텐트(astronomy/data_viz 등): "minimal" — 구조화 JSON 출력,
-                    //     "low" 는 JSON 추론에 예산이 소진돼 빈 응답이 났다
-                    //   - 멀티턴: "medium" — 후속 턴은 사용자 형식 요청을 지키려면 추론이 더 필요
-                    //   - 첫 턴: "low" — 복잡한 첫 질문의 지연을 줄인다
+                    // Thinking config — 모델별 분기(상세는 generation-config.ts `resolveThinkingConfig`):
+                    // 레벨 모델(3.x·Helium)은 의도·턴과 무관하게 **그 모델의 최저 단계**(측정표 첫 원소 — 3.6·Helium minimal,
+                    // 3.8 low). 속도 우선이고, 최저에서 빈 응답이면 아래 재시도가 받는다. 예외: 역할 모델 의학 질문 medium.
                     // 2.5-flash 는 thinkingBudget 유지 (thinkingLevel 미지원일 수 있음):
                     //   - YouTube: budget 0 (끔 — 2.5-flash 에서 fileData 와 thinkingBudget>0 이면 503)
                     //   - medical_qa: budget 3000 (상한)

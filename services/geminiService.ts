@@ -322,7 +322,8 @@ export const streamChatResponse = async (
     const outAttachments = attachments?.map(stripPdfText);
     // attachment 는 attachments[0] 사본 — route.ts 는 attachments 배열이 있으면 그걸 쓴다.
     const outAttachment = outAttachments?.length ? undefined : stripPdfText(attachment);
-    const body = JSON.stringify({ prompt, history: sanitizedHistory, language, attachment: outAttachment, webContent, session_id: sessionId, attachments: outAttachments, model, timeZone, movieContext, activeCards, cardContexts });
+    // streamText — 이 앱은 조각 미리보기와 끝의 replaceText 를 처리한다(서버가 옛 앱과 구분하는 표시)
+    const body = JSON.stringify({ prompt, history: sanitizedHistory, language, attachment: outAttachment, webContent, session_id: sessionId, attachments: outAttachments, model, timeZone, movieContext, activeCards, cardContexts, streamText: true });
     const bodyBytes = new TextEncoder().encode(body).length;
     if (bodyBytes > 1_000_000) {
       // 어떤 요소가 본문을 키웠는지 확정용 계측 — 413 재발 시 이 로그로 범인을 특정한다.

@@ -169,6 +169,7 @@ const App: React.FC = () => {
     renameSession,
   } = useChatSessions({
     userId: currentUser?.id ?? null,
+    authReady: !isAuthLoading,
     language,
     onError: (message) => showToast(message, 'error'),
   });

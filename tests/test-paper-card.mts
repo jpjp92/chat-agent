@@ -345,6 +345,12 @@ console.log('\n§4d arXiv Atom 파싱 — 프리프린트/게재 판별');
     check('journal_ref 가 있으면 게재됨', papers[1].published === true);
     check('한 문장짜리 초록도 살린다', papers[1].summary === 'Only one sentence.');
     check('엔티티 헬퍼', unescapeXml('a &lt;b&gt; &amp;c&quot;') === 'a <b> &c"');
+    // 12-23 PubMed 초록 `TGF-&#x3b2;` 가 그대로 보였다 — 16진·10진·그리스 이름·4바이트, `&amp;lt;` 는 한 번만
+    check('엔티티 16진·10진', unescapeXml('TGF-&#x3b2; &#946; &#X3B1;') === 'TGF-β β α');
+    check('엔티티 이름(그리스·기호)', unescapeXml('&alpha;-syn &plusmn; 5 &deg;C') === 'α-syn ± 5 °C');
+    check('엔티티 4바이트·잘못된 값 보존', unescapeXml('&#x1D6FD; &#xD800; &#99999999;') === '𝛽 &#xD800; &#99999999;');
+    check('엔티티 &amp; 는 마지막(두 번 안 풂)', unescapeXml('&amp;lt;') === '&lt;');
+    check('PaperRenderer 가 저장된 카드도 푼다', /decodeHtmlEntities\(paper\.summary\)/.test(fs.readFileSync('components/PaperRenderer.tsx', 'utf8')));
 
     const arxivToolSrc = read('../server/agent/arxiv-tool.ts');
     check('카드에 source=arxiv 를 실어보낸다', /source: 'arxiv'/.test(arxivToolSrc));

@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
   if (profile.is_guest !== false) return Response.json({ error: 'Login required', reason: AUTH_REQUIRED }, { status: 401 });
 
   const encoder = new TextEncoder();
-  const { prompt, history, language, attachment, attachments, webContent, session_id, model, timeZone, movieContext, activeCards, cardContexts } = await req.json();
+  const { prompt, history, language, attachment, attachments, webContent, session_id, model, timeZone, movieContext, activeCards, cardContexts, streamText } = await req.json();
   // 클라이언트 문자열을 그대로 공급자 API에 넘기지 않는다. 등록된 채팅 모델만 허용한다.
   // 허용 목록 밖 → 기본값, 퇴역 모델(3.7) → 후속 모델(3.8).
   const finalModel = resolveChatModel(model);
@@ -237,7 +237,12 @@ export async function POST(req: NextRequest) {
         const dispatch = createStreamDispatch(sendEvent, { timeZone: timeZone || 'Asia/Seoul', lang: publicLang as 'ko' | 'en' | 'es' | 'fr' });
         const st = dispatch.state;
         turnState = st;
-        const graph = compileAgentGraph(systemInstruction, isYoutubeRequest, dispatch.trackingEvent, langName);
+        // 조각 미리보기(textDelta → 끝에 replaceText)는 그걸 아는 앱에만 — 배포 전에 열어 둔 탭의 옛 앱은 replaceText 를
+        // 몰라 정리 전 미리보기(도메인 링크)가 그대로 남았다(12-23 운영). 옛 앱엔 조각을 안 보내 완성본 한 번으로 간다
+        const track = streamText === true
+            ? dispatch.trackingEvent
+            : (data: any) => { if (typeof data?.textDelta === 'string') return; dispatch.trackingEvent(data); };
+        const graph = compileAgentGraph(systemInstruction, isYoutubeRequest, track, langName);
         // 추적은 꺼져 있으면 빈 배열 — 켜져 있으면 원문을 걷어내는 추적기(server/agent/tracing.ts)
         const streamEvents = await graph.streamEvents(initialState, { version: 'v2', callbacks: traceCallbacks(), runId: traceId, signal: stop.signal });
 

@@ -1,6 +1,7 @@
 import type { Language } from '../../types';
 
 export const CHAT_MODELS = {
+  HELIUM: 'gemini-helium',
   FLASH_3_8: 'gemini-3.8-flash',
   // 3.7 은 2027-01-28 퇴역 — 목록에서 내리고 저장된 선택값은 3.8 로 바꾼다(resolveStoredModel).
   FLASH_3_7: 'gemini-3.7-flash',
@@ -14,7 +15,8 @@ export const CHAT_MODELS = {
 
 export type ChatModelId = typeof CHAT_MODELS[keyof typeof CHAT_MODELS];
 
-export const DEFAULT_CHAT_MODEL: ChatModelId = CHAT_MODELS.FLASH_3_6;
+// 12-23 — 저장된 선택이 없는 사람의 기본값. 저장값은 사용자가 바꿨을 때만 남는다(App handleModelChange)
+export const DEFAULT_CHAT_MODEL: ChatModelId = CHAT_MODELS.GPT_6_LUNA;
 
 /**
  * 모델 선택 UI 문자열의 단일 소스.
@@ -58,25 +60,26 @@ const ALL_CHAT_MODEL_OPTIONS: ReadonlyArray<{
   hiddenFallback?: ChatModelId;
 }> = [
   {
+    id: CHAT_MODELS.HELIUM,
+    section: 'gemini',
+    label: 'Gemini Helium',
+    // 설명은 시기("최신")가 아니라 특징 — 새 모델이 나와도 틀리지 않게(12-23 앱 경로 실측: 일반 턴 가장 빠름·최신성 4/4)
+    description: {
+      ko: '빠르고 최신 정보에 강한 Gemini',
+      en: 'Fast Gemini, strong on current info',
+      es: 'Gemini rápido, fuerte en información actual',
+      fr: "Gemini rapide, fort sur l'actualité",
+    },
+  },
+  {
     id: CHAT_MODELS.FLASH_3_8,
     section: 'gemini',
     label: 'Gemini 3.8 Flash',
     description: {
-      ko: '최신 Gemini Flash',
-      en: 'Latest Gemini Flash',
-      es: 'El Gemini Flash más reciente',
-      fr: 'Le dernier Gemini Flash',
-    },
-  },
-  {
-    id: CHAT_MODELS.FLASH_3_6,
-    section: 'gemini',
-    label: 'Gemini 3.6 Flash',
-    description: {
-      ko: '빠르고 안정적인 기본 모델',
-      en: 'Fast, stable default',
-      es: 'Modelo predeterminado rápido y estable',
-      fr: 'Modèle rapide et stable par défaut',
+      ko: '안정적인 Gemini Flash',
+      en: 'Stable Gemini Flash',
+      es: 'Gemini Flash estable',
+      fr: 'Gemini Flash stable',
     },
   },
   {
@@ -84,10 +87,10 @@ const ALL_CHAT_MODEL_OPTIONS: ReadonlyArray<{
     section: 'openai',
     label: 'GPT-6 luna',
     description: {
-      ko: '최신 OpenAI 모델',
-      en: 'Latest OpenAI model',
-      es: 'El modelo OpenAI más reciente',
-      fr: 'Le dernier modèle OpenAI',
+      ko: '가볍고 빠른 기본 모델',
+      en: 'Light, fast default',
+      es: 'Modelo predeterminado ligero y rápido',
+      fr: 'Modèle par défaut léger et rapide',
     },
   },
   {
@@ -102,9 +105,22 @@ const ALL_CHAT_MODEL_OPTIONS: ReadonlyArray<{
     },
   },
   {
+    // 12-23 목록에서 내림 — Helium 이 같은 단가에 더 빠르고 최신성이 낫다. 저장된 3.6 선택은 Helium 으로
+    id: CHAT_MODELS.FLASH_3_6,
+    section: 'gemini',
+    hiddenFallback: CHAT_MODELS.HELIUM,
+    label: 'Gemini 3.6 Flash',
+    description: {
+      ko: '빠르고 안정적인 기본 모델',
+      en: 'Fast, stable default',
+      es: 'Modelo predeterminado rápido y estable',
+      fr: 'Modèle rapide et stable par défaut',
+    },
+  },
+  {
     id: CHAT_MODELS.FLASH_3_5,
     section: 'legacy',
-    hiddenFallback: CHAT_MODELS.FLASH_3_6,
+    hiddenFallback: CHAT_MODELS.HELIUM,
     label: 'Gemini 3.5 Flash',
     description: {
       ko: '균형 잡힌 이전 세대 모델',
@@ -116,7 +132,7 @@ const ALL_CHAT_MODEL_OPTIONS: ReadonlyArray<{
   {
     id: CHAT_MODELS.FLASH,
     section: 'legacy',
-    hiddenFallback: CHAT_MODELS.FLASH_3_6,
+    hiddenFallback: CHAT_MODELS.HELIUM,
     label: 'Gemini 2.5 Flash',
     description: {
       ko: '빠르고 균형 잡힌 응답',
@@ -149,8 +165,8 @@ export const isChatModelId = (value: string | null): value is ChatModelId =>
 /** 퇴역 모델 → 후속 모델(서버 server/models.ts 의 RETIRED_CHAT_MODELS 와 같은 표). */
 const RETIRED_CHAT_MODELS: Partial<Record<ChatModelId, ChatModelId>> = {
   [CHAT_MODELS.FLASH_3_7]: CHAT_MODELS.FLASH_3_8,
-  // 2.5 Flash 는 2026-12-01 종료
-  [CHAT_MODELS.FLASH]: DEFAULT_CHAT_MODEL,
+  // 2.5 Flash 는 2026-12-01 종료 — 일부러 Gemini 를 고른 사용자라 Gemini 후속(Helium)으로
+  [CHAT_MODELS.FLASH]: CHAT_MODELS.HELIUM,
 };
 
 /** 로컬에 저장된 선택값 → 쓸 모델. 모르는 값은 기본값, 퇴역 모델은 후속 모델, 숨긴 모델은 대체 모델. */

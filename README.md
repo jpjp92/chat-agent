@@ -15,7 +15,7 @@ AXVI Agent is a chat application that combines Gemini and OpenAI with source pre
 | “Is there a pharmacy open near Gangnam Station right now?” | A card with opening hours computed from official data, and numbered pins on a map. |
 | Attach a PDF and ask “What are the main findings and limitations?” | Discuss a document in the same conversation. PDF and HWP/HWPX are among the supported formats. |
 
-- **Two providers, one chat**: Gemini 3.8 / 3.6 Flash and GPT-6 luna / GPT-5.6 luna, switchable per conversation.
+- **Two providers, one chat**: Gemini Helium / 3.8 Flash and GPT-6 luna (default) / GPT-5.6 luna, switchable per conversation.
 - **Grounded answers**: web search decided per turn, with clickable `[N]` citations. Previews open in a sheet on touch devices and a popover on desktop.
 - **Answers as cards**: drugs, pharmacies, hospitals, vets, laws, papers, movies and weather from public data and official APIs.
 - **Computed visuals**: function graphs, physics diagrams, biology simulations, molecules, crystal and protein structures, sky maps — values come from code, not from the model.

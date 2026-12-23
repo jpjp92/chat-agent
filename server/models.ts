@@ -6,6 +6,8 @@ export type { ThinkingLevel } from './model-thinking';
 
 export const SERVER_MODELS = {
     FLASH_3_8: "gemini-3.8-flash",
+    // Helium(12-18 출시) — 12-23 앱 경로 실측 뒤 Gemini 목록에(3.6 자리). PLAN_GEMINI_HELIUM_261223
+    HELIUM: "gemini-helium",
     // 3.7 은 2027-01-28 퇴역 — 요청이 오면 3.8 로 바꿔 보낸다(resolveChatModel). 허용 목록에는 남긴다(저장된 선택값).
     FLASH_3_7: "gemini-3.7-flash",
     FLASH_3_6: "gemini-3.6-flash",
@@ -23,10 +25,10 @@ export const SERVER_MODELS = {
     GPT_6_LUNA: "gpt-6-luna",
 } as const;
 
-export type ChatModelId = typeof SERVER_MODELS.FLASH_3_8 | typeof SERVER_MODELS.FLASH_3_7 | typeof SERVER_MODELS.FLASH_3_6 | typeof SERVER_MODELS.FLASH_3_5 | typeof SERVER_MODELS.FLASH | typeof SERVER_MODELS.FLASH_LITE | typeof SERVER_MODELS.GPT_5_4_MINI | typeof SERVER_MODELS.GPT_5_6_LUNA | typeof SERVER_MODELS.GPT_6_LUNA;
+export type ChatModelId = typeof SERVER_MODELS.HELIUM | typeof SERVER_MODELS.FLASH_3_8 | typeof SERVER_MODELS.FLASH_3_7 | typeof SERVER_MODELS.FLASH_3_6 | typeof SERVER_MODELS.FLASH_3_5 | typeof SERVER_MODELS.FLASH | typeof SERVER_MODELS.FLASH_LITE | typeof SERVER_MODELS.GPT_5_4_MINI | typeof SERVER_MODELS.GPT_5_6_LUNA | typeof SERVER_MODELS.GPT_6_LUNA;
 
-// 기본 모델 = 3.6 (DEV_260723 §11). 나머지는 선택 옵션.
-export const DEFAULT_CHAT_MODEL: ChatModelId = SERVER_MODELS.FLASH_3_6;
+// 기본 모델 = GPT-6 luna(12-23 — 가볍고 빠름, PLAN_GEMINI_HELIUM_261223 D3). 그 전엔 3.6(DEV_260723 §11).
+export const DEFAULT_CHAT_MODEL: ChatModelId = SERVER_MODELS.GPT_6_LUNA;
 /**
  * 의도 분류기. 매 턴 serial-blocking 이라 지연이 직접 체감된다.
  *
@@ -68,6 +70,8 @@ export const MODEL_CAPS: Record<string, { freeTierSearch: boolean; fastMultimoda
     // 3.8 — 유료 키 프로브(tests/manual/probe-gemini-38.mts): 검색 grounding·함수 호출·인라인 이미지 정상.
     // 무료티어 측정 전이라 3.7 값을 보수적으로 따른다(긴 입력 핀 유지, urlFileData false).
     "gemini-3.8-flash": { freeTierSearch: false, fastMultimodal: true,  fastLongInput: false, urlFileData: false, groundingReliable: true  },
+    // Helium — 유료 키 스모크(12-22): 검색 grounding·함수 호출 정상. 이미지·긴 입력·무료티어는 재기 전이라 3.8 값을 보수적으로
+    "gemini-helium":    { freeTierSearch: false, fastMultimodal: true,  fastLongInput: false, urlFileData: false, groundingReliable: true  },
     "gemini-3.7-flash": { freeTierSearch: false, fastMultimodal: true,  fastLongInput: false, urlFileData: false, groundingReliable: true  },  // 5/5; 긴 입력은 무료티어 혼잡 때문에 핀
     "gemini-3.6-flash": { freeTierSearch: false, fastMultimodal: true,  fastLongInput: true,  urlFileData: false, groundingReliable: true  },  // 2026-10-04 21/21 (검색 끄면 0/7 인 문항, PLAN_GEMINI_PAID_FIRST §7-1). 08-17 의 2/5 는 09-22·10-04 두 번 재현 안 됨
     "gemini-3.5-flash": { freeTierSearch: false, fastMultimodal: false, fastLongInput: false, urlFileData: false, groundingReliable: true  },  // 5/5
@@ -84,10 +88,12 @@ export const modelCaps = (m: string) => MODEL_CAPS[m] ?? { freeTierSearch: false
 // 주의: thinkingLevel 결정에는 **쓰지 않는다** — 그건 `usesThinkingLevel`/`lowestThinkingLevel`(측정표) 몫이다.
 // 계열이 같아도 받는 레벨이 다르다(3.5·3.6 은 minimal 을 받고 3.7·3.8 은 400 으로 거부).
 // 주의: 접두사 판정(`/^gemini-3\./`)으로 바꾸지 않는다 — 모델을 추가할 때는 여기도 함께 고친다.
-export const isThreeXFlash = (m: string): boolean => m === SERVER_MODELS.FLASH_3_5 || m === SERVER_MODELS.FLASH_3_6 || m === SERVER_MODELS.FLASH_3_7 || m === SERVER_MODELS.FLASH_3_8;
+// Helium 도 넣는다 — 계열은 4 지만 503·혼잡 때 역할 모델로 내리는 대상은 같다(선택 Gemini 모델).
+export const isThreeXFlash = (m: string): boolean => m === SERVER_MODELS.FLASH_3_5 || m === SERVER_MODELS.FLASH_3_6 || m === SERVER_MODELS.FLASH_3_7 || m === SERVER_MODELS.FLASH_3_8 || m === SERVER_MODELS.HELIUM;
 
 export const isChatModelId = (m: unknown): m is ChatModelId =>
     typeof m === 'string' && [
+        SERVER_MODELS.HELIUM,
         SERVER_MODELS.FLASH_3_8,
         SERVER_MODELS.FLASH_3_7,
         SERVER_MODELS.FLASH_3_6,
@@ -108,8 +114,8 @@ export const isChatModelId = (m: unknown): m is ChatModelId =>
 const RETIRED_CHAT_MODELS: Partial<Record<ChatModelId, ChatModelId>> = {
     [SERVER_MODELS.FLASH_3_7]: SERVER_MODELS.FLASH_3_8,
     // 2.5 Flash 는 2026-12-01 종료 — 그 뒤 요청은 3.5 Flash-Lite 로 가는데 우리는 budget 경로로 보내 400 이 난다.
-    // 저장된 선택값은 기본 모델로 돌린다(사용자가 고른 대화 모델은 역할 모델이 아니다).
-    [SERVER_MODELS.FLASH]: DEFAULT_CHAT_MODEL,
+    // 저장된 선택값은 Gemini 후속(Helium)으로 — 일부러 Gemini 를 고른 사용자다(기본값이 GPT 로 바뀌어도).
+    [SERVER_MODELS.FLASH]: SERVER_MODELS.HELIUM,
 };
 
 /** 요청 모델 → 실제로 부를 모델. 허용 목록 밖이면 기본값, 퇴역 모델이면 후속 모델. */

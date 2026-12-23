@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from '../../lib/html-entities';
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
@@ -120,11 +121,8 @@ async function fetchArxiv(searchQuery: string, limit: number): Promise<string> {
     }
 }
 
-const ENTITIES: Record<string, string> = {
-    '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&#39;': "'",
-};
-export const unescapeXml = (s: string): string =>
-    s.replace(/&(?:amp|lt|gt|quot|apos|#39);/g, m => ENTITIES[m] ?? m);
+// 숫자 참조·그리스 문자까지 — PubMed 와 같은 함수(lib/html-entities.ts)
+export const unescapeXml = decodeHtmlEntities;
 
 /** 태그 하나의 텍스트. 없으면 빈 문자열 — 필드 누락은 arXiv 에서 흔하다. */
 const tag = (xml: string, name: string): string => {
