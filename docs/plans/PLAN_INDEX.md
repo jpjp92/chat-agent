@@ -1,5 +1,6 @@
 # Plan Index
 
+- [홈 첫 진입 로그인 창](PLAN_LOGIN_ON_ENTRY_261224.md) · 회원 전용인데 로그인 창이 보낼 때만 떠 늦게 안다 → 홈 위에 탭마다 한 번(안 B, 전용 로그인 화면 C 는 안 함), 문구 「AXVI Agent 시작하기」. **구현 12-24**, TC ENTRY 대기.
 - [Gemini Helium 도입](PLAN_GEMINI_HELIUM_261223.md) · 12-18 출시, 1월 이후 Flash 와 같은 단가 + `minimal` 생각 단계 → Hydrogen(2.6배)과 달리 기본 모델 후보. 직접 API 12문항: 더 빠르고 정답 같거나 나음. 앱 경로 실측 12-23(일반 첫 글자 가장 빠름·최신성 4/4, 검색 +1.4 s) → **3.6 내리고 Helium + 3.8, 기본 모델 GPT-6 luna**(구현 12-23).
 - [회원 전용 전환 — 게스트 제거 + 등급·모델별 하루 한도](PLAN_MEMBERS_ONLY_261222.md) · 게스트만 없애면 무료 가입이 무제한 유료 사용자가 된다 → 등급(admin·pro·free)·계열별 하루 한도와 **한 배포로**. 한도 값은 DB `plan_limits`(공개 저장소에 숫자 없음), 로그인 전 홈 화면·보내는 순간 로그인·쓰던 질문 보관, 서버 401, 배포 뒤 Anonymous 끄기. 12-16 안 A 를 이음. **구현 12-22**(확인 못 하면 막음 — fail-closed), 배포·TC 대기.
 - [답을 흘려 보내기 — 첫 글자 지연](PLAN_STREAMING_ANSWER_261221.md) · LangSmith 183턴: GPT·Gemini 일반 경로가 답을 다 만든 뒤 한 번에 보내 첫 글자까지 = 턴 전체(p50 4.7 s, 검색 17 s). 0 `firstTextMs` 측정 → 1 GPT 스트리밍 → 2 Gemini. **0·1 구현 12-21**(첫 조각 1.7~2.8 s), 2 대기.

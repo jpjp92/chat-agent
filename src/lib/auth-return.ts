@@ -31,3 +31,12 @@ export const takeAuthReturn = (): Stash | null => {
     try { sessionStorage.removeItem(KEY); } catch { /* 무시 */ }
     return s;
 };
+
+/** 홈 첫 진입 로그인 창 — 탭마다 한 번(닫았는데 새로고침마다 다시 뜨면 귀찮다). 저장이 막히면 매번 뜨는 쪽보다 안 뜨는 쪽으로 */
+const ENTRY_KEY = 'axvi.entryLogin';
+export const entryLoginShown = (): boolean => {
+    try { return sessionStorage.getItem(ENTRY_KEY) === '1'; } catch { return true; }
+};
+export const markEntryLoginShown = (): void => {
+    try { sessionStorage.setItem(ENTRY_KEY, '1'); } catch { /* 무시 */ }
+};
