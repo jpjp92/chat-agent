@@ -14,7 +14,7 @@ import ChatArea from './components/ChatArea';
 import { UserProfile, Language, MessageAttachment } from './types';
 import { useAuthSession } from './src/hooks/useAuthSession';
 import { consumeOAuthError, getSupabaseClient } from './lib/supabase/client';
-import { restoreAuthReturnPath, stashAuthReturn, takeAuthReturn } from './src/lib/auth-return';
+import { entryLoginShown, markEntryLoginShown, restoreAuthReturnPath, stashAuthReturn, takeAuthReturn } from './src/lib/auth-return';
 import { routeFromPath } from './lib/chat-route';
 import type { ChatFamily } from './lib/limits';
 import { useChatSessions } from './src/hooks/useChatSessions';
@@ -184,13 +184,25 @@ const App: React.FC = () => {
     return () => clearTimeout(t);
   }, [signedOut, isAuthLoading]);
 
-  // 로그인 전에 대화 주소(/c/…)로 들어오면 로그인 창 — 로그인 뒤 같은 주소로 돌아와 그 대화가 열린다
+  // 로그인 전에 대화 주소(/c/…)로 들어오면 로그인 창 — 로그인 뒤 같은 주소로 돌아와 그 대화가 열린다.
+  // 홈으로 들어와도 탭마다 한 번은 띄운다(회원 전용이라 보낼 때까지 미루면 늦게 알게 된다). 닫으면 다시 띄우지 않고 보낼 때만 —
+  // 이 탭에서 로그인한 적이 있으면(로그아웃 직후) 띄우지 않는다.
   useEffect(() => {
-    if (isAuthLoading || !signedOut) return;
+    if (isAuthLoading) return;
+    if (!signedOut) { markEntryLoginShown(); return; }
     const path = window.location.pathname;
-    if (routeFromPath(path).kind !== 'chat') return;
-    stashAuthReturn({ path });
-    setAuthModalReason('login');
+    if (routeFromPath(path).kind === 'chat') {
+      stashAuthReturn({ path });
+      setAuthModalReason('login');
+      return;
+    }
+    if (entryLoginShown()) return;
+    // 홈이 그려진 뒤에 띄운다(창이 먼저 번쩍이지 않게)
+    const t = setTimeout(() => {
+      markEntryLoginShown();
+      setAuthModalReason(prev => prev ?? 'login');
+    }, 300);
+    return () => clearTimeout(t);
   }, [isAuthLoading, signedOut]);
 
   /** 로그인 창 — 쓰던 질문·모델·보던 대화 주소를 붙잡아 둔다(카카오는 `/` 로 돌아온다). 질문은 입력칸에 그대로 */

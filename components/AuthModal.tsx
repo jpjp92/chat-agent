@@ -25,8 +25,8 @@ interface AuthModalProps {
 const i18n = {
     ko: {
         sendTitle: '로그인하고 계속하기',
-        loginTitle: 'AXVI Agent 로그인',
-        subtitle: '대화가 저장되고 다른 기기에서도 이어볼 수 있어요.',
+        loginTitle: 'AXVI Agent 시작하기',
+        subtitle: 'Google 또는 카카오 계정으로 로그인하세요.',
         google: 'Google로 계속하기',
         kakao: '카카오 로그인',
         busy: '로그인하는 중…',
@@ -35,8 +35,8 @@ const i18n = {
     },
     en: {
         sendTitle: 'Sign in to continue',
-        loginTitle: 'Sign in to AXVI Agent',
-        subtitle: 'Your chats are saved and available on any device.',
+        loginTitle: 'Get started with AXVI Agent',
+        subtitle: 'Sign in with your Google or Kakao account.',
         google: 'Continue with Google',
         kakao: 'Login with Kakao',
         busy: 'Signing in…',
@@ -45,8 +45,8 @@ const i18n = {
     },
     es: {
         sendTitle: 'Inicia sesión para continuar',
-        loginTitle: 'Inicia sesión en AXVI Agent',
-        subtitle: 'Tus conversaciones se guardan y están en cualquier dispositivo.',
+        loginTitle: 'Empieza con AXVI Agent',
+        subtitle: 'Inicia sesión con tu cuenta de Google o Kakao.',
         google: 'Continuar con Google',
         kakao: 'Login with Kakao',
         busy: 'Iniciando sesión…',
@@ -55,8 +55,8 @@ const i18n = {
     },
     fr: {
         sendTitle: 'Connectez-vous pour continuer',
-        loginTitle: 'Connexion à AXVI Agent',
-        subtitle: 'Vos conversations sont enregistrées et disponibles sur tout appareil.',
+        loginTitle: 'Commencer avec AXVI Agent',
+        subtitle: 'Connectez-vous avec votre compte Google ou Kakao.',
         google: 'Continuer avec Google',
         kakao: 'Login with Kakao',
         busy: 'Connexion…',

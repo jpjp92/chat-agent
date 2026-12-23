@@ -43,6 +43,9 @@ const accountMenu = fs.readFileSync('components/SidebarAccount.tsx', 'utf8');
 check('계정 메뉴에 "다른 계정으로 로그인" 없음(로그아웃만)', !/onSwitchAccount|switchAccount/.test(accountMenu) && !/onSwitchAccount/.test(app));
 check('CSP frame-src 에 accounts.google.com', /frame-src[^"]*https:\/\/accounts\.google\.com/.test(fs.readFileSync('next.config.ts', 'utf8')));
 
+check('홈 첫 진입 로그인 창 — 탭마다 한 번, 로그인한 탭(로그아웃 직후)은 안 띄움, 이미 열린 창은 덮지 않음',
+    /if \(!signedOut\) \{ markEntryLoginShown\(\); return; \}/.test(app) && /if \(entryLoginShown\(\)\) return;/.test(app) && /setAuthModalReason\(prev => prev \?\? 'login'\)/.test(app));
+check('첫 진입 창 문구 — 할 일(Google·카카오 로그인), 4개 언어', modal.includes("loginTitle: 'AXVI Agent 시작하기'") && modal.includes("subtitle: 'Google 또는 카카오 계정으로 로그인하세요.'") && (modal.match(/subtitle: '/g) || []).length === 4);
 console.log('\n── ④ 카카오(리다이렉트 OAuth) ──');
 check('카카오 scopes 명시(사진 누락 대응)', /scopes: 'profile_nickname profile_image account_email'/.test(hook) && (hook.match(/KAKAO_OAUTH_OPTIONS\(\)/g) || []).length === 1);
 check('카카오 signIn 은 signInWithOAuth({ provider: kakao })', /signInWithOAuth\(\{ provider: 'kakao'/.test(hook));
