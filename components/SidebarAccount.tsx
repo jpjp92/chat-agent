@@ -61,7 +61,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
       sizeError: "용량 초과 (최대 10MB)",
       signIn: "로그인",
       signOut: "로그아웃",
-      guestLabel: "로그인 전",
+      guestLabel: "Sign in",
       quotaLabel: "오늘 남은 횟수",
     },
     en: {
@@ -75,7 +75,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
       sizeError: "File too large (Max 10MB)",
       signIn: "Sign in",
       signOut: "Sign out",
-      guestLabel: "Not signed in",
+      guestLabel: "Sign in",
       quotaLabel: "Left today",
     },
     es: {
@@ -89,7 +89,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
       sizeError: "Archivo muy grande (Máx 10MB)",
       signIn: "Iniciar sesión",
       signOut: "Cerrar sesión",
-      guestLabel: "Sin sesión",
+      guestLabel: "Sign in",
       quotaLabel: "Restantes hoy",
     },
     fr: {
@@ -103,7 +103,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
       sizeError: "Fichier trop lourd (Max 10Mo)",
       signIn: "Se connecter",
       signOut: "Se déconnecter",
-      guestLabel: "Non connecté",
+      guestLabel: "Sign in",
       quotaLabel: "Restant aujourd'hui",
     }
   };
@@ -181,7 +181,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
     <div className={mobileTrigger ? 'md:hidden' : 'mx-3 hidden shrink-0 border-t border-indigo-200/50 py-3 dark:border-white/10 md:block'}>
       <button ref={trigger} type="button" aria-haspopup="dialog" aria-label={accountLabel} title={accountLabel}
         onClick={openAccount} className={mobileTrigger ? 'flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10' : `${row} ${compact ? 'justify-center px-0' : ''}`}>
-        <Avatar src={userProfile.avatarUrl} name={name} className="h-9 w-9 shrink-0 rounded-full bg-indigo-100 text-sm dark:bg-indigo-900" />
+        <Avatar src={userProfile.avatarUrl} name={userProfile.name} className="h-9 w-9 shrink-0 rounded-full bg-indigo-100 text-sm dark:bg-indigo-900" />
         {!compact && !mobileTrigger && <><span className="min-w-0 flex-1 truncate">{name}</span><i className="fa-solid fa-ellipsis" aria-hidden="true" /></>}
       </button>
       <dialog ref={dialog} popover="auto" aria-labelledby={titleId}
@@ -195,7 +195,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
         className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-indigo-200/90 bg-white/95 p-0 text-slate-800 shadow-[0_18px_48px_rgba(49,46,129,0.2)] backdrop-blur-2xl backdrop:bg-slate-950/45 dark:border-indigo-300/25 dark:bg-[#232d52]/95 dark:text-slate-100 dark:shadow-[0_20px_56px_rgba(2,6,23,0.72)] md:right-auto md:rounded-xl md:text-[13px] md:backdrop:bg-transparent z-[80]">
         <div className="space-y-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:space-y-1 md:p-2">
           <div className="flex items-center gap-3 border-b border-indigo-200/50 pb-3 dark:border-indigo-200/10">
-            <Avatar src={userProfile.avatarUrl} name={name} className="h-10 w-10 shrink-0 rounded-full text-base" />
+            <Avatar src={userProfile.avatarUrl} name={userProfile.name} className="h-10 w-10 shrink-0 rounded-full text-base" />
             <div className="min-w-0 flex-1">
               <h2 id={titleId} className="truncate text-sm font-semibold">{draft ? editLabel : name}</h2>
               {!signedOut && userEmail && <p className="truncate text-xs text-slate-500 dark:text-slate-400">{userEmail}</p>}
