@@ -38,28 +38,28 @@ const GOLDEN_SECTIONS: Record<string, L10n> = {
 };
 
 const GOLDEN_MODELS: Record<string, { section: string; label: L10n; description: L10n }> = {
+    'gemini-helium': {
+        section: 'gemini',
+        label: { ko: 'Gemini Helium', en: 'Gemini Helium', es: 'Gemini Helium', fr: 'Gemini Helium' },
+        description: {
+            ko: '빠르고 최신 정보에 강한 Gemini', en: 'Fast Gemini, strong on current info',
+            es: 'Gemini rápido, fuerte en información actual', fr: "Gemini rapide, fort sur l'actualité",
+        },
+    },
     'gemini-3.8-flash': {
         section: 'gemini',
         label: { ko: 'Gemini 3.8 Flash', en: 'Gemini 3.8 Flash', es: 'Gemini 3.8 Flash', fr: 'Gemini 3.8 Flash' },
         description: {
-            ko: '최신 Gemini Flash', en: 'Latest Gemini Flash',
-            es: 'El Gemini Flash más reciente', fr: 'Le dernier Gemini Flash',
-        },
-    },
-    'gemini-3.6-flash': {
-        section: 'gemini',
-        label: { ko: 'Gemini 3.6 Flash', en: 'Gemini 3.6 Flash', es: 'Gemini 3.6 Flash', fr: 'Gemini 3.6 Flash' },
-        description: {
-            ko: '빠르고 안정적인 기본 모델', en: 'Fast, stable default',
-            es: 'Modelo predeterminado rápido y estable', fr: 'Modèle rapide et stable par défaut',
+            ko: '안정적인 Gemini Flash', en: 'Stable Gemini Flash',
+            es: 'Gemini Flash estable', fr: 'Gemini Flash stable',
         },
     },
     'gpt-6-luna': {
         section: 'openai',
         label: { ko: 'GPT-6 luna', en: 'GPT-6 luna', es: 'GPT-6 luna', fr: 'GPT-6 luna' },
         description: {
-            ko: '최신 OpenAI 모델', en: 'Latest OpenAI model',
-            es: 'El modelo OpenAI más reciente', fr: 'Le dernier modèle OpenAI',
+            ko: '가볍고 빠른 기본 모델', en: 'Light, fast default',
+            es: 'Modelo predeterminado ligero y rápido', fr: 'Modèle par défaut léger et rapide',
         },
     },
     'gpt-5.6-luna': {

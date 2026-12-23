@@ -29,6 +29,9 @@ export const THINKING_MODE: Record<string, { levels: readonly ThinkingLevel[]; b
     "gemini-3.7-flash":      { levels: ["low", "medium", "high"],            budget: true  },  // minimal 없음
     // 3.8 — minimal 400("not supported"), low·medium·high·thinkingBudget 수용. 3.7 과 같다.
     "gemini-3.8-flash":      { levels: ["low", "medium", "high"],            budget: true  },  // minimal 없음
+    // Helium(12-18) — Gemini 4 중 minimal 을 받는 모델(12-22 스모크 정상, 생각 0). thinkingBudget 은 재지 않아 보내지 않는다.
+    // xhigh 도 받지만 쓰지 않아 표에 없다(PLAN_GEMINI_HELIUM_261223)
+    "gemini-helium":         { levels: ["minimal", "low", "medium", "high"], budget: false },
 };
 
 /** 그 모델이 받는 **가장 낮은** thinkingLevel. 우리는 거의 모든 경로에서 최저를 원한다(속도). */

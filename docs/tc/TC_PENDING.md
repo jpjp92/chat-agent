@@ -26,6 +26,17 @@
 
 비용: MEM-8·MEM-3~5·QUO-3·4 ≈ 6턴 GPT-6 luna ≈ $0.02 · QUO-1 은 free Gemini 한도만큼(턴당 ≈ $0.012, 한도 수는 내부 정책 문서). 회원 키, 운영자·테스트 계정에서.
 
+## 0-1. 모델 목록(12-23) — [PLAN_GEMINI_HELIUM_261223 §3-1](../plans/PLAN_GEMINI_HELIUM_261223.md)
+| TC | 할 일 | 기대 | 근거 |
+|---|---|---|---|
+| MOD-1 | 시크릿 창(저장된 모델 없음) 로그인 | 입력창 모델이 GPT-6 luna | 기본값 |
+| MOD-2 | 모델 메뉴 열기 | Google: Gemini Helium · Gemini 3.8 Flash / OpenAI: GPT-6 luna · GPT-5.6 luna, 설명에 "최신" 없음, 스크롤 없음 | 목록 |
+| MOD-3 | 예전에 3.6 을 골라 둔 브라우저 | Gemini Helium 이 선택돼 있음 | 저장값 → Helium |
+| MOD-4 | Helium 으로 "오늘 주요 뉴스 3개" | 출처와 함께 답(검색 턴 ~7 s 안팎) | 앱 경로 실측 |
+| MOD-5 | 기본(luna)으로 유튜브 링크 요약 | 영상 내용 요약이 옴(역할 모델이 처리) | 영상 핀 |
+
+비용: MOD-4·5 ≈ 2턴 · 약 $0.02.
+
 ## 1. 이번 배포(12-21 커밋 — push·배포 뒤)
 
 ### GPT 답 스트리밍 — [PLAN_STREAMING_ANSWER §7](../plans/PLAN_STREAMING_ANSWER_261221.md) · `e68b339`

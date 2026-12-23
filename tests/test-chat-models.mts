@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { applyGeminiCitations, stripFabricatedCitations } from '../server/agent/gemini-citations.js';
 import { AIMessage, HumanMessage } from '@langchain/core/messages';
-import { CHAT_MODELS, CHAT_MODEL_OPTIONS, CHAT_MODEL_SECTIONS, isChatModelId, resolveStoredModel } from '../src/lib/models.js';
+import { CHAT_MODEL_OPTIONS, CHAT_MODEL_SECTIONS, DEFAULT_CHAT_MODEL, isChatModelId, resolveStoredModel } from '../src/lib/models.js';
 import { buildOpenAIChatRequest, generateOpenAIChat, normalizeOpenAIWebCitations, OpenAIChatError } from '../server/openai/chat.js';
 import { isOpenAIChatModel, openAIModelCapabilities } from '../server/openai/models.js';
 import { classifyChatError, OPENAI_QUOTA_ERROR_CODES } from '../server/chat-error-policy.js';
@@ -17,26 +17,31 @@ const check = (name: string, condition: boolean, detail = '') => {
     else { fail++; console.log(`❌ ${name}${detail ? `\n     ${detail}` : ''}`); }
 };
 
-const expectedIds = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gpt-6-luna', 'gpt-5.6-luna'];
+const expectedIds = ['gemini-helium', 'gemini-3.8-flash', 'gpt-6-luna', 'gpt-5.6-luna'];
 for (const id of expectedIds) {
     check(`클라이언트 레지스트리  ${id}`, isChatModelId(id));
     check(`선택 목록  ${id}`, CHAT_MODEL_OPTIONS.some(option => option.id === id));
 }
 check('알 수 없는 모델 거부', !isChatModelId('gpt-future-user-input'));
-check('기본 모델은 기존 3.6 유지', CHAT_MODELS.FLASH_3_6 === 'gemini-3.6-flash');
+// 12-23 기본 모델 3.6 → GPT-6 luna(PLAN_GEMINI_HELIUM_261223 D3)
+check('기본 모델은 GPT-6 luna', DEFAULT_CHAT_MODEL === 'gpt-6-luna' && resolveStoredModel(null) === 'gpt-6-luna');
+check('서버 기본 모델도 GPT-6 luna', /export const DEFAULT_CHAT_MODEL: ChatModelId = SERVER_MODELS\.GPT_6_LUNA;/.test(fs.readFileSync(new URL('../server/models.ts', import.meta.url), 'utf8')));
 check('모델 선택 섹션 순서', CHAT_MODEL_SECTIONS.map(section => section.id).join(',') === 'gemini,openai');
-check('현재 Gemini 모델 배치', CHAT_MODEL_OPTIONS.filter(option => option.section === 'gemini').map(option => option.id).join(',') === 'gemini-3.8-flash,gemini-3.6-flash');
+check('현재 Gemini 모델 배치', CHAT_MODEL_OPTIONS.filter(option => option.section === 'gemini').map(option => option.id).join(',') === 'gemini-helium,gemini-3.8-flash');
+// 12-23 3.6 은 목록에서 내림 — 저장된 3.6 은 일부러 고른 값이라(저장은 바꿀 때만) Gemini 후속 Helium 으로
+check('3.6 은 선택 목록에 없고 저장값은 Helium 으로', !CHAT_MODEL_OPTIONS.some(option => option.id === 'gemini-3.6-flash') && resolveStoredModel('gemini-3.6-flash') === 'gemini-helium');
+check('3.6 은 서버가 계속 받는다(옛 대화·강등)', isChatModelId('gemini-3.6-flash'));
 // 3.7 은 2027-01-28 퇴역 — 목록에서 내리고 저장된 선택값·요청 ID 는 3.8 로 바꾼다(2026-10-18).
 check('3.7 은 선택 목록에 없다', !CHAT_MODEL_OPTIONS.some(option => option.id === 'gemini-3.7-flash'));
 check('저장된 3.7 선택값 → 3.8', resolveStoredModel('gemini-3.7-flash') === 'gemini-3.8-flash');
-check('저장값이 모르는 모델이면 기본값', resolveStoredModel('gpt-future') === CHAT_MODELS.FLASH_3_6);
+check('저장값이 모르는 모델이면 기본값', resolveStoredModel('gpt-future') === DEFAULT_CHAT_MODEL);
 check('다른 저장값은 그대로', resolveStoredModel('gpt-6-luna') === 'gpt-6-luna');
 // luna를 먼저 노출한다 — 카드 멀티턴 실측에서 5.4 mini보다 일관되게 정확했다(2026-08-23).
 // 2026-09-23: gpt-6-luna 추가, gpt-5.4-mini 는 legacy 로 내렸다.
 check('OpenAI 모델 배치', CHAT_MODEL_OPTIONS.filter(option => option.section === 'openai').map(option => option.id).join(',') === 'gpt-6-luna,gpt-5.6-luna');
 // 2026-11-13: 이전 모델 3종(3.5·2.5·5.4 mini)은 화면에서 내렸다 — 되살리려면 src/lib/models.ts 의 hiddenFallback 줄만 지운다.
 check('이전 모델은 선택 목록에 없다', ['gemini-3.5-flash', 'gemini-2.5-flash', 'gpt-5.4-mini'].every(id => !CHAT_MODEL_OPTIONS.some(option => option.id === id)));
-check('숨긴 모델이 저장돼 있으면 대체 모델로', resolveStoredModel('gemini-3.5-flash') === 'gemini-3.6-flash' && resolveStoredModel('gemini-2.5-flash') === 'gemini-3.6-flash' && resolveStoredModel('gpt-5.4-mini') === 'gpt-5.6-luna');
+check('숨긴 모델이 저장돼 있으면 대체 모델로', resolveStoredModel('gemini-3.5-flash') === 'gemini-helium' && resolveStoredModel('gemini-2.5-flash') === 'gemini-helium' && resolveStoredModel('gpt-5.4-mini') === 'gpt-5.6-luna');
 check('대체 모델은 모두 화면에 보이는 모델', ['gemini-3.5-flash', 'gemini-2.5-flash', 'gpt-5.4-mini'].every(id => CHAT_MODEL_OPTIONS.some(option => option.id === resolveStoredModel(id))));
 // legacy 로 내려도 **선택은 계속 동작해야 한다** — 이미 그 모델을 쓰던 세션이 있다.
 check('legacy 로 내린 모델도 서버가 받는다', isChatModelId('gpt-5.4-mini'));
