@@ -223,6 +223,8 @@ export const useChatSessions = ({ userId, authReady, language, onError }: UseCha
       clearSessionsCache();
       setSessions([]);
       setCurrentSessionId(null);
+      // 목록을 부르지 않으니 로딩을 여기서 끈다(안 끄면 로그인 전 사이드바가 스켈레톤으로 남는다)
+      setIsLoadingSessions(false);
       return;
     }
     // 새로고침 없이 다른 계정으로 바뀐 경우(다른 탭 로그인) — 캐시가 이미 비어 있어도 메모리의 이전 목록은 남는다.
