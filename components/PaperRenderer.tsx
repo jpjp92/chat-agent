@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { decodeHtmlEntities } from '../lib/html-entities';
 
 type EvidenceLevel = 'meta-analysis' | 'rct' | 'review';
 type Source = 'pubmed' | 'arxiv';
@@ -215,7 +216,13 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
 
     // source 가 없는 카드는 PubMed 다 — arXiv 를 붙이기 전에 만들어진 카드와의 호환.
     const source: Source = data?.source === 'arxiv' ? 'arxiv' : 'pubmed';
-    const papers = data?.papers ?? [];
+    // 12-23 전에 저장된 카드는 서버에서 16진 엔티티(`&#x3b2;`)가 안 풀린 채 남아 있다 — 화면에서도 한 번 푼다
+    const papers = (data?.papers ?? []).map(paper => ({
+        ...paper,
+        title: paper.title ? decodeHtmlEntities(paper.title) : paper.title,
+        journal: paper.journal ? decodeHtmlEntities(paper.journal) : paper.journal,
+        summary: paper.summary ? decodeHtmlEntities(paper.summary) : paper.summary,
+    }));
     const retracted = data?.retracted ?? [];
     const noAbstract = data?.noAbstract ?? [];
     const notFound = (data?.notFound ?? []).filter(t => typeof t === 'string' && t.trim());

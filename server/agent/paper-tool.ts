@@ -1,3 +1,4 @@
+import { decodeHtmlEntities } from '../../lib/html-entities';
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
@@ -99,10 +100,8 @@ type Paper = {
     summaryKind: SummaryKind;
 };
 
-const decodeEntities = (s: string) =>
-    s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
-        .replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
-        .replace(/&amp;/g, '&');
+// 16진 참조(`&#x3b2;` → β)까지 — 10진만 풀다 PubMed 초록에 `TGF-&#x3b2;` 가 그대로 나갔다(12-23)
+const decodeEntities = decodeHtmlEntities;
 
 const stripTags = (s: string) => decodeEntities(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 
