@@ -225,7 +225,18 @@ export const useChatSessions = ({ userId, authReady, language, onError }: UseCha
       setCurrentSessionId(null);
       return;
     }
+    // 새로고침 없이 다른 계정으로 바뀐 경우(다른 탭 로그인) — 캐시가 이미 비어 있어도 메모리의 이전 목록은 남는다.
+    // 이전 주인과 비교해 먼저 비운다(뒤의 목록 응답이 남의 목록에 합쳐지지 않게)
+    const prevOwner = ownerRef.current;
     ownerRef.current = userId;
+    if (prevOwner && prevOwner !== userId) {
+      cachedRef.current = null;
+      clearSessionsCache();
+      setSessions([]);
+      setCurrentSessionId(null);
+      setChatUrl(null, 'replace');
+      return;
+    }
     const cached = cachedRef.current;
     if (cached && cached.ownerId === userId) {
       setSessions(prev => (prev.length ? prev : cached.sessions));
@@ -340,7 +351,7 @@ export const useChatSessions = ({ userId, authReady, language, onError }: UseCha
   useEffect(() => {
     // 인증 확인 전·로그아웃이면 부르지 않는다(비우기는 위 소유자 effect 몫)
     if (!authReady || !userId) return;
-    ownerRef.current = userId;
+    // 주인은 위 effect 가 정한다(여기서 덮어쓰면 계정 전환을 못 알아챈다)
     void loadUserSessions(userId);
   }, [userId, authReady]);
 

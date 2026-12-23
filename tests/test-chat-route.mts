@@ -125,6 +125,7 @@ const sess = read('src/hooks/useChatSessions.ts');
 check('🔴 처음엔 빈 목록 — 캐시는 소유자 확인 뒤에만', /useState<ChatSession\[\]>\(\[\]\)/.test(sess) && /cached && cached\.ownerId === userId\) \{\s*\n\s*setSessions/.test(sess));
 check('🔴 인증이 끝났는데 로그아웃이면 화면·저장소 목록을 비운다', /if \(!userId\) \{[\s\S]{0,200}clearSessionsCache\(\);\s*\n\s*setSessions\(\[\]\)/.test(sess) && /if \(!authReady\) return;/.test(sess));
 check('늦게 온 이전 사용자 목록 응답은 버린다', /if \(ownerRef\.current !== resolvedUserId\) return;/.test(sess) && /if \(ownerRef\.current !== requestedBy\) return;/.test(sess));
+check('🔴 새로고침 없는 계정 전환 — 이전 주인과 다르면 메모리 목록도 먼저 비운다(캐시가 비어 있어도)', /const prevOwner = ownerRef\.current;[\s\S]{0,120}if \(prevOwner && prevOwner !== userId\) \{[\s\S]{0,120}setSessions\(\[\]\)/.test(sess) && !/void loadUserSessions[\s\S]{0,5}/.test(sess.slice(sess.indexOf('if (!authReady || !userId) return;'), sess.indexOf('if (!authReady || !userId) return;') + 40)));
 check('App 이 인증 확인 끝을 넘긴다', /authReady: !isAuthLoading/.test(read('App.tsx')));
 
 console.log(`\n${pass}/${pass + fail} 통과`);
