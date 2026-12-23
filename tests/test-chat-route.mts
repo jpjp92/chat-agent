@@ -120,5 +120,12 @@ check('로그인(ID 토큰) → 같은 주소(로그인 전 화면에서만 열�
 check('게스트 연결(linkIdentity) 없음 — 회원 전용(12-22)', !/\.linkIdentity\(/.test(auth));
 check('복귀 주소 끝 # 제거', /href\.endsWith\('#'\)/.test(auth));
 
+// 12-23 AUTH-01 — 로그아웃 상태에서 이전 사용자의 대화 제목이 보였다(캐시를 인증 확인 전에 그림)
+const sess = read('src/hooks/useChatSessions.ts');
+check('🔴 처음엔 빈 목록 — 캐시는 소유자 확인 뒤에만', /useState<ChatSession\[\]>\(\[\]\)/.test(sess) && /cached && cached\.ownerId === userId\) \{\s*\n\s*setSessions/.test(sess));
+check('🔴 인증이 끝났는데 로그아웃이면 화면·저장소 목록을 비운다', /if \(!userId\) \{[\s\S]{0,200}clearSessionsCache\(\);\s*\n\s*setSessions\(\[\]\)/.test(sess) && /if \(!authReady\) return;/.test(sess));
+check('늦게 온 이전 사용자 목록 응답은 버린다', /if \(ownerRef\.current !== resolvedUserId\) return;/.test(sess) && /if \(ownerRef\.current !== requestedBy\) return;/.test(sess));
+check('App 이 인증 확인 끝을 넘긴다', /authReady: !isAuthLoading/.test(read('App.tsx')));
+
 console.log(`\n${pass}/${pass + fail} 통과`);
 if (fail) process.exit(1);
