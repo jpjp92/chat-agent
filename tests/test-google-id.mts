@@ -40,6 +40,9 @@ const app = fs.readFileSync('App.tsx', 'utf8');
 check('모달은 로그인 함수만 받는다(link 분기 없음)',
     app.includes('onGoogleRedirect={signInWithGoogle}') && app.includes('onCredential={signInGoogleIdToken}') && app.includes('onKakao={signInWithKakao}') && !/shouldLinkGuest|linkGoogle|linkKakao/.test(app));
 const accountMenu = fs.readFileSync('components/SidebarAccount.tsx', 'utf8');
+const appSrc = fs.readFileSync('App.tsx', 'utf8');
+check('🔴 기본 프로필 그림을 외부에서 받지 않는다(로그인 전 앱 아이콘, 사진 없으면 이름 첫 글자)', !/ui-avatars|unsplash/.test(appSrc) && /avatarUrl: '\/icon-192-maskable\.png'/.test(appSrc)
+    && /OLD_DEFAULT_AVATAR\.test\(user\.avatar_url\) \? user\.avatar_url : ''/.test(hook) && /if \(!src \|\| failedSrc === src\)/.test(accountMenu));
 check('계정 메뉴에 "다른 계정으로 로그인" 없음(로그아웃만)', !/onSwitchAccount|switchAccount/.test(accountMenu) && !/onSwitchAccount/.test(app));
 check('CSP frame-src 에 accounts.google.com', /frame-src[^"]*https:\/\/accounts\.google\.com/.test(fs.readFileSync('next.config.ts', 'utf8')));
 
