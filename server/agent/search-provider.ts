@@ -25,6 +25,12 @@ const SEARCH_PROVIDER_PROFILES: Record<SearchProvider, SearchProviderProfile> = 
  */
 const OPENAI_SPORTS_STANDINGS_RULE = `- League standings: a win-loss-only sports data feed is incomplete (football has draws). Search sports media pages (BBC Sport, ESPN, Sky Sports, livesport, flashscore) for the current full table and answer as a Markdown table with played, won, drawn, lost, goal difference and points, citing those pages. Never present a win-loss-only table.`;
 
+/**
+ * "출처와 함께" 라고 물으면 Gemini 가 `(출처: 연합뉴스)` 를 글로 적어, 앱이 붙이는 번호 칩과 겹쳤다(저장된 답 6건 중 4건, 안 물으면 0/78).
+ * Gemini 인용은 답이 끝난 뒤 앱이 붙여 모델이 모른다 — 그 사실을 알려 준다. GPT 는 스스로 인용을 달아 해당 없음(0/249) → DEV_261224 §21
+ */
+export const GOOGLE_SOURCE_CHIP_RULE = `- Sources are shown by the app: after you finish, it attaches a clickable numbered source chip to every grounded sentence. That already fulfils a request such as "with sources" or "출처와 함께", so end each sentence normally and leave out written source labels like "(출처: 연합뉴스)" and any closing source list. Mention an outlet by name only when it is part of the fact itself (who reported, surveyed or announced it).`;
+
 export const buildSearchProviderInstruction = (provider: SearchProvider): string => {
     const profile = SEARCH_PROVIDER_PROFILES[provider];
     const enabled = provider !== 'none';
@@ -36,7 +42,7 @@ tool=${profile.toolName}
 ${enabled
         ? `- The runtime has declared the ${profile.toolName} hosted search capability for this response.
 - Use web-derived claims and citations only when that capability actually returns search results.
-- Never print or simulate tool-call syntax; use the declared capability through the API.${provider === 'openai' ? `\n${OPENAI_SPORTS_STANDINGS_RULE}` : ''}`
+- Never print or simulate tool-call syntax; use the declared capability through the API.${provider === 'openai' ? `\n${OPENAI_SPORTS_STANDINGS_RULE}` : `\n${GOOGLE_SOURCE_CHIP_RULE}`}`
         : `- No hosted web search capability is declared for this response.
 - Do not claim that a live search occurred and do not fabricate citations, source URLs, or search results.`}
 [/ACTIVE_WEB_SEARCH]`;

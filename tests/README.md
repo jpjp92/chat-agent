@@ -356,6 +356,7 @@ npm run test:openai-live
   (DEV_260922). 전부 만점이면 "같다"가 아니라 **"이 문항으로는 못 가린다"** 로 읽고 난이도를 올린다.
   단일 `$` 누출은 합격·불합격이 아니라 **지표로만** 찍는다 — 3.8 측정에서 유일한 변별 축이었다.
   `npx tsx --tsconfig tests/tsconfig.probe.json --env-file=.env.local tests/manual/openai-6-luna/compare-quality.mts [라운드수]`
+- 라이브 `manual/probe-source-wording.mts`: "출처와 함께" 질문에서 Gemini 가 출처를 글로 또 적는지, 지시문 한 줄 유무 비교(유료 12턴, DEV_261224 §21)
 - 자동 회귀 `test-drug-fallback.mts`: 15개 통과
 
 자동 하니스는 `insufficient_quota` 외에도 `credit_balance_exhausted`, 조직/프로젝트 spend limit,
