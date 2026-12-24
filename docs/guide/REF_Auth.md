@@ -66,7 +66,7 @@ flowchart TB
 | 쓰는 곳 | `.env.local`(localhost) · `chat-agent-dev.vercel.app` · `chat-gem.vercel.app`(12-19 부터, 운영) · **`axvi.app`(12-20 부터, 운영 대표 주소)** | 옛 운영(main 11-01, 로그인 이전 구조) — 12-19 부터 아무 주소도 안 붙음, 보관 |
 | 콜백 | `https://ghdpnuwbvlrxmxcazzci.supabase.co/auth/v1/callback` | `https://gaomgqnpsjtabrvwnpad.supabase.co/auth/v1/callback` |
 
-12-19 운영 전환(안 B, [DEV_261219 §11](../logs/2026/12/DEV_261219.md)): 운영도 dev Supabase 를 쓴다 — URL Configuration 의 Redirect URLs = `https://chat-agent-dev.vercel.app` · `https://chat-gem.vercel.app` · `https://axvi.app` · `https://axvi.app/**`(12-20 — 코드는 `redirectTo: window.location.origin` 이라 끝 `/` 없는 주소가 들어온다, 두 형태 다 둠), Site URL = `http://localhost:3000`(로컬 폴백). 주소를 새로 붙이면 Redirect URLs·카카오 지도 SDK 도메인·Google JavaScript 원본에 한 줄씩.
+12-19 운영 전환(안 B, [DEV_261219 §11](../logs/2026/12/DEV_261219.md)): 운영도 dev Supabase 를 쓴다 — URL Configuration 의 Redirect URLs = `https://chat-agent-dev.vercel.app` · `https://chat-gem.vercel.app` · `https://axvi.app` · `https://axvi.app/**`(12-20 — 코드는 `redirectTo: window.location.origin` 이라 끝 `/` 없는 주소가 들어온다, 두 형태 다 둠), Site URL = `http://localhost:3000`(로컬 폴백). 12-24 부터 `chat-agent-dev`·`chat-gem`·`www` 는 `axvi.app` 으로 308 — 등록된 옛 주소는 남겨 둬도 된다. 주소를 새로 붙이면 Redirect URLs·카카오 지도 SDK 도메인·Google JavaScript 원본에 한 줄씩.
 
 ⚠️ 두 프로젝트가 **다른 Supabase 계정**에 있다. 콘솔 화면이 같아 착각하기 쉽다 — 항상 Callback URL 의 ref 로 확인한다.
 
