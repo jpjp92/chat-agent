@@ -1,3 +1,4 @@
+import { openAICutOff, type CutOff } from '../agent/cut-off';
 import { isOpenAIChatModel, openAIModelCapabilities } from './models';
 import { withSearchProviderInstruction } from '../agent/search-provider';
 import { repairOpenAIText } from './text-repair';
@@ -52,6 +53,8 @@ export type OpenAIChatResult = {
     text: string;
     sources: OpenAIChatSource[];
     usage?: unknown;
+    /** 답이 중간에 끊긴 까닭 — 끝까지 왔으면 없다 */
+    cutOff?: CutOff;
 };
 
 export type OpenAIChatOptions = {
@@ -559,7 +562,7 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
                 Object.assign(normalized, shiftWebCitations(normalized.text, normalized.sources, papers));
             }
         }
-        return { ...normalized, usage: json.usage };
+        return { ...normalized, usage: json.usage, cutOff: openAICutOff(json) };
     } catch (error: any) {
         if (error instanceof OpenAIChatError) throw error;
         if (error?.name === 'AbortError') throw new OpenAIChatError('OpenAI request timed out', { status: 504, code: 'timeout' });

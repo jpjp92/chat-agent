@@ -24,7 +24,7 @@ import { countSourceKinds } from '../../../lib/source-kind';
 import { traceCallbacks, flushTraces, tracingEnabled, attachTurnMeta } from '../../../server/agent/tracing';
 import { installProcessGuard } from '../../../server/process-guard';
 import { fillPageMeta, needsPageMeta } from '../../../server/source-page-meta';
-import { createMessageSaver, dbErrorCode } from '../../../server/chat-message-save';
+import { createMessageSaver, dbErrorCode, withOptionalEndState } from '../../../server/chat-message-save';
 
 installProcessGuard();
 
@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
   const db = createRouteClient(req);
   if (!db) return unauthorized();
   // 메시지 저장은 응답을 막지 않는다. 스트림이 닫힌 뒤 남은 저장을 여기서 마저 끝낸다(빠른 실패·URL 실패 경로)
-  const saver = createMessageSaver({ traceId, insert: (row) => db.from('chat_messages').insert(row) });
+  const saver = createMessageSaver({ traceId, insert: withOptionalEndState((row) => db.from('chat_messages').insert(row)) });
   after(() => saver.settle());
 
   // 회원 전용(PLAN_MEMBERS_ONLY_261222) — 게스트(옛 익명 세션)는 LLM 을 부르기 전에 401.
@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
     async start(controller) {
       // [turn] 로그 — 종료 경로마다 결과만 정하고 finally 에서 한 번 남긴다(PLAN_TURN_LOG_261105)
       const turnStartedAt = Date.now();
-      let turnOutcome: 'ok' | 'empty' | 'error' | 'url_fetch_failed' | 'stopped' = 'ok';
+      let turnOutcome: 'ok' | 'empty' | 'error' | 'url_fetch_failed' | 'stopped' | 'cut_off' = 'ok';
       let turnErr: unknown;
       let saveMs: number | undefined;
       let turnState: DispatchState | null = null;
@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
         turnOutcome = 'stopped';
         if (text && session_id) {
           const saveStartedAt = Date.now();
-          await saver.save('assistant', { session_id, content: text, grounding_sources: sources.length > 0 ? sources : null });
+          await saver.save('assistant', { session_id, content: text, grounding_sources: sources.length > 0 ? sources : null, end_state: 'stopped' });
           saveMs = Date.now() - saveStartedAt;
         }
       };
@@ -286,6 +286,9 @@ export async function POST(req: NextRequest) {
         const fullAiResponse = st.fullAiResponse;
         const allSources = st.allSources;
 
+        // 끊긴 답 — 글은 그대로 두고 표시만 한다. 말풍선이 생긴 뒤여야 붙으므로 글을 다 보낸 여기서 알린다
+        const cutOff = fullAiResponse ? st.turn.cutOff : undefined;
+        if (cutOff) { turnOutcome = 'cut_off'; sendEvent({ cutOff }); }
         let answerSaved = false;
         if (fullAiResponse && session_id) {
           // user 저장이 끝난 뒤 나간다(saver 가 순서를 지킨다). 실패해도 답은 이미 나갔으므로 로그만
@@ -293,6 +296,7 @@ export async function POST(req: NextRequest) {
           ({ ok: answerSaved } = await saver.save('assistant', {
             session_id, content: fullAiResponse,
             grounding_sources: allSources.length > 0 ? allSources : null,
+            ...(cutOff ? { end_state: cutOff } : {}),
           }));
           saveMs = Date.now() - saveStartedAt;
         } else if (!fullAiResponse) {
@@ -343,7 +347,7 @@ export async function POST(req: NextRequest) {
           search: ts?.turn.search, needsSearch: ts?.turn.needsSearch, searchBy: ts?.turn.searchBy,
           sources: ts?.allSources.length, sourceKinds: ts ? countSourceKinds(ts.allSources) : null, text: ts?.fullAiResponse ?? '',
           ms: Date.now() - turnStartedAt, routerMs: ts?.turn.routerMs, routerRetries: ts?.turn.routerRetries, saveMs, firstTextMs, outcome: turnOutcome, err: turnErr, traceId, retries: ts?.turn.retries,
-          downgradeBy: ts?.turn.downgradeBy, smilesDropped: ts?.turn.smilesDropped,
+          downgradeBy: ts?.turn.downgradeBy, smilesDropped: ts?.turn.smilesDropped, cutOff: ts?.turn.cutOff,
         });
         attachTurnMeta(traceId, turnLogFields);
         // 답을 못 받은 턴(오류·빈 답·URL 읽기 실패)은 한도에서 되돌린다(응답을 막지 않게 뒤에서)

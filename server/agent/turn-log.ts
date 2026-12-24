@@ -1,5 +1,6 @@
 import { OPENAI_QUOTA_ERROR_CODES } from '../chat-error-policy';
 import { findMixedScriptWords } from './language-guard';
+import { CUT_OFF_REASONS } from './cut-off';
 
 /**
  * 요청당 구조화 로그 `[turn] {JSON}` — 응답 200 과 기능 성공(블록 생성·파싱)을 구분한다.
@@ -17,7 +18,7 @@ const PROVIDERS = ['gemini', 'openai'] as const;
 const SEARCH_BY = ['router-llm', 'user-explicit', 'followup-guard', 'followup-detail', 'renderer', 'medical-qa',
     'multimodal', 'url-content', 'video-content', 'doc-content', 'default', 'none'] as const;
 const BLOCKS = ['chart', 'diagram', 'smiles', 'bio', 'biosim', 'crystal', 'constellation', 'drug', 'weather', 'law', 'physics'] as const;
-const OUTCOMES = ['ok', 'empty', 'error', 'url_fetch_failed', 'stopped'] as const;
+const OUTCOMES = ['ok', 'empty', 'error', 'url_fetch_failed', 'stopped', 'cut_off'] as const;
 const ERR_CODES = ['timeout', 'rate_limit', 'openai_quota', 'keys_exhausted', 'unavailable', 'safety', 'bad_request', 'auth', 'server'] as const;
 // 재시도·강등 사유 — generator 가 다시 부를 때마다 하나씩 알린다(stream-dispatch 가 모은다)
 export const RETRY_REASONS = ['rate_limit', 'timeout', 'unavailable', 'auth', 'media_error', 'empty', 'malformed_call', 'tool_code', 'primary_failed', 'stream_error', 'pdf_fallback'] as const;
@@ -151,6 +152,8 @@ interface TurnLogInput {
     downgradeBy?: unknown;
     // smiles-guard 가 지운 깨진 json:smiles 블록 수
     smilesDropped?: unknown;
+    // 답이 중간에 끊긴 까닭(CUT_OFF_REASONS) — outcome 이 cut_off 일 때
+    cutOff?: unknown;
     // 턴 ID — LangSmith 루트 run ID·chat_messages.trace_id 와 같은 값(PLAN_TRACE_ID_261108).
     // 매 턴 새 무작위 UUID 라 사용자·세션과 이어지지 않는다 — 로그의 유일한 식별자 예외(11-08 결정)
     traceId?: unknown;
@@ -205,6 +208,7 @@ export const turnFields = (i: TurnLogInput): Record<string, unknown> => {
         ...retryFields(i.retries),
     };
     if (outcome === 'error') line.errCode = errCodeOf(i.err);
+    if (outcome === 'cut_off') line.cutOff = pick(CUT_OFF_REASONS, i.cutOff);
     return line;
 };
 

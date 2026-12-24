@@ -51,7 +51,8 @@ create table public.chat_messages (
   attachment_url    text,
   grounding_sources jsonb,
   created_at        timestamptz not null default now(),
-  trace_id          uuid  -- 턴 ID(같은 턴 user·assistant 공통) — chat-messages-trace-id.sql
+  trace_id          uuid, -- 턴 ID(같은 턴 user·assistant 공통) — chat-messages-trace-id.sql
+  end_state         text  -- 끝까지 오지 않은 답 표시(length·filter·stream·stopped) — chat-messages-end-state.sql
 );
 
 -- 사이드바 정렬(updated_at desc) / 메시지 조회(created_at asc) 경로

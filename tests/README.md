@@ -242,6 +242,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-tracing.mts` | LangSmith 추적 정리 — 가짜 전송으로 실제 멀티파트 본문을 받아 질문·이메일·URL·스트리밍 토큰·오류 메시지 없음, 입출력 `{}`·오류 이름만·토큰 수만 `usage_metadata`, `CHAT_TRACING`·키 없으면 꺼짐. SDK 호출 span(노드 자식·모델·검색·토큰·출처 수, 꺼짐이면 원본 그대로), 원문 모드(배포는 허용 스위치까지·Production 불가·base64 길이만·식별자 `[id]`·문장 안 이메일·전화·키 가림·공유 참조는 순환 아님·별도 프로젝트·검색 칩·헤더·서명 제거·리다이렉트 `[redirect]`), Gemini 캐시 토큰 `cache_read`, 배포 원문은 dev 브랜치만, 민감 의도·첨부 턴은 루트 종료까지 보류 후 숨김, 대화 내역은 마지막 사용자 메시지부터·Storage URL 가림, OpenAI 응답 `instructions`·`tools` 되돌림 제거·캐시 토큰, 시스템 지시 속 앞 턴 출처 제목 개수만, LangChain 메시지 정규화·URL 쿼리 제거·사용자 없는 대화 배열 fail-closed, LangSmith 429(한도 초과) 때 응답 정상·재시도 없이 전송 정리·일시 중지 중 전송 0, 무응답 서버는 요청 상한에서 실제 중단·재시도 없음·정지 해제 뒤 전송 재개. T2 루트 메타데이터 — 턴 값 전엔 루트 끝 보류·동시 2턴 값 안 섞임·자식 바로 전송·부모 관계 유지·원문 없음·오류 턴 `releaseTurn`·다른 요청 대기 trace 안 건드림·대기 상한 뒤 메타데이터 없이 전송 |
 | `test-source-kind.mts` | 출처 성격 분류 — 점 경계 접미사·공식/2차 목록, 흉내 도메인·호스트명 아닌 제목은 기타, 개수 집계 |
 | `test-source-page-meta.mts` | Gemini 출처의 실제 주소·제목 — 제목 고르기(og·엔티티·euc-kr·차단 화면 제외), 같은 주소 한 번·동시 6개·시간 상한, `uri` 유지, 실패해도 조용히, 앱은 `done` 에서 끝나고 제목은 뒤늦게(옛 탭 호환) (DEV_261224 §16) |
+| `test-cut-off.mts` | 중간에 끊긴 답 — GPT·Gemini 종료 표시, `[turn]`, 저장(`end_state` 열이 없어도 답은 저장), 화면 배선 (DEV_261224 §20) |
 | `test-copy-text.mts` | 답 복사 글 — 카드 JSON·경유 주소 제거, 번호별 출처 목록, 코드·수식·일반 링크 유지, 카드뿐인 답은 글로 (DEV_261224 §17) |
 | `test-source-meta.mts` | 출처 미리보기 메타 — 유효 출처 필터의 번호·순서 보존/원본 불변/빈 입력/DB null 호환, `http(s)` 전용 URL 검증, Gemini 리다이렉트 도메인 보정, 제목·도메인 중복 숨김, 발췌문 HTML/공백/길이 정제 |
 | `test-research-routing.mts` | 연구 질문 목적 분류·파생 — `parseResearchGoal` 폴백, `identify→general+needs_search` 단일 매핑, `paper_source` 3분기, `resolveIntentFrom` 정상 파생 vs 가드 구분 |
@@ -355,6 +356,7 @@ npm run test:openai-live
   (DEV_260922). 전부 만점이면 "같다"가 아니라 **"이 문항으로는 못 가린다"** 로 읽고 난이도를 올린다.
   단일 `$` 누출은 합격·불합격이 아니라 **지표로만** 찍는다 — 3.8 측정에서 유일한 변별 축이었다.
   `npx tsx --tsconfig tests/tsconfig.probe.json --env-file=.env.local tests/manual/openai-6-luna/compare-quality.mts [라운드수]`
+- 라이브 `manual/probe-source-wording.mts`: "출처와 함께" 질문에서 Gemini 가 출처를 글로 또 적는지, 지시문 한 줄 유무 비교(유료 12턴, DEV_261224 §21)
 - 자동 회귀 `test-drug-fallback.mts`: 15개 통과
 
 자동 하니스는 `insufficient_quota` 외에도 `credit_balance_exhausted`, 조직/프로젝트 spend limit,

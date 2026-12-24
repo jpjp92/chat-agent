@@ -105,6 +105,7 @@ const mapDbMessage = (message: any): Message => ({
   timestamp: new Date(message.created_at).getTime(),
   groundingSources: Array.isArray(message.grounding_sources) ? message.grounding_sources : undefined,
   attachment: message.attachment_url ? inferAttachment(message.attachment_url) : undefined,
+  isCutOff: message.end_state ? true : undefined,
 });
 
 const SESSIONS_CACHE_KEY = 'chat_sessions_cache_v1';

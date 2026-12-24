@@ -32,7 +32,8 @@ export async function GET(req: NextRequest) {
         const [sessionRes, messagesRes] = await Promise.all([
             db.from('chat_sessions').select('id, title, created_at, updated_at').eq('id', session_id).maybeSingle(),
             db.from('chat_messages')
-                .select('id, role, content, attachment_url, grounding_sources, created_at')
+                // `*` — 열을 적으면 end_state 가 아직 없는 DB 에서 대화가 통째로 안 열린다
+                .select('*')
                 .eq('session_id', session_id)
                 .order('created_at', { ascending: true }),
         ]);

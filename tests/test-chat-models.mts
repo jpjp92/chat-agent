@@ -6,7 +6,7 @@ import { CHAT_MODEL_OPTIONS, CHAT_MODEL_SECTIONS, DEFAULT_CHAT_MODEL, isChatMode
 import { buildOpenAIChatRequest, generateOpenAIChat, normalizeOpenAIWebCitations, OpenAIChatError } from '../server/openai/chat.js';
 import { isOpenAIChatModel, openAIModelCapabilities } from '../server/openai/models.js';
 import { classifyChatError, OPENAI_QUOTA_ERROR_CODES } from '../server/chat-error-policy.js';
-import { buildSearchProviderInstruction } from '../server/agent/search-provider.js';
+import { buildSearchProviderInstruction, GOOGLE_SOURCE_CHIP_RULE } from '../server/agent/search-provider.js';
 import { getSystemInstruction } from '../server/agent/prompt.js';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly.js';
 
@@ -200,6 +200,7 @@ check('OpenAI 검색 OFF 프롬프트 매핑',
 // OpenAI web_search 는 순위를 승·패만 있는 oai-sports 로 푼다(2026-10-04) — 전체 표 규칙은 OpenAI 에만
 check('OpenAI 검색 지시에 순위표 전체 규칙(무승부·승점)', buildSearchProviderInstruction('openai').includes('Never present a win-loss-only table'));
 check('Gemini 검색 지시에는 순위표 규칙이 없다', !buildSearchProviderInstruction('google').includes('win-loss-only'));
+check('출처 이름표를 글로 쓰지 말라는 규칙은 Gemini 검색 턴에만', buildSearchProviderInstruction('google').includes(GOOGLE_SOURCE_CHIP_RULE) && ['openai', 'none'].every(p => !buildSearchProviderInstruction(p as 'openai' | 'none').includes(GOOGLE_SOURCE_CHIP_RULE)));
 
 const localRegistrySource = fs.readFileSync(new URL('../server/agent/local-tool-registry.ts', import.meta.url), 'utf8');
 check('GPT 로컬 함수 intent 8종 등록',

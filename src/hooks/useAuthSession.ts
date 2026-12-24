@@ -13,11 +13,13 @@ export interface SupabaseUser {
   email?: string | null;
 }
 
-const defaultAvatarUrl = 'https://images.unsplash.com/photo-1591160690555-5debfba289f0?w=72&h=72&fit=crop&fm=webp&q=55';
+// 예전 기본 사진(외부 서비스) — 이름만 바꿔 저장해도 이 주소가 회원 정보에 들어갔다. 고른 사진이 아니므로 없는 것으로 본다
+const OLD_DEFAULT_AVATAR = /^https:\/\/(ui-avatars\.com|images\.unsplash\.com)\//;
 
 const buildUserProfile = (user: SupabaseUser): UserProfile => ({
   name: user.display_name,
-  avatarUrl: user.avatar_url || defaultAvatarUrl,
+  // 비우면 화면이 이름 첫 글자를 그린다(SidebarAccount `Avatar`)
+  avatarUrl: user.avatar_url && !OLD_DEFAULT_AVATAR.test(user.avatar_url) ? user.avatar_url : '',
 });
 
 /**
