@@ -72,7 +72,7 @@ const GoogleIdButton: React.FC<Props> = ({ onCredential, onUnavailable, language
     }, [language, isDark]);
 
     return (
-        <div className="relative w-full min-h-[44px]">
+        <div className="relative w-full h-[44px]">
             {!ready && (
                 // 빈 알약이면 버튼이 아닌 것처럼 보였다 — GIS 버튼과 같은 로고·문구를 먼저 보인다(누를 수 없으니 흐리게)
                 <div aria-hidden className="absolute inset-x-0 top-0 mx-auto h-10 max-w-[400px] rounded-full bg-white border border-slate-200 dark:border-white/10 flex items-center justify-center gap-2.5 text-[14px] font-medium text-[#3c4043]">
@@ -86,10 +86,12 @@ const GoogleIdButton: React.FC<Props> = ({ onCredential, onUnavailable, language
                 </div>
             )}
             {/* color-scheme 을 라이트로 고정 — 페이지가 다크(color-scheme: dark)면 GIS iframe 문서(라이트)와 어긋나
-                브라우저가 iframe 바탕을 불투명 흰색으로 칠해 알약 버튼 둘레에 흰 사각형이 생겼다(12-22) */}
+                브라우저가 iframe 바탕을 불투명 흰색으로 칠해 알약 버튼 둘레에 흰 사각형이 생겼다(12-22).
+                높이 고정 + 알약 모양으로 자르기 — GIS 는 임시 버튼을 진짜 iframe 으로 바꿔 끼운다. 그 틈에 iframe 이 네모로
+                칠해지거나 버튼이 둘로 쌓여 카카오 버튼을 밀었다(12-25). 바깥 2px 는 키보드 포커스 테두리 자리 */}
             <div
                 ref={box}
-                className={`[color-scheme:light] w-full min-h-[44px] flex justify-center transition-opacity duration-200 ${!ready ? 'opacity-0' : disabled ? 'opacity-60' : 'opacity-100'} ${disabled ? 'pointer-events-none' : ''}`}
+                className={`[color-scheme:light] [clip-path:inset(-2px_round_22px)] w-full max-w-[400px] mx-auto h-10 flex flex-col items-center transition-opacity duration-200 ${!ready ? 'opacity-0' : disabled ? 'opacity-60' : 'opacity-100'} ${disabled ? 'pointer-events-none' : ''}`}
                 aria-busy={disabled}
             />
         </div>
