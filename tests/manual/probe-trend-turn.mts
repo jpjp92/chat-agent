@@ -1,6 +1,6 @@
 /**
  * 최신 연구 동향 턴 종단 실측 — `TIER1=1 npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-trend-turn.mts <outDir> <모델>`
- * 계획: docs/plans/PLAN_PAPER_SYNTH_MODEL_261224.md 2단계. 실제 그래프 그대로(고정 없음) — 수정 전은 기준 worktree 에서 같은 파일로.
+ * 계획: docs/plans/search/PLAN_PAPER_SYNTH_MODEL_261224.md 2단계. 실제 그래프 그대로(고정 없음) — 수정 전은 기준 worktree 에서 같은 파일로.
  * 보는 것: 첫 글자·전체 시간, 카드 논문 중 최근 24개월 연도 비율, 검색어, 웹 출처 수, 본문의 논문 번호·웹 링크 수, 짝 없는 번호.
  * 호출: 문항 × 1(라우터 1 + 생성 2 + 웹 검색 1), 유료 키. CASES=id,id. 모델마다 프로세스를 따로 띄우면 나란히 돌릴 수 있다.
  */

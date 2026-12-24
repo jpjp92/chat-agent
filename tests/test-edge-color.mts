@@ -2,7 +2,7 @@
  * 배경 오브·브라우저 가장자리 색 — `npx tsx tests/test-edge-color.mts`
  *
  * 오브는 셸이 쌓임 맥락(isolate)이 없으면 셸 배경 뒤로 숨는다 — 지워도 아무 오류가 없어 소스로 고정한다.
- * 가장자리는 html 위→아래 그라데이션 + body 투명 + 안드로이드 theme-color (docs/plans/PLAN_EDGE_COLOR_ORB_261221.md)
+ * 가장자리는 html 위→아래 그라데이션 + body 투명 + 안드로이드 theme-color (docs/plans/ui/PLAN_EDGE_COLOR_ORB_261221.md)
  */
 import fs from 'node:fs';
 import path from 'node:path';

@@ -1,6 +1,6 @@
 /**
  * 개인정보처리방침. Google OAuth 동의 화면 브랜딩의 필수 입력 항목이다
- * (docs/plans/PLAN_AUTH_PROD_ROLLOUT_260719.md §5 — supabase.co 노출 해소).
+ * (docs/plans/auth/PLAN_AUTH_PROD_ROLLOUT_260719.md §5 — supabase.co 노출 해소).
  *
  * 내용은 **실제 코드에서 확인한 것만** 적는다. 근거:
  *   - 저장 항목      : scripts/sql/auth-mvp-schema.sql (profiles / chat_sessions / chat_messages)

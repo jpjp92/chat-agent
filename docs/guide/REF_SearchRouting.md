@@ -2,10 +2,10 @@
 
 ## 연구 질문 목적 분류 (2026-12-15)
 
-라우터는 기존 호출에서 `research_goal`을 함께 반환한다. `identify`가 `paper_search`, `arxiv_search`, `general`과 결합하면 `general`로 파생하고 검색 필요 신호를 켠다. 최종 웹 검색 여부는 검색 게이트가 결정한다. 그 외 목적은 기존 의도와 검색 판정을 따르며, `paper_search`의 DB 선택은 `paper_source`를 따른다. 누락되거나 잘못된 목적 값은 `none`으로 처리한다. 정상 파생은 `intentFrom=router`로 기록한다. [구현·실측 계획](../plans/PLAN_RESEARCH_SEARCH_261215.md)
+라우터는 기존 호출에서 `research_goal`을 함께 반환한다. `identify`가 `paper_search`, `arxiv_search`, `general`과 결합하면 `general`로 파생하고 검색 필요 신호를 켠다. 최종 웹 검색 여부는 검색 게이트가 결정한다. 그 외 목적은 기존 의도와 검색 판정을 따르며, `paper_search`의 DB 선택은 `paper_source`를 따른다. 누락되거나 잘못된 목적 값은 `none`으로 처리한다. 정상 파생은 `intentFrom=router`로 기록한다. [구현·실측 계획](../plans/search/PLAN_RESEARCH_SEARCH_261215.md)
 
 > 최종 갱신: 2026-09-03
-> 근거 로그: [DEV_260902](../logs/2026/09/DEV_260902.md) · 설계: [PLAN_SEARCH_POLICY_260815](../plans/PLAN_SEARCH_POLICY_260815.md)
+> 근거 로그: [DEV_260902](../logs/2026/09/DEV_260902.md) · 설계: [PLAN_SEARCH_POLICY_260815](../plans/search/PLAN_SEARCH_POLICY_260815.md)
 
 "검색이 켜지는가"와 "논문 카드로 갈 것인가"는 서로 다른 판정인데 **증상이 같다** — 사용자는
 둘 다 *"검색해달라고 했는데 안 했다"* 로 겪는다. 그래서 한 문서에서 함께 본다.
@@ -40,7 +40,7 @@
 **검색 직후 후속(100 `followup-detail`)**: 직전 턴이 검색했고 이번 질문이 그 결과의 세부·다른 항목을 묻는다면 on —
 "그 중 두 번째 자세히", "다른 건?" 같은 질의가 히스토리만으로 지어내지 않게 한다([search-signals.ts](../../server/agent/search-signals.ts), [DEV_261013](../logs/2026/10/DEV_261013.md)).
 
-**운영에서 확인하기 (2026-11-13):** `[turn]` 로그에 라우터 판정 `needsSearch` 와 실제 실행 `search`·출처 수 `sources` 가 같이 남는다. `needsSearch=on` 인데 `search=off` 면 판정은 났지만 실행되지 않은 턴(공급자 제약 등), `search=on`·`sources=0` 은 실행했지만 출처가 안 붙은 턴이다 — Google 은 출처 없이도 검색했을 수 있어 "미실행"으로 단정하지 않는다. vision 으로 가는 턴은 `needsSearch=other`. → [PLAN_STABILITY_261112 §3](../plans/PLAN_STABILITY_261112.md)
+**운영에서 확인하기 (2026-11-13):** `[turn]` 로그에 라우터 판정 `needsSearch` 와 실제 실행 `search`·출처 수 `sources` 가 같이 남는다. `needsSearch=on` 인데 `search=off` 면 판정은 났지만 실행되지 않은 턴(공급자 제약 등), `search=on`·`sources=0` 은 실행했지만 출처가 안 붙은 턴이다 — Google 은 출처 없이도 검색했을 수 있어 "미실행"으로 단정하지 않는다. vision 으로 가는 턴은 `needsSearch=other`. → [PLAN_STABILITY_261112 §3](../plans/platform/PLAN_STABILITY_261112.md)
 
 ### 1-2. 이미지를 빼고 검색을 켜는 탈출구 (Gemini 전용)
 

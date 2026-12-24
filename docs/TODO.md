@@ -1,15 +1,15 @@
 # TODO
 
 - [x] **Gemini 유료 키 우선 (회원만)** — **10-05 운영 배포·스위치 on**(`GEMINI_PAID_FIRST=true`, b182ec4). 회원 4개 모델 환율 질문 출처 정상 → [DEV_261005](logs/2026/10/DEV_261005.md)
-  - [ ] 🟡 런타임 로그 `key: paid`(회원)·`key: free`(게스트) 확인 · GCP 예산 알림 · 개인정보처리방침 회원 문구 수정 → [PLAN_GEMINI_PAID_FIRST_261004](plans/PLAN_GEMINI_PAID_FIRST_261004.md)
-- [x] ~~**검색 경로만 Gemini 3.8 로 — 프로브 선행**~~ → **10-04 측정: 보류.** 어려운 문항에서 3.6·3.7·3.8 정답 21/21 동률, 3.8 이 ~2.2s 느림 ([PLAN_GEMINI_PAID_FIRST §7-2](plans/PLAN_GEMINI_PAID_FIRST_261004.md)). 원문: (2026-10-04 검토): 2.5 폴백은 유지하기로 결정. 검색 grounding 만 3.8 후보 — 난이도 올린 grounding 문항(검색 끄면 틀리는가)으로 `tests/manual/gemini-3-8/` `TIER1=1` 측정 후 판단 → [3.8 계획 §8](plans/PLAN_MODEL_3_8_MIGRATION_260906.md)
-- [x] ✅ **Gemini 3.8 Flash 선택 옵션 도입** (2026-10-18) — 3.7 퇴역 공지(2027-01-28)로 3.7 자리를 3.8 로 대체, 3.7 저장값은 3.8 로 보낸다 → [DEV_261018 §7](logs/2026/10/DEV_261018.md#7-gemini-37--38) · [계획](plans/PLAN_MODEL_3_8_MIGRATION_260906.md)
+  - [ ] 🟡 런타임 로그 `key: paid`(회원)·`key: free`(게스트) 확인 · GCP 예산 알림 · 개인정보처리방침 회원 문구 수정 → [PLAN_GEMINI_PAID_FIRST_261004](plans/models/PLAN_GEMINI_PAID_FIRST_261004.md)
+- [x] ~~**검색 경로만 Gemini 3.8 로 — 프로브 선행**~~ → **10-04 측정: 보류.** 어려운 문항에서 3.6·3.7·3.8 정답 21/21 동률, 3.8 이 ~2.2s 느림 ([PLAN_GEMINI_PAID_FIRST §7-2](plans/models/PLAN_GEMINI_PAID_FIRST_261004.md)). 원문: (2026-10-04 검토): 2.5 폴백은 유지하기로 결정. 검색 grounding 만 3.8 후보 — 난이도 올린 grounding 문항(검색 끄면 틀리는가)으로 `tests/manual/gemini-3-8/` `TIER1=1` 측정 후 판단 → [3.8 계획 §8](plans/models/PLAN_MODEL_3_8_MIGRATION_260906.md)
+- [x] ✅ **Gemini 3.8 Flash 선택 옵션 도입** (2026-10-18) — 3.7 퇴역 공지(2027-01-28)로 3.7 자리를 3.8 로 대체, 3.7 저장값은 3.8 로 보낸다 → [DEV_261018 §7](logs/2026/10/DEV_261018.md#7-gemini-37--38) · [계획](plans/models/PLAN_MODEL_3_8_MIGRATION_260906.md)
   - [ ] 기본 모델 승격 평가(3.6 vs 3.8, 계획 §3 D) — 현재 기본은 3.6
-- [ ] 🔴 **공개 준비(소규모 프로덕션) — 공개 전 필수 A1~A6** → [PLAN_PRODUCTION_READINESS_261115](plans/PLAN_PRODUCTION_READINESS_261115.md). A1 운영 DB `trace_id` SQL(아래 항목) · A2 운영 이관 점검 · A3 회원 호출 한도(지금 무제한 — 기획 11-18: 하루 100턴 추천, 결정 대기) · A4 비용 상한·알림 · A5 개인정보 문구 · A6 재시도 편차·`Retry-After`. 공개 직후 B·규모별 C·D 도 같은 문서
+- [ ] 🔴 **공개 준비(소규모 프로덕션) — 공개 전 필수 A1~A6** → [PLAN_PRODUCTION_READINESS_261115](plans/platform/PLAN_PRODUCTION_READINESS_261115.md). A1 운영 DB `trace_id` SQL(아래 항목) · A2 운영 이관 점검 · A3 회원 호출 한도(지금 무제한 — 기획 11-18: 하루 100턴 추천, 결정 대기) · A4 비용 상한·알림 · A5 개인정보 문구 · A6 재시도 편차·`Retry-After`. 공개 직후 B·규모별 C·D 도 같은 문서
 - [x] ✅ **Next.js 16.4.2 보안 취약점** — 11-22 16.4.6 업그레이드(moderate 권고 7건 해소, 빌드 보안 오류 사라짐) → [DEV_261122 §8](logs/2026/11/DEV_261122.md)
-- [ ] 🟡 **모션 1차(11-21 재검토)** — 0단계 무효 `animate-in` 클래스 정상화(약 46개·10파일)·모션 토큰·reduced-motion·새 메시지만 → Orb→아바타 crossfade·상태 문구 전환 → 하단 액션 fade-in(지금은 스트리밍 중에도 보임 → `!isStreaming` 조건). 순차 활성화(`motion-enabled` opt-in)·조합형 키프레임·Orb 종료 오버레이·액션 표시/애니 분리(§7-1·§7-2). **M0 완료(11-21, §7-3)** — 18곳·10파일 전수, 함정 4(`duration-*` 는 animation 에 무효 · 끝난 뒤 transform 잔존 금지 → `backwards` · 새 메시지는 루트 `data-motion="new"` 로 범위 · id 기반 판정). **M1 완료(11-22, §7-4)** — 토큰·한정 키프레임, 화면 변화 0. **M2 완료(11-22, §7-5)** — 18곳 켬·새 메시지 판정(하니스 12). 배포 후 실화면 확인(카드 재마운트·세션 전환·스크롤·메뉴 깔림) → M3. 완료 체크·"생성 중" 문구는 기각 → [PLAN_MOTION_UX_261005 §7](plans/PLAN_MOTION_UX_261005.md)
-- [ ] 출처 칩 44px 배포 확인 — 출처 1~2개 답변에서 칩·접힌 바 높이 동일한지(11-15 배포 화면은 5개라 접힌 바만 확인) · 모바일 출처 시트 닫기 버튼 포커스 테두리가 터치로 열어도 보임 → 키보드일 때만(`focus-visible`) 검토 — [PLAN_UI_MEASURE_261115](plans/PLAN_UI_MEASURE_261115.md)
-- [ ] 🔴 **main 반영(또는 운영 DB 새로 세팅) 때 운영 Supabase 에 `chat-messages-trace-id.sql` 먼저** — T3 코드가 `chat_messages.trace_id` 를 넣으므로 열이 없으면 운영 메시지 저장이 실패한다. dev 는 11-09 적용·확인. 새로 세우면 `auth-mvp-schema.sql` 에 포함 → [PLAN_TRACE_ID_261108 T3](plans/PLAN_TRACE_ID_261108.md) · [DB 실행 순서 10](guide/db/README.md)
+- [ ] 🟡 **모션 1차(11-21 재검토)** — 0단계 무효 `animate-in` 클래스 정상화(약 46개·10파일)·모션 토큰·reduced-motion·새 메시지만 → Orb→아바타 crossfade·상태 문구 전환 → 하단 액션 fade-in(지금은 스트리밍 중에도 보임 → `!isStreaming` 조건). 순차 활성화(`motion-enabled` opt-in)·조합형 키프레임·Orb 종료 오버레이·액션 표시/애니 분리(§7-1·§7-2). **M0 완료(11-21, §7-3)** — 18곳·10파일 전수, 함정 4(`duration-*` 는 animation 에 무효 · 끝난 뒤 transform 잔존 금지 → `backwards` · 새 메시지는 루트 `data-motion="new"` 로 범위 · id 기반 판정). **M1 완료(11-22, §7-4)** — 토큰·한정 키프레임, 화면 변화 0. **M2 완료(11-22, §7-5)** — 18곳 켬·새 메시지 판정(하니스 12). 배포 후 실화면 확인(카드 재마운트·세션 전환·스크롤·메뉴 깔림) → M3. 완료 체크·"생성 중" 문구는 기각 → [PLAN_MOTION_UX_261005 §7](plans/ui/PLAN_MOTION_UX_261005.md)
+- [ ] 출처 칩 44px 배포 확인 — 출처 1~2개 답변에서 칩·접힌 바 높이 동일한지(11-15 배포 화면은 5개라 접힌 바만 확인) · 모바일 출처 시트 닫기 버튼 포커스 테두리가 터치로 열어도 보임 → 키보드일 때만(`focus-visible`) 검토 — [PLAN_UI_MEASURE_261115](plans/ui/PLAN_UI_MEASURE_261115.md)
+- [ ] 🔴 **main 반영(또는 운영 DB 새로 세팅) 때 운영 Supabase 에 `chat-messages-trace-id.sql` 먼저** — T3 코드가 `chat_messages.trace_id` 를 넣으므로 열이 없으면 운영 메시지 저장이 실패한다. dev 는 11-09 적용·확인. 새로 세우면 `auth-mvp-schema.sql` 에 포함 → [PLAN_TRACE_ID_261108 T3](plans/platform/PLAN_TRACE_ID_261108.md) · [DB 실행 순서 10](guide/db/README.md)
 
 > 현재 남은 일과 선행 완료 상태를 함께 보여준다. 상세 완료 이력과 실측 근거는 [DEV_HISTORY.md](DEV_HISTORY.md)에 기록한다.
 
@@ -20,10 +20,10 @@
 ## 🔴 P0 — 서버 경계·보안
 
 > **2026-09-13 위치 정정:** 이 절은 `## ⚪ 백로그` 아래 `### 보안` 으로 있었다. 그런데 같은 항목을
-> [docs/README](README.md) 는 🔴 최우선으로, [PLAN_INDEX](plans/PLAN_INDEX.md)·[PLAN_HARDENING §6](plans/PLAN_HARDENING_260822.md#6-작업-순서) 은
+> [docs/README](README.md) 는 🔴 최우선으로, [PLAN_INDEX](plans/PLAN_INDEX.md)·[PLAN_HARDENING §6](plans/security/PLAN_HARDENING_260822.md#6-작업-순서) 은
 > **1순위 작업**으로 가리킨다 — **제목 계층과 실제 우선순위가 반대였다.** 내용은 그대로 두고 위치만 올렸다.
 
-> **2026-09-05 우선순위 재정렬:** [PLAN_HARDENING §6](plans/PLAN_HARDENING_260822.md#6-작업-순서)이
+> **2026-09-05 우선순위 재정렬:** [PLAN_HARDENING §6](plans/security/PLAN_HARDENING_260822.md#6-작업-순서)이
 > 아래 과거 기록의 작업 순서보다 우선한다. 실제 토큰 검증과 기능별 호출 제한을 함께 적용하고,
 > 게스트 저장 실패 시 생성 중단 → SSRF 공통 판정/이미지 정책 → 안전한 연결/남은 비용 라우트 → 원자적 쿼터로 진행한다.
 > `session_id` 필수화만으로 우회가 막히지 않으며, 대괄호 수정만으로 SSRF 대응이 완료되지 않는다. **아직 미구현.**
@@ -53,34 +53,34 @@
   - [x] ~~웹 폴백을 `drug_info` 에도 적용~~ — **이미 있다**(2026-08-18 확인). `drug-info-tool.ts` 가 `[MFDS_NOT_FOUND]` 일 때 ①Google Search grounding ②DuckDuckGo ③"검색 못 함"과 "결과 없음"을 구분한 안내 순으로 탄다. 오늘 고친 DDG 파서가 ②를 같이 되살렸다
   - [ ] ⬜ **`drug_info` 는 각인으로 못 찾는다** — `search_drug_info` 가 *약품명* 기준이라, 이미지 없이 "OG37 각인 약이 뭐야?" 로 물으면 못 찾는다. 각인처럼 보이는 토큰이면 `drug_id` 의 웹 폴백과 같은 경로를 태울 여지
 
-- [x] 🔴 **TTS 폴백 교체 — 2026-12 안에** (기한 2027-01-06): OpenAI `gpt-4o-mini-tts` API 제거(2026-10-01 공지). 10-20 폴백을 `gemini-3.8-flash-tts` 로 교체(미배포) → [PLAN_TTS §10](plans/PLAN_TTS_STREAMING_261002.md)
+- [x] 🔴 **TTS 폴백 교체 — 2026-12 안에** (기한 2027-01-06): OpenAI `gpt-4o-mini-tts` API 제거(2026-10-01 공지). 10-20 폴백을 `gemini-3.8-flash-tts` 로 교체(미배포) → [PLAN_TTS §10](plans/models/PLAN_TTS_STREAMING_261002.md)
   - [ ] 배포 후 Vercel env `OPENAI_API_TTS` 삭제(더 쓰지 않음)
   - [ ] 배포 후 로그 확인: `[speech] gemini failed before first byte — falling back to gemini-flash` 가 얼마나 찍히는지. 폴백은 Lite 보다 느리다(2,000자 약 54s vs 29s)
   - [ ] 🟡 **TTS 단가 2027-01-01 두 배**(Lite $6 → $12, Flash $9 → $18 /1M 오디오) — 회원 한도 20,000자/일(≈$0.4 → $0.8/일/회원)을 그 전에 다시 본다 → [REF_TTS §2](guide/REF_TTS.md)
   - [ ] ⬜ Google 전체 장애는 폴백도 못 막는다 — 필요해지면 다른 TTS 공급자(ElevenLabs·Azure·CLOVA 등) 비교
 - [x] ✅ 11-13 **채팅 라우트 로그 원문 제거** — `Profile gate error`·`Model request failed` 를 코드·표지·길이만으로 → [DEV_261113 §9](logs/2026/11/DEV_261113.md)
 - [ ] 🟡 **채팅 라우트 밖 서버 로그의 오류 원문(11-13)** — `console.error/warn` 에 `.message`·오류 객체를 싣는 곳 약 46줄(`fetch-url` 8·generator 4·law-tool 3·langchain-path 2 등). 경로별로 무엇이 실리는지 보고 `errLogFields`·`dbErrorCode` 로 → [DEV_261113 §9](logs/2026/11/DEV_261113.md)
-- [ ] ⬜ **클라이언트 연결 중단 시 저장·생성 정책(11-13)** — 지금은 끝까지 생성·저장 → [PLAN_STABILITY_261112 §2](plans/PLAN_STABILITY_261112.md)
-- [ ] 🔴 **보안 재검토(10-23) 처리** (①~③ 10-24 완료, ④ 10-25 완료·배포 확인) — 외부 리뷰 10개 항목을 dev HEAD 로 확인: 9개 맞음, `url_cache` 포이즈닝은 과장 → [PLAN_SECURITY_REVIEW_261023](plans/PLAN_SECURITY_REVIEW_261023.md)
+- [ ] ⬜ **클라이언트 연결 중단 시 저장·생성 정책(11-13)** — 지금은 끝까지 생성·저장 → [PLAN_STABILITY_261112 §2](plans/platform/PLAN_STABILITY_261112.md)
+- [ ] 🔴 **보안 재검토(10-23) 처리** (①~③ 10-24 완료, ④ 10-25 완료·배포 확인) — 외부 리뷰 10개 항목을 dev HEAD 로 확인: 9개 맞음, `url_cache` 포이즈닝은 과장 → [PLAN_SECURITY_REVIEW_261023](plans/security/PLAN_SECURITY_REVIEW_261023.md)
   - [x] ✅ 10-24 ① `sync-drug-image` — `upsert: false` · 약 이름 정규화 · 매직바이트 판별 · `drugFetch`(safeFetch + 최종 허용목록) → [DEV_261024 §1](logs/2026/10/DEV_261024.md)
   - [x] ✅ 10-24 ② 게스트 일일 한도 `consume_aux_quota`(캐시 미스만 셈, fail-closed) · SQL 운영 적용 완료 · chat-agent-dev 게스트로 `fetch_url`·`showtimes` 집계 확인 → [DEV_261024 §2](logs/2026/10/DEV_261024.md). 남은 것: 상영표 한도(20, 질문당 체인 3개) 조정 여부
-  - [x] ✅ 10-24 ③ 직접 받기 30MB 상한(초과 PDF 는 isPdf 만, 그 외 413) → [DEV_261024 §3](logs/2026/10/DEV_261024.md). 파싱 취소·워커 분리는 **재검토**(필요성·방식 미정 → [PLAN §3-2](plans/PLAN_SECURITY_REVIEW_261023.md))
+  - [x] ✅ 10-24 ③ 직접 받기 30MB 상한(초과 PDF 는 isPdf 만, 그 외 413) → [DEV_261024 §3](logs/2026/10/DEV_261024.md). 파싱 취소·워커 분리는 **재검토**(필요성·방식 미정 → [PLAN §3-2](plans/security/PLAN_SECURITY_REVIEW_261023.md))
   - [x] ✅ 10-25 ④ client-log 제어문자·auth 본문 · 키 로그 순번 · CGV 키 env `CGV_HMAC_SECRET` · 세션 트리거 소유권 술어 · CI `npm run verify` → [DEV_261025](logs/2026/10/DEV_261025.md). env·SQL 적용 · chat-agent-dev 에서 CGV·세션 정렬·CI 확인 완료. 남은 것:: client-log 레이트리밋 방식
   - **다음 검토 순서 (10-25 정리)**
     1. ✅ ④ 작은 정리 — 10-25 완료·chat-agent-dev 확인
     2. ✅ 약 답 출처에 `mfds_url` — 10-25 완료(§2)
-    3. client-log 레이트리밋 — 공개 라우트라 사용자 단위 불가. IP 기준 vs Vercel Firewall 규칙 중 결정([PLAN §3](plans/PLAN_SECURITY_REVIEW_261023.md))
+    3. client-log 레이트리밋 — 공개 라우트라 사용자 단위 불가. IP 기준 vs Vercel Firewall 규칙 중 결정([PLAN §3](plans/security/PLAN_SECURITY_REVIEW_261023.md))
     4. 사용량 보고 판단 — 게스트 상영표 한도(20, 질문당 3) · `aux_usage` 며칠치 집계
     5. 보류 — PDF 파싱 취소·워커 분리 재검토(PLAN §3-2) · Gemini 약 카드 스트림 버퍼링(깨짐 관측 시) · 상영표 Supabase 캐시 · 액제 카드
   - [ ] ⬜ `xlsx` 수동 추적 — CDN 타르볼이라 Dependabot 이 갱신 PR 을 못 올린다. 분기마다 SheetJS 릴리스 확인
   - ⏸ `SUPABASE_KEY`(실제 service_role) 이름 정리는 Storage 보안 AWS 이전 때 함께
-- [ ] 🟡 **보안 검토(10-31) 처리 — 의존성·형상** → [PLAN_SECURITY_REVIEW_261031](plans/PLAN_SECURITY_REVIEW_261031.md). 앱 코드는 변동 없고(인증 계약 하니스 **16/16** 실행 확인) 신규 지적은 전부 의존성·형상이다
+- [ ] 🟡 **보안 검토(10-31) 처리 — 의존성·형상** → [PLAN_SECURITY_REVIEW_261031](plans/security/PLAN_SECURITY_REVIEW_261031.md). 앱 코드는 변동 없고(인증 계약 하니스 **16/16** 실행 확인) 신규 지적은 전부 의존성·형상이다
   - [x] ✅ 11-01 `npm ci`(로컬 `sharp` 0.34.5 → 0.35.5 도 함께 — GHSA-wq5f-xc86-pv6w) → [DEV_261101](logs/2026/11/DEV_261101.md) — `node_modules` 가 락파일보다 낡다(`xlsx` 0.20.3 → 설치본 **0.18.5**, `next` 16.4.2 → 16.3.5, `katex` 0.16.47 → 0.16.28). 프로덕션은 `npm ci` 라 무관하지만 **로컬 개발과 로컬 `npm audit` 이 다른 트리에서 돈다**
   - [x] ✅ 11-01 `zod` → `^4.6.7`(실도달은 LLM 생성 도구 인자뿐으로 하향) — 런타임 HIGH 4건 중 **실제 도달 가능한 유일한 건**(LangChain 도구 스키마가 LLM 생성 인자를 검증). 한 번의 bump 으로 `zod`·`kordoc`(상속) 2건 해소
   - [ ] ⚖️ KaTeX trust 우회(`GHSA-238p-pmpm-9mq7`) — **11-01 Low 수용**: `rehype-katex` 최신 7.0.1 이 `katex ^0.16` 에 묶여 패치판 경로가 없고, 권고 자체가 별도 prototype pollution 을 전제한다. `rehype-katex` 가 0.18.2+ 를 받으면 재검토. ⚠️ `audit fix` 의 `rehype-katex 1.2.0` 제안은 **다운그레이드라 따르면 안 된다**. 10-25 의 "KaTeX XSS 닫힘" 결론을 정정한 건이다
   - [x] ✅ 11-01 `exclude: ['error','warn']` 적용 — 상한·쿼터 발동이 프로덕션 로그에 안 남는다 — 30MB 상한·RPM 레이트리밋 신호가 `console.warn` 인데 `removeConsole` 이 지운다. `exclude: ['error','warn']` 한 줄로도 해결
   - [ ] ⬜ `kordoc` 의존성 확인 — MCP SDK·Express 를 프로덕션 트리로 끌어와 audit 런타임 HIGH 3건의 근원(도달은 불가). 상위 버전이 optional 로 돌렸는지 → 11-01: 4.24.36 도 MCP SDK 일반 의존. bump 하면 내부 `markdown-it` 14.3.3 으로 정리되나 HWP 실물 확인 필요
-- [ ] 🟡 **서버 경계 하드닝 — 공개 POST 라우트 인증·쿼터 정책** (인증 계약 10-17 완료 · 게스트 쿼터 10-24 완료 → 남은 것은 `client-log` 레이트리밋) → [PLAN_HARDENING_260822](plans/PLAN_HARDENING_260822.md). `fetch-url`·`sync-drug-image` 두 건에서 시작했지만 전수 감사 결과 무인증 라우트는 8개였다. 라우트별 public/authenticated 계약은 `test-route-auth` 하니스가 강제하고, 보조 라우트 rate limit 은 `consume_aux_quota` 가 맡는다.
+- [ ] 🟡 **서버 경계 하드닝 — 공개 POST 라우트 인증·쿼터 정책** (인증 계약 10-17 완료 · 게스트 쿼터 10-24 완료 → 남은 것은 `client-log` 레이트리밋) → [PLAN_HARDENING_260822](plans/security/PLAN_HARDENING_260822.md). `fetch-url`·`sync-drug-image` 두 건에서 시작했지만 전수 감사 결과 무인증 라우트는 8개였다. 라우트별 public/authenticated 계약은 `test-route-auth` 하니스가 강제하고, 보조 라우트 rate limit 은 `consume_aux_quota` 가 맡는다.
   - ✅ 2026-10-24 **CGV 상영표 browserless 제거(직접 서명 호출 우선)** — 06-10 엔 옛 주소가 403 이었으나 새 `cgv.co.kr/api/v1/` 은 Vercel 에서도 통과(79ms). 막히면 browserless 폴백 → [DEV_261024 §5](logs/2026/10/DEV_261024.md)
   - ✅ 2026-10-24 **GPT 약 질문 두 번째 턴 빈 답(`max_messages`)** — 정리 단계 웹 검색 강제 해제, 미완료 응답이 게스트 "무료 이용량" 안내로 바뀌던 분류 수정 → [DEV_261024 §6](logs/2026/10/DEV_261024.md)
   - ✅ 2026-10-24 **GPT 약 카드 URL 깨짐**(인코딩에 히브리어 등) — 카드 URL 3필드를 도구 값으로 덮어씀. Gemini 는 측정 0건이라 보류 → [DEV_261024 §7](logs/2026/10/DEV_261024.md)
@@ -88,7 +88,7 @@
   - ⬜ 액제·시럽 약 카드 — 낱알식별 DB 밖이라 카드 없이 웹 근거 답(설계대로, §8). 원하면 허가정보·e약은요 API
   - 🟡 (11-13 근원 수정 — LangChain 이 버린 SDK Promise·요청별 리스너, [DEV_261113](logs/2026/11/DEV_261113.md). 배포 후 재발 여부 확인) **생성 스트림이 깨지면 빈 답 + 출처만** — `Failed to parse stream` 이 unhandledRejection 으로 끝나 오류 안내가 안 간다(10-18 무료 키 RPD 소진 때 재현) → [DEV_261018 §6](logs/2026/10/DEV_261018.md#6-실측-키--제목-생성-키-tier)
   - ✅ 2026-10-18 **CGV 상영시간 전 지점 0편** — CGV 가 API 를 `cgv.co.kr/api/v1/` 로 옮겼다. 주소 수정 + 지점 목록 갱신 → [DEV_261018 §8](logs/2026/10/DEV_261018.md#8-cgv-api-이전--지점-목록-갱신). 남은 것: CGV 수집 실패가 오류 없이 빈 목록(200)으로 끝나 "상영 없음" 과 구분되지 않는다(PLAN_HARDENING P1-3)
-  - ✅ 2026-10-17 인증 계약 완료 — 무인증·위조 토큰 통과 라우트 4개에 `requireProfile`, proxy-image 는 약품 호스트 허용목록, 하니스 `test-route-auth` 가 새 무인증 라우트를 막는다 → [PLAN_PUBLIC_ROUTE_AUTH_261017](plans/PLAN_PUBLIC_ROUTE_AUTH_261017.md) · [DEV_261017](logs/2026/10/DEV_261017.md). **남은 것: 호출 제한(쿼터)**, sync-drug-image `safeFetch`(MEDIUM-4)
+  - ✅ 2026-10-17 인증 계약 완료 — 무인증·위조 토큰 통과 라우트 4개에 `requireProfile`, proxy-image 는 약품 호스트 허용목록, 하니스 `test-route-auth` 가 새 무인증 라우트를 막는다 → [PLAN_PUBLIC_ROUTE_AUTH_261017](plans/auth/PLAN_PUBLIC_ROUTE_AUTH_261017.md) · [DEV_261017](logs/2026/10/DEV_261017.md). **남은 것: 호출 제한(쿼터)**, sync-drug-image `safeFetch`(MEDIUM-4)
   - ✅ **2026-10-10** — `summarize-title` 인증(프로필 행 필수) · 🔴 신규 발견 anon 키 Bearer 로 `/api/chat` 게스트 한도 우회 → 차단 · SSRF 공용 판정 [`server/ssrf.ts`](../server/ssrf.ts)(대괄호 IPv6·mapped·DNS·리다이렉트 hop 재검사) → [DEV_261010](logs/2026/10/DEV_261010.md). **남은 무인증 4개**: `fetch-url`·`proxy-image`·`showtimes`·`sync-drug-image`. 아래 기록은 당시 상태.
   - ✅ **무인증 라우트 해소** (2026-10-17) — 10-10 기준 4개(`fetch-url`·`proxy-image`·`showtimes`·`sync-drug-image`) 중 3개에 `requireProfile`, `proxy-image` 는 약품 호스트 허용목록으로 공개 유지. 지금 무인증은 의도한 공개 라우트(`client-log`·`proxy-image`)뿐이다. 08-29 기준은 6개였다.
     ⚠️ 줄어든 2개(`fetch-transcript`·`pill-search`)는 **막은 게 아니라 지운 것**이다(데드코드 정리, [DEV_260829_DEADCODE §2.1](logs/2026/08/DEV_260829_DEADCODE.md)).
@@ -120,7 +120,7 @@
     - [x] ~~**미검증**: ⓐ리다이렉트 추적(공개 URL → `169.254.169.254`) ⓑ내부 IP 로 해석되는 호스트명. 차단 목록 방식의 구조적 한계라 **해소하려면 응답 IP 검증이 필요**하다~~
     - [x] ~~**회귀 하니스** — 차단돼야 할 것(`[::1]`·`[fd00::1]`·`[::ffff:127.0.0.1]`)과 **이미 차단되는 것**(`2130706433` — 파서 의존이라 조용히 깨질 수 있다)을 함께 고정. 네트워크 미사용이라 `npm test` 편입 가능~~
   - [x] ✅ **실제 토큰 검증** (2026-10-17) — `requireProfile` 로 위조 토큰·프로필 없는 토큰 거부, 하니스 `test-route-auth` → [DEV_261017](logs/2026/10/DEV_261017.md)
-  - [ ] **호출 제한(쿼터)** — `authedFetch`와 서버 검증을 연결한다. `createRouteClient` 생성만으로는 검증되지 않는다. 익명 토큰 하나로 반복 호출할 수 있어 인증만으로 비용 방어 완료로 보지 않는다. 구체적인 순서·완료 조건은 [PLAN §6](plans/PLAN_HARDENING_260822.md#6-작업-순서)을 따른다.
+  - [ ] **호출 제한(쿼터)** — `authedFetch`와 서버 검증을 연결한다. `createRouteClient` 생성만으로는 검증되지 않는다. 익명 토큰 하나로 반복 호출할 수 있어 인증만으로 비용 방어 완료로 보지 않는다. 구체적인 순서·완료 조건은 [PLAN §6](plans/security/PLAN_HARDENING_260822.md#6-작업-순서)을 따른다.
 
 - [~] **IDOR-3 → 실제로는 "열린 업로드"였다** (2026-08-17 재평가) — 이 항목의 기술이 실제보다 약했다. *"admin 클라이언트 + 형식 검증뿐"* 은 "인증은 되는데 소유권 검증이 없다"로 읽히지만, **세 라우트에 인증 코드가 0건**이었고 클라이언트도 `authedFetch` 가 아닌 평범한 `fetch` 였다. 누구나 공개 버킷에 파일을 쌓을 수 있었다(용량·대역폭 비용 + 이 서비스 도메인에서 서빙).
   - [x] **Phase 1** — `authedFetch` 전환 · JWT `sub` 로 `${uid}/` prefix · user-scoped 클라이언트 · `docs/guide/db/storage-user-prefix-rls.sql`. **버킷은 공개 유지.** 막는 것: 무인증 업로드 · 타인 파일 덮어쓰기 · 열거
@@ -136,10 +136,10 @@
   - [x] **`/api/upload` 삭제** — `40ff02e`(2026-03-09) 서명 URL 도입으로 대체됐는데 Next.js 이관이 사용처 확인 없이 옮겨왔다. **5개월간 죽은 채 무인증**이었다
   - [x] 파일명 정리 `lib/storage-name.ts` — 한글이 대시로 뭉개져 Storage 콘솔에서 식별 불가였던 것(보안 아님, 조사용 가독성). 🟡 순한글 이름은 여전히 `file.hwp`
   - **실측 (dev, 2026-08-17)**: 정책 12행 ✅ · 신규 키 `uid/` prefix ✅ · 10MB HWP 종단 ✅ · 신규 첨부 이미지 세션 재진입 복원 ✅(2건)
-  - [x] ~~**레거시 평면 경로 첨부가 여전히 보이는가**~~ — 🔴 **질문 자체가 틀렸다**(2026-08-18). 첨부 이미지는 `getPublicUrl` 결과를 `<img src>` 로 그대로 쓰므로 **공개 엔드포인트 직행이고 RLS 를 타지 않는다.** 정책을 롤백하든 말든 결과가 같아 이 테스트는 실패할 수 없었다. RLS 가 걸리는 유일한 곳은 `parse-document` 의 `download()` 인데 거기 정규식이 uid 세그먼트를 필수로 요구해 레거시는 400 으로 먼저 막힌다 → **되돌릴 것 없음.** 상세: [PLAN_PRIORITY §0](plans/PLAN_PRIORITY_260817.md)
+  - [x] ~~**레거시 평면 경로 첨부가 여전히 보이는가**~~ — 🔴 **질문 자체가 틀렸다**(2026-08-18). 첨부 이미지는 `getPublicUrl` 결과를 `<img src>` 로 그대로 쓰므로 **공개 엔드포인트 직행이고 RLS 를 타지 않는다.** 정책을 롤백하든 말든 결과가 같아 이 테스트는 실패할 수 없었다. RLS 가 걸리는 유일한 곳은 `parse-document` 의 `download()` 인데 거기 정규식이 uid 세그먼트를 필수로 요구해 레거시는 400 으로 먼저 막힌다 → **되돌릴 것 없음.** 상세: [PLAN_PRIORITY §0](plans/roadmap/PLAN_PRIORITY_260817.md)
   - [x] **무인증 401 실측** (2026-08-18, dev) — `create-signed-url` 401 · `parse-document` 401 · **위조 Bearer 도 401**(헤더 유무가 아니라 검증이 막는다) · `/api/upload` 404(삭제 확인)
   - 🔴 **교훈 — 롤백 기준을 적을 땐 그 기준이 걸리는 경로를 먼저 읽는다.** 위 항목을 "유일하게 되돌림이 필요한 것"으로 0순위에 올려뒀는데, 확인에 5분이면 될 것을 안 했다. **틀린 판정 기준은 없는 것보다 나쁘다** — 통과해도 아무것도 보장하지 않으면서 다른 항목을 밀어낸다
-- [ ] **모델·API 레퍼런스 검토 후속** → [PLAN_MODEL_API_REVIEW_260817](plans/PLAN_MODEL_API_REVIEW_260817.md)
+- [ ] **모델·API 레퍼런스 검토 후속** → [PLAN_MODEL_API_REVIEW_260817](plans/models/PLAN_MODEL_API_REVIEW_260817.md)
   - [x] `THINKING_MODE` 실측표 + 모델별 thinking config — 3.7은 `minimal` 대신 `low`, GPT 채팅은 reasoning none
   - [x] `MODEL_CAPS` 3.7, `FLASH_3_7` 레지스트리, i18n, 기본 3.6 유지
   - [x] `services/geminiService.ts` 기본 모델 리터럴을 공용 기본값과 정렬
@@ -150,7 +150,7 @@
   - [ ] 3.8 `fastLongInput` 재측정 (503 이 잦아든 뒤) — 3.7 자리를 3.8 이 대체(10-18), 둘 다 `false` 로 핀
 - [x] ✅ **🔴 낡은 User-Agent 가 무료 경로를 막고 있었다 — `Chrome/120` → `Chrome/141`** (2026-08-22) — **URL 장애 조사의 진짜 수확.** GeekNews 403 을 "사이트가 우리를 막았다"로 읽었는데, 갈라 보니 **낡은 UA 를 봇 시그니처로 막은 것**이었다. 같은 URL·같은 나머지 헤더로 `Chrome/120 → 403 · 10바이트` / `Chrome/141 → 200 · 43,009바이트 · 13ms`. `Chrome/120` 은 **2023-12 릴리스**라 2년 넘게 묵어 있었다.
   - **결과**: GeekNews 가 direct fetch 만으로 **169ms · 본문 7,604자 · 유료 스크래퍼 불필요**. browserless 가 4.4초에 가져오던 것과 **글자 수까지 동일**하다 — 즉 **돈 주고 사던 것을 공짜로 얻을 수 있었다.**
-  - **배치도 틀려 있었다**: UA 가 4곳에 하드코딩돼 값이 셋으로 갈려 있었다(`120`×3, `124`×1) → [`server/browser-ua.ts`](../server/browser-ua.ts) 한 곳으로. SSRF 정규식 중복([PLAN_HARDENING §2-A](plans/PLAN_HARDENING_260822.md))과 같은 형태다.
+  - **배치도 틀려 있었다**: UA 가 4곳에 하드코딩돼 값이 셋으로 갈려 있었다(`120`×3, `124`×1) → [`server/browser-ua.ts`](../server/browser-ua.ts) 한 곳으로. SSRF 정규식 중복([PLAN_HARDENING §2-A](plans/security/PLAN_HARDENING_260822.md))과 같은 형태다.
   - ⚠️ **이 값은 코드가 안 바뀌어도 조용히 썩는다.** 특정 사이트만 403 을 받기 시작하면 **여기를 가장 먼저 의심할 것** — 최신 Chrome UA 로 한 번 더 쳐서 갈리는지 보면 즉시 판별된다.
   - 🔴 **쿼터 소진에 이것이 얼마나 기여했는지 미측정** — 무료 경로가 실패하면 전부 유료로 떠넘겨졌다. 충전 전에 소모율을 다시 잴 것
 - [x] ✅ **Brunch 리다이렉트 루프 폴백** (2026-08-23) — direct는 `redirect count exceeded`지만 범용 체인이 처리한다. 캐시 우회 `/@ghidesigner/532?codex_doc_probe=260823`: `scrapingbee-static` · 200 · 8.89s · 본문 4,507자. `/@other/999`는 실글이 아니라 OpenAI URL mismatch 회귀용 가짜 주소다.
@@ -180,7 +180,7 @@
 
 > 2026-08-23 GPT 일반 Responses와 로컬 function calling, Gemini 키 선행 의존 제거까지 완료했다. 현재
 > initial router만 Gemini 2.5 Flash Lite를 우선 사용하며 공급자별 분리가 남았다. 상세 계획:
-> [PLAN_MULTI_PROVIDER_ROUTING_260823](plans/PLAN_MULTI_PROVIDER_ROUTING_260823.md)
+> [PLAN_MULTI_PROVIDER_ROUTING_260823](plans/models/PLAN_MULTI_PROVIDER_ROUTING_260823.md)
 
 - [x] Gemini 3.7/3.6/3.5/2.5와 GPT-5.4 mini/GPT-5.6 Luna 모델 레지스트리·선택 UI
 - [x] OpenAI Responses 일반 텍스트·URL 본문·이미지·웹 검색 경로
@@ -338,7 +338,7 @@
 → [DEV_261014](logs/2026/10/DEV_261014.md)
 
 - [ ] 🔴 **Vercel 에서 서버 PDF 추출 확인** — 로컬 `next build` 가 OOM 이라 번들 미확인. 배포 후 KDI 링크 B1 → 함수 로그 `PDF download detected` 의 `pdfTextChars > 0`(`KEEP_LOGS=1` 필요)
-- [ ] 🔴 **`pdf-text-node.ts` 자원 상한** — 보안 리뷰 지적(자원 고갈, 10-23 재확인 → [PLAN_SECURITY_REVIEW §1 #3](plans/PLAN_SECURITY_REVIEW_261023.md)). 8초 타임아웃은 추출 작업 자체를 멈추지 않는다. 다운로드 크기 상한 + 추출 쪽수 상한을 건다
+- [ ] 🔴 **`pdf-text-node.ts` 자원 상한** — 보안 리뷰 지적(자원 고갈, 10-23 재확인 → [PLAN_SECURITY_REVIEW §1 #3](plans/security/PLAN_SECURITY_REVIEW_261023.md)). 8초 타임아웃은 추출 작업 자체를 멈추지 않는다. 다운로드 크기 상한 + 추출 쪽수 상한을 건다
 - [ ] 🟡 **문서 후속인데 검색이 켜지는 질의** — "계도기간은 얼마나 돼?" 를 룰 분류기가 on 으로 봐 `doc-content` off 가 빠진다. 답은 문서와 일치해 보류
 - [ ] 🟡 **`/api/sessions` 가 만료 토큰도 500** — PostgREST 401 `PGRST301` 을 401 로 매핑(지금은 모든 오류를 500)
 - [ ] ⬜ 로컬 `url_cache` 가 `Invalid API key` — dev 환경 키 확인
@@ -346,17 +346,17 @@
 
 ### 0-g. 현행 라우터 개선 — 판단 API 측정에서 드러난 약점 (2026-10-19)
 
-[PLAN_DECISION_ROUTER_261019 §15](plans/PLAN_DECISION_ROUTER_261019.md#15-현행-라우터-개선-과제-하이브리드-적용-전에). Decisions 하이브리드 적용 **전에** 먼저 한다(사용자 결정). 전후는 같은 세트(`tests/manual/router-cases.mts`)로 잰다.
+[PLAN_DECISION_ROUTER_261019 §15](plans/models/PLAN_DECISION_ROUTER_261019.md#15-현행-라우터-개선-과제-하이브리드-적용-전에). Decisions 하이브리드 적용 **전에** 먼저 한다(사용자 결정). 전후는 같은 세트(`tests/manual/router-cases.mts`)로 잰다.
 
-- [x] R1·R2·R6 1차 개선(10-19, 미배포) — 날씨·영화 구제를 LLM 실패 때만, 규칙/메시지 분리, 경계 문장 → 단일 턴 95 → 103/107, 인젝션 5/5 → [PLAN §16](plans/PLAN_DECISION_ROUTER_261019.md#16-현행-라우터-1차-개선-2026-10-19-미배포)
+- [x] R1·R2·R6 1차 개선(10-19, 미배포) — 날씨·영화 구제를 LLM 실패 때만, 규칙/메시지 분리, 경계 문장 → 단일 턴 95 → 103/107, 인젝션 5/5 → [PLAN §16](plans/models/PLAN_DECISION_ROUTER_261019.md#16-현행-라우터-1차-개선-2026-10-19-미배포)
 - [x] R5 일부 — 미세먼지·태풍은 설계상 general+검색(라벨 수정)
-- [x] 분야별 추가 검증(10-19) — 새 세트 34문장 × 3: 96/102, 오답 2문장(단백질 음식·물리치료 보험 → medical_qa, 해가 작아 그대로) → [PLAN §16](plans/PLAN_DECISION_ROUTER_261019.md#분야별-추가-검증-router_domains-프롬프트-고정-후-작성)
+- [x] 분야별 추가 검증(10-19) — 새 세트 34문장 × 3: 96/102, 오답 2문장(단백질 음식·물리치료 보험 → medical_qa, 해가 작아 그대로) → [PLAN §16](plans/models/PLAN_DECISION_ROUTER_261019.md#분야별-추가-검증-router_domains-프롬프트-고정-후-작성)
 - [ ] 배포 후 웹 확인 — "변호사 시험 언제야?" 가 개선 전에는 law_qa/general 로 갈렸다(5회 중 law_qa 3). 개선 후 general 5/5
 - [x] GPT-5.6 검색 근거 불일치 — effort none 이라 페이지를 안 열고 날짜를 지어냄 → 검색 요청만 low, 접수일 0/5 → 5/5(지연 +1s). 배포 후 다른 검색 질문의 지연·품질 확인 → [DEV_261019 §7](logs/2026/10/DEV_261019.md)
-- [x] R5 결정(10-23) — 행정·금융 절차(세금 신고·공제, 보험 청구·보장, 지원금 신청)는 general, 권리·허용·처벌·분쟁은 law_qa → [PLAN §18](plans/PLAN_DECISION_ROUTER_261019.md#18-현행-라우터-2차-개선--오답의-근본-원인-2026-10-23-미배포)
-- [x] 2차 개선(10-23, 미배포) — 법령 규칙의 LLM 덮어쓰기 차단, 렌더러·medical_qa·law_qa 정의를 "무엇을 받고 싶은가" 기준으로. 6세트 417/420, p50 변화 없음. 같은 프롬프트로 gpt-6-luna 413/420 · p50 1.8s → 라우터 Gemini 유지 → [PLAN §18](plans/PLAN_DECISION_ROUTER_261019.md#18-현행-라우터-2차-개선--오답의-근본-원인-2026-10-23-미배포)
+- [x] R5 결정(10-23) — 행정·금융 절차(세금 신고·공제, 보험 청구·보장, 지원금 신청)는 general, 권리·허용·처벌·분쟁은 law_qa → [PLAN §18](plans/models/PLAN_DECISION_ROUTER_261019.md#18-현행-라우터-2차-개선--오답의-근본-원인-2026-10-23-미배포)
+- [x] 2차 개선(10-23, 미배포) — 법령 규칙의 LLM 덮어쓰기 차단, 렌더러·medical_qa·law_qa 정의를 "무엇을 받고 싶은가" 기준으로. 6세트 417/420, p50 변화 없음. 같은 프롬프트로 gpt-6-luna 413/420 · p50 1.8s → 라우터 Gemini 유지 → [PLAN §18](plans/models/PLAN_DECISION_ROUTER_261019.md#18-현행-라우터-2차-개선--오답의-근본-원인-2026-10-23-미배포)
 - [x] R4 결정(10-23) — 약 이름이 있으면 drug_info, 이름 없는 후속은 대화 기록으로 general/medical_qa. 코드 변경 없음
-- [x] 날씨 후속·경계 문장·골든셋(10-23 오후, 미배포) — 날씨 follow_up 카드별 정의, 동물 건강·정상 생리 설명 경계, 골든셋 v1 · 정답 기준 문서 · LLM judge 도입, reasoning 필드 기각 → [PLAN §18-1](plans/PLAN_DECISION_ROUTER_261019.md)
+- [x] 날씨 후속·경계 문장·골든셋(10-23 오후, 미배포) — 날씨 follow_up 카드별 정의, 동물 건강·정상 생리 설명 경계, 골든셋 v1 · 정답 기준 문서 · LLM judge 도입, reasoning 필드 기각 → [PLAN §18-1](plans/models/PLAN_DECISION_ROUTER_261019.md)
 - [x] 조직 활동 질문(10-26, chat-agent-dev 확인 10-27) — "뉴럴링크 BCI 최근 연구 동향"이 논문 검색으로 감 → `paper_search` 정의 반례. 튜닝 6/6 · 골든셋 89/89(Gemini·gpt-6-luna) → [DEV_261026 §2](logs/2026/10/DEV_261026.md)
 - [x] 검색 OFF 규칙의 LLM 덮어쓰기(10-27, 미배포) — "클로드 코드…" 가 `코드` 로 검색 off → 최근 제품 부정. OFF 는 라우터 장애 때만 → [DEV_261027](logs/2026/10/DEV_261027.md). 배포 후 원문 재확인 · 작문 답에 검색 붙는 비율 로그 확인
 - [ ] 골든셋 확장 — 멀티턴(카드 후속) 골든셋이 없다. 배포 후 운영 로그에서 오분류 문장을 골라 추가(문장만, 내용 열람은 승인 필요)
@@ -365,18 +365,18 @@
 - [ ] 남은 오답 — "비타민D 권장량"→drug_info, 관계 심리→medical_qa, 면역·줄기세포·장내 미생물 원리 설명→medical_qa(alt 로 인정 중). 날씨 "주말엔 어때?"·"하루 물 몇 잔"은 10-23 해결
 - [ ] 배포 후 로그 확인 — 구제가 막힌 뒤 general 로 빠지는 날씨·영화 질문이 늘었는지
 - [ ] R3 불필요한 검색 on(13/15 로 개선, "광합성"·"스트레스 해소" 남음) — default-on 비용과 함께 판단
-- [~] 개선 후 하이브리드 재평가 — [§17](plans/PLAN_DECISION_ROUTER_261019.md#17-하이브리드-재평가--1차-개선-뒤-2026-10-20-추가-호출-0) (10-20)
+- [~] 개선 후 하이브리드 재평가 — [§17](plans/models/PLAN_DECISION_ROUTER_261019.md#17-하이브리드-재평가--1차-개선-뒤-2026-10-20-추가-호출-0) (10-20)
   - 결론(안): 넣는다면 병렬. 직렬은 gray 턴을 느리게 만든다. 비용 차이는 월 1달러 미만이다.
   - [ ] 운영 메시지로 skip 가능 비율 세기 — 규칙만 돌리고 개수만 낸다. 사용자 승인이 필요하다.
   - [ ] 처리방침 확인 — 하이브리드는 Gemini 사용자 메시지도 매 턴 OpenAI 로 보낸다. (Gemini Decision 1 이면 전송처가 Google 그대로라 불필요)
   - [ ] shadow 병렬 1~2주 → 도입 판정(남은 쟁점: Decisions GA · Jev)
-  - [x] Jev 가격 확인(10-23) — `jev-1.14.0` 입력 $0.042/M · 출력 무료, 병렬로 넣어도 월 약 $0.02. 비용은 선택 기준이 아니다 → [§17-5](plans/PLAN_DECISION_ROUTER_261019.md#17-5-jev-가격접근-확인-2026-10-23-콘솔문서-화면-기준-호출-0)
+  - [x] Jev 가격 확인(10-23) — `jev-1.14.0` 입력 $0.042/M · 출력 무료, 병렬로 넣어도 월 약 $0.02. 비용은 선택 기준이 아니다 → [§17-5](plans/models/PLAN_DECISION_ROUTER_261019.md#17-5-jev-가격접근-확인-2026-10-23-콘솔문서-화면-기준-호출-0)
   - [ ] Jev 측정 전 확인 — API billing 충전 필요, Data handling(보존·학습·리전), 새 전송처라 처리방침 추가
-  - [ ] ⬜ **Gemini Decision 1**(11-11 출시) — 재개 시 1순위 후보(GPT Decisions 대신). 관건은 검색 판정(`SEARCH_GRAY`)을 맡을 수 있는지. 측정안: 골든 85 + 검색 30 × 2라운드 ≈ 230회 · $0.1 미만, 현행·gpt-6-luna 같은 날 재측정. 보류 — 공개 준비 A3·A6 먼저, 공개 후 `routerMs` p95·`intentFrom=rule` 비율이 문제일 때 재개 → [§19](plans/PLAN_DECISION_ROUTER_261019.md#19-gemini-decision-1-검토-2026-11-18-호출-0)
+  - [ ] ⬜ **Gemini Decision 1**(11-11 출시) — 재개 시 1순위 후보(GPT Decisions 대신). 관건은 검색 판정(`SEARCH_GRAY`)을 맡을 수 있는지. 측정안: 골든 85 + 검색 30 × 2라운드 ≈ 230회 · $0.1 미만, 현행·gpt-6-luna 같은 날 재측정. 보류 — 공개 준비 A3·A6 먼저, 공개 후 `routerMs` p95·`intentFrom=rule` 비율이 문제일 때 재개 → [§19](plans/models/PLAN_DECISION_ROUTER_261019.md#19-gemini-decision-1-검토-2026-11-18-호출-0)
 
 ### 0-i. 물리 도해(`json:diagram`) SVG 고도화 (2026-11-03)
 
-→ [DEV_261103](logs/2026/11/DEV_261103.md) · 계획 [PLAN_PHYSICS_SVG_261103](plans/PLAN_PHYSICS_SVG_261103.md).
+→ [DEV_261103](logs/2026/11/DEV_261103.md) · 계획 [PLAN_PHYSICS_SVG_261103](plans/viz/PLAN_PHYSICS_SVG_261103.md).
 
 - [x] 🔴 P0 운영 canvas 경사면 평행 분력·마찰 방향 오류 — 단독 수정(DEV_261103), 배포 후 육안 확인 남음
 - [x] 1단계 형식·렌더러 이식 — `lib/physics/`·`components/PhysicsDiagram.tsx`·`test-physics-diagram`(화면 변화 없음)
@@ -390,7 +390,7 @@
 - [x] canvas 잔여 버그 — canvas 제거로 해소
 - [ ] 카드 추가 후보 — 단진자·용수철(단순조화운동, 1순위) · 등속 원운동 · 수평 발사(포물선 `heightM`). TC: `ROUTER_PHYSICS_CONCEPTS`
 - [x] 차트 — 직선 데이터가 곡선 보간으로 물결(용수철 F = −kx) → `monotoneCubic` 외 차트 보정 묶음([DEV_261105](logs/2026/11/DEV_261105.md))
-- [ ] 의도 · `json:diagram` 생성 여부 구조화 로그(Codex P1 — 응답 200 과 기능 성공 구분) → 계획 [PLAN_TURN_LOG_261105](plans/PLAN_TURN_LOG_261105.md) — **L0 구현·운영 확인(11-05)**. Hobby 로그 보관 약 30분 → 추이는 L3
+- [ ] 의도 · `json:diagram` 생성 여부 구조화 로그(Codex P1 — 응답 200 과 기능 성공 구분) → 계획 [PLAN_TURN_LOG_261105](plans/platform/PLAN_TURN_LOG_261105.md) — **L0 구현·운영 확인(11-05)**. Hobby 로그 보관 약 30분 → 추이는 L3
 - [ ] 자유물체도·충돌 타입(v2 계산, 충돌 `u2` 일반화)
 
 ### 0-h. 10-19~10-20 미배포 변경 — 배포 후 확인
@@ -423,18 +423,18 @@ dev 에만 있다(푸시·배포는 사용자). 라우터 쪽 확인 항목은 0
 - [ ] `ChartRenderer.tsx` — y축 단위 단축 `1M`/`1만` 티어 추가 (현재 `≥1000 → k`만 구현, line 214)
 - [ ] `ChartRenderer.tsx` — `pie` 선택인데 항목 수 > 8이면 `bar`로 자동 보정
 - [ ] 출처 품질(11-05) — 통계 차트 근거가 병원 사이트·나무위키로 붙음. A: 프롬프트 "수치는 1차 출처(통계청·한국은행·거래소) 우선, 차트 아래 출처 기관 한 줄" · B: GPT `web_search` 허용 도메인(통계 질문 한정, Gemini 대응 기능 미확인) · C: KOSIS·ECOS 통계 도구(구조화 로그로 수요 확인 후) → [DEV_261105](logs/2026/11/DEV_261105.md)
-- [x] 운영 로그 정리 2건(11-05 검토·적용) — DB 메시지 저장 오류는 `details` 빼고 `code`·`message`·`hint` 만 · 모델 오류 원문은 의도적 유지(DEV_260823 §9)하되 300자 제한. 날씨 도시·알약 응답 앞 100자는 유지 → [PLAN_TURN_LOG_261105 §3](plans/PLAN_TURN_LOG_261105.md)
-- [x] 차트 범주 간격 불균등 → 숫자 x 는 numeric 축(간격 보존)·깔끔한 눈금·numeric 은 가로 스크롤 없음 — P0 [PLAN_CHART_AXIS_261105](plans/PLAN_CHART_AXIS_261105.md). 남은 P1(스키마 `origin`·`xAxis`·`yAxis.unit`·`source`, 단위·출처 UI, 명시 요청 시 값 2개 막대)·P2(함수 좌표 생성·매개변수)
-- [x] 차트 y축 `1000.0k` → 만·억 축약·툴팁 원본+단위·`yAxis.unit`·관측점 마커·값 2개 막대 — [PLAN_CHART_P1_261105](plans/PLAN_CHART_P1_261105.md) P1-1. 남은 P1-2: 출처(이름만)·공식 1차 출처·잠정/확정·스키마 검증 분리
+- [x] 운영 로그 정리 2건(11-05 검토·적용) — DB 메시지 저장 오류는 `details` 빼고 `code`·`message`·`hint` 만 · 모델 오류 원문은 의도적 유지(DEV_260823 §9)하되 300자 제한. 날씨 도시·알약 응답 앞 100자는 유지 → [PLAN_TURN_LOG_261105 §3](plans/platform/PLAN_TURN_LOG_261105.md)
+- [x] 차트 범주 간격 불균등 → 숫자 x 는 numeric 축(간격 보존)·깔끔한 눈금·numeric 은 가로 스크롤 없음 — P0 [PLAN_CHART_AXIS_261105](plans/viz/PLAN_CHART_AXIS_261105.md). 남은 P1(스키마 `origin`·`xAxis`·`yAxis.unit`·`source`, 단위·출처 UI, 명시 요청 시 값 2개 막대)·P2(함수 좌표 생성·매개변수)
+- [x] 차트 y축 `1000.0k` → 만·억 축약·툴팁 원본+단위·`yAxis.unit`·관측점 마커·값 2개 막대 — [PLAN_CHART_P1_261105](plans/viz/PLAN_CHART_P1_261105.md) P1-1. 남은 P1-2: 출처(이름만)·공식 1차 출처·잠정/확정·스키마 검증 분리
 - [x] 차트 P1-2A 출처 분류·`sourceKinds`·`[STATISTICS SOURCING]` 보강 — [DEV_261107](logs/2026/11/DEV_261107.md). 출처에 없는 기관 내세움 금지 한 줄·`smbs.biz` 공식도 완료(11-08, 2/3 → 0/3) — [DEV_261108](logs/2026/11/DEV_261108.md)
 - [x] 차트 연.월 범주(`2026.10`·`26.10`)를 소수로 읽어 선이 뒤엉키던 축 버그 · 모바일 12개월 무스크롤·라벨 간격·툴팁 — [DEV_261107](logs/2026/11/DEV_261107.md)
-- [ ] LangSmith 추적 — L0·L1·L2·원문 모드(배포 dev 포함) 완료(11-07~08), 턴 ID·`retry_reason` 완료(11-09). 남은: **L4 실배포 측정**(공개 전 — `routerMs` 분포 겸용) · ~~`retry_reason` 경로 확장~~(11-15 완료) · 대시보드 할 일(스위치 Sensitive 해제, 보관 14일 확인됨, 무료 플랜 5,000/월 상한) · 운영은 고지 먼저 · run 조회는 v2 API — 진행 현황 [PLAN_LANGSMITH_TRACING_261107](plans/PLAN_LANGSMITH_TRACING_261107.md)
-- [x] ✅ 11-09 턴 ID(`traceId`)로 Supabase·Vercel·LangSmith 연결 — T1 루트 run ID·`[turn]` · T2 루트 메타데이터·커밋 · T3 `chat_messages.trace_id`, 모두 dev 배포 확인 — [PLAN_TRACE_ID_261108](plans/PLAN_TRACE_ID_261108.md). 남은: T4·T5 보류, 운영 DB SQL(맨 위 🔴 항목)
+- [ ] LangSmith 추적 — L0·L1·L2·원문 모드(배포 dev 포함) 완료(11-07~08), 턴 ID·`retry_reason` 완료(11-09). 남은: **L4 실배포 측정**(공개 전 — `routerMs` 분포 겸용) · ~~`retry_reason` 경로 확장~~(11-15 완료) · 대시보드 할 일(스위치 Sensitive 해제, 보관 14일 확인됨, 무료 플랜 5,000/월 상한) · 운영은 고지 먼저 · run 조회는 v2 API — 진행 현황 [PLAN_LANGSMITH_TRACING_261107](plans/platform/PLAN_LANGSMITH_TRACING_261107.md)
+- [x] ✅ 11-09 턴 ID(`traceId`)로 Supabase·Vercel·LangSmith 연결 — T1 루트 run ID·`[turn]` · T2 루트 메타데이터·커밋 · T3 `chat_messages.trace_id`, 모두 dev 배포 확인 — [PLAN_TRACE_ID_261108](plans/platform/PLAN_TRACE_ID_261108.md). 남은: T4·T5 보류, 운영 DB SQL(맨 위 🔴 항목)
 - [x] ✅ 11-10 에러 코드 한곳 정리·snake_case·어긋남 4건 — [REF_ErrorCodes](guide/REF_ErrorCodes.md). 남은: 보조 라우트의 영어 오류 문장 코드화, 날씨 조건 코드 camelCase
-- [ ] ⬜ 어려운 평가셋 20문항(다단계 추론·긴 문서·검색 종합·법률/의학) — Hydrogen 재비교와 1월 기본 모델 재선정에 같이 쓴다 → [PLAN_GEMINI_4_HYDROGEN_261113 §8](plans/PLAN_GEMINI_4_HYDROGEN_261113.md)
-- [x] ✅ 11-15 Gemini 4 Hydrogen A/B 0·1단계 — 품질 동률·더 느리고 비쌈 → 도입 보류. 어려운 평가셋이 생기면 재비교 → [PLAN_GEMINI_4_HYDROGEN_261113](plans/PLAN_GEMINI_4_HYDROGEN_261113.md)
-- [ ] 🔴 **2027-01-01 Gemini 3.6·3.8 Flash 가격 2배**(입력 $0.75 → $1.50, 출력 $3.75 → $7.50) — 기본 모델이 3.6 이라 비용 계획·GCP 예산 알림 재검토 → [PLAN_GEMINI_4_HYDROGEN_261113 §2](plans/PLAN_GEMINI_4_HYDROGEN_261113.md)
-- [ ] 안정성 계획 — ① 떠돌이 rejection ② 메시지 저장 ③ `[turn]` 계측 완료(11-13, dev 정상 경로 확인) — [PLAN_STABILITY_261112](plans/PLAN_STABILITY_261112.md)
+- [ ] ⬜ 어려운 평가셋 20문항(다단계 추론·긴 문서·검색 종합·법률/의학) — Hydrogen 재비교와 1월 기본 모델 재선정에 같이 쓴다 → [PLAN_GEMINI_4_HYDROGEN_261113 §8](plans/models/PLAN_GEMINI_4_HYDROGEN_261113.md)
+- [x] ✅ 11-15 Gemini 4 Hydrogen A/B 0·1단계 — 품질 동률·더 느리고 비쌈 → 도입 보류. 어려운 평가셋이 생기면 재비교 → [PLAN_GEMINI_4_HYDROGEN_261113](plans/models/PLAN_GEMINI_4_HYDROGEN_261113.md)
+- [ ] 🔴 **2027-01-01 Gemini 3.6·3.8 Flash 가격 2배**(입력 $0.75 → $1.50, 출력 $3.75 → $7.50) — 기본 모델이 3.6 이라 비용 계획·GCP 예산 알림 재검토 → [PLAN_GEMINI_4_HYDROGEN_261113 §2](plans/models/PLAN_GEMINI_4_HYDROGEN_261113.md)
+- [ ] 안정성 계획 — ① 떠돌이 rejection ② 메시지 저장 ③ `[turn]` 계측 완료(11-13, dev 정상 경로 확인) — [PLAN_STABILITY_261112](plans/platform/PLAN_STABILITY_261112.md)
   - [x] ✅ 11-15 ④ 라우터 제한 시간 시도당 5초(잠정)·재시도 사유 전 경로·실패 주입 하니스 → [DEV_261115](logs/2026/11/DEV_261115.md). 공개 뒤 `retryReasons=timeout`·`intentFrom=rule` 비율로 5초 재검토
   - [x] ✅ 11-15 OpenAI 재시도 — 429·5xx·네트워크 끊김은 0.6s·1.8s 뒤 최대 2회 → [DEV_261115 §6](logs/2026/11/DEV_261115.md)
   - [x] ~~④ 라우터 제한 시간 (원래 계획: 측정 뒤)~~ — 며칠 `routerMs` p50/p90/p95(`intentFrom=router`·`rule` 만) 모은 뒤 시도당 상한·전체 예산 결정. 집계는 LangSmith 루트 메타데이터로(Vercel CLI 는 `[turn]` 줄이 빠진다). 첫 표본 1298ms(11-13)
@@ -442,7 +442,7 @@ dev 에만 있다(푸시·배포는 사용자). 라우터 쪽 확인 항목은 0
   - [ ] 보류 — 근거 재사용 규칙(P1-1, 실패 사례 나오면) · 공급자별 재시도 계측 통일·Generator 실행 함수 분리·카드 참조 ID(P2)
 - [ ] 날씨 턴 프롬프트 — `[WEATHER FORMATTING]`(표)·`[INTENT FOCUS: WEATHER]`(표 금지) 충돌 정리, 카드 요약 문장이 질문 의도(우산·옷차림)에 답하게 — [DEV_261108](logs/2026/11/DEV_261108.md) §4
 - [ ] 비교 질문 출처 균형 — 비교 대상마다 그 대상의 1차 출처 인용(LangSmith·Langfuse 비교가 langchain.com 만 인용) · 태그/목록 페이지 인용 지양 — [DEV_261108](logs/2026/11/DEV_261108.md) §4
-- [ ] 🔴 **gemini-2.5-flash 12-01 종료 → 3.5 Flash-Lite 자동 전환(11-22 공식 확인)** — 라우터·무료 키 검색 강등·약 검색·미디어 핀·LangChain 도구 경로가 2.5 Flash. 3.5 Flash-Lite 는 무료 검색 불가, `thinkingBudget` 수용 미확인(거부면 400). T1 호환성 스모크 먼저 → [PLAN_GEMINI_25_SHUTDOWN_261122](plans/PLAN_GEMINI_25_SHUTDOWN_261122.md)
+- [ ] 🔴 **gemini-2.5-flash 12-01 종료 → 3.5 Flash-Lite 자동 전환(11-22 공식 확인)** — 라우터·무료 키 검색 강등·약 검색·미디어 핀·LangChain 도구 경로가 2.5 Flash. 3.5 Flash-Lite 는 무료 검색 불가, `thinkingBudget` 수용 미확인(거부면 400). T1 호환성 스모크 먼저 → [PLAN_GEMINI_25_SHUTDOWN_261122](plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md)
   - 11-22 확인: `thinkingBudget: 0` 은 400(생각 못 끔). T3 완료 — 라우터는 3.5 Flash-Lite 정리(177/178·970ms) 제안, 백업 gpt-6-luna(§6)
   - [x] 경로 전수(§7)·T1/T2(§8, 11-23) — 400 5곳·폴백 8곳, 3.5 FL `minimal` 전 기능 통과, 게스트 검색 = 2.5 Flash-Lite
   - [x] 2.5 vs 3.5 FL 역할·품질 비교(§8-1~§8-3, 11-24) — 결정: 게스트도 유료 키(범위 A) · 전부 3.5 FL(의학 ~~`low`~~ `medium` — §8-4~§8-6 정정) · 3.6 폴백 불필요(§9)
@@ -470,7 +470,7 @@ dev 에만 있다(푸시·배포는 사용자). 라우터 쪽 확인 항목은 0
   - [x] 글 배치 — 본문은 카드 → 한 줄 → 답, 화면에서는 글을 카드 위로(모바일) (§11-7·§11-8)
   - [ ] 로컬 실화면(데스크톱·모바일 폭): 답이 스트리밍되며 카드가 밀려 내려갈 때 어색하지 않은지
   - [x] 시스템 말투 3/32 → 0 · 지연 3.2s 는 측정 편차(A/B 0.8s) — JSON + 서버 역질문·필터 ([DEV_261127](logs/2026/11/DEV_261127.md))
-  - [x] 날씨+미세먼지 복합 질문 — 카드 유지 + 카드 밖 부분만 선택 모델 검색 → [PLAN_WEATHER_COMPOSITE_261125 §7](plans/PLAN_WEATHER_COMPOSITE_261125.md)
+  - [x] 날씨+미세먼지 복합 질문 — 카드 유지 + 카드 밖 부분만 선택 모델 검색 → [PLAN_WEATHER_COMPOSITE_261125 §7](plans/tools/PLAN_WEATHER_COMPOSITE_261125.md)
   - [x] 검색 답 한 문장 · 무료 키는 검색 생략(3.5 FL 9.5s) → 역질문 (DEV_261125 §13)
   - [ ] 복합 질문 로컬 실화면(Gemini·GPT) — 카드 위 글·출처 칩 · GPT 가 날씨 수치를 더는 안 넣는지
 - [x] 날씨 카드 모바일 레이아웃 — 머리에 출처·시각, 기온 48px, 지표 인라인 3열, 예보 5칸 세로(375px 폭 343×408) (DEV_261125 §13)
@@ -482,13 +482,13 @@ dev 에만 있다(푸시·배포는 사용자). 라우터 쪽 확인 항목은 0
   - [ ] 기상청 API 지연 때 최근 성공 결과 짧은 보관(11-27 22시대 4호출 모두 4~30초) — 인스턴스가 바뀌면 사라져 우선순위 낮음
 - [ ] 날씨: KMA 시간 초과 9s → 5s 적용(11-25). 며칠 뒤 Vercel 로그 `[weather] KMA 지연` 으로 분포 확인 — 5s 근처 시간 초과가 잦으면 조정. 11-27 22시대는 API 자체가 12~30초라 늘려도 소용없었다(DEV_261127 §10)
 - [x] 날씨 국내 지명 위치 오류 — 중기 지점 175곳 중 60곳(못 찾음 20·외국 21·다른 동네 19). 별칭 대신 시·군 좌표표 `kr-places.ts` 로 OWM 위치 변환을 건너뜀 (11-25, [DEV_261125 §9](logs/2026/11/DEV_261125.md))
-  - [ ] 그 뒤: Decisions 하이브리드 — 1순위 g5(gemini-decision-1 + v4 + criteria, 기준 0.7 · 11-23 튜닝 98.6%·골든·검증 100%·인젝션 10/10) → 멀티턴 직렬화·follow_up·topic_field · 가격 원문 · shadow — [PLAN_DECISION_ROUTER §21](plans/PLAN_DECISION_ROUTER_261019.md)
+  - [ ] 그 뒤: Decisions 하이브리드 — 1순위 g5(gemini-decision-1 + v4 + criteria, 기준 0.7 · 11-23 튜닝 98.6%·골든·검증 100%·인젝션 10/10) → 멀티턴 직렬화·follow_up·topic_field · 가격 원문 · shadow — [PLAN_DECISION_ROUTER §21](plans/models/PLAN_DECISION_ROUTER_261019.md)
   - [ ] 규칙 오판정: "영어 현재완료 시제" 를 `classifySearchNeed` 가 on
-- [ ] 🟡 **Gemini 4 Hydrogen 추가 · 3.6 내리기(11-22 기획 · 2.5 종료 대응 뒤로)** — 선택 옵션으로 추가, 3.6 숨김. 🔴 3.6 이 기본 모델이고 무료티어 긴 입력 담당 → 기본 3.8 전환 전 3.8 `fastLongInput` 무료티어 실측(T1)·게스트 무료 키 가능 여부(T0) → [PLAN_GEMINI_4_HYDROGEN_ADOPT_261122](plans/PLAN_GEMINI_4_HYDROGEN_ADOPT_261122.md)
-- [ ] 🟡 **웹 검색 답변 품질(11-22)** — W1 출처 표시: GPT 턴 출처 분류·칩이 페이지 제목 기준이라 imf.org 가 "기타", 제목 마크다운 원문 → 도메인 한 곳에서 구해 분류·라벨(호출 0, 먼저) · W2 최신성: Flash 가 기억 속 버전 번호로 검색 → 운영 프롬프트에선 시스템 규칙이 묻혀 V3(사용자 메시지에 기준 연·월) 구현, 갤럭시·맥북 개선·아이폰 미해결 → V5 라인업 사전 조회 실험 8/24 → 21/24, 운영 반영 보류(기획만) → [PLAN_WEB_SEARCH_QUALITY_261122](plans/PLAN_WEB_SEARCH_QUALITY_261122.md)
-- [ ] 🟡 최신 정보 질문 흔들림(11-20) — ① 정정 턴 재검색: 가드 예외 수정(11-20) · **한국어 짧은 정정을 라우터 LLM 이 검색 off**(ko 15/24, en·es·fr 18/18) → 라우터 needs_search 문구 운영 반영(11-21, ko 21/24·골든 회귀 무변화), 남은 "오래된 모델인데?" ② `[RECENCY]` 규칙(검색어 연월·출처 날짜 비교·기억 속 버전 번호 금지) ③ 운영 경로 재현 · ④ 멀티턴 키워드 가드가 라우터 검색 on 을 덮던 것 → LLM 판정 우선(11-22, [DEV_261122 §10](logs/2026/11/DEV_261122.md)) → [PLAN_RECENCY_SEARCH_261120](plans/PLAN_RECENCY_SEARCH_261120.md)
+- [ ] 🟡 **Gemini 4 Hydrogen 추가 · 3.6 내리기(11-22 기획 · 2.5 종료 대응 뒤로)** — 선택 옵션으로 추가, 3.6 숨김. 🔴 3.6 이 기본 모델이고 무료티어 긴 입력 담당 → 기본 3.8 전환 전 3.8 `fastLongInput` 무료티어 실측(T1)·게스트 무료 키 가능 여부(T0) → [PLAN_GEMINI_4_HYDROGEN_ADOPT_261122](plans/models/PLAN_GEMINI_4_HYDROGEN_ADOPT_261122.md)
+- [ ] 🟡 **웹 검색 답변 품질(11-22)** — W1 출처 표시: GPT 턴 출처 분류·칩이 페이지 제목 기준이라 imf.org 가 "기타", 제목 마크다운 원문 → 도메인 한 곳에서 구해 분류·라벨(호출 0, 먼저) · W2 최신성: Flash 가 기억 속 버전 번호로 검색 → 운영 프롬프트에선 시스템 규칙이 묻혀 V3(사용자 메시지에 기준 연·월) 구현, 갤럭시·맥북 개선·아이폰 미해결 → V5 라인업 사전 조회 실험 8/24 → 21/24, 운영 반영 보류(기획만) → [PLAN_WEB_SEARCH_QUALITY_261122](plans/search/PLAN_WEB_SEARCH_QUALITY_261122.md)
+- [ ] 🟡 최신 정보 질문 흔들림(11-20) — ① 정정 턴 재검색: 가드 예외 수정(11-20) · **한국어 짧은 정정을 라우터 LLM 이 검색 off**(ko 15/24, en·es·fr 18/18) → 라우터 needs_search 문구 운영 반영(11-21, ko 21/24·골든 회귀 무변화), 남은 "오래된 모델인데?" ② `[RECENCY]` 규칙(검색어 연월·출처 날짜 비교·기억 속 버전 번호 금지) ③ 운영 경로 재현 · ④ 멀티턴 키워드 가드가 라우터 검색 on 을 덮던 것 → LLM 판정 우선(11-22, [DEV_261122 §10](logs/2026/11/DEV_261122.md)) → [PLAN_RECENCY_SEARCH_261120](plans/search/PLAN_RECENCY_SEARCH_261120.md)
 - [ ] 최신·뉴스 검색 범위(연도 단위 검색어)·출처 부족 시 개수 채우기 — [DEV_261108](logs/2026/11/DEV_261108.md) §3
-- [ ] 🔴 차트 수치 근거 — 설계 확정(11-06), P1-2A 완료(11-07): P1-2A `[STATISTICS SOURCING]`·도메인 분류·`sourceKinds` → P1-2B `origin`·출처 칩 영역 안내·상대 날짜 검사 → P1-2C 실측/잠정/전망. 차트-본문 자동 대조는 보류 — [PLAN_CHART_SOURCE_261106](plans/PLAN_CHART_SOURCE_261106.md) §5
+- [ ] 🔴 차트 수치 근거 — 설계 확정(11-06), P1-2A 완료(11-07): P1-2A `[STATISTICS SOURCING]`·도메인 분류·`sourceKinds` → P1-2B `origin`·출처 칩 영역 안내·상대 날짜 검사 → P1-2C 실측/잠정/전망. 차트-본문 자동 대조는 보류 — [PLAN_CHART_SOURCE_261106](plans/viz/PLAN_CHART_SOURCE_261106.md) §5
 - [ ] GPT 파이 범례 음역("아이오에스"·"카이오에스") — 표기만, 값 무관
 
 ---
@@ -524,7 +524,7 @@ src/   src/hooks/ 3 · src/lib/ 1        ← 여기서 멈췄다
 - [ ] 문서 경로 129건 갱신 — `test-doc-links` 가 전수로 잡는다
 
 > ⚠️ **프롬프트 계층화 8·9단계와 같은 PR 에 넣지 않는다.** 그 단계들은 응답이 바뀔 수 있는
-> 구간이라([PLAN_PROMPT_LAYERING §10](plans/PLAN_PROMPT_LAYERING_260923.md)), 대규모 파일 이동이
+> 구간이라([PLAN_PROMPT_LAYERING §10](plans/models/PLAN_PROMPT_LAYERING_260923.md)), 대규모 파일 이동이
 > 겹치면 회귀 원인을 못 가린다. 이름·경로만 바꾸는 독립 커밋으로 보낸다.
 >
 > 🔴 **미루면 비용이 오른다** — `src/` 에 파일이 하나 붙을 때마다 참조가 늘어난다.
@@ -590,7 +590,7 @@ PubMed 장애 턴(`error` + `count: 0`)을 조립해 보니 한 프롬프트에 
 > **배운 것**: 프롬프트 규칙이 지켜지는지 재기 전에 **그 프롬프트에 입력이 닿는지**를 먼저 잰다.
 > §10-7(프롬프트 본문만 보고 세운 가설)에 이어 **두 번째로 같은 실수**를 했다.
 
-([측정 로그](logs/2026/09/DEV_260925.md), [가설의 출처 §10-7](plans/PLAN_PROMPT_LAYERING_260923.md))
+([측정 로그](logs/2026/09/DEV_260925.md), [가설의 출처 §10-7](plans/models/PLAN_PROMPT_LAYERING_260923.md))
 
 ### 5-a. 🔴 자정 직후 "오늘 뉴스"가 **지금도** 전날 기사를 오늘로 낸다 (2026-09-28 발견)
 
@@ -770,7 +770,7 @@ min 6.5s · p50 13.0s · max 20s · 상한 120s 대비 max 17%
 
 공통 구현 패턴: `tools.ts` → `router.ts` → `generator.ts` → `prompt.ts` → `ChatMessage.tsx` → `Renderer.tsx`
 
-**⓪ 날씨 전용 툴 — KMA + OpenWeather** — ✅ **구현 완료 (2026-07-06, [DEV_260706](logs/2026/07/DEV_260706.md))** · 📋 기획서 [PLAN_WEATHER_TOOL_260706](plans/PLAN_WEATHER_TOOL_260706.md)
+**⓪ 날씨 전용 툴 — KMA + OpenWeather** — ✅ **구현 완료 (2026-07-06, [DEV_260706](logs/2026/07/DEV_260706.md))** · 📋 기획서 [PLAN_WEATHER_TOOL_260706](plans/tools/PLAN_WEATHER_TOOL_260706.md)
 
 > 검토 2026-07-05. **현재 문제**: 전용 툴 없이 "날씨"가 [intent-rules.ts:108](../server/agent/intent-rules.ts#L108) domain 태깅 → [router.ts:106](../server/agent/nodes/router.ts#L106) `search:true` → **Google Search grounding + LLM 마크다운 표 생성**([prompt.ts:10-35](../server/agent/prompt.ts#L10)). 느림(15s+ grounding 왕복)·부정확(숫자 할루시네이션)·비구조적(카드 아님). 전용 툴로 전환 시 **~1s 결정론적 카드**.
 > **레퍼런스에 KMA+OpenWeather 하이브리드 완성** (2026-07-05 git pull, 커밋 `f1f2867`·`d462167`). `reference/news/app/api/weather/route.ts`(768줄) — `buildWeatherData`(`reference/news/app/api/weather/route.ts:722`) 디스패처(한국 도시&KMA키 → KMA, 실패 try/catch → OpenWeather 폴백), **통합 `WeatherData` 타입**(`source:'KMA'|'OpenWeather'`, 렌더러는 출처 무관). KMA 3종 병렬: `getUltraSrtNcst`(초단기실황 T1H·REH·WSD·RN1·PTY) + `getVilageFcst`(단기예보 TMP·POP·PCP·SKY·TMN·TMX) + `getLandFcst`(육상예보 `wf` 텍스트). base_time 슬롯팅·KST(+9h)·PTY/SKY 라벨맵·`numericValue`("강수없음"→0)·KMA→OpenWeather 아이콘코드 변환 포함. 엔드포인트 = **API Hub `apihub.kma.go.kr` + `authKey`**(구 data.go.kr serviceKey 아님).
@@ -867,7 +867,7 @@ min 6.5s · p50 13.0s · max 20s · 상한 120s 대비 max 17%
 
 ### 이미지 생성 (OpenAI Image2) — 키: `OPENAI_API_KEY`
 
-> 1차 테스트 기준: `gpt-image-2-2026-04-21`, 기본 `low + 1536x1024`, 상세 계획: `plans/PLAN_OPENAI_IMAGE2_INFOGRAPHIC_TEST_260602.md`
+> 1차 테스트 기준: `gpt-image-2-2026-04-21`, 기본 `low + 1536x1024`, 상세 계획: `plans/viz/PLAN_OPENAI_IMAGE2_INFOGRAPHIC_TEST_260602.md`
 
 **검증 선행**
 - [ ] 기존 `scripts/image-gen-output/openai-image2-pipeline/report-*.json` 집계 스크립트 추가 — quality/layout별 latency, output image tokens, 실패 원인 요약
@@ -947,7 +947,7 @@ min 6.5s · p50 13.0s · max 20s · 상한 120s 대비 max 17%
 - [ ] **세션 문서 컨텍스트 영구 저장** — `lastActiveDoc` Supabase 저장
 
 ### 아키텍처 리팩토링
-- [ ] **`generator.ts` 경로 분리 (진행 중)** — 1·2·4-A·3-A 완료(1148→685줄, -40%). 남은 3-B(SDK 경로 → `sdk-path.ts`)·4-B(에러 술어 수렴)는 [PLAN_GENERATOR_REFACTOR_260621](plans/PLAN_GENERATOR_REFACTOR_260621.md) 참조 (dev E2E 필수)
+- [ ] **`generator.ts` 경로 분리 (진행 중)** — 1·2·4-A·3-A 완료(1148→685줄, -40%). 남은 3-B(SDK 경로 → `sdk-path.ts`)·4-B(에러 술어 수렴)는 [PLAN_GENERATOR_REFACTOR_260621](plans/platform/PLAN_GENERATOR_REFACTOR_260621.md) 참조 (dev E2E 필수)
 - [ ] **DTO 레이어** — Route Handlers 경계에서 Zod 스키마 기반 요청·응답 DTO 정의
 - [ ] `app/api/chat/route.ts` — normalizer / stream-events / persistence 분리
 - [ ] `geminiService.ts` — 에러 계약 통일 (Result 패턴)
@@ -1000,8 +1000,8 @@ nickname localStorage → **Supabase Auth + RLS**. 아래 L1~L4 로드맵 중 **
 | **L3** Supabase Auth 전환 | ✅ Anonymous Sign-in(게스트) + Google `linkIdentity`(같은 uuid 유지 → 대화 승계) |
 | **L4** RLS 활성화 | ✅ 전 테이블 정책 + Bearer 토큰 user-scoped 클라이언트. 사용자 업로드도 UID prefix RLS 적용; 공유 캐시·drug-cache 쓰기만 service role |
 
-- 구현·검증: [DEV_260714](logs/2026/07/DEV_260714.md) · 설계 [PLAN_AUTH_MVP_260709](plans/PLAN_AUTH_MVP_260709.md) · 검증 [PLAN_AUTH_MVP_TEST_260709](plans/PLAN_AUTH_MVP_TEST_260709.md)
-- [~] **로그인 경로 정비** — [PLAN_AUTH_SIGNIN_PATHS_260715](plans/PLAN_AUTH_SIGNIN_PATHS_260715.md). **구현 완료·tsc 0**(3파일, SQL 무변경). 계정 선택창(`prompt=select_account`) · 대화 0개 게스트는 `signInWithOAuth` 직행(= 캐시 지운 사용자가 실패 없이 로그인) · 설정에 "다른 계정으로 로그인". **남음: 브라우저 3건**(선택창 뜨는지 / 0개 게스트 충돌 없이 로그인 / 계정 전환 시 사이드바 완전 교체)
+- 구현·검증: [DEV_260714](logs/2026/07/DEV_260714.md) · 설계 [PLAN_AUTH_MVP_260709](plans/auth/PLAN_AUTH_MVP_260709.md) · 검증 [PLAN_AUTH_MVP_TEST_260709](plans/auth/PLAN_AUTH_MVP_TEST_260709.md)
+- [~] **로그인 경로 정비** — [PLAN_AUTH_SIGNIN_PATHS_260715](plans/auth/PLAN_AUTH_SIGNIN_PATHS_260715.md). **구현 완료·tsc 0**(3파일, SQL 무변경). 계정 선택창(`prompt=select_account`) · 대화 0개 게스트는 `signInWithOAuth` 직행(= 캐시 지운 사용자가 실패 없이 로그인) · 설정에 "다른 계정으로 로그인". **남음: 브라우저 3건**(선택창 뜨는지 / 0개 게스트 충돌 없이 로그인 / 계정 전환 시 사이드바 완전 교체)
 - [ ] **프로덕션 이관** — SQL 3종 적용(`docs/guide/db/auth-mvp-*.sql`) · 대시보드 3종(Anonymous Sign-ins / **Allow manual linking** / Google provider) · Google Cloud에 운영 콜백 URI + JS 원본 · Supabase Redirect URLs
 - [ ] 크로스 디바이스 승계 실기기 확인 (구조는 스테이징 §5-2와 동일, 미검증)
 - [x] ✅ Kakao 로그인 (2026-10-11 구현, prod 반영은 P1 §0) → [DEV_261011 §6](logs/2026/10/DEV_261011.md)
@@ -1038,7 +1038,7 @@ nickname localStorage → **Supabase Auth + RLS**. 아래 L1~L4 로드맵 중 **
 ### 모델 확장 (멀티 프로바이더)
 
 > 2026-08-23 현행 상태. 상세 구현 순서와 완료 기준은
-> [PLAN_MULTI_PROVIDER_ROUTING_260823](plans/PLAN_MULTI_PROVIDER_ROUTING_260823.md)을 따른다.
+> [PLAN_MULTI_PROVIDER_ROUTING_260823](plans/models/PLAN_MULTI_PROVIDER_ROUTING_260823.md)을 따른다.
 
 | 단계 | 내용 |
 |---|---|
@@ -1070,7 +1070,7 @@ nickname localStorage → **Supabase Auth + RLS**. 아래 L1~L4 로드맵 중 **
 - [ ] **[B] 고신뢰 인텐트 휴리스틱 short-circuit** (중위험·중효과) — 명백·고정밀 패턴(예: "CGV 상영시간표", "약국 찾아줘")은 LLM 호출 스킵해 round-trip 통째 제거. 최대 절감이나 regex 오발=오라우팅 위험 → 고정밀 소수 패턴만 opt-in + 회귀 테스트 필요.
 - 실패 재시도 2회(키 로테이션, [C])·전체 카테고리 프롬프트(~1.5KB, [D])는 현행 유지 결론(정확도/안정성 우선, 효과 작음).
 
-**지연 단축 후속** ([DEV_260624](./logs/2026/06/DEV_260624.md), 기획·재점검 [PLAN_STREAMING_PARTIAL_260623](plans/PLAN_STREAMING_PARTIAL_260623.md) §9·§10):
+**지연 단축 후속** ([DEV_260624](./logs/2026/06/DEV_260624.md), 기획·재점검 [PLAN_STREAMING_PARTIAL_260623](plans/models/PLAN_STREAMING_PARTIAL_260623.md) §9·§10):
 - [x] **general `low → minimal`** (2026-06-24) — 비검색 general 3.5의 thinking을 minimal로. 코드·수학·추론 5케이스 실측 평균 −25%(코드 −58%)·품질 저하 0(`scripts/test-low-vs-minimal-reasoning.ts`). [`generation-config.ts`](../server/agent/nodes/generation-config.ts) 3.5 분기 minimal 통합. 롤백=한 줄(`low` 복귀).
 - [x] **Stage2 503/429 분리** (2026-06-24) — 503(모델 폭주)에 키 로테이션 12회 헛돌던(~24s) 것을 백오프 최대 2회 후 2.5 폴백으로. 429/timeout만 로테이션 유지. [`generator.ts`](../server/agent/nodes/generator.ts) Stage2 catch.
 - [ ] **폭주 정상화 후 재측정** — minimal·Stage2 fix 효과는 Google 503 "high demand" 이벤트 중 측정돼 오염됨(비검색 minimal인데 18.8s). 정상 시 minimal ~5s·Stage2 28s→6s 확인 + §8 체크리스트 A~D prod 실측.

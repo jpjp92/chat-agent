@@ -1,6 +1,6 @@
 /**
  * 2.5 Flash 종료(12-01) 대비 라우터 후보 비교 — `ARM=a|b|c|d|e npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-router-shutdown.mts [라운드=2]`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §3 T3
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §3 T3
  *
  *   a  현행 gemini-2.5-flash (기준선)
  *   b  gemini-3.5-flash-lite · 요청 본문 그대로(temperature 0 · thinkingBudget 0) — **12-01 자동 전환 재현**

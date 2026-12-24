@@ -4,7 +4,7 @@
  * middleware 가 없어 인증은 라우트마다 따로 적는다 → 빠뜨려도 아무 신호가 없었다.
  * 2026-10-17 전수조사에서 fetch-url·sync-drug-image·showtimes 는 인증이 없었고,
  * parse-document 직행은 `userIdFromToken`(서명 미검증)만 봐서 위조 토큰이 통과했다.
- * (docs/plans/PLAN_PUBLIC_ROUTE_AUTH_261017.md)
+ * (docs/plans/auth/PLAN_PUBLIC_ROUTE_AUTH_261017.md)
  *
  * 규칙:
  *   ① 공개 허용목록(PUBLIC) 밖의 모든 `app/api/**\/route.ts` 는 토큰을 **실제로 검증하는** 경로를 가져야 한다 —

@@ -5,7 +5,7 @@ import { collectTextSearchSignals, wantsExternalVerification } from "../search-s
 /**
  * Google Search 게이트 — SDK 경로에서 grounding 을 켤지 정한다.
  *
- * 구조: 증거(Signal) → 정책(Policy) 2단 분리. 기획 docs/plans/PLAN_SEARCH_POLICY_260815.md
+ * 구조: 증거(Signal) → 정책(Policy) 2단 분리. 기획 docs/plans/search/PLAN_SEARCH_POLICY_260815.md
  *
  * 아무 게이트도 `useGoogleSearch` 를 덮어쓰지 않는다(덮어쓰기 순서가 우선순위가 되면 휴리스틱 추측이
  * 사용자의 명시적 검색 요청을 이긴다). 각 게이트는 근거를 담은 **신호를 제출**하고,

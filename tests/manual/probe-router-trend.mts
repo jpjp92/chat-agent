@@ -1,6 +1,6 @@
 /**
  * 라우터 `research_goal: trend` A/B — `TIER1=1 npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-router-trend.mts [반복=2] [기준=HEAD]`
- * 계획: docs/plans/PLAN_PAPER_SYNTH_MODEL_261224.md 2단계
+ * 계획: docs/plans/search/PLAN_PAPER_SYNTH_MODEL_261224.md 2단계
  * 기준 커밋과 작업 트리의 라우터 프롬프트를 같은 질문으로 돌린다. 보는 것: ① 최신 동향 요청이 trend 인가 ② 최신성을 묻지 않은
  * 논문 요청이 trend 로 새지 않는가 ③ intent·needs_search 가 안 바뀌는가. 호출: 문항 × 2안 × 반복(라우터만, 유료 키).
  */

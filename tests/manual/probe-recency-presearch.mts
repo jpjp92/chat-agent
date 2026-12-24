@@ -1,6 +1,6 @@
 /**
  * 최신성 V5 — 라인업 사전 조회 실험. `RUNS=3 MODELS=gemini-3.8-flash,gemini-3.6-flash npx tsx tests/manual/probe-recency-presearch.mts`
- * 계획: docs/plans/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2 (V5)
+ * 계획: docs/plans/search/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2 (V5)
  *
  * 팔 v3: 운영 프롬프트 전체 + 사용자 메시지 기준 연·월 힌트(운영 현행).
  * 팔 v5: v3 + 본 생성 전에 짧은 검색 호출(PRE_MODEL)로 "현재 출시·판매 중인 최신 모델명"을 확인해 사용자 메시지에 근거로 넣는다.

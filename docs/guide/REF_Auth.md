@@ -1,8 +1,8 @@
 # REF: Auth — 회원 전용 · Google · 카카오
 
-> 12-22 **회원 전용**으로 바꿈(게스트·익명 로그인·계정 연결 제거, 등급별 하루 한도) — [PLAN_MEMBERS_ONLY_261222](../plans/PLAN_MEMBERS_ONLY_261222.md) · [DEV_261222 §5](../logs/2026/12/DEV_261222.md). 배포 전에는 운영이 아직 옛 흐름(익명 게스트 → link)이다.
+> 12-22 **회원 전용**으로 바꿈(게스트·익명 로그인·계정 연결 제거, 등급별 하루 한도) — [PLAN_MEMBERS_ONLY_261222](../plans/auth/PLAN_MEMBERS_ONLY_261222.md) · [DEV_261222 §5](../logs/2026/12/DEV_261222.md). 배포 전에는 운영이 아직 옛 흐름(익명 게스트 → link)이다.
 
-> 작성일: 2026-10-12 · 관련: [REF_DB](REF_DB.md)(테이블·RLS·트리거) · [DEV_261011 §5·§6](../logs/2026/10/DEV_261011.md) · [PLAN_AUTH_MVP_260709](../plans/PLAN_AUTH_MVP_260709.md)
+> 작성일: 2026-10-12 · 관련: [REF_DB](REF_DB.md)(테이블·RLS·트리거) · [DEV_261011 §5·§6](../logs/2026/10/DEV_261011.md) · [PLAN_AUTH_MVP_260709](../plans/auth/PLAN_AUTH_MVP_260709.md)
 
 현재 로그인 구조와 **외부 콘솔 설정**(Google Cloud · Supabase · Kakao Developers)을 한곳에 모은다.
 콘솔 설정은 코드에 남지 않으므로 바꾸면 이 문서를 같이 고친다.
@@ -96,7 +96,7 @@ Authentication → Providers:
 | 앱 → 플랫폼 키 → **Default Rest API Key** 수정 | 카카오 로그인 리다이렉트 URI = **두 Supabase 콜백**(입력 후 **＋ 로 추가 → 저장**) · 호출 허용 IP **비움**(Supabase 서버 IP 비고정) · 클라이언트 시크릿 **카카오 로그인 ON** · 비즈니스 인증 OFF |
 | 웹훅(연결 해제) | 미설정 — 탈퇴 연동과 함께 후속 |
 
-지도 앱 **지도정보개발**(1204352)은 로그인과 별개 — JavaScript SDK 도메인에 지도가 뜰 주소를 모두 등록한다(localhost 3000·3100 · `chat-agent-dev` · `chat-gem` · `axvi.app`(12-20), [PLAN_INLINE_MAP_261213](../plans/PLAN_INLINE_MAP_261213.md)).
+지도 앱 **지도정보개발**(1204352)은 로그인과 별개 — JavaScript SDK 도메인에 지도가 뜰 주소를 모두 등록한다(localhost 3000·3100 · `chat-agent-dev` · `chat-gem` · `axvi.app`(12-20), [PLAN_INLINE_MAP_261213](../plans/tools/PLAN_INLINE_MAP_261213.md)).
 
 테스트 앱 Chat Agent-TEST(1604375)는 만들었지만 쓰지 않는다. 처음엔 dev 용으로 나누려 했으나 설정이 전부 원본 앱에 들어갔고, dev 콜백 미등록으로 **KOE006** 이 났다 →
 원본 앱에 dev 콜백을 추가해 공용으로 정리. 오류 화면의 앱 이름과 URL 의 `client_id` 로 어느 앱인지 가린다.
@@ -123,4 +123,4 @@ Authentication → Providers:
 - [ ] 회원 전용 배포 뒤: Supabase Anonymous 끄기 → 1~2주 뒤 익명 계정 정리(백업·대상 확인 뒤) — TC MEM·QUO([docs/tc](../tc/TC_PENDING.md))
 - [ ] 같은 이메일의 Google·카카오 자동 연결 여부(카카오 `email_verified: true`) — 갈리면 정책 결정
 - [x] ~~prod: Supabase Kakao 입력 · Vercel `chat-gem` env~~ — 12-19 안 B 로 필요 없음(운영 = dev Supabase) · [x] ~~카카오 대표 도메인~~ `axvi.app`(12-20)
-- [ ] 카카오 연결 해제 웹훅 · Google 브랜드 인증 — 12-20 자체 도메인 `axvi.app` 이 생겨 막혀 있던 B안(Search Console 소유 확인 → 동의 화면 승인된 도메인·브랜딩, [PLAN_AUTH_PROD_ROLLOUT §5-1](../plans/PLAN_AUTH_PROD_ROLLOUT_260719.md))을 시도할 수 있다
+- [ ] 카카오 연결 해제 웹훅 · Google 브랜드 인증 — 12-20 자체 도메인 `axvi.app` 이 생겨 막혀 있던 B안(Search Console 소유 확인 → 동의 화면 승인된 도메인·브랜딩, [PLAN_AUTH_PROD_ROLLOUT §5-1](../plans/auth/PLAN_AUTH_PROD_ROLLOUT_260719.md))을 시도할 수 있다

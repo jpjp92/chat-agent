@@ -1,6 +1,6 @@
 # REF_Math — 수학 의도·함수 그래프(json:mathplot)·수식 표시
 
-> 현재 동작 참조. 계획·실측 경위: [PLAN_MATHPLOT_261213](../plans/PLAN_MATHPLOT_261213.md) · [DEV_261213 §9](../logs/2026/12/DEV_261213.md)
+> 현재 동작 참조. 계획·실측 경위: [PLAN_MATHPLOT_261213](../plans/viz/PLAN_MATHPLOT_261213.md) · [DEV_261213 §9](../logs/2026/12/DEV_261213.md)
 
 ## 의도 `math`
 

@@ -1,6 +1,6 @@
 // tests/test-intent-rules.mts
 //
-// classifyIntentByRules 양방향 채점 — 기획: docs/plans/PLAN_INTENT_RULES_PRECISION_260816.md
+// classifyIntentByRules 양방향 채점 — 기획: docs/plans/models/PLAN_INTENT_RULES_PRECISION_260816.md
 //
 // 실행: npx tsx tests/test-intent-rules.mts
 //

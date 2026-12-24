@@ -19,7 +19,7 @@
 `app/api/sessions`, `app/api/chat`, `app/api/create-signed-url`, `app/api/parse-document`는 요청의
 Bearer 토큰으로 `createRouteClient()`를 만들며 DB/Storage가 JWT와 소유권을 검증한다. API가 요청
 body의 `user_id`를 신뢰하지 않는다. 2026-08-17 이전의 nickname 인증과 service-role 전면 사용은
-아래 레거시 설명이 아니라 [인증 계획](../plans/PLAN_AUTH_MVP_260709.md)과 개발 이력에서만 참조한다.
+아래 레거시 설명이 아니라 [인증 계획](../plans/auth/PLAN_AUTH_MVP_260709.md)과 개발 이력에서만 참조한다.
 
 ---
 

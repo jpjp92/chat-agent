@@ -4,7 +4,7 @@
 -- 대상: 프로덕션 gaomgqnpsjtabrvwnpad — Supabase 대시보드 → SQL Editor
 -- 선행: auth-mvp-preflight-prod.sql 통과 · 대시보드 스냅샷 · §B 토글 4종
 -- 후행: auth-mvp-verify-prod.sql 로 PASS/FAIL 확인 → 즉시 main 배포
--- 관련: docs/plans/PLAN_AUTH_PROD_ROLLOUT_260719.md §1 · §2-A
+-- 관련: docs/plans/auth/PLAN_AUTH_PROD_ROLLOUT_260719.md §1 · §2-A
 --
 -- ── 왜 이 파일이 따로 있는가 ────────────────────────────────────────────────
 --

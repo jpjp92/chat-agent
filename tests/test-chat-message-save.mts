@@ -1,6 +1,6 @@
 /**
  * 턴 메시지 저장 하니스 — `npx tsx tests/test-chat-message-save.mts`
- * 계획: docs/plans/PLAN_STABILITY_261112.md §2
+ * 계획: docs/plans/platform/PLAN_STABILITY_261112.md §2
  *
  * 감시 대상: ① user → assistant 순서 ② 앞 저장 실패해도 뒤는 진행·로그 1줄 ③ 로그는 role·traceId·code 뿐
  * ④ DB Promise reject 가 떠돌이 rejection 이 되지 않음 ⑤ 종료 뒤 마무리(settle) 상한 ⑥ 턴끼리 섞이지 않음

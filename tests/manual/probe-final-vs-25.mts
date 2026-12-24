@@ -1,7 +1,7 @@
 /**
  * 최종 구성 vs 현행 2.5 — 3.5 FL(medical_qa medium · 그 외 minimal) 대 2.5 Flash(현행 설정). 스트리밍, 유료 키.
  * `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-final-vs-25.mts`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §9
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §9
  *   일반: 검색 없음 · 의학: medical_qa 지침 + 검색 · 검색: 검색 ON(채점 안 함 — 채점자가 최신 사실을 모른다)
  * 합성 질문만. 출력은 지연·토큰·점수만.
  * 호출: 18 × 2 생성 + 12 채점

@@ -2,7 +2,7 @@
  * 프롬프트 조립 **골든 스냅샷** — `npx tsx tests/test-prompt-assembly.mts`
  *
  * 이 하니스가 생긴 이유: 프롬프트를 계층별 파일로 재배치하는 작업
- * ([PLAN_PROMPT_LAYERING_260923](../docs/plans/PLAN_PROMPT_LAYERING_260923.md))에서
+ * ([PLAN_PROMPT_LAYERING_260923](../docs/plans/models/PLAN_PROMPT_LAYERING_260923.md))에서
  * **"구조만 바꿨다"를 증명할 자가 필요**했다. 그 자가 없으면 재배치가 응답을 바꿨는지
  * 알 수 없고, 알 수 없으면 되돌릴 근거도 없다.
  *

@@ -1,7 +1,7 @@
 /**
  * 최신 라인업 질문 — 모델별 세대 선택 · `[RECENCY]` 규칙 팔 비교(독립 프로브, 합성 질문, 유료 키 TIER1)
  *   `ARM=base|rule MODELS=gemini-3.8-flash,gemini-3.6-flash RUNS=5 npx tsx tests/manual/probe-lineup-models.mts`
- * 계획: docs/plans/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2 (E1)
+ * 계획: docs/plans/search/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2 (E1)
  * 운영 프롬프트 없이 날짜 한 줄 + 질문 + Google 검색만 — 모델·규칙 자체의 효과를 본다(운영 경로는 E3).
  * 답 원문은 저장·출력하지 않는다 — 세대 번호와 검색어만.
  * 호출: 모델 수 × RUNS (Gemini 4 는 1회 55~110s)

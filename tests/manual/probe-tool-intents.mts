@@ -1,7 +1,7 @@
 /**
  * 도구 의도 11개 — 2.5 Flash vs 3.5 Flash-Lite, 운영 LangChain 경로(runLangChainPath) + 실제 도구. 유료 키.
  * `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-tool-intents.mts`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §10
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §10
  *
  * 모델은 `SERVER_MODELS.FLASH` 를 런타임에 바꿔 고른다(경로가 호출 때마다 읽는다) — 운영 코드에 시험용 분기를 두지 않는다.
  * 그래프 대신 도구 실행(ToolNode)을 직접 돌린다: generator → tools → generator 를 최대 5회.

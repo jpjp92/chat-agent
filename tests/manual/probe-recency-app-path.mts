@@ -1,6 +1,6 @@
 /**
  * 최신성 규칙 — **앱 경로** 실측(E3). `TIER1=1 npx tsx tests/manual/probe-recency-app-path.mts [runs=2]`
- * 계획: docs/plans/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2·W3
+ * 계획: docs/plans/search/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2·W3
  *
  * route.ts 와 같은 그래프(라우터 → 검색 게이트 → 생성기)로 돌려, 운영 시스템 프롬프트 + 검색 턴 블록
  * (`[ACTIVE_WEB_SEARCH]` 의 최신성 규칙) 안에서 현행 세대를 고르는지 본다.

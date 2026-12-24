@@ -1,6 +1,6 @@
 /**
  * 출처 성격 분류 — 출처 사이트가 어떤 종류인지일 뿐, 차트 수치가 맞는지 확인한 것이 아니다.
- * 계획: docs/plans/PLAN_CHART_SOURCE_261106.md §5-3
+ * 계획: docs/plans/viz/PLAN_CHART_SOURCE_261106.md §5-3
  *
  * 입력은 grounding 출처의 title. uri 는 Google redirect 라 쓰지 않는다(따라가면 출처마다 HTTP 요청이 생긴다).
  * 불확실하면 'other' — "신뢰 낮음"이 아니라 "분류 안 됨" 이라 잘못 고르는 비용이 작다.

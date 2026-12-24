@@ -1,8 +1,8 @@
 # DEV_260815 배포 검증 체크리스트 — 검색 판정 재설계
 
 > 작성: 2026-08-15 (갱신: 2026-08-16 — 2차 H·I, 3차 J, 4차 K, 배포 후 실측)
-> 대상: [PLAN_SEARCH_POLICY_260815](../../../plans/PLAN_SEARCH_POLICY_260815.md) Step 4·6 + 프롬프트 침묵화 + 의약 intent 복구 + 재구성 요청 방어 + [룰 폴백 정밀도](../../../plans/PLAN_INTENT_RULES_PRECISION_260816.md)
-> 진단: [DEV_260815](./DEV_260815.md) · 추천 칩 기획: [PLAN_SEARCH_SUGGEST_CHIPS_260816](../../../plans/PLAN_SEARCH_SUGGEST_CHIPS_260816.md)
+> 대상: [PLAN_SEARCH_POLICY_260815](../../../plans/search/PLAN_SEARCH_POLICY_260815.md) Step 4·6 + 프롬프트 침묵화 + 의약 intent 복구 + 재구성 요청 방어 + [룰 폴백 정밀도](../../../plans/models/PLAN_INTENT_RULES_PRECISION_260816.md)
+> 진단: [DEV_260815](./DEV_260815.md) · 추천 칩 기획: [PLAN_SEARCH_SUGGEST_CHIPS_260816](../../../plans/ui/PLAN_SEARCH_SUGGEST_CHIPS_260816.md)
 >
 > **1차(A~G)=Step 4·6, 2차(H·I)=의약 intent·프롬프트, 3차(J)=재구성 요청, 4차(K)=룰 폴백 정밀도.**
 
@@ -204,7 +204,7 @@ prev="오늘 AI 뉴스 알려줘"   → classifySearchNeed=on   → prevSearched
 
 ### 조치
 
-[PLAN §5](../../../plans/PLAN_SEARCH_POLICY_260815.md) **Step 6(실제 검색 여부 영속화)을 Step 5보다 먼저** 수행한다.
+[PLAN §5](../../../plans/search/PLAN_SEARCH_POLICY_260815.md) **Step 6(실제 검색 여부 영속화)을 Step 5보다 먼저** 수행한다.
 근사를 없애는 것이 직접 해법이고, Step 5(router 신호화)는 로그 분해능만 올릴 뿐 이 결함을 고치지 못한다.
 Step 6은 Step 5에 의존하지 않는다.
 
@@ -462,7 +462,7 @@ J6이 중요하다. 규칙이 과하게 걸리면 정당한 확장 요청까지 
 
 ## 4차 (2026-08-16) — 룰 폴백 정밀도
 
-기획 [PLAN_INTENT_RULES_PRECISION_260816](../../../plans/PLAN_INTENT_RULES_PRECISION_260816.md) Step 0~6 완료.
+기획 [PLAN_INTENT_RULES_PRECISION_260816](../../../plans/models/PLAN_INTENT_RULES_PRECISION_260816.md) Step 0~6 완료.
 **오탐 35 → 0 · 회귀 0 · 회귀 가드 34건 유지** (`npx tsx scripts/test-intent-rules.mts`).
 
 ### 이번엔 순서를 지켰다 — 하니스 먼저
@@ -668,7 +668,7 @@ search_drug_info(약이름)
 사용자가 **"검색해서"라고 직접 말해야** 제품명을 얻는다. 2턴 모델은 "확인하기 어렵습니다"로 끝내고
 **검색하면 된다는 것을 알려주지 않는다.**
 
-→ 이것이 [PLAN_SEARCH_SUGGEST_CHIPS_260816](../../../plans/PLAN_SEARCH_SUGGEST_CHIPS_260816.md)이 해결하려던 바로 그 문제다.
+→ 이것이 [PLAN_SEARCH_SUGGEST_CHIPS_260816](../../../plans/ui/PLAN_SEARCH_SUGGEST_CHIPS_260816.md)이 해결하려던 바로 그 문제다.
 **이번 테스트가 그 기획의 필요성을 실증했다** — 가상 시나리오가 아니라 실제로 막힌 지점이다.
 
 ### I그룹 — 검색 부재 고백 문구
@@ -925,7 +925,7 @@ L10 실측은 **정확하고 정직하게** 답했다(범위 고지 + 8/26 자�
 
 ## 7차 · 스토리지 인증 Phase 1 — 배포 후 실측 (2026-08-17)
 
-> 대상: [PLAN_PRIORITY_260817 §1-0](../../../plans/PLAN_PRIORITY_260817.md) · 커밋 `da2fe65`·`d7d5c10`
+> 대상: [PLAN_PRIORITY_260817 §1-0](../../../plans/roadmap/PLAN_PRIORITY_260817.md) · 커밋 `da2fe65`·`d7d5c10`
 > 이 절은 **검색 판정 재설계 축이 아니다** — 다만 배포 검증의 단일 출처가 이 문서라 여기에 둔다.
 
 ### 통과
@@ -978,7 +978,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST \
 
 ## 8차 · DB 스키마 누락 3건 — dev 에 테이블이 없었다 (2026-08-17)
 
-> 대상: [PLAN_PRIORITY §5-2·§5-3·§5-4](../../../plans/PLAN_PRIORITY_260817.md) · [REF_DB](../../../guide/REF_DB.md)
+> 대상: [PLAN_PRIORITY §5-2·§5-3·§5-4](../../../plans/roadmap/PLAN_PRIORITY_260817.md) · [REF_DB](../../../guide/REF_DB.md)
 > 검색 판정 축이 아니지만, 배포 검증의 단일 출처가 이 문서라 여기 둔다.
 
 **출발점은 사소했다.** 컷오버 전 `SUPABASE_SERVICE_ROLE_KEY` 삭제가 캐시를 깰지 보려고

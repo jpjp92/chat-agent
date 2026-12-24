@@ -1,5 +1,5 @@
 /**
- * 대화 주소 규칙 — 새 채팅은 `/`, 대화는 `/c/<세션 UUID>` (docs/plans/PLAN_CHAT_URL_261221.md).
+ * 대화 주소 규칙 — 새 채팅은 `/`, 대화는 `/c/<세션 UUID>` (docs/plans/platform/PLAN_CHAT_URL_261221.md).
  *
  * 주소는 `window.history.pushState/replaceState` 로만 바꾼다. `router.push` 는 앱 트리를 다시 그려
  * 받고 있던 답 스트림이 끊긴다. Next 16 이 두 메서드를 라우터에 연동한다.

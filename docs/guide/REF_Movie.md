@@ -129,7 +129,7 @@ Reference prompts for testing the `json:movie` renderer and the multiplex showti
 
 ## 지점 데이터 갱신 (`data/theater-branches.json`)
 
-3사 기본 지점·드롭다운 목록은 `data/theater-branches.json`(416지점, 2026-10-18 갱신)에서 온다. **런타임 fetch가 아니라 [lib/theaters.ts](../../lib/theaters.ts)가 빌드 타임에 번들로 import** — 0ms·네트워크 없음. DB로 옮기지 않는 이유와 정책: [PLAN_THEATER_BRANCHES_DATA_260627.md](../plans/PLAN_THEATER_BRANCHES_DATA_260627.md).
+3사 기본 지점·드롭다운 목록은 `data/theater-branches.json`(416지점, 2026-10-18 갱신)에서 온다. **런타임 fetch가 아니라 [lib/theaters.ts](../../lib/theaters.ts)가 빌드 타임에 번들로 import** — 0ms·네트워크 없음. DB로 옮기지 않는 이유와 정책: [PLAN_THEATER_BRANCHES_DATA_260627.md](../plans/tools/PLAN_THEATER_BRANCHES_DATA_260627.md).
 
 데이터는 커밋되어 있고, 갱신은 **로컬 전용 스크립트**(gitignore `scripts/test-*`, 레포 미포함)로 수동 실행:
 
@@ -155,5 +155,5 @@ node scripts/test-branch-list.mjs   # 로컬 전용 — data/theater-branches.js
 - **좌석 부족 강조**: 잔여/총석 15% 미만이면 칩 테두리·좌석수 적색.
 - **오늘 0건 시 내일 폴백**: 오늘 상영 회차 없으면 자동으로 내일 조회 후 `내일` 배지 표시.
 - **지점 데이터**: `data/theater-branches.json`(CGV 173 · 롯데 132 · 메가박스 111 = **416지점**, 2026-10-18) 빌드 타임 번들 → 드롭다운 즉시 표시(추가 요청 없음). 갱신은 로컬 전용 `scripts/test-branch-list.mjs` 재스크랩 후 복사.
-- **인라인 지도**(12-13, [PLAN_INLINE_MAP_261213](../plans/PLAN_INLINE_MAP_261213.md)): 세 체인에서 고른 지점을 체인 색 핀으로, 드롭다운을 바꾸면 핀·범위가 따라간다. 좌표는 `data/theater-coords.json`(**399/416곳**, 네이버 지역 검색으로 만든 표 — 생성 스크립트 `docs/guide/db/sync-theater-coords.mjs`, 앱은 파일만 읽음) · `lib/theater-coords.ts`. 표에 없는 지점은 지도에서만 빠진다
+- **인라인 지도**(12-13, [PLAN_INLINE_MAP_261213](../plans/tools/PLAN_INLINE_MAP_261213.md)): 세 체인에서 고른 지점을 체인 색 핀으로, 드롭다운을 바꾸면 핀·범위가 따라간다. 좌표는 `data/theater-coords.json`(**399/416곳**, 네이버 지역 검색으로 만든 표 — 생성 스크립트 `docs/guide/db/sync-theater-coords.mjs`, 앱은 파일만 읽음) · `lib/theater-coords.ts`. 표에 없는 지점은 지도에서만 빠진다
 - **서울 리전**: `/api/showtimes`는 `preferredRegion='icn1'` — 한국 극장 API 접근(law-tool과 동일 이유).

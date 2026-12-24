@@ -1,5 +1,5 @@
 -- bio_icons — 생물학 시각화용 아이콘(실루엣·세포·분자) 버킷 + 메타데이터 테이블
--- 계획: docs/plans/PLAN_BIO_DIAGRAM_261129.md §4 · 후보: docs/plans/PLAN_BIO_DIAGRAM_261129.icons.json
+-- 계획: docs/plans/viz/PLAN_BIO_DIAGRAM_261129.md §4 · 후보: docs/plans/viz/PLAN_BIO_DIAGRAM_261129.icons.json
 --
 -- 왜 파일은 버킷, 정보는 테이블인가
 --   외부 링크(PhyloPic·GitHub raw)를 바로 띄우면 그쪽 장애·주소 변경·라이선스 변경이 곧 우리 장애가 되고,

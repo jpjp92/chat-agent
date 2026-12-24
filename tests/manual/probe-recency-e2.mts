@@ -1,6 +1,6 @@
 /**
  * 최신성 규칙 일반화·부작용(E2) — `MODELS=gemini-3.8-flash,gemini-3.6-flash RUNS=2 npx tsx tests/manual/probe-recency-e2.mts`
- * 계획: docs/plans/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2
+ * 계획: docs/plans/search/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2
  *
  * 최신성 질문 4 + 대조 2(옛 모델을 지정한 질문 · 최신성과 무관한 질문). base/rule 두 팔.
  * 정답표 없이 본다: ① 첫 검색어가 기억 속 번호 대신 현재 라인업 검색인가 ② 고른 세대가 팔 사이에서 어떻게 달라지나

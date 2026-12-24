@@ -1,6 +1,6 @@
 /**
  * LangSmith 추적 정리 하니스 — `npx tsx tests/test-tracing.mts`
- * 계획: docs/plans/PLAN_LANGSMITH_TRACING_261107.md §2·§5
+ * 계획: docs/plans/platform/PLAN_LANGSMITH_TRACING_261107.md §2·§5
  *
  * 가짜 전송(fetchImplementation)으로 **실제로 나갈 바이트**를 받아, 원문·URL·이메일·스트리밍 토큰·오류 메시지가 없는지 본다.
  * 네트워크·키 없음.

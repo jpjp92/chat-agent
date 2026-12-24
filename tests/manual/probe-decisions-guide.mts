@@ -1,6 +1,6 @@
 /**
  * Decisions(GA) 재측정 — 10-19 문구 vs 공식 가이드 원칙 문구. `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-decisions-guide.mts [라운드=2]`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §3 T3 · 이전 측정 PLAN_DECISION_ROUTER_261019.md §14-1
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §3 T3 · 이전 측정 PLAN_DECISION_ROUTER_261019.md §14-1
  * 가이드: https://developers.openai.com/api/docs/guides/decisions
  *
  *   old   10-19 v2 의도 문구 + 검색 predicate 1개(조건 나열) · 입력 문자열

@@ -621,7 +621,7 @@ Some words name a field on each side — the OBJECT decides, never the word: mus
     // 검색 필요 판정 (general·data_viz).
     // 다른 intent(medical_qa·renderer·검색계열 등)는 generator의 게이트가 검색 on/off를 직접 제어하므로
     // 여기서는 산출하지 않고 default(true)에 맡긴다. general만 rule→(gray)LLM→default-on 순으로 결정.
-    // 기획: docs/plans/PLAN_LATENCY_SEARCH_ROUTING.md (4, 6-1, 9 안전판)
+    // 기획: docs/plans/search/PLAN_LATENCY_SEARCH_ROUTING.md (4, 6-1, 9 안전판)
     let needsSearch = true; // default-on: 판정 누락 시 검색누락 방어 우선
     if (forceSearch) {
         // 영화 정보 웹 검색 요청/동의 — 상영표에 없는 정보라 검색을 강제 ON.

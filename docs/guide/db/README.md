@@ -28,8 +28,8 @@ Supabase → SQL Editor 에 **전문을 붙여넣고 Run**. 순서를 지킬 것
 | 8 | `session-activity.sql` | 메시지 저장 시 세션 `updated_at` 갱신 트리거 + 기존 데이터 1회 보정 | 사이드바 "마지막 대화 순". 여러 번 실행해도 안전 |
 | 9 | `aux-quota.sql` | 보조 라우트(fetch-url·sync-drug-image·showtimes) 게스트 일일 한도 | 🔴 **코드 배포보다 먼저** — 없으면 게스트 요청이 503. RLS 켜고 정책 없음, RPC 만 |
 | 10 | `chat-messages-trace-id.sql` | `chat_messages.trace_id`(턴 ID) + 부분 인덱스 | 🔴 **코드 배포보다 먼저** — 없으면 메시지 저장이 실패. 12-19 부터 운영도 dev Supabase 라 한 번(옛 운영 DB 는 보관만). 1~9 를 새로 세웠다면 1 에 이미 들어 있어 건너뛰어도 되고, 다시 실행해도 안전 |
-| 11 | `bio-icons.sql` | 생물학 시각화 아이콘 — 버킷 `bio-icons`(공개 읽기·1MB·SVG/PNG/JSON) + `bio_icons` 메타 테이블(이름·학명·별칭·라이선스·저장 경로) | RLS 켜고 정책 없음(서버만). 라이선스는 CC0·PDM·MIT·CC BY 만 들어가고 CC BY 는 출처 문구 필수. 계획 [PLAN_BIO_DIAGRAM_261129](../../plans/PLAN_BIO_DIAGRAM_261129.md) |
-| 12 | `member-quota.sql` | 회원 등급(`profiles.plan` free·pro·admin) · `plan_limits` · `chat_usage` · 채팅 한도 RPC(차감·되돌리기·남은 횟수) · 보조 라우트 한도를 회원에게도 | 🔴 **코드 배포보다 먼저** + 한도 **값은 저장소 밖 SQL** 로 넣는다(공개 저장소라 숫자를 두지 않음). 값이 없으면 채팅이 막힌다. 계획 [PLAN_MEMBERS_ONLY_261222](../../plans/PLAN_MEMBERS_ONLY_261222.md) |
+| 11 | `bio-icons.sql` | 생물학 시각화 아이콘 — 버킷 `bio-icons`(공개 읽기·1MB·SVG/PNG/JSON) + `bio_icons` 메타 테이블(이름·학명·별칭·라이선스·저장 경로) | RLS 켜고 정책 없음(서버만). 라이선스는 CC0·PDM·MIT·CC BY 만 들어가고 CC BY 는 출처 문구 필수. 계획 [PLAN_BIO_DIAGRAM_261129](../../plans/viz/PLAN_BIO_DIAGRAM_261129.md) |
+| 12 | `member-quota.sql` | 회원 등급(`profiles.plan` free·pro·admin) · `plan_limits` · `chat_usage` · 채팅 한도 RPC(차감·되돌리기·남은 횟수) · 보조 라우트 한도를 회원에게도 | 🔴 **코드 배포보다 먼저** + 한도 **값은 저장소 밖 SQL** 로 넣는다(공개 저장소라 숫자를 두지 않음). 값이 없으면 채팅이 막힌다. 계획 [PLAN_MEMBERS_ONLY_261222](../../plans/auth/PLAN_MEMBERS_ONLY_261222.md) |
 | 13 | `admin-members.sql` | 관리용 뷰 `admin.members`(정식 회원)·`admin.anon_summary`(익명 요약)·`admin.usage_daily`(최근 14일 사용량) | 앱은 안 씀, SQL Editor 전용. 이메일을 조인하므로 **API 에 노출 안 되는 `admin` 스키마**에 두고 권한 회수 — Exposed schemas 에 넣지 말 것 |
 
 인증 컷오버(프로덕션)는 `auth-mvp-preflight-prod.sql` → `auth-mvp-cutover-prod.sql` → `auth-mvp-verify-prod.sql` 순서를
@@ -57,4 +57,4 @@ node docs/guide/db/sync-mfds-pills.mjs             # 전체 동기화
 → 각인 검색은 원리적으로 8.7% 만 덮으므로, 나머지는 색상·모양 후보 또는 **웹 폴백**으로 간다.
 그래서 "각인 없음"과 "정보 없음"을 **구분해서 표시**해야 한다(`server/agent/nodes/pill-messages.ts`).
 
-관련: [REF_DB](../REF_DB.md) · [PLAN_PRIORITY_260817](../../plans/PLAN_PRIORITY_260817.md)
+관련: [REF_DB](../REF_DB.md) · [PLAN_PRIORITY_260817](../../plans/roadmap/PLAN_PRIORITY_260817.md)

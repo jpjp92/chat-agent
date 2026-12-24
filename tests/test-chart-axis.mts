@@ -1,6 +1,6 @@
 /**
  * 차트 x축 판정 하니스 — `npx tsx tests/test-chart-axis.mts`
- * 계획: docs/plans/PLAN_CHART_AXIS_261105.md §2 · 픽셀 간격은 tests/manual/check-chart-axis-pixels.py
+ * 계획: docs/plans/viz/PLAN_CHART_AXIS_261105.md §2 · 픽셀 간격은 tests/manual/check-chart-axis-pixels.py
  *
  * 숫자 x 를 범주로 놓으면 차트는 그려지지만 좌표가 틀린다(11-05: 1970·1980…2020·2021 이 같은 폭).
  */

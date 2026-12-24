@@ -1,6 +1,6 @@
 /**
  * 라우터 의도 분류 — 현행(Gemini 라우터) vs OpenAI Decisions API 비교 프로브.
- * 계획: docs/plans/PLAN_DECISION_ROUTER_261019.md
+ * 계획: docs/plans/models/PLAN_DECISION_ROUTER_261019.md
  *
  *   npx tsx tests/manual/probe-decisions-router.mts --dry      # 호출 0회 — 요청 본문과 호출 계획만
  *   ... --set=holdout|holdout2|holdout3|fresh|final|domains|domains2|causes|law|wobble|golden|pet|bio                                # 검증용 세트(router-cases.mts)

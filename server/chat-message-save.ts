@@ -1,5 +1,5 @@
 /**
- * 턴의 chat_messages 저장 — 순서·실패 로그·종료 뒤 마무리 → docs/plans/PLAN_STABILITY_261112.md §2
+ * 턴의 chat_messages 저장 — 순서·실패 로그·종료 뒤 마무리 → docs/plans/platform/PLAN_STABILITY_261112.md §2
  *
  * - 저장은 응답을 막지 않는다: user 저장은 시작만 하고 생성과 나란히 간다.
  * - 같은 턴의 저장은 시작한 순서대로 끝난다(assistant 는 user 가 끝난 뒤 나간다). 앞 저장이 실패해도 뒤는 진행.

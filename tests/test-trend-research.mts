@@ -1,6 +1,6 @@
 /**
  * 최신 연구 동향 턴 하니스 — `npx tsx tests/test-trend-research.mts` (API 호출 없음)
- * 계획: docs/plans/PLAN_PAPER_SYNTH_MODEL_261224.md 2단계. 감시: 이 턴에만 기간·웹 확인이 붙는가, 논문 번호와 웹 번호가 겹치지 않는가.
+ * 계획: docs/plans/search/PLAN_PAPER_SYNTH_MODEL_261224.md 2단계. 감시: 이 턴에만 기간·웹 확인이 붙는가, 논문 번호와 웹 번호가 겹치지 않는가.
  */
 import { readFileSync } from 'node:fs';
 import { buildTrendInstruction, buildTrendWebBlock, isTrendTurn, stripRecencyWords, withRecencyArg, TREND_MONTHS } from '../server/agent/trend-research';

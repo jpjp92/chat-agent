@@ -1,6 +1,6 @@
 /**
  * 첫 글자 시간(TTFT)·토큰 비용 — 스트리밍, 유료 키. `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-35fl-ttft.mts`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §8-2 — medical_qa 를 3.5 FL medium 으로, 일반도 medium 으로 갈지.
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §8-2 — medical_qa 를 3.5 FL medium 으로, 일반도 medium 으로 갈지.
  *   의학: 운영 medical_qa 경로(지침 + 검색) · 2.5 budget 3000 / 3.5 FL low / 3.5 FL medium
  *   일반: 검색 없음 · 3.5 FL minimal / medium + gpt-6-luna 블라인드 채점
  * 합성 질문만. 출력은 지연·토큰·점수만.

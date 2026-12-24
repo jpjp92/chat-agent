@@ -1,5 +1,5 @@
 /**
- * LangSmith 추적 — 관측만 더한다. 계획: docs/plans/PLAN_LANGSMITH_TRACING_261107.md
+ * LangSmith 추적 — 관측만 더한다. 계획: docs/plans/platform/PLAN_LANGSMITH_TRACING_261107.md
  *
  * 켜는 스위치는 `CHAT_TRACING=true` 이고 `LANGSMITH_TRACING` 은 **항상 false** 로 둔다. 후자를 켜면
  * @langchain/core 가 그래프 밖 LangChain 호출마다 기본 추적기(기본 Client)를 끼워 넣는데, 기본 Client 는

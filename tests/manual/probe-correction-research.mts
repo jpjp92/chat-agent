@@ -1,6 +1,6 @@
 /**
  * 정정 턴 재검색 — `npx tsx --conditions=react-server tests/manual/probe-correction-research.mts`
- * 계획: docs/plans/PLAN_RECENCY_SEARCH_261120.md §3-6
+ * 계획: docs/plans/search/PLAN_RECENCY_SEARCH_261120.md §3-6
  *
  * 직전 턴이 검색해 (낡은) 답을 낸 뒤 사용자가 "오래된 거 아냐?" 처럼 정정하면 검색이 다시 켜지는가.
  * 실제 routerNode(유료 Gemini 라우터) → decideGoogleSearch(규칙) 순서로 운영과 같게 판정한다. 답 생성은 안 한다.

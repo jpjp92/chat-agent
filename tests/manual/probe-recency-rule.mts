@@ -1,6 +1,6 @@
 /**
  * 최신성 규칙 A/B — `npx tsx tests/manual/probe-recency-rule.mts [결과.json]`
- * 계획: docs/plans/PLAN_RECENCY_SEARCH_261120.md
+ * 계획: docs/plans/search/PLAN_RECENCY_SEARCH_261120.md
  *
  * 유료 호출 = 질문 6 × 모델 2 × 반복 N(기본 5, `RUNS=`) × 팔 2(`ARMS=base,rule`). 합성 질문만.
  * 운영 그래프를 거치지 않는 독립 프로브 — 검색 도구·날짜 블록만 운영과 같게 맞춘다.

@@ -1,6 +1,6 @@
 /**
  * 차트 숫자 표시 하니스 — `npx tsx tests/test-chart-format.mts`
- * 계획: docs/plans/PLAN_CHART_P1_261105.md §4 (F-01~F-05·F-07)
+ * 계획: docs/plans/viz/PLAN_CHART_P1_261105.md §4 (F-01~F-05·F-07)
  */
 import { formatAxisValue, formatTooltipValue, isPreScaledUnit, markerSize, sanitizeUnit } from '../components/chart-format.js';
 import { resolveXAxis } from '../components/chart-axis.js';

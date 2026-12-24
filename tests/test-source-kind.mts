@@ -1,6 +1,6 @@
 /**
  * 출처 성격 분류 하니스 — `npx tsx tests/test-source-kind.mts`
- * 계획: docs/plans/PLAN_CHART_SOURCE_261106.md §5-3
+ * 계획: docs/plans/viz/PLAN_CHART_SOURCE_261106.md §5-3
  */
 import { countSourceKinds, sourceKindOf } from '../lib/source-kind.js';
 

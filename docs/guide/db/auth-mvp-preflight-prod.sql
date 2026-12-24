@@ -3,7 +3,7 @@
 --
 -- 대상: 프로덕션 gaomgqnpsjtabrvwnpad — Supabase 대시보드 → SQL Editor
 -- 시점: auth-mvp-schema.sql 를 적용하기 **전**. 전부 select 라 안전하다.
--- 관련: docs/plans/PLAN_AUTH_PROD_ROLLOUT_260719.md §2-A · §2-A-1
+-- 관련: docs/plans/auth/PLAN_AUTH_PROD_ROLLOUT_260719.md §2-A · §2-A-1
 --
 -- 왜 필요한가: dev 는 빈 스테이징 프로젝트라 SQL 을 그냥 부으면 됐다. 프로덕션은
 -- 구 스키마 + 실데이터가 있고, 컷오버가 기존 테이블을 `_legacy` 로 rename 한다.

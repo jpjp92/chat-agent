@@ -1,7 +1,7 @@
 import { GenerativeModel } from '@google/generative-ai';
 
 /**
- * 떠돌이 Promise rejection 처리 → docs/plans/PLAN_STABILITY_261112.md §1
+ * 떠돌이 Promise rejection 처리 → docs/plans/platform/PLAN_STABILITY_261112.md §1
  *
  * `process` 는 동시 요청 모두가 공유한다. 요청마다 리스너를 걸면 rejection 1건에 열린 요청 전부가
  * 오류 문구를 받았다. 리스너는 프로세스당 하나, 로그만 — 요청 오류는 각 요청의 try/catch 가 맡는다.

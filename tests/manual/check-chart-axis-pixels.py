@@ -1,6 +1,6 @@
 """
 차트 x축 픽셀 간격 검사 — `python3 tests/manual/check-chart-axis-pixels.py`
-계획: docs/plans/PLAN_CHART_AXIS_261105.md §4 (완료 기준은 렌더링이 아니라 좌표)
+계획: docs/plans/viz/PLAN_CHART_AXIS_261105.md §4 (완료 기준은 렌더링이 아니라 좌표)
 
 운영 판정 함수(components/chart-axis.ts)를 esbuild 로 번들해 실제 ApexCharts(node_modules) 와 함께 띄우고,
 점(marker)의 화면 x 좌표 간격 비율과 가로 스크롤 여부를 잰다. ChartRenderer 의 축·너비 규칙을 그대로 옮긴다.

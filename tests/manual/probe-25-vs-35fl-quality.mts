@@ -1,6 +1,6 @@
 /**
  * 품질 비교 — 2.5 Flash(현행 설정) vs 3.5 Flash-Lite(`minimal`), 유료 키. `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-25-vs-35fl-quality.mts`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §8-2 — 강등·재시도·의학 경로가 3.5 FL 로 가도 되는가.
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §8-2 — 강등·재시도·의학 경로가 3.5 FL 로 가도 되는가.
  * 운영 시스템 프롬프트 + 같은 질문. 채점은 gpt-6-luna 블라인드(A/B 순서 무작위). 합성 질문만, 답 원문은 출력하지 않는다(점수·승패만).
  * 호출: 18 × 2 생성 + 18 채점
  */

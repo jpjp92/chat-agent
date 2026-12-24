@@ -1,6 +1,6 @@
 /**
  * 카드 후속 멀티턴 — 현행 라우터 LLM 판정 vs OpenAI Decisions vs 하이브리드.
- * 계획: docs/plans/PLAN_DECISION_ROUTER_261019.md §8
+ * 계획: docs/plans/models/PLAN_DECISION_ROUTER_261019.md §8
  *
  *   npx tsx tests/manual/probe-decisions-multiturn.mts --dry [--set=more|holdout|holdout2|fresh] [--q=v2]
  *   --decisions-only : 현행 라우터를 부르지 않는다(문구 비교·회귀용, Decisions 호출만)

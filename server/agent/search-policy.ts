@@ -1,7 +1,7 @@
 /**
  * Search Policy — 증거(Signal) → 정책(Policy) 2단 분리.
  *
- * 기획: docs/plans/PLAN_SEARCH_POLICY_260815.md
+ * 기획: docs/plans/search/PLAN_SEARCH_POLICY_260815.md
  * 진단: docs/logs/2026/08/DEV_260815.md
  *
  * 아무도 `useGoogleSearch` 를 덮어쓰지 않는다. 각 주체는 근거를 담은 **신호를 제출**하고,

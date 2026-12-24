@@ -1,7 +1,7 @@
 # REF: TTS (소리 내어 읽기)
 
 > 최종 점검: 2026-10-20(폴백 교체) · 상태: **10-05 운영 배포 · 10-20 폴백 교체는 dev 만(미배포)**
-> 설계·측정 이력: [PLAN_TTS_STREAMING_261002](../plans/PLAN_TTS_STREAMING_261002.md) · 날짜 로그: [DEV_261003](../logs/2026/10/DEV_261003.md)
+> 설계·측정 이력: [PLAN_TTS_STREAMING_261002](../plans/models/PLAN_TTS_STREAMING_261002.md) · 날짜 로그: [DEV_261003](../logs/2026/10/DEV_261003.md)
 > 코드: `app/api/speech/route.ts` · `server/tts/` · `lib/tts-speakable.ts`(서버·클라 공용) · `services/geminiService.ts`(`playSpeechStream`) · `components/ChatMessage.tsx`
 
 ---
@@ -14,7 +14,7 @@
 | **폴백** | Gemini `gemini-3.8-flash-tts` (음성 `Kore`) | 1순위가 **조각의 첫 바이트 전**에 실패할 때. `TTS_FALLBACK=off` 로 끈다 |
 
 - 폴백을 다른 모델로 두는 이유: Gemini 한도는 모델 단위라 Lite 가 429·장애일 때 Flash 는 대개 살아 있다. **Google 전체 장애는 못 막는다.**
-- 2026-10-20 까지 폴백은 OpenAI `gpt-4o-mini-tts` 였다. 이 모델은 **2027-01-06 API 에서 제거**된다. 공식 대체 `gpt-realtime-2.1-mini` 는 실측에서 날짜를 바꿔 읽었다("일월"→"2월" 3/3) → 교체([PLAN §10-2](../plans/PLAN_TTS_STREAMING_261002.md)). `TTS_PROVIDER`·`OPENAI_API_TTS` 는 더 쓰지 않는다.
+- 2026-10-20 까지 폴백은 OpenAI `gpt-4o-mini-tts` 였다. 이 모델은 **2027-01-06 API 에서 제거**된다. 공식 대체 `gpt-realtime-2.1-mini` 는 실측에서 날짜를 바꿔 읽었다("일월"→"2월" 3/3) → 교체([PLAN §10-2](../plans/models/PLAN_TTS_STREAMING_261002.md)). `TTS_PROVIDER`·`OPENAI_API_TTS` 는 더 쓰지 않는다.
 - 2.5·3.1 TTS 는 2026-11-17 종료. 3.8 두 모델은 종료일 미발표(2026-10-20 확인).
 - ⚖️ 채팅은 쿼터·장애를 다른 모델로 넘기지 않는다([REF_Architecture §Model Policy](REF_Architecture.md#model-policy)). TTS 는 **읽을 내용이 같고 목소리만 바뀌므로** 폴백을 허용한다(지금은 음성도 같다).
 
@@ -44,7 +44,7 @@
 | Gemini 3.8 Flash TTS (폴백) | $9/1M (2026-12-31 까지) | ≈$0.0135 | ≈$0.0135 | ≈$0.06 |
 | ↳ 2027-01-01 부터 | $18/1M (2배) | ≈$0.027 | ≈$0.027 | ≈$0.13 |
 
-- 단가는 [Gemini 가격표](https://ai.google.dev/gemini-api/docs/pricing)(2026-10-20 확인). 다른 후보와의 비교는 [PLAN §10-1](../plans/PLAN_TTS_STREAMING_261002.md).
+- 단가는 [Gemini 가격표](https://ai.google.dev/gemini-api/docs/pricing)(2026-10-20 확인). 다른 후보와의 비교는 [PLAN §10-1](../plans/models/PLAN_TTS_STREAMING_261002.md).
 - **회원 한도 20,000자/일** = 2000자 10회 ≈ Lite **$0.4/일/회원**(2027 $0.8), 폴백으로만 읽으면 ≈$0.6(2027 $1.3).
 - 월 상한: AI Studio **Project Spend Cap**(반영 ~10분 지연). 권장 $10~20/월.
 

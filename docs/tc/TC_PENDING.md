@@ -3,7 +3,7 @@
 > 갱신: 2026-12-22 · 규칙은 [README](README.md). 위에서부터. 끝나면 행을 지우고 [TC_RESULTS](TC_RESULTS.md) 에 한 줄.
 > 비용: 질문을 보내는 TC 만 — GPT-6 luna 약 $0.003/턴(검색 +$0.01). 아래 묶음별로 어림을 적었다.
 
-## 0. 회원 전용 전환(12-22 — SQL 값 넣기 → push·배포 뒤) — [PLAN_MEMBERS_ONLY_261222](../plans/PLAN_MEMBERS_ONLY_261222.md)
+## 0. 회원 전용 전환(12-22 — SQL 값 넣기 → push·배포 뒤) — [PLAN_MEMBERS_ONLY_261222](../plans/auth/PLAN_MEMBERS_ONLY_261222.md)
 배포 **전**: 한도 값 SQL(저장소 밖)을 넣었는지 — 없으면 free·pro 채팅이 503. 배포 **뒤**: Supabase Anonymous 끄기는 MEM-1~8 확인 뒤.
 
 | TC | 할 일 | 기대 | 근거 |
@@ -43,7 +43,7 @@
 
 비용: FIX-SRC·PAP ≈ 3턴(GPT-6 luna, 검색 포함) · 약 $0.03.
 
-## 0-1. 모델 목록(12-23) — [PLAN_GEMINI_HELIUM_261223 §3-1](../plans/PLAN_GEMINI_HELIUM_261223.md)
+## 0-1. 모델 목록(12-23) — [PLAN_GEMINI_HELIUM_261223 §3-1](../plans/models/PLAN_GEMINI_HELIUM_261223.md)
 | TC | 할 일 | 기대 | 근거 |
 |---|---|---|---|
 | MOD-1 | 시크릿 창(저장된 모델 없음) 로그인 | 입력창 모델이 GPT-6 luna | 기본값 |
@@ -54,7 +54,7 @@
 
 비용: MOD-4·5 ≈ 2턴 · 약 $0.02.
 
-## 0-2. 논문 종합 모델(12-24) — [PLAN_PAPER_SYNTH_MODEL_261224](../plans/PLAN_PAPER_SYNTH_MODEL_261224.md)
+## 0-2. 논문 종합 모델(12-24) — [PLAN_PAPER_SYNTH_MODEL_261224](../plans/search/PLAN_PAPER_SYNTH_MODEL_261224.md)
 | TC | 할 일 | 기대 | 근거 |
 |---|---|---|---|
 | SYN-1 | Gemini Helium 으로 "커피 섭취와 심혈관 질환 관련 논문 근거 정리해줘" | 글에 `[1]`~`[5]` 번호와 근거의 한계, 아래 논문 카드 | 고른 모델이 종합 |
@@ -71,7 +71,7 @@
 
 ## 1. 이번 배포(12-21 커밋 — push·배포 뒤)
 
-### GPT 답 스트리밍 — [PLAN_STREAMING_ANSWER §7](../plans/PLAN_STREAMING_ANSWER_261221.md) · `e68b339`
+### GPT 답 스트리밍 — [PLAN_STREAMING_ANSWER §7](../plans/models/PLAN_STREAMING_ANSWER_261221.md) · `e68b339`
 | TC | 할 일(GPT-6 luna) | 기대 | 근거 |
 |---|---|---|---|
 | STR-1 | 긴 설명 질문("광합성을 세 문단으로 설명해줘") | 몇 초 안에 대기 표시가 내려가고 글이 흘러나옴 | 실호출 첫 조각 2.4 s |
@@ -80,7 +80,7 @@
 | STR-4 | 흘러나오는 중 ■ 중지 → 새로고침 | 나온 만큼 저장돼 있음 | 중지 때 미리보기 저장 |
 | STR-5 | 회귀: Gemini 3.8 로 같은 질문 | 지금처럼 한 번에(2단계 전이라 정상) | — |
 
-### 대화 주소 `/c/<uuid>` — [PLAN_CHAT_URL §6](../plans/PLAN_CHAT_URL_261221.md) · `c71dbfe`·`6efb243`
+### 대화 주소 `/c/<uuid>` — [PLAN_CHAT_URL §6](../plans/platform/PLAN_CHAT_URL_261221.md) · `c71dbfe`·`6efb243`
 | TC | 할 일 | 기대 | 근거 |
 |---|---|---|---|
 | **CHU-4** | **답을 받는 중에** 다른 대화 → 뒤로가기 | 답이 끊기지 않고 끝까지 저장됨 | 먼저 — 하니스로 못 봄 |
@@ -95,7 +95,7 @@
 | CHU-11 | 폰(사파리·크롬·안드로이드)에서 1~3 + 스와이프 뒤로가기 | 같음 | |
 | CHU-12 | 오래된 대화를 여는 중(흐림 표시) 바로 다른 대화 클릭 | 나중에 고른 대화가 남음, 주소도 그 대화 | 경쟁 상태 수정 `6efb243` |
 
-### 가장자리 색·오브·지연·메뉴 — [PLAN_EDGE_COLOR_ORB](../plans/PLAN_EDGE_COLOR_ORB_261221.md) · `c0b9fa7`·`cb8e7e3`·`2a448c1`
+### 가장자리 색·오브·지연·메뉴 — [PLAN_EDGE_COLOR_ORB](../plans/ui/PLAN_EDGE_COLOR_ORB_261221.md) · `c0b9fa7`·`cb8e7e3`·`2a448c1`
 | TC | 할 일 | 기대 | 근거 |
 |---|---|---|---|
 | EDGE-3 | 안드로이드 크롬 라이트·다크, 앱에서 테마 전환 | 주소창 색이 테마를 따라 바뀜 | `theme-color` |
@@ -106,7 +106,7 @@
 | FOOT-1 | 입력창 아래 문구(4개 언어) | "AI는 실수할 수 있습니다. 중요한 정보는 확인하세요." | 12-22 |
 | PERF-1 | 폰에서 사이드바 열고 닫기·모델 메뉴·테마 전환 | 끊김·늦음 없음 | 블러 → 그라데이션(폰 메뉴 151 → 31 ms) |
 
-### 별자리 휠 안내 — [PLAN_SIM §8](../plans/PLAN_SIM_IMPROVEMENT_261220.md) · `6efb243`
+### 별자리 휠 안내 — [PLAN_SIM §8](../plans/viz/PLAN_SIM_IMPROVEMENT_261220.md) · `6efb243`
 | TC | 할 일 | 기대 | 근거 |
 |---|---|---|---|
 | SIM-A2 | 별자리 카드 위에서 그냥 휠 → 1초 안에 Ctrl/⌘+휠 | 페이지 스크롤 + 안내가 잠깐, Ctrl+휠이면 확대하며 **안내가 바로 닫힘** | 안 닫히던 결함 수정 |
@@ -124,7 +124,7 @@
 | BR-4 | 카카오톡 나와의 채팅에 `https://axvi.app` 보내기 | AXVI 심볼·글자 이미지와 제목 | 공유 이미지(12-24). 예전에 보낸 적 있으면 카카오가 옛 미리보기를 기억할 수 있음 |
 
 ## 3. 막힌 기능을 푸는 TC — 결과가 다음 개발 순서를 정한다
-원본: [PLAN_IMPROVEMENT_TC §8](../plans/PLAN_IMPROVEMENT_TC_261218.md) · [PLAN_SIM §5](../plans/PLAN_SIM_IMPROVEMENT_261220.md) · [DEV_261206 §5](../logs/2026/12/DEV_261206.md)
+원본: [PLAN_IMPROVEMENT_TC §8](../plans/roadmap/PLAN_IMPROVEMENT_TC_261218.md) · [PLAN_SIM §5](../plans/viz/PLAN_SIM_IMPROVEMENT_261220.md) · [DEV_261206 §5](../logs/2026/12/DEV_261206.md)
 
 | TC | 할 일 | 기대 | 풀리는 것 |
 |---|---|---|---|
@@ -153,7 +153,7 @@
 | MT-1 | 함수 카드 뒤 "a 키우면?" | 앞 카드 슬라이더 안내 | MathPlot 2단계 |
 | MATH-폰 | 폰에서 "y=x², y=\|x\| 그래프" | 카드·표가 폭 안에 | 〃 |
 
-## 4. 12-18~19 기능 — 원본 [PLAN_IMPROVEMENT_TC §0~3-1](../plans/PLAN_IMPROVEMENT_TC_261218.md)
+## 4. 12-18~19 기능 — 원본 [PLAN_IMPROVEMENT_TC §0~3-1](../plans/roadmap/PLAN_IMPROVEMENT_TC_261218.md)
 | TC | 할 일 | 기대 |
 |---|---|---|
 | DRUG-C1 | "타이레놀 정보 알려줘" | 약 카드 + 답 아래 `connectdi.com` 칩 |
@@ -178,15 +178,15 @@
 |---|---|---|
 | MAP-13 | "강남 내과" | 심평원 회복이면 목록·지도(12-13 은 심평원 장애로 ❌) |
 | FB-2 | "광진구 병원"(심평원 실패 때) | 카카오 대체 목록·지도 |
-| MAP-12·17 | 인라인 지도 나머지(폰 폭·누르기) | [PLAN_INLINE_MAP_261213](../plans/PLAN_INLINE_MAP_261213.md) |
+| MAP-12·17 | 인라인 지도 나머지(폰 폭·누르기) | [PLAN_INLINE_MAP_261213](../plans/tools/PLAN_INLINE_MAP_261213.md) |
 
 원본 문서에 표가 있는 묶음(번호는 거기서):
-- 출처 미리보기 SRC-01~14 — [PLAN_SOURCE_PREVIEW_261215](../plans/PLAN_SOURCE_PREVIEW_261215.md)
+- 출처 미리보기 SRC-01~14 — [PLAN_SOURCE_PREVIEW_261215](../plans/search/PLAN_SOURCE_PREVIEW_261215.md)
 - ChatMessage 리팩토링 실기기(인용 팝오버·시트, 읽기·복사, 질문 길게 눌러 복사·수정, 이미지 확대) — [DEV_261217 §12](../logs/2026/12/DEV_261217.md)
-- 연구 질문 RS-01~06 — [PLAN_RESEARCH_SEARCH_261215](../plans/PLAN_RESEARCH_SEARCH_261215.md)
-- 첫 화면·사이드바 PC·모바일 — [PLAN_HOME_SIDEBAR_261215](../plans/PLAN_HOME_SIDEBAR_261215.md)
-- 결정 카드 남은 화면(테마·회전·저장, Fe·CsCl·CsPbBr₃) — [PLAN_CRYSTAL_VIZ_261211 §6](../plans/PLAN_CRYSTAL_VIZ_261211.md)
-- 고분자 반복 단위 — [PLAN_POLYMER_REPEAT_UNIT_261212 §8~9](../plans/PLAN_POLYMER_REPEAT_UNIT_261212.md)
+- 연구 질문 RS-01~06 — [PLAN_RESEARCH_SEARCH_261215](../plans/search/PLAN_RESEARCH_SEARCH_261215.md)
+- 첫 화면·사이드바 PC·모바일 — [PLAN_HOME_SIDEBAR_261215](../plans/ui/PLAN_HOME_SIDEBAR_261215.md)
+- 결정 카드 남은 화면(테마·회전·저장, Fe·CsCl·CsPbBr₃) — [PLAN_CRYSTAL_VIZ_261211 §6](../plans/viz/PLAN_CRYSTAL_VIZ_261211.md)
+- 고분자 반복 단위 — [PLAN_POLYMER_REPEAT_UNIT_261212 §8~9](../plans/viz/PLAN_POLYMER_REPEAT_UNIT_261212.md)
 
 ## 비용 어림(GPT-6 luna)
 §1 질문 TC 약 8개(검색 1) ≈ $0.03 · §3 약 20개 ≈ $0.06 · §4 약 15개(검색·논문 포함) ≈ $0.08. 회원 키로 사용자 계정에서 나간다.

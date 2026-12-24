@@ -1,6 +1,6 @@
 /**
  * 요청당 구조화 로그 하니스 — `npx tsx tests/test-turn-log.mts`
- * 계획: docs/plans/PLAN_TURN_LOG_261105.md §3 (보안 원칙 9번 — 하니스로 고정)
+ * 계획: docs/plans/platform/PLAN_TURN_LOG_261105.md §3 (보안 원칙 9번 — 하니스로 고정)
  *
  * 감시 대상: ① 블록 n/ok 판정 ② 열거값 밖 → "other" ③ 사용자 내용·주입 문자열이 출력에 없음 ④ 키 집합 고정
  */

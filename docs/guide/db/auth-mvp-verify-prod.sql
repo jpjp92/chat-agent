@@ -2,7 +2,7 @@
 -- 컷오버 검증 — PASS / FAIL (읽기 전용)
 --
 -- 대상: 프로덕션 gaomgqnpsjtabrvwnpad — auth-mvp-cutover-prod.sql **직후**
--- 관련: docs/plans/PLAN_AUTH_PROD_ROLLOUT_260719.md §1-5 · §3
+-- 관련: docs/plans/auth/PLAN_AUTH_PROD_ROLLOUT_260719.md §1-5 · §3
 --
 -- ── 왜 필요한가 ─────────────────────────────────────────────────────────────
 --

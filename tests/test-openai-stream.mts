@@ -5,7 +5,7 @@
  * ② `generateOpenAIChat`: onTextDelta 가 있을 때만 stream, 함수 도구가 있으면 followup 만 stream, 완성본은 인용 정리 그대로
  * ③ 디스패치: 조각은 미리보기로, generator 끝 완성본이 다를 때만 replaceText, 같으면 안 보냄, 미리보기 뒤 상태 표시 안 함
  * ④ 배선: generator·route(중지 때 미리보기 저장)·클라이언트(replaceText = 바꿔 끼우기)
- * (docs/plans/PLAN_STREAMING_ANSWER_261221.md)
+ * (docs/plans/models/PLAN_STREAMING_ANSWER_261221.md)
  */
 import fs from 'node:fs';
 import path from 'node:path';

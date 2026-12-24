@@ -1,6 +1,6 @@
 # DEV_261018_COMMENT_ARCHIVE — 소스 주석에서 옮긴 기록 원문
 
-> 날짜: 2026-10-18 · 근거: [DEV_261018 §15](DEV_261018.md#15-메모성-주석--로그-이전--이모지-제거) · 계획: [PLAN_CODE_HYGIENE_261018](../../../plans/PLAN_CODE_HYGIENE_261018.md)
+> 날짜: 2026-10-18 · 근거: [DEV_261018 §15](DEV_261018.md#15-메모성-주석--로그-이전--이모지-제거) · 계획: [PLAN_CODE_HYGIENE_261018](../../../plans/platform/PLAN_CODE_HYGIENE_261018.md)
 
 소스 주석 중 경위·측정·날짜가 섞인 **메모성 블록 318개**를 정의성 주석(지금 코드가 왜 이런지 + 근거 링크)으로 바꿨다. 아래는 바꾸기 전 원문 그대로다 — 이모지·날짜·측정 수치를 손대지 않았다.
 줄 번호는 정리 직전(같은 날 1차 정리 후, 커밋 전) 기준이라 지금 파일과 어긋날 수 있다. 파일 안에서 같은 위치의 주석을 찾으면 된다.
@@ -280,7 +280,7 @@
  * kordoc은 zlib·cfb 등 Node 내장 모듈을 쓰므로 nodejs 런타임 필수.
  * 한국 Supabase Storage와의 download leg 지연 방지를 위해 서울 리전 고정(chat/showtimes와 동일).
  *
- * 설계: docs/plans/PLAN_KORDOC_INTEGRATION_260620.md §3 (4MB 임계값 라우팅).
+ * 설계: docs/plans/tools/PLAN_KORDOC_INTEGRATION_260620.md §3 (4MB 임계값 라우팅).
  */
 ```
 
@@ -668,7 +668,7 @@
  *   - 판단할 수 없는 오류도 401 — 인증 확인이 목적이라 모르면 거부한다(원문은 서버 로그)
  *
  * 반환한 userId 는 DB 가 검증한 `profiles.id` 라 인가에 써도 된다(userIdFromToken 과 다르다).
- * 설계: docs/plans/PLAN_PUBLIC_ROUTE_AUTH_261017.md §4-1
+ * 설계: docs/plans/auth/PLAN_PUBLIC_ROUTE_AUTH_261017.md §4-1
  */
 ```
 
@@ -1700,7 +1700,7 @@
 ```text
 // ============================================================
 // 검색 필요 판정 (general 인텐트만)
-//   기획: docs/plans/PLAN_LATENCY_SEARCH_ROUTING.md (4-1, 4-2, 6-3, 9-2)
+//   기획: docs/plans/search/PLAN_LATENCY_SEARCH_ROUTING.md (4-1, 4-2, 6-3, 9-2)
 //   검증: scripts/test-search-rules.mjs (단일턴 22/22, OFF→ON FP 0, 멀티턴 가드 4/4)
 //   ※ 아래 정규식은 위 테스트 프로토타입과 동일하게 유지할 것 (변경 시 테스트 동기화).
 //   ※ rule은 lite(router LLM) fallback·fast-path용. 다국어 회색지대는 lite가 처리하므로
@@ -1857,7 +1857,7 @@
  * 손대면 언어가 조용히 영어로 폴백됐다. 이제 langName이 그래프까지 전달되므로 역추출을 없애고
  * 이 모듈 하나만 참조한다.
  *
- * 클라이언트 i18n(컴포넌트 문자열)은 별개 계층이다 — docs/plans/PLAN_I18N_CLEANUP_260602.md
+ * 클라이언트 i18n(컴포넌트 문자열)은 별개 계층이다 — docs/plans/ui/PLAN_I18N_CLEANUP_260602.md
  */
 ```
 
@@ -2506,7 +2506,7 @@
 /**
  * Google Search 게이트 — SDK 경로에서 grounding 을 켤지 정한다.
  *
- * 구조: 증거(Signal) → 정책(Policy) 2단 분리. 기획 docs/plans/PLAN_SEARCH_POLICY_260815.md
+ * 구조: 증거(Signal) → 정책(Policy) 2단 분리. 기획 docs/plans/search/PLAN_SEARCH_POLICY_260815.md
  *
  * 이전에는 게이트들이 `useGoogleSearch` boolean을 순차적으로 덮어썼고, 우선순위가
  * if문의 물리적 배치 순서로만 존재했다. 그래서 휴리스틱 추측(멀티턴 가드)이 사용자의
@@ -3156,7 +3156,7 @@
 /**
  * Search Policy — 증거(Signal) → 정책(Policy) 2단 분리.
  *
- * 기획: docs/plans/PLAN_SEARCH_POLICY_260815.md
+ * 기획: docs/plans/search/PLAN_SEARCH_POLICY_260815.md
  * 진단: docs/logs/2026/08/DEV_260815.md
  *
  * 왜 이게 필요한가:
