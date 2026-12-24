@@ -2,7 +2,7 @@ import { AgentStateType } from "../state";
 import type { DowngradeBy, RetryReason } from '../turn-log';
 import { GoogleGenAI } from "@google/genai";
 import { getNextApiKey, getRoleApiKey, markKeyInvalid, isPaidKey, API_KEYS } from "../../config";
-import { DEFAULT_CHAT_MODEL, SERVER_MODELS, ROLE_MODEL, modelCaps, isThreeXFlash, roleGenConfig, usesThinkingLevel } from "../../models";
+import { DEFAULT_CHAT_MODEL, SERVER_MODELS, ROLE_MODEL, modelCaps, isThreeXFlash, roleGenConfig, usesThinkingLevel, searchModelFor } from "../../models";
 import { AIMessage, HumanMessage } from "@langchain/core/messages";
 import { type LangName, DEFAULT_LANG_NAME } from "../lang";
 import { buildSdkContents } from "./sdk-contents";
@@ -430,13 +430,15 @@ export const createGeneratorNode = (
                     // 재시도 키 로테이션(sdkApiKey)은 그대로 두고 이 시도의 호출만 바꾼다.
                     const roleKey = effectiveModel === ROLE_MODEL && !isPaidKey(sdkApiKey) ? getRoleApiKey() : null;
                     const callGenai = roleKey && roleKey !== sdkApiKey ? new GoogleGenAI({ apiKey: roleKey }) : genai;
+                    // 역할 모델도 무료 키로는 검색이 429 — 유료 키가 쿨다운이라 위 roleKey 까지 무료면 2.5 Flash-Lite 로 찾는다
+                    const searchModel = searchModelFor(SEARCH_FALLBACK_MODEL, isPaidKey(roleKey ?? sdkApiKey));
                     if (useGoogleSearch && needsSearchFallback) {
-                        console.log('[LangGraph]', resolvedModel, '+ Google Search → falling back to', SEARCH_FALLBACK_MODEL, 'for grounding');
+                        console.log('[LangGraph]', resolvedModel, '+ Google Search → falling back to', searchModel, 'for grounding');
                     }
                     if (pinMedia) {
                         console.log('[LangGraph] Image/video turn → pinning to', SEARCH_FALLBACK_MODEL, '(free-tier', resolvedModel, 'multimodal exceeds 60s cap)');
                     }
-                    turnMeta({ provider: 'gemini', model: effectiveModel, search: useGoogleSearch, searchBy,
+                    turnMeta({ provider: 'gemini', model: useGoogleSearch && needsSearchFallback ? searchModel : effectiveModel, search: useGoogleSearch, searchBy,
                         downgradeBy: unavailableDowngrade ? 'unavailable' : (useGoogleSearch && needsSearchFallback) ? 'search' : pinMedia ? 'media' : pinBy });
                     console.log('[LangGraph] Starting SDK stream | model:', effectiveModel, '| useGoogleSearch:', useGoogleSearch, '| maxTokens:', effectiveMaxTokens, '| contentsLen:', sdkContents.length);
 
@@ -450,10 +452,11 @@ export const createGeneratorNode = (
                     // sampling 을 보낼지는 계열이 아니라 측정표로 — 3.5 Flash-Lite 는 3.x 계열 목록 밖이지만 레벨 모델이다
                     const levelModel = usesThinkingLevel(effectiveModel);
                     // 역할 모델 재호출(검색 강등·MALFORMED 재시도) 생성 설정 — 2.5 였다면 sampling + budget 0
-                    const searchFallbackGen = roleGenConfig(SEARCH_FALLBACK_MODEL, {
+                    const fallbackGen = (model: string) => roleGenConfig(model, {
                         level: state.intent === 'medical_qa' ? 'medium' : undefined,
                         sampling: { temperature: 0.2, topP: 0.8, topK: 40 },
                     });
+                    const searchFallbackGen = fallbackGen(SEARCH_FALLBACK_MODEL);
                     const thinkingConfig = resolveThinkingConfig({
                         model: effectiveModel, isYoutubeRequest, hasVideoData, hasUrlContent, isMediaTurn, intent: state.intent,
                     });
@@ -464,7 +467,7 @@ export const createGeneratorNode = (
                         console.log('[LangGraph] Grounding via 2.5 single-pass (Stage2 3.5 synthesis removed)');
 
                         const stage1Response = await callGemini('stage1', callGenai.models, {
-                            model: SEARCH_FALLBACK_MODEL,
+                            model: searchModel,
                             contents: modelContents,
                             config: {
                                 abortSignal: attemptSignal,
@@ -472,7 +475,7 @@ export const createGeneratorNode = (
                                 tools: [{ googleSearch: {} }],
                                 maxOutputTokens: effectiveMaxTokens,
                                 // medical_qa 는 `medium`(3.5 Flash-Lite `low` 는 생각 0 → 응급 신호 누락), 그 외 최저 — §8-4·§8-5
-                                ...searchFallbackGen,
+                                ...fallbackGen(searchModel),
                             }
                         }, sdkAttempt, retryWhy);
 
@@ -493,16 +496,17 @@ export const createGeneratorNode = (
                         if (!stage1Text) {
                             console.warn('[LangGraph] Grounding stage1 empty — retrying once with next key');
                             const s1RetryKey = getNextApiKey() ?? sdkApiKey;
+                            const s1RetryModel = searchModelFor(SEARCH_FALLBACK_MODEL, isPaidKey(s1RetryKey));
                             noteRetry('empty');
                             const s1Retry = await callGemini('stage1_retry', new GoogleGenAI({ apiKey: s1RetryKey }).models, {
-                                model: SEARCH_FALLBACK_MODEL,
+                                model: s1RetryModel,
                                 contents: modelContents,
                                 config: {
                                     abortSignal: attemptSignal,
                                     systemInstruction: googleProviderInstruction,
                                     tools: [{ googleSearch: {} }],
                                     maxOutputTokens: effectiveMaxTokens,
-                                    ...searchFallbackGen,
+                                    ...fallbackGen(s1RetryModel),
                                 }
                             }, sdkAttempt, 'empty');
                             const s1rParts = s1Retry.candidates?.[0]?.content?.parts ?? [];
@@ -646,7 +650,7 @@ export const createGeneratorNode = (
                     if (responseText && TOOL_CODE_RE.test(responseText)) {
                         console.warn('[LangGraph] tool_code hallucination detected — retrying with Google Search grounding');
                         try {
-                            const groundModel = needsSearchFallback ? SEARCH_FALLBACK_MODEL : effectiveModel;
+                            const groundModel = needsSearchFallback ? searchModel : effectiveModel;
                             turnMeta({ model: groundModel, search: true, ...(needsSearchFallback ? { downgradeBy: 'search' as const } : {}) });
                             noteRetry('tool_code');
                             const groundRetry = await callGemini('ground_retry', callGenai.models, {

@@ -12,8 +12,9 @@ import {
     isDailyQuotaError,
     markKeyDailyExhausted,
     markKeyRateLimited,
+    isPaidKey,
 } from "../config";
-import { ROLE_MODEL, roleGenConfig } from "../models";
+import { ROLE_MODEL, roleGenConfig, searchModelFor } from "../models";
 import { searchWebTool } from "./tools";
 import {
     buildDrugFallbackInstruction,
@@ -87,12 +88,13 @@ async function searchDrugViaGoogleSearch(drugName: string, prompt: string = REFE
 
         try {
             const genai = new GoogleGenAI({ apiKey });
+            const model = searchModelFor(DRUG_SEARCH_MODEL, isPaidKey(apiKey));
             const response = await genai.models.generateContent({
-                model: DRUG_SEARCH_MODEL,
+                model,
                 contents: [{ role: 'user', parts: [{ text: prompt }] }],
                 config: {
                     tools: [{ googleSearch: {} }],
-                    ...roleGenConfig(DRUG_SEARCH_MODEL, { sampling: { temperature: 0.1 } }),
+                    ...roleGenConfig(model, { sampling: { temperature: 0.1 } }),
                 },
             });
             const text = response.text?.trim();

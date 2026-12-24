@@ -10,6 +10,7 @@
  *
  * config.ts 는 `server-only` 라 react-server 조건으로 자기 자신을 다시 띄운다. 네트워크 호출 없음.
  */
+import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 if (!process.env.__KEY_TIER_CHILD) {
@@ -28,7 +29,7 @@ for (const k of Object.keys(process.env)) if (/^API_KEY\d+$/.test(k) && !['API_K
 
 const { getNextApiKey, markKeyRateLimited, isPaidKey } = await import('../server/config.js');
 const { runWithKeyTier } = await import('../server/key-tier.js');
-const { modelCaps } = await import('../server/models.js');
+const { modelCaps, searchModelFor } = await import('../server/models.js');
 
 let fail = 0;
 const check = (name: string, ok: boolean, detail = '') => {
@@ -74,6 +75,14 @@ const caps = modelCaps('gemini-3.6-flash');
 const searchFallbackFor = (k: string) => (!caps.freeTierSearch && !isPaidKey(k)) || !caps.groundingReliable;
 check('유료 키 + 3.6 검색은 강등하지 않는다', searchFallbackFor('paid-y') === false);
 check('무료 키 + 3.6 검색은 2.5 로 강등', searchFallbackFor('free-a') === true);
+check('🔴 무료 키 검색은 2.5 Flash-Lite 로, 유료 키는 그대로', ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].every(m => searchModelFor(m, false) === 'gemini-2.5-flash-lite' && searchModelFor(m, true) === m));
+{
+    const src = (p: string) => readFileSync(new URL(`../server/agent/${p}`, import.meta.url), 'utf8');
+    const gen = src('nodes/generator.ts');
+    check('일반 채팅·약 정보·연구 동향의 검색이 키를 보고 모델을 고른다', (gen.match(/searchModelFor\(SEARCH_FALLBACK_MODEL, isPaidKey\(/g) ?? []).length === 2
+        && ['trend-web-search.ts', 'drug-info-tool.ts'].every(p => /searchModelFor\([^)]*, isPaidKey\(apiKey\)\)/.test(src(p))));
+    check('🔴 알약 후보 검색은 무료 키면 건너뛴다(낮은 모델의 오답이 위험)', /!caps\.freeTierSearch && !isPaidKey\(apiKey\)/.test(src('pill-web-search.ts')) && !src('pill-web-search.ts').includes('searchModelFor'));
+}
 check('2.5 는 키와 무관하게 강등 대상 아님', !(!modelCaps('gemini-2.5-flash').freeTierSearch || !modelCaps('gemini-2.5-flash').groundingReliable));
 
 console.log(fail ? `\n❌ ${fail}건 실패` : '\n✅ key-tier 계약 전부 통과');

@@ -7,7 +7,7 @@
  */
 import { GoogleGenAI } from '@google/genai';
 import { getNextApiKey, isPaidKey } from '../config';
-import { modelCaps, roleGenConfig } from '../models';
+import { modelCaps, roleGenConfig, searchModelFor } from '../models';
 import { withTurnAbort } from '../turn-abort';
 import { applyGeminiCitations } from './gemini-citations';
 import { TREND_MONTHS, type TrendWeb } from './trend-research';
@@ -24,22 +24,23 @@ const buildPrompt = (topic: string, question: string, today: string): string =>
 export async function trendWebSearch(args: { topic: string; question: string; model: string; today: string }): Promise<TrendWeb | null> {
     const startedAt = Date.now();
     const apiKey = getNextApiKey();
-    const caps = modelCaps(args.model);
-    if (!apiKey || (!caps.freeTierSearch && !isPaidKey(apiKey)) || !caps.groundingReliable) return null;
+    if (!apiKey) return null;
+    const model = searchModelFor(args.model, isPaidKey(apiKey));
+    if (!modelCaps(model).groundingReliable) return null;
     try {
         const res = await new GoogleGenAI({ apiKey }).models.generateContent({
-            model: args.model,
+            model,
             contents: [{ role: 'user', parts: [{ text: buildPrompt(args.topic, args.question, args.today) }] }],
-            config: { tools: [{ googleSearch: {} }], maxOutputTokens: 4096, abortSignal: withTurnAbort(AbortSignal.timeout(TREND_WEB_TIMEOUT_MS)), ...roleGenConfig(args.model) },
+            config: { tools: [{ googleSearch: {} }], maxOutputTokens: 4096, abortSignal: withTurnAbort(AbortSignal.timeout(TREND_WEB_TIMEOUT_MS)), ...roleGenConfig(model) },
         });
         const cited = applyGeminiCitations(res.text ?? '', (res as any).candidates?.[0]?.groundingMetadata);
         const refs = cited.sources.filter(s => s.citationNumber).sort((a, b) => a.citationNumber! - b.citationNumber!);
-        console.log(`[trend-web] ${args.model} ${Date.now() - startedAt}ms refs=${refs.length}`);
+        console.log(`[trend-web] ${model} ${Date.now() - startedAt}ms refs=${refs.length}`);
         // 번호가 하나도 안 붙은 글은 근거를 댈 수 없다 — 쓰지 않는다
         if (!refs.length) return null;
         return { text: cited.text.replace(/\[(\d+)\]\(https?:\/\/[^)\s]+\)/g, '[$1]').trim(), refs: refs.map(({ title, uri }) => ({ title, uri })) };
     } catch (error: any) {
-        console.warn(`[trend-web] 실패 ${args.model} ${Date.now() - startedAt}ms`, error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'timeout' : error?.status ?? 'error');
+        console.warn(`[trend-web] 실패 ${model} ${Date.now() - startedAt}ms`, error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'timeout' : error?.status ?? 'error');
         return null;
     }
 }
