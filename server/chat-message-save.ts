@@ -16,6 +16,15 @@ const CODE_RE = /^(?:[0-9A-Z]{5}|PGRST\d{3})$/;
 export const dbErrorCode = (error: { code?: unknown } | null | undefined) =>
     typeof error?.code === 'string' && CODE_RE.test(error.code) ? error.code : 'db_error_unknown';
 
+type Insert = (row: Record<string, unknown>) => PromiseLike<InsertResult>;
+/** `end_state` 열이 아직 없는 DB(chat-messages-end-state.sql 전)면 그 칸만 빼고 다시 넣는다 — 표시보다 답 저장이 먼저다 */
+export const withOptionalEndState = (insert: Insert): Insert => async (row) => {
+    const res = await insert(row);
+    if (!('end_state' in row) || (res.error?.code !== 'PGRST204' && res.error?.code !== '42703')) return res;
+    const { end_state: _dropped, ...rest } = row;
+    return insert(rest);
+};
+
 export const createMessageSaver = (opts: {
     traceId: string;
     insert: (row: Record<string, unknown>) => PromiseLike<InsertResult>;

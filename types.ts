@@ -47,6 +47,7 @@ export interface Message {
   groundingSources?: GroundingSource[];
   /** 이번 턴 논문 목록(번호 순) — 카드보다 먼저 와 글이 나오는 동안에도 `[n]` 이 칩으로 보인다. 저장하지 않는다(카드에 있다) */
   paperRefs?: { title: string; url: string }[];
+  /** 끝까지 오지 않은 답(길이 한도·연결 끊김, 저장된 대화는 중지한 답 포함) */
   isCutOff?: boolean;
   // 사용자가 응답 중지(■)로 끊은 답 — 받은 데까지만 있다
   isStopped?: boolean;

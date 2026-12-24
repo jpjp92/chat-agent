@@ -26,6 +26,7 @@ import { getLocalFunctionTool } from "../local-tool-registry";
 import { withExplicitSearchFollowup, shouldDropImageForSearch } from "../search-signals";
 import { emitStatus } from "../status-event";
 import { traceGemini } from '../tracing';
+import { geminiCutOff, type CutOff } from '../cut-off';
 import { isTurnAborted, withTurnAbort } from "../../turn-abort";
 
 // SDK 호출 1회(attempt)당 상한 — 행 감지 UX 가드. 일반 텍스트 턴이 25s 넘게 무응답이면
@@ -56,7 +57,14 @@ export const createGeneratorNode = (
     const generate = async (state: AgentStateType): Promise<any> => {
         // [turn] 로그용 내부 이벤트 — 디스패치가 상태에만 담고 클라이언트로 보내지 않는다(stream-dispatch trackingEvent).
         // 값은 열거값·모델 ID 만. 여러 번 보내면 뒤 값이 이긴다(폴백·재시도가 모델을 바꾼다)
-        const turnMeta = (meta: { provider?: 'gemini' | 'openai'; model?: string; search?: boolean; searchBy?: string; downgradeBy?: DowngradeBy }) => { if (sendEvent) sendEvent({ turnMeta: meta }); };
+        const turnMeta = (meta: { provider?: 'gemini' | 'openai'; model?: string; search?: boolean; searchBy?: string; downgradeBy?: DowngradeBy; cutOff?: CutOff }) => { if (sendEvent) sendEvent({ turnMeta: meta }); };
+        // 마지막 호출의 종료 사유 — 재시도·폴백 가운데 답을 낸 호출이 마지막이다
+        let lastFinish: unknown;
+        const callGemini: typeof traceGemini = async (...args) => {
+            const res = await traceGemini(...args);
+            lastFinish = (res as { candidates?: { finishReason?: unknown }[] })?.candidates?.[0]?.finishReason;
+            return res;
+        };
         // 재시도·강등 사유 — [turn].retryReasons 로 모이고(디스패치), 다음 호출 span 의 retry_reason 이 된다
         let retryWhy: RetryReason | undefined;
         const noteRetry = (r: RetryReason) => { retryWhy = r; if (sendEvent) sendEvent({ turnRetry: r }); };
@@ -269,6 +277,7 @@ export const createGeneratorNode = (
                 console.warn(`[LangGraph] OpenAI PDF fetch failed — retrying this turn on ${ROLE_MODEL}`);
                 return generate({ ...state, model: ROLE_MODEL });
             }
+            turnMeta({ cutOff: result.cutOff });
             // 종합 단계 검색은 모델이 골라 하므로 실제로 했는지는 출처로 안다
             if (functionTool?.followupWebSearch) turnMeta({ search: result.sources.length > 0 });
             // 조각은 위 onTextDelta 로 미리보기만 나갔다. 저장·최종 본문은 route 의
@@ -448,7 +457,7 @@ export const createGeneratorNode = (
                     if (useGoogleSearch && needsSearchFallback) {
                         console.log('[LangGraph] Grounding via 2.5 single-pass (Stage2 3.5 synthesis removed)');
 
-                        const stage1Response = await traceGemini('stage1', callGenai.models, {
+                        const stage1Response = await callGemini('stage1', callGenai.models, {
                             model: SEARCH_FALLBACK_MODEL,
                             contents: modelContents,
                             config: {
@@ -479,7 +488,7 @@ export const createGeneratorNode = (
                             console.warn('[LangGraph] Grounding stage1 empty — retrying once with next key');
                             const s1RetryKey = getNextApiKey() ?? sdkApiKey;
                             noteRetry('empty');
-                            const s1Retry = await traceGemini('stage1_retry', new GoogleGenAI({ apiKey: s1RetryKey }).models, {
+                            const s1Retry = await callGemini('stage1_retry', new GoogleGenAI({ apiKey: s1RetryKey }).models, {
                                 model: SEARCH_FALLBACK_MODEL,
                                 contents: modelContents,
                                 config: {
@@ -512,7 +521,7 @@ export const createGeneratorNode = (
                     } else {
                         // thinkingLevel 이 사고 예산을 다 쓰면 thought 파트만 오고 텍스트가 빈다.
                         // 포기하기 전에 "minimal" 로 한 번 재시도한다.
-                        let singlePassResponse = await traceGemini('single', callGenai.models, {
+                        let singlePassResponse = await callGemini('single', callGenai.models, {
                             model: effectiveModel,
                             contents: modelContents,
                             config: {
@@ -542,7 +551,7 @@ export const createGeneratorNode = (
                             const thoughtOnlyParts = singleParts.filter((p: any) => p.thought).length;
                             console.warn('[LangGraph] Empty response - finishReason:', finishReason, '| thoughtParts:', thoughtOnlyParts, '| thinkingLevel:', (thinkingConfig as any).thinkingLevel, `— retrying with thinkingLevel=${retryLevel}`);
                             noteRetry('empty');
-                            singlePassResponse = await traceGemini('single_retry', callGenai.models, {
+                            singlePassResponse = await callGemini('single_retry', callGenai.models, {
                                 model: effectiveModel,
                                 contents: modelContents,
                                 config: {
@@ -587,7 +596,7 @@ export const createGeneratorNode = (
                                 console.warn('[LangGraph] MALFORMED_FUNCTION_CALL on', effectiveModel, '— retrying on', SEARCH_FALLBACK_MODEL);
                                 turnMeta({ model: SEARCH_FALLBACK_MODEL, downgradeBy: 'malformed' });
                                 noteRetry('malformed_call');
-                                const mfRetry = await traceGemini('malformed_retry', callGenai.models, {
+                                const mfRetry = await callGemini('malformed_retry', callGenai.models, {
                                     model: SEARCH_FALLBACK_MODEL,
                                     contents: modelContents,
                                     config: {
@@ -634,7 +643,7 @@ export const createGeneratorNode = (
                             const groundModel = needsSearchFallback ? SEARCH_FALLBACK_MODEL : effectiveModel;
                             turnMeta({ model: groundModel, search: true, ...(needsSearchFallback ? { downgradeBy: 'search' as const } : {}) });
                             noteRetry('tool_code');
-                            const groundRetry = await traceGemini('ground_retry', callGenai.models, {
+                            const groundRetry = await callGemini('ground_retry', callGenai.models, {
                                 model: groundModel,
                                 contents: modelContents,
                                 config: {
@@ -676,6 +685,7 @@ export const createGeneratorNode = (
                         console.log(`[LangGraph] Grounding sources: ${groundingSources.length}`);
                     }
 
+                    turnMeta({ cutOff: geminiCutOff(lastFinish) });
                     sdkSuccess = true;
                     const aiMsg = new AIMessage(responseText);
                     return { messages: [aiMsg], groundingSources };
@@ -684,7 +694,7 @@ export const createGeneratorNode = (
                     // 이미 클라이언트로 텍스트를 보냈으면 재시도하지 않는다 — 출력이 중복된다
                     if (responseText) {
                         console.warn('[LangGraph] Error after partial stream (err:', err?.status, ') — returning partial response to avoid duplication');
-                        if (sendEvent) sendEvent({ cutOff: true });
+                        turnMeta({ cutOff: 'stream' });
                         sdkSuccess = true;
                         return { messages: [new AIMessage(responseText)], groundingSources };
                     }
@@ -801,7 +811,7 @@ export const createGeneratorNode = (
                 }
                 turnMeta({ provider: 'gemini', model: SERVER_MODELS.FLASH_3_5 });
                 noteRetry('primary_failed');
-                const fbResponse = await traceGemini('fallback', fbGenai.models, {
+                const fbResponse = await callGemini('fallback', fbGenai.models, {
                     model: SERVER_MODELS.FLASH_3_5,
                     contents: fbContents,
                     config: {
@@ -817,6 +827,7 @@ export const createGeneratorNode = (
                 const fbText = fbResponse.text ?? '';
                 if (fbText) {
                     console.log('[LangGraph] YouTube 3.5-flash fallback succeeded');
+                    turnMeta({ cutOff: geminiCutOff(lastFinish) });
                     if (sendEvent) sendEvent({ text: fbText });
                     sdkSuccess = true;
                     return { messages: [new AIMessage(fbText)] };
@@ -831,7 +842,7 @@ export const createGeneratorNode = (
         // 도구 경로 — 검색은 도구 내부 판단이라 게이트 판정이 없다. SDK 실패 폴백이면 위 값이 남되 모델만 갱신
         if (useLangChain) turnMeta({ provider: 'gemini', model: resolvedModel, search: false, searchBy: 'none' });
         else turnMeta({ model: resolvedModel });
-        return await runLangChainPath({
+        const out = await runLangChainPath({
             state,
             finalInstruction: trendTurn ? finalInstruction + buildTrendInstruction('gemini') : finalInstruction,
             resolvedModel,
@@ -847,6 +858,9 @@ export const createGeneratorNode = (
             onWebRefs: refs => { turnMeta({ search: true, searchBy: 'router-llm' }); if (sendEvent) sendEvent({ webRefs: refs }); },
             onModel: (model, downgradeBy) => turnMeta({ model, downgradeBy }),
         });
+        // 도구를 부른 첫 호출 뒤 종합 호출이 다시 온다 — 끊기지 않았으면 비워 앞 값을 지운다
+        turnMeta({ cutOff: geminiCutOff((out?.messages?.at?.(-1) as { response_metadata?: { finishReason?: unknown } } | undefined)?.response_metadata?.finishReason) });
+        return out;
     };
     return generate;
 };

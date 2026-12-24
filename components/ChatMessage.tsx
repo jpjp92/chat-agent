@@ -63,10 +63,10 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
   const mt = i18n_menu[language] || i18n_menu.ko;
 
   const i18n = {
-    ko: { stopped: '응답을 중지했습니다', pdf: 'PDF 문서', attachment: '첨부파일', analyzing: '분석 중...', readAloud: '소리 내어 읽기', stopReading: '읽기 중지', preparingAudio: '음성 준비 중...' },
-    en: { stopped: 'Response stopped', pdf: 'PDF Document', attachment: 'Attachment', analyzing: 'Analyzing...', readAloud: 'Read aloud', stopReading: 'Stop reading', preparingAudio: 'Preparing audio...' },
-    es: { stopped: 'Respuesta detenida', pdf: 'Documento PDF', attachment: 'Adjunto', analyzing: 'Analizando...', readAloud: 'Leer en voz alta', stopReading: 'Detener lectura', preparingAudio: 'Preparando audio...' },
-    fr: { stopped: 'Réponse arrêtée', pdf: 'Document PDF', attachment: 'Pièce jointe', analyzing: 'Analyse...', readAloud: 'Lire à voix haute', stopReading: 'Arrêter la lecture', preparingAudio: "Préparation de l'audio..." }
+    ko: { stopped: '응답을 중지했습니다', cutOff: '중간에 멈춘 답 · “이어서”라고 보내면 계속합니다', pdf: 'PDF 문서', attachment: '첨부파일', analyzing: '분석 중...', readAloud: '소리 내어 읽기', stopReading: '읽기 중지', preparingAudio: '음성 준비 중...' },
+    en: { stopped: 'Response stopped', cutOff: 'Stopped partway · Send “continue” to resume', pdf: 'PDF Document', attachment: 'Attachment', analyzing: 'Analyzing...', readAloud: 'Read aloud', stopReading: 'Stop reading', preparingAudio: 'Preparing audio...' },
+    es: { stopped: 'Respuesta detenida', cutOff: 'Respuesta a medias · Envíe “continúa”', pdf: 'Documento PDF', attachment: 'Adjunto', analyzing: 'Analizando...', readAloud: 'Leer en voz alta', stopReading: 'Detener lectura', preparingAudio: 'Preparando audio...' },
+    fr: { stopped: 'Réponse arrêtée', cutOff: 'Réponse interrompue · Envoyez « continue »', pdf: 'Document PDF', attachment: 'Pièce jointe', analyzing: 'Analyse...', readAloud: 'Lire à voix haute', stopReading: 'Arrêter la lecture', preparingAudio: "Préparation de l'audio..." }
   };
 
   const t = i18n[language] || i18n.ko;
@@ -276,9 +276,9 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
           )}
 
           {!isUser && message.isCutOff && (
-            <div className="mt-3 flex items-center gap-1.5 text-xs text-amber-400/80 animate-in fade-in">
+            <div className="mt-3 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300/90 animate-in fade-in">
               <i className="fa-solid fa-triangle-exclamation text-[10px]" />
-              <span>응답이 불완전할 수 있습니다</span>
+              <span>{t.cutOff}</span>
             </div>
           )}
         </div>
