@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { LOGO_AVATAR } from '../src/lib/avatar';
 import type { Language, UserProfile } from '../types';
 
 interface SidebarAccountProps {
@@ -28,8 +29,16 @@ function Avatar({ src, name, className }: { src?: string; name: string; classNam
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   if (!src || failedSrc === src) {
     return (
-      <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-indigo-500 font-semibold text-white dark:bg-indigo-400/80`}>
+      <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-gradient-to-br from-indigo-500 to-violet-500 font-semibold text-white`}>
         {(name.trim()[0] ?? '?').toUpperCase()}
+      </span>
+    );
+  }
+  if (src === LOGO_AVATAR) {
+    // 앱 아이콘의 거의 검은 원은 라이트·다크 어느 쪽 배경과도 어긋났다 — 사이드바와 같은 계열의 옅은 원 위에 심볼만
+    return (
+      <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-gradient-to-br from-white to-indigo-100 ring-1 ring-inset ring-indigo-200 dark:from-[#2c3a6b] dark:to-[#232d52] dark:ring-indigo-300/30`}>
+        <img src={src} alt="" onError={() => setFailedSrc(src)} className="h-3/4 w-3/4 object-contain" />
       </span>
     );
   }

@@ -11,6 +11,7 @@ import LoadingScreen from './components/LoadingScreen';
 import WelcomeMessage from './components/WelcomeMessage';
 import SuggestChips from './components/SuggestChips';
 import ChatArea from './components/ChatArea';
+import { LOGO_AVATAR } from './src/lib/avatar';
 import { UserProfile, Language, MessageAttachment } from './types';
 import { useAuthSession } from './src/hooks/useAuthSession';
 import { consumeOAuthError, getSupabaseClient } from './lib/supabase/client';
@@ -137,7 +138,7 @@ const App: React.FC = () => {
 
   const [userProfile, setUserProfile] = useState<UserProfile>({
     name: 'User',
-    avatarUrl: '/icon-192-maskable.png' // 로그인 전 — 앱 아이콘. 외부 아이콘 서비스를 쓰면 방문자 IP 가 그쪽으로 간다
+    avatarUrl: LOGO_AVATAR // 로그인 전 — AXVI 심볼. 외부 아이콘 서비스를 쓰면 방문자 IP 가 그쪽으로 간다
   });
 
   const { currentUser, isAuthLoading, isSigningOut, updateProfile, signInWithGoogle, signInGoogleIdToken, signInWithKakao, signOut, hydratedUserProfile } = useAuthSession();
