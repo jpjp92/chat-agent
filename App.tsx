@@ -268,6 +268,7 @@ const App: React.FC = () => {
 
   const {
     isTyping,
+    pendingMessage,
     loadingStatus,
     editingMessageContent,
     handleEditMessage,
@@ -281,13 +282,22 @@ const App: React.FC = () => {
     currentUser,
     language,
     selectedModel,
-    onError: (message) => showToast(message, 'error'),
+    onError: (message, unsent) => {
+      showToast(message, 'error');
+      if (unsent) setPrefill({ text: unsent, ts: Date.now() });
+    },
     onQuota: (family, content) => {
       setPrefill({ text: content, ts: Date.now() });
       void refreshQuota().then(left => showToast(quotaMessage(family, family === 'gemini' ? left?.gpt : left?.gemini), 'info'));
     },
     onAuthRequired: (content) => askLogin(content),
   });
+
+  // 말풍선 코드(마크다운·수식)를 홈에서 한가할 때 미리 받는다 — 첫 질문 뒤에 받으면 질문이 늦게 그려진다
+  useEffect(() => {
+    const id = setTimeout(() => { void import('./components/ChatMessage'); }, 1500);
+    return () => clearTimeout(id);
+  }, []);
 
   // 로그인 때·답이 끝날 때 남은 횟수를 다시 읽는다
   useEffect(() => {
@@ -409,7 +419,9 @@ const App: React.FC = () => {
     return <LoadingScreen message={outMsg} />;
   }
 
-  const isWelcome = !currentSession || currentSession.messages.length === 0;
+  // 새 대화를 만드는 동안엔 보낸 질문을 먼저 보인다. 그사이 다른 대화를 열었으면 그 대화가 우선
+  const shownMessages = currentSession?.messages ?? (pendingMessage && !currentSessionId ? [pendingMessage] : []);
+  const isWelcome = shownMessages.length === 0;
 
   return (
     <div
@@ -543,7 +555,7 @@ const App: React.FC = () => {
                 </div>
               ) : (
                 <ChatArea
-                  messages={currentSession?.messages || []}
+                  messages={shownMessages}
                   userProfile={userProfile}
                   language={language}
                   isTyping={isTyping}

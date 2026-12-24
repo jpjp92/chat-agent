@@ -125,7 +125,8 @@ interface UseChatStreamOptions {
   currentUser: SupabaseUser | null;
   language: Language;
   selectedModel: ChatModelId;
-  onError: (message: string) => void;
+  /** `unsent` — 대화를 만들지 못해 보내지 못한 질문(입력칸에 되돌린다) */
+  onError: (message: string, unsent?: string) => void;
   /** 게스트 메시지 한도 초과 — 에러 토스트 대신 로그인 유도를 띄운다. */
   /** 오늘 이 계열 한도를 다 씀 — 보낸 질문은 화면에서 거두고 돌려준다(입력칸에 되살리게) */
   onQuota?: (family: ChatFamily, content: string) => void;
@@ -175,6 +176,8 @@ export const useChatStream = ({
   onAuthRequired,
 }: UseChatStreamOptions) => {
   const [isTyping, setIsTyping] = useState(false);
+  /** 새 대화의 첫 질문 — 대화가 만들어지기 전까지 화면에만 둔다(같은 id 로 대화에 들어가 이어진다) */
+  const [pendingMessage, setPendingMessage] = useState<Message | null>(null);
   const [loadingStatus, setLoadingStatus] = useState<string | null>(null);
   const [editingMessageContent, setEditingMessageContent] = useState<string | undefined>(undefined);
   // 지금 보내는 턴의 응답 중지(■) — 보낼 때마다 새로, 끝나면 비운다
@@ -222,11 +225,14 @@ export const useChatStream = ({
       // 세션 소유자는 서버가 Bearer 토큰으로 정한다. 로그인 전이면 로그인 창으로(App 이 먼저 막지만 한 번 더)
       if (!currentUser?.id) { onAuthRequired?.(content); return; }
       setIsTyping(true);
+      // 대화 행을 만드는 왕복(보통 0.3초, 함수가 깨어날 땐 1초 넘게)을 기다리지 않고 질문과 오브를 바로 그린다
+      setPendingMessage(userMessage);
       try {
         const { session, error } = await createSession();
         if (error || !session) {
+          setPendingMessage(null);
           setIsTyping(false);
-          onError(error || 'Failed to create session');
+          onError(error || 'Failed to create session', content);
           return;
         }
 
@@ -238,6 +244,7 @@ export const useChatStream = ({
           createdAt: new Date(session.created_at).getTime(),
           lastActiveDoc: lastDoc ?? undefined,
         };
+        setPendingMessage(null);
         setSessions(prev => {
           const updated = [newSession, ...prev];
           writeSessionsCache(updated, currentUser?.id ?? null);
@@ -250,8 +257,9 @@ export const useChatStream = ({
         }
         activeSessionId = session.id;
       } catch (error: any) {
+        setPendingMessage(null);
         setIsTyping(false);
-        onError(error.message);
+        onError(error.message, content);
         return;
       }
     } else {
@@ -756,6 +764,7 @@ export const useChatStream = ({
 
   return {
     isTyping,
+    pendingMessage,
     loadingStatus,
     editingMessageContent,
     handleEditMessage,
