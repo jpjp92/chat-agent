@@ -9,7 +9,7 @@
 | 무엇 | 어디서 | 언제 |
 |---|---|---|
 | Verify(CI) | GitHub Actions `.github/workflows/verify.yml` | `dev` push, `main`·`dev` 대상 PR |
-| 운영 배포 — main | Vercel **`chat-agent`**(12-19 `chat-agent-dev` 에서 이름 변경 · 주소 **`axvi.app`**(12-20 Vercel 에서 구매 — 첫해 $9.99, 갱신 $15/년, 자동 갱신 ON)·`chat-gem.vercel.app`·`chat-agent-dev.vercel.app`) | **main merge → Production**(Production 브랜치 = `main`, 12-19). dev → main PR 은 필수 체크 `verify` 통과 뒤 merge. 문제 배포는 이전 배포 Promote/Instant Rollback |
+| 운영 배포 — main | Vercel **`chat-agent`**(12-19 `chat-agent-dev` 에서 이름 변경 · 주소 **`axvi.app`**(12-20 Vercel 에서 구매 — 첫해 $9.99, 갱신 $15/년, 자동 갱신 ON) 하나, 나머지는 308 리다이렉트 — 아래 「도메인」) | **main merge → Production**(Production 브랜치 = `main`, 12-19). dev → main PR 은 필수 체크 `verify` 통과 뒤 merge. 문제 배포는 이전 배포 Promote/Instant Rollback |
 | 검증 배포 — dev | 같은 프로젝트의 **Preview**(dev 브랜치 고정 주소 `chat-agent-git-dev-….vercel.app`) | `dev` push. Preview env(12-19): 유료 키·TTS·카카오 2·Google 클라이언트 ID·CGV 를 Preview 에도 체크, **`CHAT_TRACING*`·`LANGSMITH_*` 9개는 Production 만**(Preview 트레이스가 운영 LangSmith 에 섞이지 않게 — 켤 땐 Preview 용 `LANGSMITH_PROJECT` 를 다른 값으로). Preview 주소에서 로그인·지도를 쓰려면 Supabase Redirect URLs·카카오 지도 SDK 도메인·Google JS 원본에 그 주소 추가 |
 | 옛 운영(보관) | Vercel **`chat-agent-legacy`**(옛 `chat-agent`, main 11-01 `a92d61f`, 옛 운영 Supabase) | **빌드 없음** — 12-19 주소를 떼고 Git 연결을 끊음(DEV_261219 §11). 2~4주 뒤 삭제 여부 판단 |
 | 의존성 보안 PR | Dependabot(저장소 설정, 파일 없음) | 기본 브랜치 `main` 대상 — 12-19 main = dev 뒤 경고 21 → 8(DEV_261219 §12) |
@@ -70,6 +70,17 @@ data.go.kr 서비스는 계정 키 하나(`PHARM_KEY`)를 같이 쓰지만 서�
 
 ### 도메인
 운영 대표 주소 `axvi.app` — Vercel 에서 구매(첫해 $9.99, 갱신 $15/년, 자동 갱신 ON). 새 주소를 붙일 땐 Supabase Redirect URLs·Google JS 원본·카카오 지도 SDK 도메인에 한 줄씩([REF_Auth §4](REF_Auth.md)).
+
+12-24 부터 운영 주소는 하나다(Vercel `chat-agent` → Settings → Domains):
+
+| 주소 | 설정 |
+|---|---|
+| `axvi.app` | Production |
+| `www.axvi.app` · `chat-gem.vercel.app` · `chat-agent-dev.vercel.app` | 308 → `axvi.app`(경로·쿼리 유지) |
+
+- 로그인은 주소별로 저장돼 옛 주소에서 쓰던 사람은 한 번 다시 로그인한다. 대화는 계정에 있어 그대로.
+- `www` 를 추가할 때 「Include apex and www variants」 는 끈다 — 이미 Production 인 `axvi.app` 까지 같은 리다이렉트로 잡힐 수 있다.
+- GitHub 레포 소개의 Website 칸은 Vercel 이 운영 배포 때 덮어쓴다(끄는 설정 없음). 전에는 `chat-gem` 이 계속 되살아나 주소를 하나로 모으고 `https://axvi.app` 으로 바꿨다.
 
 ## 수동 PR 생성
 

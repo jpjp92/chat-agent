@@ -3,6 +3,8 @@ import Script from 'next/script';
 import './globals.css';
 
 export const metadata: Metadata = {
+  // 공유 이미지(app/opengraph-image.jpg) 같은 상대 주소의 기준 — 운영 주소는 하나다(REF_CICD 「도메인」)
+  metadataBase: new URL('https://axvi.app'),
   title: 'AXVI Agent',
   description: 'AXVI Agent — Reasoning Beyond Conversation.',
   applicationName: 'AXVI Agent',
@@ -12,6 +14,7 @@ export const metadata: Metadata = {
     siteName: 'AXVI Agent',
     type: 'website',
   },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {

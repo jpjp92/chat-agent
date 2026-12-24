@@ -116,10 +116,12 @@
 |---|---|---|---|
 | DOM-1 | `axvi.app` 에서 Google 로그인(PC) | 로그인 뒤 `axvi.app` 으로, 대화 기록 그대로 | 카카오는 ✅ |
 | DOM-2 | 폰에서 Google·카카오 로그인 | 같음 | |
+| DOM-4 | 다음 main merge·운영 배포 뒤 GitHub 레포 소개의 Website | `https://axvi.app` 그대로 | Vercel 이 배포 때 덮어씀(12-24) |
 | DOM-3 | 다크 테마, 브라우저에 Google 계정이 로그인된 상태에서 로그인 창("Juan 계정 사용" 버튼) | 알약 버튼 둘레에 흰 사각형 없음 | 12-22 ❌ → 버튼 감싸개 `color-scheme: light` |
 | BR-1 | PC 탭·북마크의 파비콘 | AXVI 심볼(흐리지 않음) | `5c29a85` |
 | BR-2 | 아이폰 "홈 화면에 추가" | 남색 바탕 심볼 아이콘 | `apple-icon.png` |
-| BR-3 | 안드로이드 "홈 화면에 추가" | 원·둥근 사각형 어느 모양에서도 심볼이 안 잘림 | maskable 86% |
+| BR-3 | 안드로이드 "홈 화면에 추가" | 원·둥근 사각형 어느 모양에서도 심볼이 안 잘림 | maskable 65%(12-24 교체) — 테두리 선도 없음 |
+| BR-4 | 카카오톡 나와의 채팅에 `https://axvi.app` 보내기 | AXVI 심볼·글자 이미지와 제목 | 공유 이미지(12-24). 예전에 보낸 적 있으면 카카오가 옛 미리보기를 기억할 수 있음 |
 
 ## 3. 막힌 기능을 푸는 TC — 결과가 다음 개발 순서를 정한다
 원본: [PLAN_IMPROVEMENT_TC §8](../plans/PLAN_IMPROVEMENT_TC_261218.md) · [PLAN_SIM §5](../plans/PLAN_SIM_IMPROVEMENT_261220.md) · [DEV_261206 §5](../logs/2026/12/DEV_261206.md)
