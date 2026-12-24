@@ -2,7 +2,7 @@
 -- 델타 — 게스트 메시지 횟수 제한 (변조 불가 카운터)
 --
 -- auth-mvp-schema.sql + auth-mvp-sync-trigger.sql 적용 후 실행.
--- 검증: npx tsx scripts/test-auth-limit.ts
+-- 검증: npx tsx scripts/auth-db/test-auth-limit.ts
 --
 -- 왜 필요한가: 무료 Gemini 키의 일일 할당량(RPD)을 익명 유저가 소진하면
 --              소유자 본인이 24시간 못 쓴다(DEV_260624 §7 실제 발생).
@@ -80,4 +80,4 @@ create trigger chat_messages_bump_count
 --    where table_name = 'profiles' and grantee = 'authenticated' and privilege_type = 'UPDATE';
 --   -- display_name, avatar_url 두 줄만 나와야 한다.
 --
--- 그 다음: npx tsx scripts/test-auth-limit.ts
+-- 그 다음: npx tsx scripts/auth-db/test-auth-limit.ts

@@ -108,7 +108,7 @@ export function preprocessText(text: string): string;
 
 - `preprocessText` **export 가 이 단계의 핵심**이다. 현재 같은 치환이 세 군데(비스트리밍 / 스트리밍 visible / remaining)에 중복돼 있어, §3-4-1에서 정규식 2줄을 지울 때도 세 곳을 각각 지워야 했다.
 - 남은 치환은 `<br>` → ` · ` 와 `1~10` → `1&#126;10` 둘뿐이다.
-- **완료 조건**: `scripts/test-markdown-emphasis.mjs` 의 복붙 `preprocess()` 를 삭제하고 import 로 교체.
+- **완료 조건**: `scripts/docs-render/test-markdown-emphasis.mjs` 의 복붙 `preprocess()` 를 삭제하고 import 로 교체.
 
 ### ③ 뷰 조각
 

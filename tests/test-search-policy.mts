@@ -7,7 +7,7 @@
 // 실행: npx tsx tests/test-search-policy.mts     (API 키 불필요 — 판정은 전부 결정론)
 //
 // 주의: 설계 원칙: 정규식을 이 파일에 복사하지 않는다. 프로덕션 모듈을 직접 import한다.
-//    scripts/test-search-rules.mjs 는 정규식을 복사해 둔 탓에, 프로덕션이 바뀐 뒤에도
+//    scripts/search-router/test-search-rules.mjs 는 정규식을 복사해 둔 탓에, 프로덕션이 바뀐 뒤에도
 //    22/22 초록을 유지하며 드리프트를 숨겼다(기획 §4 C5). 같은 실수를 반복하지 않는다.
 //
 // 구성:

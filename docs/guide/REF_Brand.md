@@ -58,10 +58,10 @@
 | 앱 파비콘·아이콘 | 🟡 **임시 적용 12-20** — 사용자가 준 정사각형 심볼 PNG(256, 투명 모서리)로 `app/icon.png`(탭 파비콘) · `app/apple-icon.png`(180, 모서리까지 타일색 `#060738` 로 채움 — iOS 가 스스로 둥글게 자르므로 투명 모서리는 검게 보인다). 크기 시험: 32·48px 또렷, 16px 은 알아볼 정도, 남색 탭에선 타일 가장자리가 묻힘. 안드로이드 "홈 화면에 추가"용 `app/manifest.ts`(이름 AXVI Agent·짧은 이름 AXVI, `display: browser` — standalone 은 카카오 리다이렉트 로그인·iOS 키보드 보정 때문에 따로 시험 뒤) + `public/icon-192.png`·`icon-192-maskable.png`(타일째 86% 로 줄여 같은 색 바탕 — 원형으로 잘라도 심볼 온전). SVG 확정 뒤 `app/icon.svg`·512px 아이콘으로 바꾸고 `app/opengraph-image.png`(가로형 1200×630) 추가 |
 | 공유 이미지 | ✅ 12-24 — `app/opengraph-image.jpg`(1200×630, 남색 바탕 + 심볼·흰 글자, 57KB)·`opengraph-image.alt.txt`, 기준 주소 `metadataBase` = `https://axvi.app` |
 | 안드로이드 maskable | ✅ 12-24 — 192·512px, 심볼 폭 65%. 전 것은 타일 테두리 선이 비쳤다 |
-| 가로형(심볼 + 글자) PNG | 🟡 밝은·어두운 배경용 투명 PNG(`reference/logos/edited/`, git 제외) — 락업 시안에서 글자를 분리해 만듦. 리본 워드마크 "AXVI" 는 어두운 배경에서 V·I 가 묻혀 밝은 배경에만 |
+| 가로형(심볼 + 글자) PNG | 🟡 밝은·어두운 배경용 투명 PNG(`reference/now/brand/logos/edited/`, git 제외) — 락업 시안에서 글자를 분리해 만듦. 리본 워드마크 "AXVI" 는 어두운 배경에서 V·I 가 묻혀 밝은 배경에만 |
 | README 로고 | ✅ 12-24 — 가로형(심볼 + 글자)을 가운데, `<picture>` 로 밝은·어두운 화면 전환(`docs/assets/axvi-agent-{light,dark}.png`, 840px). 12-21 에 뺀 정사각형 심볼은 제목 글자와 나란히 놓여 어울리지 않았다 |
 
-이미지 파일(시안·카카오 아이콘)은 `reference/AXVI_Brand/`(git 제외)에 둔다.
+이미지 파일(시안·카카오 아이콘)은 `reference/now/brand/AXVI_Brand/`(git 제외)에 둔다.
 
 ## 4. 권리 메모
 - 이미지 생성 도구로 만든 그림 그대로는 저작권 보호를 받기 어려울 수 있다 — 사람이 벡터로 다시 그려 확정한다.

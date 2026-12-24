@@ -27,7 +27,7 @@
 - 한 면만 확인된 확정이면 카드 뒤 "뒷면 확인" 한 줄.
 
 ## 3. 평가 세트
-`reference/pill-eval/` (git 제외) — 51장 + `answers.csv`(파일·정답 제품명·제조사·라벨·item_seq·앞/뒤 각인·색·모양·제형·출처).
+`reference/now/pill-eval/` (git 제외) — 51장 + `answers.csv`(파일·정답 제품명·제조사·라벨·item_seq·앞/뒤 각인·색·모양·제형·출처).
 
 | 구성 | 수 | 출처 |
 |---|---|---|

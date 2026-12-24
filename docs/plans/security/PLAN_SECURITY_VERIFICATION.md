@@ -17,7 +17,7 @@
 
 검증을 위해 전용 테스트 스크립트가 마련되어 있습니다.
 
-- **위치**: `scripts/test-bucket-security.ts`
+- **위치**: `scripts/auth-db/test-bucket-security.ts`
 - **기능**: 허용된 버킷과 비허용 버킷(공격 시나리오)에 대해 API 로직이 올바르게 차단/허용하는지 시뮬레이션합니다.
 
 ## 검증 실행 방법
@@ -25,7 +25,7 @@
 터미널에서 다음 명령어를 실행하여 보안 테스트를 수행할 수 있습니다:
 
 ```bash
-npx tsx scripts/test-bucket-security.ts
+npx tsx scripts/auth-db/test-bucket-security.ts
 ```
 
 ### 기대 결과 (Success Criteria)

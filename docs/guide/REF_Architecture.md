@@ -653,7 +653,7 @@ remarkGfm({ singleTilde: false }) → remarkMath({ singleDollarTextMath: false }
 | `remarkCjkFriendly` | CommonMark 우측 플랭킹 규칙상 닫는 `**` 가 **구두점 뒤 + 한글 조사 앞**이면 닫히지 않는다. `**1.40%**를` 가 원문 그대로 노출됐다(`**3.10%**,` 는 정상). "수치+단위+조사"는 한국어에서 흔해 재발 위험이 크다(DEV_260801 §3-4) |
 | 순서 (gfm → cjk-friendly) | 플러그인 README 권장 순서 |
 
-- 회귀 고정: `scripts/test-markdown-emphasis.mjs` — 강조가 **생겨야 하는** 케이스와 **생기면 안 되는** 케이스(`5 * 3 * 2`, `a_b_c`), `$$` 계약을 함께 잠근다. 이 조합을 바꾸면 돌린다.
+- 회귀 고정: `scripts/docs-render/test-markdown-emphasis.mjs` — 강조가 **생겨야 하는** 케이스와 **생기면 안 되는** 케이스(`5 * 3 * 2`, `a_b_c`), `$$` 계약을 함께 잠근다. 이 조합을 바꾸면 돌린다.
   > `scripts/test-*` 는 `.gitignore` 대상이라 **레포에 올라가지 않는다**(로컬 검증용). 클론한 환경엔 없다.
 - **카드 폭은 말풍선이 정한다.** 렌더러는 모두 `w-full` 이고 답 말풍선은 내용 폭으로 줄어들므로, 카드 밑 본문이 짧거나 없으면 같은 카드도 좁아진다. 그래서 시각화·목록 카드 블록이 있는 답은 말풍선을 고정 폭으로 연다(`ChatMessage.tsx` `hasFixedCard` = `FIXED_CARD_RE` — 데스크톱 92%·모바일 98%, 영화·날씨는 따로). **새 `json:<type>` 블록은 `BLOCK_TYPES` 에 `fixedWidth` 와 함께 넣는다** — 예전엔 차트·약국·법률만 있었고 `treemap` 은 판별식이 `chart` 만 찾아 빠져 있었다(DEV_261211 §5). 렌더러 바깥 틀에 `w-full` 이 없으면 고정 말풍선 안에서도 좁다(별자리 카드가 그랬다).
 - 차트 렌더러(`ChartRenderer.tsx`)는 결측값을 **`null` 로 보존**한다(ApexCharts 는 `null` 을 선 끊김으로 그린다). 예전엔 `0` 으로 채워 "없는 데이터"가 "값이 0"으로 보였다(DEV_260801 §3-2).
@@ -661,6 +661,6 @@ remarkGfm({ singleTilde: false }) → remarkMath({ singleDollarTextMath: false }
 **텍스트 전처리는 최소로 유지한다.** `lib/message-parts.ts` 안에 있다 — 수식 보정(`utils/mathNormalize.ts`), `<br>` → `·` 치환, 스트리밍 중 닫히지 않은 코드 펜스·`**` 닫기. 물결표 치환(`1~10` → `1&#126;10`)은 12-17 제거(위 `singleTilde`).
 
 - 예전엔 한글 볼드 보정용 정규식이 세 군데 있었는데, **앞 강조의 닫는 `**` 와 뒤 강조의 여는 `**` 를 한 쌍으로 오인**해 뒤쪽 강조를 깨뜨렸다(DEV_260801 §3-4-1). 파서 규칙 문제를 정규식으로 우회하려던 시도였고, `remarkCjkFriendly` 도입으로 불필요해져 제거했다.
-- 전처리를 추가·수정하면 `scripts/test-markdown-emphasis.mjs` 의 `preprocess()` 도 같이 맞춰야 한다. 그 스크립트 초판은 **파서만** 검사해 전처리 버그를 통과시켰다.
+- 전처리를 추가·수정하면 `scripts/docs-render/test-markdown-emphasis.mjs` 의 `preprocess()` 도 같이 맞춰야 한다. 그 스크립트 초판은 **파서만** 검사해 전처리 버그를 통과시켰다.
 
 > 프롬프트와 렌더러는 **한 쌍으로 봐야 한다.** 프롬프트가 지시하는 형식을 렌더러가 실제로 처리하는지 확인하지 않으면, 모델 품질과 무관하게 100% 깨진다.

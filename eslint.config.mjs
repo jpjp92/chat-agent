@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 //
 // ⚠️ eslint-config-next@16 은 flat config 네이티브다 — `FlatCompat` 으로 감싸면 순환 참조로 죽는다.
 //
-// ⚠️ ESLint 는 `.gitignore` 를 **보지 않는다.** 그냥 돌리면 `scripts/movie-spike-output/`(스크랩한
+// ⚠️ ESLint 는 `.gitignore` 를 **보지 않는다.** 그냥 돌리면 `scripts/movie/movie-spike-output/`(스크랩한
 //    CGV 번들) 같은 산출물이 전체 지적의 절반 이상을 차지한다(실측: 7643 건 중 4800+).
 //    → `.gitignore` 를 그대로 상속시킨다. 하니스 예외(`!scripts/test-*.mts`)도 함께 상속되므로
 //      **추적되는 회귀 하니스는 계속 검사된다.**

@@ -11,7 +11,7 @@
 
 1148줄 단일 클로저 함수(`createGeneratorNode`)에 SDK 경로·LangChain 경로·검색 게이트·재시도가 응집 → 가독성/테스트 난항. 버그픽스 주석(Fix A/B·tool_code·MALFORMED·partial-stream 등)이 빼곡한 **행동-임계** 코드라, **동작 변경 0** 을 최우선으로 단계 분리.
 
-**검증 철학**: 가능하면 "추출 모듈 vs 커밋 전 인라인 로직" deep-equal 동등성 테스트(`scripts/test-generator-refactor.mts`, tsx)로 증명. 불가능하면 tsc + 코드리뷰 + dev E2E.
+**검증 철학**: 가능하면 "추출 모듈 vs 커밋 전 인라인 로직" deep-equal 동등성 테스트(`scripts/search-router/test-generator-refactor.mts`, tsx)로 증명. 불가능하면 tsc + 코드리뷰 + dev E2E.
 
 ---
 

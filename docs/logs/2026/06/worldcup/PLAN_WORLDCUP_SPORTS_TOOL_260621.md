@@ -116,7 +116,7 @@ schema: {
 
 ## 6. 테스트
 
-- 데이터 계층: `scripts/test-sports-api.mjs`, `test-sports-capabilities.mjs` (작성·검증 완료)
+- 데이터 계층: `scripts/public-apis/test-sports-api.mjs`, `test-sports-capabilities.mjs` (작성·검증 완료)
 - 추가:
   - 파서 단위 테스트 — 멀티그룹 JSON → 정형 12조
   - 캐시 TTL 동작 — 2회 호출 시 1회만 네트워크

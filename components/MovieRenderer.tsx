@@ -13,7 +13,7 @@ import { auxQuotaMessage } from '../src/lib/aux-quota-notice';
  * 영화 상영시간표 카드 — CGV·롯데시네마·메가박스.
  * movieTool이 준 지역/기본지점(json:movie)을 받아, 체인별로 /api/showtimes를 호출(마운트·지점변경 시)해
  * 스켈레톤 → 카드(칩)로 렌더. 채팅 폭에 맞춘 변형(칩 1열·패널 경량화·영화 더보기) 적용.
- * 스파이크: scripts/test-showtimes-server.mjs (DEV_260608 §9 ~ DEV_260611).
+ * 스파이크: scripts/movie/test-showtimes-server.mjs (DEV_260608 §9 ~ DEV_260611).
  */
 
 interface Showtime { start: string; end: string; screen: string; screenFull?: string; left: number; total: number }
