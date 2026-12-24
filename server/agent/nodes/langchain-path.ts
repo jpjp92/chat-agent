@@ -13,7 +13,10 @@ import { movieTool } from "../movie-tool";
 import { weatherTool } from "../weather-tool";
 import { paperTool } from "../paper-tool";
 import { arxivTool } from "../arxiv-tool";
-import { cardHasResults, pinCardToProse } from "../card-tool-output";
+import { cardHasResults, linkWebMarkers, pinCardToProse } from "../card-tool-output";
+import { buildTrendWebBlock, isTrendTurn, withRecencyArg, type TrendWeb, type WebRef } from "../trend-research";
+import { trendWebSearch } from "../trend-web-search";
+import { emitStatus } from "../status-event";
 import { SystemMessage, AIMessage } from "@langchain/core/messages";
 import { pillNeedsRetake, pillRetakeMessage, pillUnverifiedFace } from "./pill-vision-normalize";
 import { pillNoMatchMessage, pillLookupErrorMessage, extractPillMatchType, pillCandidateTableMessage, pillWebCandidateMessage, shouldTryPillWebFallback, buildPillWebQuery } from "./pill-messages";
@@ -56,6 +59,10 @@ export const runLangChainPath = async (args: {
     onRetry?: (reason: RetryReason) => void;
     /** 이번에 실제로 부르는 모델 — 고른 모델과 다르면 까닭도([turn].model·downgradeBy) */
     onModel?: (model: string, downgradeBy?: DowngradeBy) => void;
+    /** 최신 동향 웹 확인 — 논문 조회와 함께 시작해 종합 때 받는다. 두 호출이 같은 턴의 다른 노드 실행이라 호출부가 들고 있는다 */
+    trendWeb?: { pending?: Promise<TrendWeb | null> };
+    /** 종합에 쓸 웹 출처(번호 = 카드 논문 수 + 순번) — 본문보다 먼저 알려야 번호가 링크로 나간다 */
+    onWebRefs?: (refs: (WebRef & { citationNumber: number })[]) => void;
     langName: LangName;
 }): Promise<{ messages: any[] }> => {
     const { state, resolvedModel, apiKey, useLangChain, sdkSuccess, isYoutubeRequest, hasVideoData, langName } = args;
@@ -84,6 +91,18 @@ export const runLangChainPath = async (args: {
     let lcAttempt = 0;
     // 논문 종합을 고른 모델로 부르다 실패했나 — 그 뒤로는 역할 모델이 답한다
     let synthFellBack = false;
+    const trend = isTrendTurn(state);
+    let webRefs: WebRef[] = [];
+    let trendPaperCount = 0;
+    if (trend && args.trendWeb?.pending) {
+        await emitStatus('searching');
+        const web = await args.trendWeb.pending;
+        const card = [...state.messages].reverse().map((m: any) => String(m.content ?? '').match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1]).find(Boolean);
+        try { trendPaperCount = JSON.parse(card ?? '{}')?.papers?.length ?? 0; } catch { /* 카드 없음 — 웹 번호는 1부터 */ }
+        finalInstruction += buildTrendWebBlock(web, trendPaperCount);
+        webRefs = web?.refs ?? [];
+        if (webRefs.length) args.onWebRefs?.(webRefs.map((r, i) => ({ ...r, citationNumber: trendPaperCount + i + 1 })));
+    }
 
     while (lcAttempt < API_KEYS.length) {
         let onSelectedSynth = false;
@@ -352,7 +371,8 @@ export const runLangChainPath = async (args: {
                 // OpenAI 의 withExplicitSearchFollowup 과 같은 구조 — 라우터가 미끄러져도 사용자의 명시 검색 요청이
                 // 사라지지 않게 하는 2차 방어다 → DEV_260902 §9.3
                 const paperCardTool = state.intent === "paper_search" ? paperTool : arxivTool;
-                allTools = shouldAddWebSearchToPaperFollowup(state.intent, lastMsg._getType() === 'tool', latestUserTextForTools)
+                // 최신 동향의 종합엔 도구가 필요 없다 — 웹은 이미 확인했고, 다시 조회하면 기다림만 는다
+                allTools = trend && lastMsg._getType() === 'tool' ? [] : shouldAddWebSearchToPaperFollowup(state.intent, lastMsg._getType() === 'tool', latestUserTextForTools)
                     ? [paperCardTool, searchWebTool]
                     : [paperCardTool];
             } else if (state.intent === "weather") {
@@ -396,6 +416,18 @@ export const runLangChainPath = async (args: {
             // 행 방지: fetch 끊김/혼잡 시 ~5분 매달림 대신 25s에 abort. DEV_260627 §3.
             const response = await llmWithTools.invoke(messages, { signal: withTurnAbort(AbortSignal.timeout(LC_CALL_TIMEOUT_MS)) });
 
+            // 기간은 모델이 아니라 라우터 판정이 정한다. 최신 동향이면 주제가 정해진 지금 웹 확인도 시작한다(PubMed 와 동시에)
+            const paperCall = (response as any)?.tool_calls?.find((c: any) => c.name === 'search_papers' || c.name === 'search_arxiv');
+            if (paperCall) {
+                paperCall.args = withRecencyArg(paperCall.args ?? {}, trend);
+                if (trend && args.trendWeb && !isOpenAIChatModel(resolvedModel)) {
+                    args.trendWeb.pending ??= trendWebSearch({
+                        topic: String(paperCall.args.query ?? ''), question: latestUserTextForTools, model: resolvedModel,
+                        today: new Intl.DateTimeFormat('en-CA', { timeZone: state.timeZone || 'Asia/Seoul' }).format(new Date()),
+                    });
+                }
+            }
+
             // 카드형 합성 intent 의 최종 답변에서는 카드를 도구 출력으로 고정한다.
             // 모델이 카드 JSON 을 다시 쓰게 두면 3개 중 1개만 제대로 냈다(card-tool-output 주석 참조).
             const pinned = PINNED_CARD_INTENTS[state.intent as keyof typeof PINNED_CARD_INTENTS];
@@ -403,7 +435,7 @@ export const runLangChainPath = async (args: {
                 const toolMsg = [...state.messages].reverse()
                     .find((m: any) => m._getType?.() === 'tool' && String(m.content ?? '').includes(`\`\`\`json:${pinned}`));
                 if (toolMsg) {
-                    const text = typeof response.content === 'string' ? response.content : '';
+                    const text = linkWebMarkers(typeof response.content === 'string' ? response.content : '', trendPaperCount, webRefs);
                     response.content = pinCardToProse(text, String(toolMsg.content), pinned);
                 }
             }

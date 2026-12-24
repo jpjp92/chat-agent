@@ -1,5 +1,5 @@
 import { previewWithoutSourceLinks } from '../../lib/stream-preview';
-import { cardHasResults, pendingCardBlocks, dropMarkersOutsideRange, repairPaperMarkerLinks, PINNED_CARD_INTENT_SET } from './card-tool-output';
+import { cardHasResults, pendingCardBlocks, dropMarkersOutsideRange, linkWebMarkers, repairPaperMarkerLinks, PINNED_CARD_INTENT_SET } from './card-tool-output';
 import { interleaveWeatherSummaries } from './weather-summary';
 import { isInternalLlmEvent } from './internal-llm';
 import { stripFabricatedCitations } from './gemini-citations';
@@ -48,6 +48,8 @@ export interface DispatchState {
     pinnedPaperCount: number;
     /** 카드 논문의 인용 URL — `[N](url)` 의 번호를 URL 로 교정하는 근거(순서 = 카드 순번). */
     pinnedPaperUrls: string[];
+    /** 최신 동향 턴의 웹 출처 — 번호는 카드 논문 뒤에 이어진다(trend-research.ts) */
+    webRefs: { title: string; uri: string; citationNumber: number }[];
     /** 마지막으로 보낸 진행 상태 — 같은 상태를 두 번 보내지 않는다(재시도 루프가 검색을 다시 켜도). */
     lastStatus: string;
     /** [turn] 로그 재료 — 클라이언트로 보내지 않는다(turn-log.ts 가 열거값으로 다시 거른다) */
@@ -88,6 +90,7 @@ export function createStreamDispatch(
         lcCitationBuffer: '',
         pinnedPaperCount: 0,
         pinnedPaperUrls: [],
+        webRefs: [],
         lastStatus: '',
         turn: {},
     };
@@ -115,7 +118,7 @@ export function createStreamDispatch(
     // 논문 턴: 먼저 링크형 번호를 URL 로 교정하고(카드 밖 논문 인용은 마커를 뗀다),
     // 그 다음 남은 맨 마커의 범위를 본다. 순서가 반대면 교정 전 번호로 범위를 재게 된다.
     const stripCitations = (t: string) => PINNED_CARD_INTENT_SET.has(st.detectedIntent)
-        ? dropMarkersOutsideRange(repairPaperMarkerLinks(t, st.pinnedPaperUrls), st.pinnedPaperCount)
+        ? dropMarkersOutsideRange(linkWebMarkers(repairPaperMarkerLinks(t, st.pinnedPaperUrls), st.pinnedPaperCount, st.webRefs), st.pinnedPaperCount)
         : stripFabricated(t);
 
     const handle = (event: any) => {
@@ -285,6 +288,9 @@ export function createStreamDispatch(
         const urlBlockMatch = toolOutput.match(/\[WEB_SOURCE_URLS\]\n([\s\S]+?)(?:\n\n|$)/);
         if (urlBlockMatch) { let added = false; urlBlockMatch[1].split('\n').forEach((line: string) => { const [url, ...tp] = line.split(' | '); const title = tp.join(' | ').trim() || url; if (url?.startsWith('http') && !st.allSources.some((e: any) => e.uri === url)) { st.allSources.push({ title, uri: url }); added = true; } }); if (added) sendEvent({ sources: st.allSources }); }
       } else if (event.event === 'on_chain_end' && event.name === 'LangGraph') {
+        // 웹 출처는 칩이 바로 보이게 본문보다 먼저 보냈다 — 답이 쓰지 않은 것은 여기서 뺀다
+        const unused = st.webRefs.filter(r => !st.fullAiResponse.includes(`](${r.uri})`));
+        if (unused.length) { st.allSources = st.allSources.filter((s: any) => !unused.some(u => u.uri === s.uri)); sendEvent({ sources: st.allSources }); }
         const finalOutput = data?.output;
         const finalMessages: any[] = finalOutput?.messages || [];
         for (const msg of finalMessages) {
@@ -305,6 +311,12 @@ export function createStreamDispatch(
     const trackingEvent = (data: any) => {
         // 내부 전용 — 생성기가 실제 모델·검색 판정을 알린다. 클라이언트 SSE 로 새지 않게 여기서 끊는다
         if (data?.turnMeta) { Object.assign(st.turn, data.turnMeta); return; }
+        if (Array.isArray(data?.webRefs)) {
+            st.webRefs = data.webRefs;
+            st.allSources.push(...st.webRefs.filter(r => !st.allSources.some((s: any) => s.uri === r.uri)));
+            sendEvent({ sources: st.allSources });
+            return;
+        }
         if (typeof data?.turnRetry === 'string') { (st.turn.retries ??= []).push(data.turnRetry); return; }
         // GPT 스트리밍 조각 — 미리보기로만 보낸다(저장·최종 본문은 generator 끝에서)
         if (typeof data?.textDelta === 'string') {

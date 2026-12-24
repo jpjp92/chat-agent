@@ -1,6 +1,6 @@
 import type { IntentType, ResearchGoal } from './state';
 
-const VALID_GOALS = new Set<ResearchGoal>(['concept', 'literature', 'identify', 'verify', 'none']);
+const VALID_GOALS = new Set<ResearchGoal>(['concept', 'literature', 'trend', 'identify', 'verify', 'none']);
 
 /** 라우터 응답의 research_goal 파싱 — 누락·오타는 기존 동작(none)으로 안전 폴백한다. */
 export const parseResearchGoal = (raw: unknown): ResearchGoal =>

@@ -15,6 +15,7 @@ import { hasVideoPart } from "../video-turn";
 import { fetchHospitalOpenStatus } from "../hospital-hours";
 import { resolveAreaCodesFromAddress } from "../hospital-tool";
 import { runLangChainPath } from "./langchain-path";
+import { buildTrendInstruction, isTrendTurn, withRecencyArg, type TrendWeb } from "../trend-research";
 import { applyGeminiCitations } from "../gemini-citations";
 import { generateOpenAIChat } from "../../openai/chat";
 import { hasOpenAIUnsupportedMedia, hasOpenAIPdf, isOpenAIFileFetchError } from "../../openai/media";
@@ -49,6 +50,8 @@ export const createGeneratorNode = (
     /** 9단계 A/B 전용 손잡이 — 프로덕션은 넘기지 않으므로 항상 기본값(현재 동작). */
     experiment: { timeBlockAt?: 'start' | 'end' | 'both' } = {},
 ) => {
+    // 최신 동향 웹 확인의 자리 — 그래프는 요청마다 만들어지므로 이 턴의 조회 호출과 종합 호출만 나눠 쓴다
+    const trendWeb: { pending?: Promise<TrendWeb | null> } = {};
     // 이름을 붙여 둔다 — GPT 가 PDF 링크를 못 받으면 같은 노드를 2.5 로 한 번 다시 부른다(openAIPdfFallback).
     const generate = async (state: AgentStateType): Promise<any> => {
         // [turn] 로그용 내부 이벤트 — 디스패치가 상태에만 담고 클라이언트로 보내지 않는다(stream-dispatch trackingEvent).
@@ -106,6 +109,7 @@ export const createGeneratorNode = (
             if (!hospitalStatus) hospitalHoursUnavailable = true;
         }
 
+        const trendTurn = isTrendTurn(state);
         const finalInstruction = assemblePrompt({
             timeBlockAt: experiment.timeBlockAt,
             base: systemInstructionBase, state, langName, latestUserText,
@@ -224,7 +228,11 @@ export const createGeneratorNode = (
             turnMeta({ provider: 'openai', model: resolvedModel, search: useWebSearch, searchBy: useWebSearch || !localFunctionTool ? searchBy : 'none' });
             if (useWebSearch) await emitStatus('searching');
             // 논문 카드 + 명시 검색 요청이면 종합 단계에 웹 검색을 붙인다(판정은 레지스트리에).
-            const functionTool = withExplicitSearchFollowup(localFunctionTool, latestUserText);
+            const searchTool = withExplicitSearchFollowup(localFunctionTool, latestUserText);
+            // 최신 동향은 최근 논문만, 종합 단계에 웹 검색을 늘 붙인다(강제는 못 한다 — chat.ts 의 followup 주석)
+            const functionTool = trendTurn && searchTool
+                ? { ...searchTool, followupWebSearch: true, execute: (a: Record<string, unknown>) => searchTool.execute(withRecencyArg(a, true)) }
+                : searchTool;
             const resolvedMaxTokens = resolveMaxTokens({
                 hasDocumentContent,
                 isYoutubeRequest,
@@ -244,7 +252,7 @@ export const createGeneratorNode = (
                 result = await generateOpenAIChat({
                     model: resolvedModel,
                     messages: openaiMessages,
-                    instructions: finalInstruction,
+                    instructions: trendTurn ? finalInstruction + buildTrendInstruction('openai') : finalInstruction,
                     useWebSearch,
                     maxOutputTokens: effectiveMaxTokens,
                     functionTool,
@@ -261,6 +269,8 @@ export const createGeneratorNode = (
                 console.warn(`[LangGraph] OpenAI PDF fetch failed — retrying this turn on ${ROLE_MODEL}`);
                 return generate({ ...state, model: ROLE_MODEL });
             }
+            // 종합 단계 검색은 모델이 골라 하므로 실제로 했는지는 출처로 안다
+            if (functionTool?.followupWebSearch) turnMeta({ search: result.sources.length > 0 });
             // 조각은 위 onTextDelta 로 미리보기만 나갔다. 저장·최종 본문은 route 의
             // generator on_chain_end 한 곳에서 — 미리보기와 다르면 그때 바꿔 끼운다(중복 전송 방지).
             return { messages: [new AIMessage(result.text)], groundingSources: result.sources, provider: 'openai' };
@@ -823,7 +833,7 @@ export const createGeneratorNode = (
         else turnMeta({ model: resolvedModel });
         return await runLangChainPath({
             state,
-            finalInstruction,
+            finalInstruction: trendTurn ? finalInstruction + buildTrendInstruction('gemini') : finalInstruction,
             resolvedModel,
             apiKey: geminiApiKey,
             systemInstructionBase,
@@ -833,6 +843,8 @@ export const createGeneratorNode = (
             hasVideoData,
             langName,
             onRetry: noteRetry,
+            trendWeb,
+            onWebRefs: refs => { turnMeta({ search: true, searchBy: 'router-llm' }); if (sendEvent) sendEvent({ webRefs: refs }); },
             onModel: (model, downgradeBy) => turnMeta({ model, downgradeBy }),
         });
     };

@@ -51,6 +51,10 @@ interface PaperData {
     noAbstract?: Paper[];
     /** 가리킨 제목 중 PubMed 에서 못 찾은 것 — 이때 목록의 논문은 그 논문이 아니다 */
     notFound?: string[];
+    /** 최신 동향 질문이라 최근 N개월로 좁혀 찾았다 */
+    recentMonths?: number;
+    /** 최근 논문이 적어 기간을 풀고 채운 수(목록 끝) */
+    olderCount?: number;
     error?: string;
 }
 
@@ -66,7 +70,7 @@ const PAGE_SIZE = 5;
 const T: Record<Lang, {
     heading: string; found: string; of: string; notFound: string;
     disclaimer: Record<Source, string>; prev: string; next: string; authorsMore: string;
-    peerReviewed: string; preprint: string;
+    peerReviewed: string; preprint: string; recent: string; olderAdded: string;
     retracted: string; excerpt: string; noAbstract: string;
     excludedTitle: string; excludedNote: string;
     noAbstractTitle: string; noAbstractNote: string;
@@ -82,7 +86,7 @@ const T: Record<Lang, {
             arxiv: 'arXiv(물리·수학·전산·통계·경제 분야)에서 찾은 요약입니다. arXiv 는 프리프린트 저장소라 동료심사를 거치지 않은 글이 포함되며, 배지는 저널 게재 판본이 확인되는지만 나타냅니다.',
         },
         prev: '이전', next: '다음', authorsMore: '외 {n}명',
-        peerReviewed: '게재됨', preprint: '프리프린트',
+        peerReviewed: '게재됨', preprint: '프리프린트', recent: '최근 {n}개월', olderAdded: '이전 논문 {n}건 포함',
         retracted: '철회됨',
         lookupFailed: '논문을 조회하지 못했습니다', lookupFailedNote: { pubmed: 'PubMed 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.', arxiv: 'arXiv 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.' },
         noAbstractTitle: '초록이 없어 요약하지 못한 논문', noAbstractNote: 'PubMed 에 초록이 등록돼 있지 않아 내용을 요약할 수 없었습니다. 논문 자체의 문제가 아니니 원문을 직접 확인해 보세요.',
@@ -99,7 +103,7 @@ const T: Record<Lang, {
             arxiv: 'Summaries from arXiv (physics, maths, computing, statistics, economics). arXiv is a preprint server, so some entries are not peer reviewed; the badge only says whether a published journal version exists.',
         },
         prev: 'Prev', next: 'Next', authorsMore: '+{n} more',
-        peerReviewed: 'Published', preprint: 'Preprint',
+        peerReviewed: 'Published', preprint: 'Preprint', recent: 'Last {n} months', olderAdded: 'incl. {n} older',
         retracted: 'Retracted',
         lookupFailed: 'Could not reach the database', lookupFailedNote: { pubmed: 'No response from PubMed. Please try again in a moment.', arxiv: 'No response from arXiv. Please try again in a moment.' },
         noAbstractTitle: 'No abstract — not summarised', noAbstractNote: 'PubMed holds no abstract for these, so they could not be summarised. That is a gap in the record, not a flaw in the paper — open the original to read it.',
@@ -116,7 +120,7 @@ const T: Record<Lang, {
             arxiv: 'Resúmenes de arXiv (física, matemáticas, computación, estadística, economía). arXiv es un repositorio de preprints, así que algunos textos no tienen revisión por pares; la etiqueta solo indica si existe una versión publicada en revista.',
         },
         prev: 'Anterior', next: 'Siguiente', authorsMore: '+{n} más',
-        peerReviewed: 'Publicado', preprint: 'Preprint',
+        peerReviewed: 'Publicado', preprint: 'Preprint', recent: 'Últimos {n} meses', olderAdded: 'incl. {n} anteriores',
         retracted: 'Retractado',
         lookupFailed: 'No se pudo consultar la base', lookupFailedNote: { pubmed: 'PubMed no respondió. Inténtelo de nuevo en un momento.', arxiv: 'arXiv no respondió. Inténtelo de nuevo en un momento.' },
         noAbstractTitle: 'Sin resumen — no sintetizados', noAbstractNote: 'PubMed no tiene resumen de estos artículos, así que no se pudieron sintetizar. Es una laguna del registro, no un defecto del artículo: consulte el original.',
@@ -133,7 +137,7 @@ const T: Record<Lang, {
             arxiv: "Résumés issus d'arXiv (physique, mathématiques, informatique, statistiques, économie). arXiv est un dépôt de prépublications : certains textes ne sont pas relus par les pairs ; le badge indique seulement s'il existe une version publiée en revue.",
         },
         prev: 'Précédent', next: 'Suivant', authorsMore: '+{n} autres',
-        peerReviewed: 'Publié', preprint: 'Prépublication',
+        peerReviewed: 'Publié', preprint: 'Prépublication', recent: '{n} derniers mois', olderAdded: 'dont {n} plus anciens',
         retracted: 'Rétracté',
         lookupFailed: 'Base de données injoignable', lookupFailedNote: { pubmed: 'Aucune réponse de PubMed. Réessayez dans un instant.', arxiv: "Aucune réponse d'arXiv. Réessayez dans un instant." },
         noAbstractTitle: 'Sans résumé — non synthétisés', noAbstractNote: "PubMed ne contient aucun résumé pour ces articles ; ils n'ont donc pas pu être synthétisés. C'est une lacune de la notice, pas un défaut de l'article — consultez l'original.",
@@ -269,6 +273,8 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                             {(data.total ?? papers.length).toLocaleString()}{tt.found}
                         </span>{' '}
                         {tt.of} {papers.length}{tt.found}
+                        {!!data.recentMonths && ` · ${tt.recent.replace('{n}', String(data.recentMonths))}`}
+                        {!!data.olderCount && ` (${tt.olderAdded.replace('{n}', String(data.olderCount))})`}
                     </p>
                 </div>
             </div>
