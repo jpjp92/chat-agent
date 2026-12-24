@@ -78,11 +78,21 @@ export const MODEL_CAPS: Record<string, { freeTierSearch: boolean; fastMultimoda
     // 3.5 Flash-Lite — 유료 키 실측(T1·역할 8종): 검색·함수 호출·이미지·YouTube·URL PDF fileData 정상.
     // 무료 키 검색은 429 — 역할 호출은 유료 키 우선(getRoleApiKey)이라 freeTierSearch 는 사실대로 false.
     "gemini-3.5-flash-lite": { freeTierSearch: false, fastMultimodal: true,  fastLongInput: true,  urlFileData: true,  groundingReliable: true  },
+    // 2.5 Flash-Lite — 무료 키로 검색이 되는 유일한 모델(12-24: Helium·3.8·3.5 FL 429, 이 모델만 됨 · 공식 하루 500회).
+    // 검색 말고는 쓰지 않으므로 나머지는 재지 않은 채 보수적으로 둔다.
+    "gemini-2.5-flash-lite": { freeTierSearch: true, fastMultimodal: false, fastLongInput: false, urlFileData: false, groundingReliable: true },
     "gemini-2.5-flash": { freeTierSearch: true,  fastMultimodal: true,  fastLongInput: true,  urlFileData: true , groundingReliable: true  },  // 5/5
 };
 
 // 능력 조회 — 미등록 모델은 보수적 기본값(전부 false → 안전측 강등).
 export const modelCaps = (m: string) => MODEL_CAPS[m] ?? { freeTierSearch: false, fastMultimodal: false, fastLongInput: false, urlFileData: false, groundingReliable: false };
+
+/**
+ * 웹 검색을 할 모델 — 무료 키면 2.5 Flash-Lite. 유료 키가 막혀 무료 키로 내려간 턴의 검색이 429 로 실패하지 않게 한다(12-24).
+ * 검색이 없는 호출에는 쓰지 않는다: 무료 키로도 고른 모델이 답하고, 라우터 정확도는 이 모델로 재지 않았다.
+ */
+export const searchModelFor = (model: string, paidKey: boolean): string =>
+    paidKey || modelCaps(model).freeTierSearch ? model : SERVER_MODELS.FLASH_LITE;
 
 // 3.x 계열 판정 — sampling 정책·503 강등 대상 판정용(능력과 무관한 순수 계열 구분).
 // 주의: thinkingLevel 결정에는 **쓰지 않는다** — 그건 `usesThinkingLevel`/`lowestThinkingLevel`(측정표) 몫이다.

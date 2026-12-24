@@ -32,9 +32,9 @@ const SourcePreviewList: React.FC<{ sources: readonly GroundingSource[]; large?:
           {/* 논문 칩이 아이콘만큼 넓다 — 칸 폭을 고정해 제목 줄을 맞춘다 */}
           <span className="mt-0.5 w-8 shrink-0"><span className={`${CHIP} ${source.isPaper ? PAPER_TONE : WEB_TONE}`}>{source.isPaper && PAPER_ICON}{source.citationNumber}</span></span>
           <span className="min-w-0 flex-1" style={{ overflowWrap: 'anywhere' }}>
-            <span className={`block font-semibold leading-snug line-clamp-2 text-slate-800 dark:text-slate-100 group-hover:text-violet-700 dark:group-hover:text-violet-300 ${large ? 'text-[15px]' : 'text-[13.5px]'}`}>{title}</span>
+            <span className={`font-semibold leading-snug line-clamp-2 text-slate-800 dark:text-slate-100 group-hover:text-violet-700 dark:group-hover:text-violet-300 ${large ? 'text-[15px]' : 'text-[13.5px]'}`}>{title}</span>
             {meta && <span className={`mt-0.5 block truncate text-slate-500 dark:text-slate-400 ${large ? 'text-[12.5px]' : 'text-[11.5px]'}`}>{meta}</span>}
-            {snippet && <span className={`mt-0.5 block line-clamp-2 leading-normal text-slate-600 dark:text-slate-300 ${large ? 'text-[13.5px]' : 'text-[12px]'}`}>{snippet}</span>}
+            {snippet && <span className={`mt-0.5 line-clamp-2 leading-normal text-slate-600 dark:text-slate-300 ${large ? 'text-[13.5px]' : 'text-[12px]'}`}>{snippet}</span>}
           </span>
           {safeUri && <i className="fa-solid fa-arrow-up-right-from-square mt-1 shrink-0 text-[10px] text-violet-600 dark:text-violet-300" aria-hidden="true" />}
         </>

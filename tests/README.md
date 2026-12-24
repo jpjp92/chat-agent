@@ -243,6 +243,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-source-kind.mts` | 출처 성격 분류 — 점 경계 접미사·공식/2차 목록, 흉내 도메인·호스트명 아닌 제목은 기타, 개수 집계 |
 | `test-source-page-meta.mts` | Gemini 출처의 실제 주소·제목 — 제목 고르기(og·엔티티·euc-kr·차단 화면 제외), 같은 주소 한 번·동시 6개·시간 상한, `uri` 유지, 실패해도 조용히, 앱은 `done` 에서 끝나고 제목은 뒤늦게(옛 탭 호환) (DEV_261224 §16) |
 | `test-cut-off.mts` | 중간에 끊긴 답 — GPT·Gemini 종료 표시, `[turn]`, 저장(`end_state` 열이 없어도 답은 저장), 화면 배선 (DEV_261224 §20) |
+| `test-chat-title.mts` | 대화 제목 — 보내는 양 제한, 모델마다 한 번, 유료 키 하나 (DEV_261224 §23) |
 | `test-copy-text.mts` | 답 복사 글 — 카드 JSON·경유 주소 제거, 번호별 출처 목록, 코드·수식·일반 링크 유지, 카드뿐인 답은 글로 (DEV_261224 §17) |
 | `test-source-meta.mts` | 출처 미리보기 메타 — 유효 출처 필터의 번호·순서 보존/원본 불변/빈 입력/DB null 호환, `http(s)` 전용 URL 검증, Gemini 리다이렉트 도메인 보정, 제목·도메인 중복 숨김, 발췌문 HTML/공백/길이 정제 |
 | `test-research-routing.mts` | 연구 질문 목적 분류·파생 — `parseResearchGoal` 폴백, `identify→general+needs_search` 단일 매핑, `paper_source` 3분기, `resolveIntentFrom` 정상 파생 vs 가드 구분 |
@@ -356,6 +357,7 @@ npm run test:openai-live
   (DEV_260922). 전부 만점이면 "같다"가 아니라 **"이 문항으로는 못 가린다"** 로 읽고 난이도를 올린다.
   단일 `$` 누출은 합격·불합격이 아니라 **지표로만** 찍는다 — 3.8 측정에서 유일한 변별 축이었다.
   `npx tsx --tsconfig tests/tsconfig.probe.json --env-file=.env.local tests/manual/openai-6-luna/compare-quality.mts [라운드수]`
+- 라이브 `manual/probe-named-paper.mts`: 제목으로 가리킨 논문 정리 — 초록 핵심 4개, 두 판을 한 연구로, 정정된 숫자, 내부 사정 노출(유료, DEV_261224 §24)
 - 라이브 `manual/probe-source-wording.mts`: "출처와 함께" 질문에서 Gemini 가 출처를 글로 또 적는지, 지시문 한 줄 유무 비교(유료 12턴, DEV_261224 §21)
 - 자동 회귀 `test-drug-fallback.mts`: 15개 통과
 

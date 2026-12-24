@@ -92,7 +92,7 @@ const SourceRow: React.FC<{ source: GroundingSource; numbered: boolean; kinds?: 
         <SourceFavicon domain={domain} className="w-4 h-4" iconClassName="text-[12px] text-slate-500" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13px] font-medium text-slate-700 dark:text-slate-100 line-clamp-2" style={{ overflowWrap: 'anywhere' }}>{title}</span>
+        <span className="text-[13px] font-medium text-slate-700 dark:text-slate-100 line-clamp-2" style={{ overflowWrap: 'anywhere' }}>{title}</span>
         {showDomain && <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">{domain}</span>}
       </span>
       {kinds && <KindTag source={source} labels={kinds} />}

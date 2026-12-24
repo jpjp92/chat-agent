@@ -15,8 +15,8 @@ import { BLOCK_TYPES } from '../lib/chat-blocks';
 import { HumanMessage } from '@langchain/core/messages';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly';
 import { getSystemInstruction, getIntentPolicy } from '../server/agent/prompt';
-import { toEvidence, isRetracted, parseAbstracts, parseCorrections, isErratumNotice, pickByTitle, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleSearchTerm } from '../server/agent/paper-tool';
-import { titleMatches, promoteTopicMatches } from '../server/agent/paper-title';
+import { toEvidence, isRetracted, parseAbstracts, parseCorrections, parseVersions, parseFullAbstracts, isErratumNotice, pickByTitle, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleSearchTerm } from '../server/agent/paper-tool';
+import { titleMatches, titleTypedIn, withoutCorrectedAbstracts, promoteTopicMatches } from '../server/agent/paper-title';
 import { decidePaperCardFollowup, buildPaperFollowupRules } from '../server/agent/card-followup';
 import { parseArxivFeed, unescapeXml, buildArxivSearchQuery, buildArxivQueryPlan, arxivTitleQueries } from '../server/agent/arxiv-tool';
 import { pendingCardBlocks, dropMarkersOutsideRange, repairPaperMarkerLinks, sanitizeActiveCards } from '../server/agent/card-tool-output';
@@ -151,6 +151,27 @@ console.log('\n§2c 철회 논문 — pubtype 에 이미 들어 있는 사실이
     const fixed = parseCorrections(art('1', ref('CommentIn', '8') + ref('ErratumIn', '9')) + art('2', ref('ErratumIn')) + art('3', ref('ErratumIn', '8') + ref('ErratumIn', '9')) + art('4', ref('ErratumFor', '1')) + art('5', ref('CommentIn', '9')));
     check('정정문이 하나면 그 주소', fixed.get('1') === page('9'), fixed.get('1'));
     check('PMID 가 없거나 여럿이면 논문 자신의 페이지', fixed.get('2') === page('2') && fixed.get('3') === page('3'));
+    // 프리프린트 ↔ 게재본(12-24)
+    const pre = '<PublicationTypeList><PublicationType UI="x">Preprint</PublicationType></PublicationTypeList>';
+    const upd = (type: string, src: string, pmid: string) => `<CommentsCorrections RefType="${type}"><RefSource>${src}</RefSource><PMID Version="1">${pmid}</PMID></CommentsCorrections>`;
+    const versions = parseVersions(art('10', upd('UpdateIn', 'Cell. 2026', '11')).replace('</MedlineCitation>', `${pre}</MedlineCitation>`) + art('11', upd('UpdateOf', 'bioRxiv. 2025 Sep 09', '10'))
+        + art('12', upd('UpdateOf', 'Cochrane Database Syst Rev. 2019', '13')) + art('13', upd('UpdateIn', 'Cochrane Database Syst Rev. 2024', '12')));
+    check('프리프린트 → 게재본, 게재본 → 프리프린트', versions.get('10')?.publishedAs === page('11') && versions.get('11')?.preprintUrl === page('10'));
+    check('코크란 개정판은 프리프린트로 보지 않는다', !versions.has('12') && !versions.has('13'));
+    const full = parseFullAbstracts('<PubmedArticle><PMID>1</PMID><Abstract><AbstractText Label="METHODS">A &amp; B.</AbstractText><AbstractText Label="RESULTS">HR 0.80.</AbstractText></Abstract><OtherAbstract><AbstractText>다른 말</AbstractText></OtherAbstract></PubmedArticle>');
+    check('초록 전체는 구역 이름과 함께, 다른 언어 초록은 빼고', full.get('1') === 'METHODS: A & B.\nRESULTS: HR 0.80.', full.get('1'));
+    check('초록 전체는 가리킨 논문에만 싣는다', /map\(\(\{ abstract: _full, \.\.\.p \}\) => p\)/.test(read('../server/agent/paper-tool.ts')));
+    const sci = (x: string) => parseFullAbstracts(`<PubmedArticle><PMID>1</PMID><Abstract><AbstractText>${x}</AbstractText></Abstract></PubmedArticle>`).get('1');
+    check('🔴 위첨자를 지우지 않는다(10¹¹ ≠ 1011)', sci('&gt;10<sup>11</sup> cells, 5 × 10<sup>-3</sup>, Ca<sup>2+</sup>, H<sub>2</sub>O') === '>10¹¹ cells, 5 × 10⁻³, Ca²⁺, H₂O', sci('10<sup>-3</sup>'));
+    check('유니코드에 없는 첨자', sci('PM<sub>2.5</sub>, X<sup>®</sup>, 10<sup>5.2</sup>') === 'PM2.5, X®, 10^(5.2)', sci('10<sup>5.2</sup>'));
+    check('MathML 한 겹', sci('<mml:math><mml:msup><mml:mrow><mml:mn>10</mml:mn></mml:mrow><mml:mrow><mml:mn>6</mml:mn></mml:mrow></mml:msup></mml:math> m') === '10⁶ m', sci('<mml:msup><mml:mn>10</mml:mn><mml:mn>6</mml:mn></mml:msup>'));
+    check('첨자가 있는 제목도 같은 제목으로', titleMatches('Effects of CO2 laser on skin scars', 'Effects of CO₂ laser on skin scars'));
+    const cut = withoutCorrectedAbstracts('```json:paper\n' + JSON.stringify({ papers: [{ pmid: '1', correctionNotice: 'u', abstract: '116' }, { pmid: '2', abstract: '그대로' }] }) + '\n```');
+    check('🔴 웹을 볼 수 있는 턴엔 정정된 논문의 초록 전체를 뺀다', !cut.includes('116') && cut.includes('그대로') && withoutCorrectedAbstracts('깨진 ```json:paper\n{\n```').includes('깨진'));
+    check('정정 안내는 카드가 늘 그린다(4개 언어)', (read('../components/PaperRenderer.tsx').match(/correctedNote: '/g) ?? []).length === 4 && /\{tt\.correctedNote\}/.test(read('../components/PaperRenderer.tsx')));
+    check('질문에 그대로 적은 제목', titleTypedIn('Semaglutide and Cardiovascular Outcomes in Obesity without Diabetes 논문 찾아서 정리해줘', 'Semaglutide and Cardiovascular Outcomes in Obesity without Diabetes')
+        && !titleTypedIn('semaglutide 심혈관 연구 찾아줘', 'Semaglutide and Cardiovascular Outcomes in Obesity without Diabetes') && !titleTypedIn('heart failure 논문', 'Heart failure'));
+    check('제목이 같은 답글보다 초록이 있는 본 논문', pickByTitle('A trial of X in adults', [{ pmid: '7', title: 'A trial of X in adults', summaryKind: 'none' as const }, { pmid: '8', title: 'A trial of X in adults', summaryKind: 'conclusion' as const }], new Set())?.pmid === '8');
     const same = [{ pmid: '9', title: 'A trial of X in adults' }, { pmid: '1', title: 'A trial of X in adults' }];
     check('제목이 같으면 정정문이 아니라 원래 논문', pickByTitle('A trial of X in adults', same, new Set(['9']))?.pmid === '1');
     check('정정문밖에 없으면 그것이라도', pickByTitle('A trial of X in adults', same.slice(0, 1), new Set(['9']))?.pmid === '9');
@@ -246,7 +267,7 @@ console.log('\n§4g 철회·요약 출처 — 카드가 사실이 아닌 걸 사
         src.indexOf('tt.retracted') < src.indexOf('evidence.label[lang]'));
     check('정정 배지는 노랑이고 정정문으로 이어진다(철회와 구분)', /href=\{paper\.correctionNotice\}[\s\S]{0,450}bg-amber-100[\s\S]{0,200}Erratum/.test(src));
     check('4개 언어 모두 정정 설명(툴팁)이 있다', ['저널이 낸 정정문 보기', 'View the published correction', 'Ver la corrección publicada', 'Voir la correction publiée'].every(p => src.includes(p)));
-    check('정정 내용을 짐작하지 말라는 규칙', /\[CORRECTED PAPERS\][\s\S]{0,400}never say what it changed/.test(prompt));
+    check('정정 내용을 짐작하지 말라는 규칙', /\[CORRECTED PAPERS\][\s\S]{0,1000}Do not guess what the correction changed/.test(prompt));
     check('4개 언어 모두 철회 문구가 있다',
         ["retracted: '철회됨'", "retracted: 'Retracted'", "retracted: 'Retractado'", "retracted: 'Rétracté'"]
             .every(phrase => src.includes(phrase)));

@@ -63,7 +63,7 @@ const pp = (pmid: string, title: string, extra: Record<string, unknown> = {}) =>
     summary: '미리보기용 가상 요약입니다. 실제 논문이 아닙니다.', summaryKind: 'conclusion', ...extra });
 const PAPER_SAMPLES: [string, string, unknown][] = [
     ['trend', '논문 — 최근 24개월 · 8편(2쪽은 6번부터) · 이전 논문 1', { query: 'induced pluripotent stem cells', source: 'pubmed', total: 6323, recentMonths: 24, olderCount: 1, retracted: [], noAbstract: [],
-        papers: Array.from({ length: 8 }, (_, i) => pp(String(100010 + i), `Sample study number ${i + 1} on pluripotent stem cells`, i === 0 ? { evidence: 'review', correctionNotice: 'https://pubmed.ncbi.nlm.nih.gov/100099/' } : {})) }],
+        papers: Array.from({ length: 8 }, (_, i) => pp(String(100010 + i), `Sample study number ${i + 1} on pluripotent stem cells`, i === 0 ? { evidence: 'review', correctionNotice: 'https://pubmed.ncbi.nlm.nih.gov/100099/' } : i === 1 ? { preprint: true, publishedAs: 'https://pubmed.ncbi.nlm.nih.gov/100012/' } : i === 2 ? { preprintUrl: 'https://pubmed.ncbi.nlm.nih.gov/100011/' } : {})) }],
     ['requested', '논문 — 요청 1 + 관련 2', { query: 'Torque-generating units of the bacterial flagellar motor', source: 'pubmed', total: 3, retracted: [], noAbstract: [],
         papers: [pp('100001', 'Torque-generating units of the bacterial flagellar motor are rotary motors', { requested: true, evidence: 'review' }),
             pp('100002', 'Structure of the flagellar stator complex'), pp('100003', 'Mechanosensing in bacterial motility')] }],
@@ -148,7 +148,7 @@ export default function CardPreview() {
         // 웹 출처 — 9·10 은 Gemini 모양(제목 자리에 도메인뿐), 11 은 GPT 모양(페이지 제목)
         ...(SAMPLES[s.sample].kind === 'paper' && s.body !== 'none' ? { groundingSources: [
             { title: 'example.org', uri: 'https://example.org/news', citationNumber: 9 }, { title: 'example.org', uri: 'https://example.org/a', citationNumber: 10 },
-            { title: 'Clinical trial results announced by the research team', uri: 'https://example.org/b', citationNumber: 11 }] } : {}) };
+            { title: '[다시보기] 2026년 12월 24일 아침 신문 1면… 지방 이전 기준 논란과 유도만능줄기세포 임상 결과 발표, 연구진이 밝힌 다음 단계까지 한 번에 정리 (2026.12.24)', uri: 'https://example.org/b', citationNumber: 11 }] } : {}) };
     const chip = (on: boolean) => `px-2.5 py-1 rounded-lg border ${on ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-slate-300 dark:border-white/20'}`;
 
     return (

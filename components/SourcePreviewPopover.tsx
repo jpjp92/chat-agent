@@ -164,7 +164,7 @@ const SourcePreviewPopover: React.FC<SourcePreviewPopoverProps> = ({
           href={safeUri}
           target="_blank"
           rel="noopener noreferrer"
-          className="block text-[13.5px] font-semibold leading-snug text-slate-800 dark:text-slate-100 hover:text-violet-700 dark:hover:text-violet-300 line-clamp-2 transition-colors"
+          className="text-[13.5px] font-semibold leading-snug text-slate-800 dark:text-slate-100 hover:text-violet-700 dark:hover:text-violet-300 line-clamp-2 transition-colors"
           style={{ overflowWrap: 'anywhere' }}
         >
           {title}
