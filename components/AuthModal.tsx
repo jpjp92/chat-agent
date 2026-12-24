@@ -29,7 +29,7 @@ const i18n = {
         subtitle: 'Google 또는 카카오 계정으로 로그인하세요.',
         google: 'Google로 계속하기',
         kakao: '카카오 로그인',
-        busy: '로그인하는 중…',
+        busy: '로그인하는 중',
         genericError: '로그인하지 못했습니다. 잠시 후 다시 시도해주세요.',
         close: '닫기',
     },
@@ -39,7 +39,7 @@ const i18n = {
         subtitle: 'Sign in with your Google or Kakao account.',
         google: 'Continue with Google',
         kakao: 'Login with Kakao',
-        busy: 'Signing in…',
+        busy: 'Signing in',
         genericError: 'Could not sign in. Please try again.',
         close: 'Close',
     },
@@ -49,7 +49,7 @@ const i18n = {
         subtitle: 'Inicia sesión con tu cuenta de Google o Kakao.',
         google: 'Continuar con Google',
         kakao: 'Login with Kakao',
-        busy: 'Iniciando sesión…',
+        busy: 'Iniciando sesión',
         genericError: 'No se pudo iniciar sesión. Inténtalo de nuevo.',
         close: 'Cerrar',
     },
@@ -59,7 +59,7 @@ const i18n = {
         subtitle: 'Connectez-vous avec votre compte Google ou Kakao.',
         google: 'Continuer avec Google',
         kakao: 'Login with Kakao',
-        busy: 'Connexion…',
+        busy: 'Connexion',
         genericError: 'Échec de la connexion. Veuillez réessayer.',
         close: 'Fermer',
     },
@@ -171,7 +171,8 @@ const AuthModal: React.FC<AuthModalProps> = ({
                             {t.kakao}
                         </button>
 
-                        {busy && <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">{t.busy}</p>}
+                        {/* 채팅의 상태 문구와 같은 빛 흐름 — 멈춘 글자는 로그인이 몇 초 걸리면 멈춘 것처럼 보인다 */}
+                        {busy && <p role="status" className="mt-3 text-center text-xs"><span className="status-shimmer">{t.busy}</span></p>}
                         {error && <p className="mt-3 text-center text-xs font-medium text-red-500">{error}</p>}
                     </div>
                 </div>
