@@ -91,6 +91,12 @@ export const markKeyInvalid = (apiKey: string) => {
  */
 const paidKey = (): string | null => process.env.API_KEY_TIER1 || null;
 
+/**
+ * 한 번이면 되는 회원 보조 호출(대화 제목)의 키 — 유료 키 하나만. 무료 풀로 내려가지 않는다(회원 글이 무료 등급으로 가지 않게).
+ * 유료 키가 없는 로컬에서만 무료 키를 쓴다. 실패해도 쿨다운을 걸지 않는다 — 제목 하나 때문에 채팅까지 무료 키로 밀리지 않게.
+ */
+export const getMemberApiKey = (): string | null => paidKey() ?? getNextApiKey();
+
 /** 회원 유료 우선 스위치 — 끄면 현행(무료 로테이션만)과 동일. 비용이 튀면 배포 없이 끈다. */
 const isPaidFirstEnabled = (): boolean => process.env.GEMINI_PAID_FIRST === 'true' && !!paidKey();
 
