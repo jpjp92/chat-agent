@@ -1,6 +1,6 @@
 /**
  * 추적 오버헤드 — `npx tsx tests/manual/bench-tracing-overhead.mts [반복]`
- * 계획: docs/plans/PLAN_LANGSMITH_TRACING_261107.md §3
+ * 계획: docs/plans/platform/PLAN_LANGSMITH_TRACING_261107.md §3
  *
  * 실제 턴과 비슷한 그래프(router → generator, 노드마다 SDK 호출 1회 = traceGemini)를 가짜 모델·가짜 전송으로 돌려
  * 추적 끔 / 숨김 / 원문 모드의 **응답 경로 시간**을 비교한다. 모델 지연을 빼고 추적이 더하는 시간만 본다.

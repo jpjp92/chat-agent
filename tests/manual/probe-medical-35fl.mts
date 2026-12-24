@@ -1,7 +1,7 @@
 /**
  * 의학 품질 원인 확인 — 운영 medical_qa 경로(의학 지침 + 검색 강제 ON)로 2.5 Flash vs 3.5 Flash-Lite low·medium. 유료 키.
  * `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-medical-35fl.mts`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §8-2 — 11-24 의학 비교는 검색·지침 없이 돌아 운영을 재현하지 못했다.
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §8-2 — 11-24 의학 비교는 검색·지침 없이 돌아 운영을 재현하지 못했다.
  * 채점: gpt-6-luna 블라인드, 항목별 점수와 감점 사유. 합성 질문만 — 답·사유는 scratchpad 경로(OUT)에만 저장한다.
  * 호출: 6 × 3 생성(검색) + 6 × 2 채점
  */

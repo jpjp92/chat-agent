@@ -1,5 +1,5 @@
 /**
- * 차트 x축 판정 — 숫자 좌표(numeric)인가 범주(category)인가. 계획: docs/plans/PLAN_CHART_AXIS_261105.md
+ * 차트 x축 판정 — 숫자 좌표(numeric)인가 범주(category)인가. 계획: docs/plans/viz/PLAN_CHART_AXIS_261105.md
  *
  * 범주는 같은 폭으로 놓인다. 숫자 x 를 범주로 그리면 차트는 그려지지만 좌표가 틀린다
  * (x = 0,1,2,10 에서 10 이 2 바로 옆, 1970·1980…2020·2021 이 같은 폭). 그래서 x 가 실제 위치를 뜻하면

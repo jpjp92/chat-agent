@@ -1,6 +1,6 @@
 /**
  * Decisions 의도 문구 v3 · gemini-decision-1 비교 — `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-decisions-v3.mts`
- * 계획: docs/plans/PLAN_DECISION_ROUTER_261019.md §21 · 이전: probe-decisions-guide.mts(§20)
+ * 계획: docs/plans/models/PLAN_DECISION_ROUTER_261019.md §21 · 이전: probe-decisions-guide.mts(§20)
  *
  *   f2  OpenAI gpt-6-luna · 의도 v2(10-19) + 검색 4문항 · 입력 문자열 (§20 의 f)
  *   f3  OpenAI gpt-6-luna · 의도 v3 + 보조 2문항 + 검색 4문항

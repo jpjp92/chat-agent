@@ -187,7 +187,7 @@ TSX_TSCONFIG_PATH=tests/tsconfig.probe.json node --import tsx tests/manual/gemin
 TSX_TSCONFIG_PATH=tests/tsconfig.probe.json node --import tsx tests/manual/gemini-3-8/grounding-compare.mts --live --confirm-expectations
 ```
 
-[PLAN_MODEL_3_7_MIGRATION_260817 §2](../../../docs/plans/PLAN_MODEL_3_7_MIGRATION_260817.md)가 기록한
+[PLAN_MODEL_3_7_MIGRATION_260817 §2](../../../docs/plans/models/PLAN_MODEL_3_7_MIGRATION_260817.md)가 기록한
 **3.6의 grounding 정답률 2/5**를 재검증한다. §2의 표본은 1질문 × 5회였다. 6질문 × 5회로 넓힌다.
 §2가 쓴 네 축을 그대로 기록한다:
 

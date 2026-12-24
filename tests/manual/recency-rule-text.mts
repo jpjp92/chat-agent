@@ -1,6 +1,6 @@
 /**
  * 최신성 검색 규칙(안) — 프로브 공용. 운영 반영 전 실험 문구다.
- * 계획: docs/plans/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2
+ * 계획: docs/plans/search/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2
  * 사례 정답(모델명)은 넣지 않는다 — 운영 프롬프트 금지 규칙과 같다.
  */
 export const RECENCY_RULE = `

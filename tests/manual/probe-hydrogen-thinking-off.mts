@@ -1,6 +1,6 @@
 /**
  * Gemini 4 Hydrogen — thinking 을 끄거나 줄이는 설정 찾기 — `npx tsx tests/manual/probe-hydrogen-thinking-off.mts [diag]`
- * 계획: docs/plans/PLAN_GEMINI_4_HYDROGEN_261113.md §7
+ * 계획: docs/plans/models/PLAN_GEMINI_4_HYDROGEN_261113.md §7
  *
  * 유료 호출(변형 수 × 질문 2, `diag` 는 4회). 합성 질문만. 문서에는 끄는 옵션이 없다 — 문서 밖 조합이 실제로 먹는지 본다.
  * `diag`: 지시문으로 thinking 을 막았을 때 답이 비는 턴의 종료 사유(finishReason)·토큰 내역을 찍는다.

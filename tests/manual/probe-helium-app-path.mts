@@ -1,6 +1,6 @@
 /**
  * Gemini Helium — **앱 경로** 실측. `TIER1=1 npx tsx tests/manual/probe-helium-app-path.mts [outDir]`
- * 계획: docs/plans/PLAN_GEMINI_HELIUM_261223.md §4 T1·T2 (T3 최신성은 probe-recency-app-path.mts MODELS=…)
+ * 계획: docs/plans/models/PLAN_GEMINI_HELIUM_261223.md §4 T1·T2 (T3 최신성은 probe-recency-app-path.mts MODELS=…)
  *
  * route.ts 와 같은 그래프(라우터 → 검색 게이트 → 생성기, 강등 포함)·디스패치로 돌려 실제 쓰인 모델·의도·검색·카드를 본다.
  * 생각 토큰은 앱이 기록하지 않아 fetch 를 감싸 Gemini 응답의 usageMetadata 를 모델별로 모은다(운영 코드 그대로).

@@ -14,7 +14,7 @@ AI 시안 5개 중 4개가 경사면 벡터 방향을 틀렸고(DEV_261103), can
 | 분기 | 블록 목록 `lib/chat-blocks.ts`·추출 `lib/message-parts.ts`, 렌더 표 `components/chat-message/CardPart.tsx` — 판정 통과는 SVG, 실패(옛 형식)는 `LegacyDiagramNotice` 안내 |
 | 프롬프트 | `server/agent/prompt.ts` `diagram` 조각 — physics 의도일 때만 실린다 |
 | 하니스 | `tests/test-physics-diagram.mts` — 방향 내적·수치 검산·라벨 겹침(경사면 672·포물선 600·충돌 324·자유물체도 288 장면)·재생 시각 6건 |
-| 계획·경위 | [PLAN_PHYSICS_SVG_261103](../plans/PLAN_PHYSICS_SVG_261103.md) · [DEV_261103](../logs/2026/11/DEV_261103.md) · 시간 진행 [PLAN_PHYSICS_SIM_261205](../plans/PLAN_PHYSICS_SIM_261205.md) · [DEV_261206](../logs/2026/12/DEV_261206.md) §3·§4 |
+| 계획·경위 | [PLAN_PHYSICS_SVG_261103](../plans/viz/PLAN_PHYSICS_SVG_261103.md) · [DEV_261103](../logs/2026/11/DEV_261103.md) · 시간 진행 [PLAN_PHYSICS_SIM_261205](../plans/viz/PLAN_PHYSICS_SIM_261205.md) · [DEV_261206](../logs/2026/12/DEV_261206.md) §3·§4 |
 
 canvas 렌더러(`DiagramRenderer.tsx`)는 11-04 제거. 옛 형식(`forces` 최상위 · `before/after` · `launchAngle`) 블록은 "같은 질문을 다시 하면 새 도해로" 안내 카드로 보인다(운영 잔량 11건).
 

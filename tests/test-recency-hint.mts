@@ -1,6 +1,6 @@
 /**
  * 최신 제품 질문 기준 시점 힌트 — `npx tsx tests/test-recency-hint.mts`
- * 계획: docs/plans/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2 · 구현: server/agent/recency-hint.ts
+ * 계획: docs/plans/search/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2 · 구현: server/agent/recency-hint.ts
  */
 import { isLatestProductRequest, buildRecencyHint, appendHintToSdkContents, appendHintToMessages } from '../server/agent/recency-hint.js';
 

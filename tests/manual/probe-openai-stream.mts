@@ -3,7 +3,7 @@
  *   npx tsx --env-file=.env.local --tsconfig tests/tsconfig.probe.json tests/manual/probe-openai-stream.mts
  *
  * 호출 수 = 사례 4(검색 2 포함) × 1 — 회원 키(OPENAI_API_KEY_TIER1), 약 $0.03.
- * 본문은 찍지 않는다(앞 60자만). (docs/plans/PLAN_STREAMING_ANSWER_261221.md)
+ * 본문은 찍지 않는다(앞 60자만). (docs/plans/models/PLAN_STREAMING_ANSWER_261221.md)
  */
 import { HumanMessage } from '@langchain/core/messages';
 import { generateOpenAIChat } from '../../server/openai/chat.js';

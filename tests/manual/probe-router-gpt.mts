@@ -1,6 +1,6 @@
 /**
  * 라우터 LLM 을 OpenAI 채팅 모델로 바꿔 끼운 정확도·지연 — 현행 프롬프트·규칙·후처리는 그대로 둔다.
- * 계획: docs/plans/PLAN_DECISION_ROUTER_261019.md
+ * 계획: docs/plans/models/PLAN_DECISION_ROUTER_261019.md
  *
  *   TIER1=1 npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-router-gpt.mts --set=domains2 [라운드=3]
  *   ... --model=gpt-6-luna                                      # 기본값

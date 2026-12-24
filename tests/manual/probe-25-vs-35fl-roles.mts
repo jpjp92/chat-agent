@@ -1,6 +1,6 @@
 /**
  * 2.5 Flash(현행 설정) vs 3.5 Flash-Lite(`minimal`) — 2.5 가 맡던 역할별 비교. `npx tsx tests/manual/probe-25-vs-35fl-roles.mts [반복=3]`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §8 · 유료 키(TIER1)만 · 합성 입력 · 출력은 성공 수·지연·길이·출처 수만.
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §8 · 유료 키(TIER1)만 · 합성 입력 · 출력은 성공 수·지연·길이·출처 수만.
  * 호출: 역할 8 × 모델 2 × 반복
  */
 import fs from 'node:fs';

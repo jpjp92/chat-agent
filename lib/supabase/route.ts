@@ -87,7 +87,7 @@ export function unauthorized(): Response {
  *   - 판단할 수 없는 오류도 401 — 인증 확인이 목적이라 모르면 거부한다(원문은 서버 로그)
  *
  * 반환한 userId 는 DB 가 검증한 `profiles.id` 라 인가에 써도 된다(userIdFromToken 과 다르다).
- * 설계: docs/plans/PLAN_PUBLIC_ROUTE_AUTH_261017.md §4-1
+ * 설계: docs/plans/auth/PLAN_PUBLIC_ROUTE_AUTH_261017.md §4-1
  */
 export async function requireProfile(
     req: Request,

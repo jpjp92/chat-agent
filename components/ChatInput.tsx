@@ -33,7 +33,7 @@ const isHwpFile = (name: string) => HWP_EXTS.some((ext) => name.toLowerCase().en
 const INLINE_MAX = 4 * 1024 * 1024;
 
 // HWP 계열 → /api/parse-document. 4MB 임계값 라우팅(직행 multipart / 대용량 Storage).
-// 설계: docs/plans/PLAN_KORDOC_INTEGRATION_260620.md §3
+// 설계: docs/plans/tools/PLAN_KORDOC_INTEGRATION_260620.md §3
 async function parseViaKordoc(file: File): Promise<string> {
   if (file.size <= INLINE_MAX) {
     // 직행 — multipart raw 바이너리

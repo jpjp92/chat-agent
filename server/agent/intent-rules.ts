@@ -34,7 +34,7 @@ const MULTILINGUAL_MEDICAL_PATTERN = /(^|[^\p{L}\p{N}_])(pill|tablet|capsule|dru
  *      ("분자 구조 차트", "별자리 그래프") 도메인이 먼저 잡게 둔다
  *
  * 검증: `npx tsx tests/test-intent-rules.mts` (양방향 — 잡아야 할 것 / 잡으면 안 될 것)
- * 기획: docs/plans/PLAN_INTENT_RULES_PRECISION_260816.md
+ * 기획: docs/plans/models/PLAN_INTENT_RULES_PRECISION_260816.md
  */
 const FALLBACK_RULES: Array<{ intent: Exclude<IntentType, "drug_id" | "drug_info" | "general">; pattern: RegExp }> = [
     {
@@ -207,7 +207,7 @@ export const classifyIntentByRules = (text: string, hasImage: boolean): IntentTy
 
 // ============================================================
 // 검색 필요 판정 (general 인텐트만)
-//   기획: docs/plans/PLAN_LATENCY_SEARCH_ROUTING.md (4-1, 4-2, 6-3, 9-2)
+//   기획: docs/plans/search/PLAN_LATENCY_SEARCH_ROUTING.md (4-1, 4-2, 6-3, 9-2)
 //   검증: tests/test-search-policy.mts
 //   ※ rule 은 lite(router LLM) fallback·fast-path 용. 다국어 회색지대는 lite 가 처리하므로
 //      여기 키워드는 ko 중심 + 핵심 en. 필요 시 es/fr 보강 (기획 9-5).

@@ -1,6 +1,6 @@
 /**
  * 등장 모션 "새 메시지" 판정 하니스 — `npx tsx tests/test-new-messages.mts`
- * 계획: docs/plans/PLAN_MOTION_UX_261005.md §7-3 — 기록 복원·세션 전환 때 대화 전체가 페이드되면 안 된다.
+ * 계획: docs/plans/ui/PLAN_MOTION_UX_261005.md §7-3 — 기록 복원·세션 전환 때 대화 전체가 페이드되면 안 된다.
  */
 import { createNewMessageTracker, FRESH_ON_MOUNT_MS } from '../src/lib/new-messages.js';
 

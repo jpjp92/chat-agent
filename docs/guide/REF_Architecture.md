@@ -152,11 +152,11 @@ flowchart TB
 
 ## Agent Runtime Branches
 
-**Gemini 키 등급 (2026-10-04, [PLAN_GEMINI_PAID_FIRST](../plans/PLAN_GEMINI_PAID_FIRST_261004.md)):** 채팅 라우트가 `profiles.is_guest` 로 등급을 정해 스트림 생성을 [`runWithKeyTier`](../../server/key-tier.ts) 로 감싼다. 회원(`paid-first`) + `GEMINI_PAID_FIRST=true` 면 `getNextApiKey()` 가 `API_KEY_TIER1` 을 먼저 주고, 쿨다운이면 무료 로테이션으로 내려간다. 게스트·무인증 라우트는 컨텍스트가 없어 항상 무료. 검색 강등은 **시도마다 그 키로** 판단한다 — 유료 키 + 3.x 는 3.x 로 검색, 무료 키면 `ROLE_MODEL`(3.5 Flash-Lite — 2.5 Flash 종료로 2026-11-24 교체). 이미지·PDF·영상·약/법률 요약의 `ROLE_MODEL` 고정은 유지하되 **게스트도 유료 키부터**(3.5 Flash-Lite 는 무료 키 검색이 429 — PLAN_GEMINI_25_SHUTDOWN §9).
+**Gemini 키 등급 (2026-10-04, [PLAN_GEMINI_PAID_FIRST](../plans/models/PLAN_GEMINI_PAID_FIRST_261004.md)):** 채팅 라우트가 `profiles.is_guest` 로 등급을 정해 스트림 생성을 [`runWithKeyTier`](../../server/key-tier.ts) 로 감싼다. 회원(`paid-first`) + `GEMINI_PAID_FIRST=true` 면 `getNextApiKey()` 가 `API_KEY_TIER1` 을 먼저 주고, 쿨다운이면 무료 로테이션으로 내려간다. 게스트·무인증 라우트는 컨텍스트가 없어 항상 무료. 검색 강등은 **시도마다 그 키로** 판단한다 — 유료 키 + 3.x 는 3.x 로 검색, 무료 키면 `ROLE_MODEL`(3.5 Flash-Lite — 2.5 Flash 종료로 2026-11-24 교체). 이미지·PDF·영상·약/법률 요약의 `ROLE_MODEL` 고정은 유지하되 **게스트도 유료 키부터**(3.5 Flash-Lite 는 무료 키 검색이 429 — PLAN_GEMINI_25_SHUTDOWN §9).
 
-**LangSmith 추적 (2026-11-07, [PLAN_LANGSMITH_TRACING](../plans/PLAN_LANGSMITH_TRACING_261107.md)):** `CHAT_TRACING=true` 이면 [`tracing.ts`](../../server/agent/tracing.ts) 의 정리 Client 로 그래프 노드와 SDK 직접 호출(router 1·generator 7·OpenAI `request`)을 llm span 으로 보낸다. 숨김 모드는 입출력을 비우고 모델·검색 여부·토큰·출처 개수만, 원문 모드(`CHAT_TRACING_RAW`)는 별도 프로젝트에 모델 입력까지 보내되 식별자·민감정보는 가린다. 전송은 응답 뒤 `after(flushTraces)`. `LANGSMITH_TRACING` 은 항상 false. 429·네트워크 오류 때는 전송을 잠시 멈추고(`[trace] send:paused`) 응답에는 영향을 주지 않는다.
+**LangSmith 추적 (2026-11-07, [PLAN_LANGSMITH_TRACING](../plans/platform/PLAN_LANGSMITH_TRACING_261107.md)):** `CHAT_TRACING=true` 이면 [`tracing.ts`](../../server/agent/tracing.ts) 의 정리 Client 로 그래프 노드와 SDK 직접 호출(router 1·generator 7·OpenAI `request`)을 llm span 으로 보낸다. 숨김 모드는 입출력을 비우고 모델·검색 여부·토큰·출처 개수만, 원문 모드(`CHAT_TRACING_RAW`)는 별도 프로젝트에 모델 입력까지 보내되 식별자·민감정보는 가린다. 전송은 응답 뒤 `after(flushTraces)`. `LANGSMITH_TRACING` 은 항상 false. 429·네트워크 오류 때는 전송을 잠시 멈추고(`[trace] send:paused`) 응답에는 영향을 주지 않는다.
 
-**턴 ID (2026-11-08~09, [PLAN_TRACE_ID](../plans/PLAN_TRACE_ID_261108.md)):** route 가 POST 시작에 `traceId`(무작위 UUID)를 만든다 — 클라이언트 값은 받지 않는다. 같은 값이 ① LangSmith 루트 run ID ② `[turn].traceId` ③ `chat_messages.trace_id` 다. 루트 run 메타데이터에는 `[turn]` 과 같은 값(`turnFields()` 한 곳에서 만든다)과 배포 커밋이 실린다 — 숨김 모드는 루트의 마지막 전송만 붙잡아 두었다가 턴 값이 오면 합쳐 보낸다. `session_id` 는 LangSmith·로그 어디에도 나가지 않는다(원문까지의 길은 DB 안에서만).
+**턴 ID (2026-11-08~09, [PLAN_TRACE_ID](../plans/platform/PLAN_TRACE_ID_261108.md)):** route 가 POST 시작에 `traceId`(무작위 UUID)를 만든다 — 클라이언트 값은 받지 않는다. 같은 값이 ① LangSmith 루트 run ID ② `[turn].traceId` ③ `chat_messages.trace_id` 다. 루트 run 메타데이터에는 `[turn]` 과 같은 값(`turnFields()` 한 곳에서 만든다)과 배포 커밋이 실린다 — 숨김 모드는 루트의 마지막 전송만 붙잡아 두었다가 턴 값이 오면 합쳐 보낸다. `session_id` 는 LangSmith·로그 어디에도 나가지 않는다(원문까지의 길은 DB 안에서만).
 
 `generator.ts`는 선택 모델과 입력 capability에 따라 OpenAI Responses, Gemini SDK, Gemini LangChain 경로를 고른다. 초기 intent router는 아직 Gemini 우선이지만, GPT 일반 생성과 로컬 도구 실행은 Gemini 키와 분리돼 있다.
 
@@ -249,7 +249,7 @@ flowchart TB
 - Wikidocs(Cloudflare): Direct 생략 → ScrapingBee render_js/premium/KR → browserless → FAILED
 - OpenAI Web Search는 기본 OFF. `OPENAI_URL_FALLBACK_ENABLED=true`일 때 허용 호스트에서만 최후단 보조 폴백
 - ScraperAPI는 2026-08-22 실측 500/55.8s 후 체인에서 제외
-- 성공 응답은 `url_cache`에 upsert (14-day TTL) — 단 토큰·서명·계정 URL(쿼리의 token·sig·key 류 등)은 공유 캐시에 넣지 않고(`lib/url-cache-policy.ts`), 만료 행은 정리(12-13, [PLAN_SECURITY_CACHE §4](../plans/PLAN_SECURITY_CACHE_261204.md))
+- 성공 응답은 `url_cache`에 upsert (14-day TTL) — 단 토큰·서명·계정 URL(쿼리의 token·sig·key 류 등)은 공유 캐시에 넣지 않고(`lib/url-cache-policy.ts`), 만료 행은 정리(12-13, [PLAN_SECURITY_CACHE §4](../plans/security/PLAN_SECURITY_CACHE_261204.md))
 
 **2026-08-23 실측:** GeekNews는 Chrome/141 direct 200·169ms·7,604자로 유료 호출 없이 끝난다. Brunch 실주소는 direct redirect loop 후 ScrapingBee static 200·8.89s·4,507자, Wikidocs 신규 글은 ScrapingBee render/premium/KR 200·5.66s·12,460자로 확인했다. 세부 표는 [DEV_260823](../logs/2026/08/DEV_260823.md)을 따른다.
 
@@ -359,7 +359,7 @@ arXiv 는 `ARXIV_QUERY_DESCRIPTION` 상수로 합쳤지만 **나머지 도구는
 **규칙: 도구의 파라미터 설명·스키마를 만지면 두 파일을 함께 보고, e2e 는 두 공급자 모두에서 돌린다.**
 
 **Router:**
-- LLM: 현재 `gemini-3.5-flash-lite`(`ROUTER_MODEL` = `ROLE_MODEL`, 2.5 Flash 종료 대응 2026-11-24 — [PLAN_GEMINI_25_SHUTDOWN_261122](../plans/PLAN_GEMINI_25_SHUTDOWN_261122.md)), `roleGenConfig` 로 그 모델의 최저 thinking(3.5 Flash-Lite 는 `thinkingBudget: 0` 을 400 으로 거부). 이전 기록: ⚖️ **2.5 flash-lite 에서 2.5 flash 로 올렸었다**(2026-09-02) — `강아지 사료 추천해줘` 류의 오분류가 79% → 100% 로 개선되고 지연은 783 → 1,214ms 늘었다. GPT가 선택돼도 이 선행 의존성이 남아 있으며 공급자별 router 분리는 [멀티 공급자 라우팅 계획](../plans/PLAN_MULTI_PROVIDER_ROUTING_260823.md)의 P0이다
+- LLM: 현재 `gemini-3.5-flash-lite`(`ROUTER_MODEL` = `ROLE_MODEL`, 2.5 Flash 종료 대응 2026-11-24 — [PLAN_GEMINI_25_SHUTDOWN_261122](../plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md)), `roleGenConfig` 로 그 모델의 최저 thinking(3.5 Flash-Lite 는 `thinkingBudget: 0` 을 400 으로 거부). 이전 기록: ⚖️ **2.5 flash-lite 에서 2.5 flash 로 올렸었다**(2026-09-02) — `강아지 사료 추천해줘` 류의 오분류가 79% → 100% 로 개선되고 지연은 783 → 1,214ms 늘었다. GPT가 선택돼도 이 선행 의존성이 남아 있으며 공급자별 router 분리는 [멀티 공급자 라우팅 계획](../plans/models/PLAN_MULTI_PROVIDER_ROUTING_260823.md)의 P0이다
 - 규칙 기반 폴백: `server/agent/intent-rules.ts` (KO/EN/ES/FR 키워드)
   - **폴백은 확신할 때만 잡는다 — 재현율보다 정밀도가 우선.** 놓친 것은 `general`이 받아주지만(검색 붙고 산문으로 답함), 잘못 잡은 것은 받아줄 곳이 없다(렌더러 스펙 주입 + 검색 OFF). 한국어는 공백 없이 결합해 `\b`가 안 먹으므로 **단독 명사는 대개 문맥 동반을 요구해야 한다** — `힘`·`속도`·`날씨`·`병원`·`달`이 전부 이 이유로 좁혀졌다(PLAN_INTENT_RULES_PRECISION_260816).
   - `FALLBACK_RULES` **배열 순서 = 우선순위**(first-match-wins). 특히 `vet_search`가 `hospital_search`보다 **앞이어야 한다** — `동물병원`의 `병원`이 먼저 걸리면 수의 경로가 죽는다. `data_viz`는 맨 끝(`차트`·`그래프`는 모든 분야와 결합).
@@ -390,7 +390,7 @@ base 는 [route.ts](../../app/api/chat/route.ts) 가 `getSystemInstruction(langN
 ```
 
 2026-09-23 이전 이 문서는 턴 규칙을 아예 빠뜨리고 순서를 `base -> 렌더러 -> 의도` 로 적었다.
-설계 의도(정적 먼저)와 실제가 반대였고, 그 사실이 [계층화 계획 §5](../plans/PLAN_PROMPT_LAYERING_260923.md) 에서 드러났다.
+설계 의도(정적 먼저)와 실제가 반대였고, 그 사실이 [계층화 계획 §5](../plans/models/PLAN_PROMPT_LAYERING_260923.md) 에서 드러났다.
 
 🔴 **2026-09-28 에 또 하나 빠져 있던 것을 찾았다 — `assemblePrompt` 의 반환값은 최종 프롬프트가 아니다.**
 위 순서도의 맨 끝 `[ACTIVE_WEB_SEARCH]` 는 **호출부가** 붙인다
@@ -476,7 +476,7 @@ Gemini SDK·OpenAI·LangChain 세 경로가 모두 지나는 유일한 지점이
 
 - `toLangName()` 은 **클라 입력을 신뢰하지 않는다** — 모르는 값이면 `Korean` 폴백.
 - `langName` 이 `route.ts` → `compileAgentGraph` → 각 노드로 전달된다. 예전엔 `langchain-path` 가 **시스템 프롬프트 본문을 정규식으로 역추출**했는데, 프롬프트 첫 문장을 손대면 언어가 조용히 영어로 폴백되는 구조였다. 그 역추출은 제거됐다.
-- 클라이언트 i18n(컴포넌트 문자열)은 별개 계층이다 — [PLAN_I18N_CLEANUP_260602](../plans/PLAN_I18N_CLEANUP_260602.md).
+- 클라이언트 i18n(컴포넌트 문자열)은 별개 계층이다 — [PLAN_I18N_CLEANUP_260602](../plans/ui/PLAN_I18N_CLEANUP_260602.md).
 
 ---
 
@@ -496,7 +496,7 @@ Gemini SDK·OpenAI·LangChain 세 경로가 모두 지나는 유일한 지점이
 
 **카드가 떠 있다(boolean)로는 부족하다 — 어느 도시인지도 있어야 한다.** 라우터가 히스토리의 `json:weather` 에서 `location.name` 을 모아(`shownWeatherCities`) 후속 판정에 넘긴다. 이게 없으면 서울 카드가 떠 있는 상태에서 `내일 부산 비와?` 에 **서울 데이터로 답한다** — 카드가 하나 더 뜨는 것보다 나쁜 실패다(2026-08-17).
 
-날씨·영화가 거의 같은 구조를 두 벌 갖고 있다. **세 번째 카드에 후속 판정이 필요해지면** 일반화한다 — 그 전까지는 쓰지 않는 추상화만 늘어난다([PLAN_BACKLOG_260801](../plans/PLAN_BACKLOG_260801.md) D1).
+날씨·영화가 거의 같은 구조를 두 벌 갖고 있다. **세 번째 카드에 후속 판정이 필요해지면** 일반화한다 — 그 전까지는 쓰지 않는 추상화만 늘어난다([PLAN_BACKLOG_260801](../plans/roadmap/PLAN_BACKLOG_260801.md) D1).
 
 ---
 
@@ -525,11 +525,11 @@ Gemini SDK·OpenAI·LangChain 세 경로가 모두 지나는 유일한 지점이
 | 용도 | 모델 |
 |------|------|
 | 기본 채팅 | `gemini-3.6-flash` |
-| 선택 가능 모델 | **현행(화면, 12-23)** — Gemini Helium / 3.8 Flash, **GPT-6 luna(기본)** / GPT-5.6 luna 4종. 3.6 은 12-23 목록에서 내림(저장된 3.6 → Helium, [PLAN_GEMINI_HELIUM_261223](../plans/PLAN_GEMINI_HELIUM_261223.md)). (3.7 은 2027-01-28 퇴역 예정이라 2026-10-18 부터 요청을 3.8 로 바꿔 보낸다 — `resolveChatModel`). **숨김(2026-11-13)** — Gemini 3.5 / 2.5 Flash, GPT-5.4 mini. `src/lib/models.ts` 옵션의 `hiddenFallback` 이 있으면 목록에서 빠지고, 로컬에 저장된 선택값은 그 대체 모델로 옮긴다(3.5·2.5·3.6 → Helium, 5.4 mini → 5.6 luna — 12-23). 되살리려면 그 줄만 지운다. ⚠️ **서버 허용 목록에서는 빼지 않는다** — 2.5 는 라우터·capability 강등이 내부에서 쓰고, 옛 클라이언트가 보내는 값도 받아야 한다 |
+| 선택 가능 모델 | **현행(화면, 12-23)** — Gemini Helium / 3.8 Flash, **GPT-6 luna(기본)** / GPT-5.6 luna 4종. 3.6 은 12-23 목록에서 내림(저장된 3.6 → Helium, [PLAN_GEMINI_HELIUM_261223](../plans/models/PLAN_GEMINI_HELIUM_261223.md)). (3.7 은 2027-01-28 퇴역 예정이라 2026-10-18 부터 요청을 3.8 로 바꿔 보낸다 — `resolveChatModel`). **숨김(2026-11-13)** — Gemini 3.5 / 2.5 Flash, GPT-5.4 mini. `src/lib/models.ts` 옵션의 `hiddenFallback` 이 있으면 목록에서 빠지고, 로컬에 저장된 선택값은 그 대체 모델로 옮긴다(3.5·2.5·3.6 → Helium, 5.4 mini → 5.6 luna — 12-23). 되살리려면 그 줄만 지운다. ⚠️ **서버 허용 목록에서는 빼지 않는다** — 2.5 는 라우터·capability 강등이 내부에서 쓰고, 옛 클라이언트가 보내는 값도 받아야 한다 |
 | `gpt-6-luna` 주의 | 🔴 caps 가 **모델 카드 기재값이고 실호출로 재지 않았다**. `chatReasoningEffort: 'none'` 은 취향이 아니다 — 카드가 *"function calling only with reasoning_effort set to none"* 이라 못 박았고, 올리면 **도구 호출이 조용히 사라진다**. 실측 하니스는 `tests/manual/live-openai-chat-models.mts` |
 | GPT 일반 텍스트·URL 본문·이미지·웹 검색 | 선택한 GPT 유지. GPT 쿼터/API 오류를 Gemini 답변으로 숨겨 전환하지 않음 |
 | GPT + PDF (업로드·링크·arXiv·인라인) | **선택한 GPT 가 직접** — Responses `input_file`(`file_url`/`file_data`, [server/openai/media.ts](../../server/openai/media.ts)). OpenAI 가 링크를 못 받으면(400 download) **그 턴만** `ROLE_MODEL`(당시 2.5 Flash, 2026-10-11, [DEV_261011 §1~3](../logs/2026/10/DEV_261011.md)) |
-| GPT + YouTube 원본·업로드 영상/오디오 | `gemini-3.5-flash-lite`(`ROLE_MODEL`) capability fallback. 텍스트 자막이면 GPT 유지. 2단계(Gemini 분석 → GPT 정제)는 [PLAN_MEDIA_ROUTING](../plans/PLAN_MEDIA_ROUTING_261010.md) |
+| GPT + YouTube 원본·업로드 영상/오디오 | `gemini-3.5-flash-lite`(`ROLE_MODEL`) capability fallback. 텍스트 자막이면 GPT 유지. 2단계(Gemini 분석 → GPT 정제)는 [PLAN_MEDIA_ROUTING](../plans/models/PLAN_MEDIA_ROUTING_261010.md) |
 | Gemini 일반·URL·검색·멀티모달 | 선택한 Gemini를 우선하고 `MODEL_CAPS`의 search/long-input/multimodal/fileData 축에 따라 `ROLE_MODEL` fallback |
 | 외부 API 도구 인텐트 (LangChain) | `gemini-3.5-flash-lite`(`ROLE_MODEL`) (약·약국·병원·동물병원·법령·영화·논문·날씨; fast-pass = 최저 thinking, 합성 = `low`). 히스토리의 공개 URL 이미지는 `fileData` 로 넘긴다 — LangChain 변환기가 https `image_url` 을 거부(DEV_261208 §4) |
 | 알약 Vision 전처리 | `gemini-3.5-flash-lite`(`ROLE_MODEL`), 최저 thinking |
@@ -537,7 +537,7 @@ Gemini SDK·OpenAI·LangChain 세 경로가 모두 지나는 유일한 지점이
 | 세션 제목 생성 | `SUMMARY_MODELS` — `gemini-2.5-flash-lite` (primary) / `gemini-3.5-flash-lite`(`ROLE_MODEL`) (fallback) |
 | 초기 라우터 (현재) | `gemini-3.5-flash-lite`(`ROLE_MODEL`), 최저 thinking(`roleGenConfig`, 2026-11-24 2.5 Flash 종료 대응). GPT 선택 시에도 Gemini 키를 먼저 요구하는 충돌은 미해결 |
 
-**정책 원칙:** 일반 입력은 선택 모델을 유지하고, 공급자 간 자동 전환은 unsupported modality에만 허용한다. 쿼터·결제·인증·일시 장애는 다른 공급자로 넘기지 않으며 사용자에게 정제된 안내만 보여준다. ⚖️ **예외 — TTS**: 읽을 내용이 같고 목소리만 바뀌므로 Lite 실패 시 다른 모델(3.8 Flash)로 폴백한다(첫 바이트 전 실패만, [REF_TTS §1](REF_TTS.md#1-모델-정책)). 채팅에 같은 논리를 적용하지 않는다 — 다른 모델의 답을 선택 모델의 답처럼 보이게 된다. ⚖️ **GPT 로컬 도구 호출은 구현됐다**(`server/agent/local-tool-registry.ts`, 의도 10종의 strict function calling). 남은 것은 Gemini 선행 router 의존성이고 [PLAN_MULTI_PROVIDER_ROUTING_260823](../plans/PLAN_MULTI_PROVIDER_ROUTING_260823.md)에 추적한다.
+**정책 원칙:** 일반 입력은 선택 모델을 유지하고, 공급자 간 자동 전환은 unsupported modality에만 허용한다. 쿼터·결제·인증·일시 장애는 다른 공급자로 넘기지 않으며 사용자에게 정제된 안내만 보여준다. ⚖️ **예외 — TTS**: 읽을 내용이 같고 목소리만 바뀌므로 Lite 실패 시 다른 모델(3.8 Flash)로 폴백한다(첫 바이트 전 실패만, [REF_TTS §1](REF_TTS.md#1-모델-정책)). 채팅에 같은 논리를 적용하지 않는다 — 다른 모델의 답을 선택 모델의 답처럼 보이게 된다. ⚖️ **GPT 로컬 도구 호출은 구현됐다**(`server/agent/local-tool-registry.ts`, 의도 10종의 strict function calling). 남은 것은 Gemini 선행 router 의존성이고 [PLAN_MULTI_PROVIDER_ROUTING_260823](../plans/models/PLAN_MULTI_PROVIDER_ROUTING_260823.md)에 추적한다.
 
 ### 🔴 타임아웃 예산 — **60 을 베껴 오지 말 것**
 
@@ -596,9 +596,9 @@ flowchart LR
 | 브라우저 쪽 오류(업로드 PUT·로그인) | 콘솔에는 `[scope] failed` 만, 원본은 `sendBeacon` → `/api/client-log` → Vercel 로그 `[client-error]`. 수신은 scope 허용 목록·2KB 상한·줄바꿈 제거 | [client-error.ts](../../src/lib/client-error.ts) · [client-log](../../app/api/client-log/route.ts) |
 | 콘솔 로그 | 프로덕션 빌드는 `console.log/info/debug/warn` 제거(서버·클라 공통). 진단 시 `KEEP_LOGS=1` | [next.config.ts](../../next.config.ts) |
 | 떠돌이 rejection | 프로세스 리스너 **1개**가 `[process] unhandled rejection {name, code, status}` 로그만 남긴다 — 요청별 리스너는 없다(`process` 는 동시 요청이 공유해 한 건에 열린 요청 전부가 오류 문구를 받았다). 근원이던 `@google/generative-ai` 스트림의 버려진 `response` Promise 는 같은 모듈이 빈 catch 로 받는다(오류는 `stream` 쪽으로도 온다) | [process-guard.ts](../../server/process-guard.ts) · [DEV_261113](../logs/2026/11/DEV_261113.md) |
-| 메시지 저장 | 턴마다 `createMessageSaver` — 같은 턴 저장은 시작 순서대로(user → assistant), 앞이 실패해도 뒤는 진행, 응답을 막지 않고 스트림이 닫힌 뒤 `after()` 에서 마무리(상한 5s). 실패 로그는 `[save] {event, role, traceId, code}` 뿐 — DB 오류 문구에는 입력값이 섞일 수 있다 | [chat-message-save.ts](../../server/chat-message-save.ts) · [PLAN_STABILITY_261112](../plans/PLAN_STABILITY_261112.md) |
+| 메시지 저장 | 턴마다 `createMessageSaver` — 같은 턴 저장은 시작 순서대로(user → assistant), 앞이 실패해도 뒤는 진행, 응답을 막지 않고 스트림이 닫힌 뒤 `after()` 에서 마무리(상한 5s). 실패 로그는 `[save] {event, role, traceId, code}` 뿐 — DB 오류 문구에는 입력값이 섞일 수 있다 | [chat-message-save.ts](../../server/chat-message-save.ts) · [PLAN_STABILITY_261112](../plans/platform/PLAN_STABILITY_261112.md) |
 | 오류·결과 코드 | 화면 분류·`errCode`·`outcome`·재시도 사유 등 코드 전부와 원인별 대응표 | [REF_ErrorCodes](REF_ErrorCodes.md) |
-| 요청당 결과 로그 `[turn]` | 요청마다 JSON 한 줄(턴 ID·의도·판정 출처·검색 필요 판정과 실제 실행·모델·출처 수·블록 n/ok·전체·라우터·저장 소요·재시도 사유·결과). 필드는 허용 목록·열거값만, 질문·답·URL·세션 ID 없음, 오류는 코드만. `removeConsole` 을 피해 stdout 직접 기록. 내부 이벤트 `turnMeta` 는 디스패치가 끊어 클라이언트로 안 나감 | [turn-log.ts](../../server/agent/turn-log.ts) · [PLAN_TURN_LOG_261105](../plans/PLAN_TURN_LOG_261105.md) |
+| 요청당 결과 로그 `[turn]` | 요청마다 JSON 한 줄(턴 ID·의도·판정 출처·검색 필요 판정과 실제 실행·모델·출처 수·블록 n/ok·전체·라우터·저장 소요·재시도 사유·결과). 필드는 허용 목록·열거값만, 질문·답·URL·세션 ID 없음, 오류는 코드만. `removeConsole` 을 피해 stdout 직접 기록. 내부 이벤트 `turnMeta` 는 디스패치가 끊어 클라이언트로 안 나감 | [turn-log.ts](../../server/agent/turn-log.ts) · [PLAN_TURN_LOG_261105](../plans/platform/PLAN_TURN_LOG_261105.md) |
 
 ## Streaming & Source Handling
 
@@ -637,7 +637,7 @@ flowchart LR
 | 그리기 | `ChatMessage.tsx` `renderContent` → 카드는 [components/chat-message/CardPart.tsx](../../components/chat-message/CardPart.tsx) `CARD_VIEWS` | 글은 `react-markdown`(슬롯 렌더러 `chat-message/markdown.tsx`), 카드는 렌더 표 한 줄(렌더러 지연 로드·`ErrorBoundary`·`Suspense`·biosim 상한). 표는 `Record<CardPartType, …>` 라 블록 목록과 어긋나면 tsc 오류 |
 | 말풍선 주변 | `components/chat-message/` | 첨부(`attachments.tsx`), 출처 미리보기 상태·인용 링크 이벤트(`useSourcePreview.ts`), TTS·복사·길게 누르기(`useMessageActions.ts`) |
 
-파트 나누기 결과는 골든 하니스 [tests/test-message-parts.mts](../../tests/test-message-parts.mts) 가 고정한다 — 바꾸면 의도된 변경인지 확인하고 골든을 갱신한다. 리팩토링 진행 상황은 [PLAN_CHATMESSAGE_REFACTOR_261217](../plans/PLAN_CHATMESSAGE_REFACTOR_261217.md).
+파트 나누기 결과는 골든 하니스 [tests/test-message-parts.mts](../../tests/test-message-parts.mts) 가 고정한다 — 바꾸면 의도된 변경인지 확인하고 골든을 갱신한다. 리팩토링 진행 상황은 [PLAN_CHATMESSAGE_REFACTOR_261217](../plans/platform/PLAN_CHATMESSAGE_REFACTOR_261217.md).
 
 ```
 remarkGfm({ singleTilde: false }) → remarkMath({ singleDollarTextMath: false }) → remarkCjkFriendly   →  rehypeKatex

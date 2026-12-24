@@ -75,7 +75,7 @@ Reference prompts for testing the `json:smiles` renderer (smiles-drawer).
 
 ## 결정구조 — `json:crystal` (2026-12-11)
 
-LLM 은 **유형과 원소만** 낸다. 원자 좌표·결합·배위수·Z 는 `lib/crystal/` 가 계산하고, PDB 문자열(`CRYST1` 단위격자 · `CONECT` 결합)로 만들어 NGL(`json:bio` 와 같은 뷰어)이 그린다 — [PLAN_CRYSTAL_VIZ_261211](../plans/PLAN_CRYSTAL_VIZ_261211.md).
+LLM 은 **유형과 원소만** 낸다. 원자 좌표·결합·배위수·Z 는 `lib/crystal/` 가 계산하고, PDB 문자열(`CRYST1` 단위격자 · `CONECT` 결합)로 만들어 NGL(`json:bio` 와 같은 뷰어)이 그린다 — [PLAN_CRYSTAL_VIZ_261211](../plans/viz/PLAN_CRYSTAL_VIZ_261211.md).
 
 ```json:crystal
 { "type": "perovskite", "title": "SrTiO₃", "elements": { "A": "Sr", "B": "Ti", "X": "O" } }

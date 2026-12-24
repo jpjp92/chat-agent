@@ -1,6 +1,6 @@
 /**
  * 이용약관. 개인정보처리방침과 함께 Google OAuth 동의 화면 브랜딩의 필수 입력 항목이다
- * (docs/plans/PLAN_AUTH_PROD_ROLLOUT_260719.md §5).
+ * (docs/plans/auth/PLAN_AUTH_PROD_ROLLOUT_260719.md §5).
  *
  * 과장하지 않는다 — 개인이 무료 API 할당량으로 굴리는 비상업 프로젝트라는 사실을
  * 그대로 적는 편이 사용자에게도 정확하고, 나중에 지킬 수 없는 약속을 남기지 않는다.

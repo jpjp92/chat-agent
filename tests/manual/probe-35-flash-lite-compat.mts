@@ -1,6 +1,6 @@
 /**
  * 2.5 Flash 종료 대비 — 3.5 Flash-Lite 호환성(T1)·무료 키 검색(T2). `npx tsx tests/manual/probe-35-flash-lite-compat.mts`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §3·§7
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §3·§7
  *
  * T1(유료 키): 지금 2.5 경로가 보내는 설정·입력을 3.5 Flash-Lite 에 그대로/정리해서 보낸다.
  * T2(무료 키): 게스트 검색 강등 후보 — 3.5 FL 검색이 429 인지, 2.5 Flash-Lite 무료 검색 grounding 이 되는지.

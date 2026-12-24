@@ -5,7 +5,7 @@
 > 최종 수정: 2026-08-23
 
 > 기술 상세(검토·검증·강수 파싱·라우터 실험): [`../logs/2026/07/DEV_260705.md`](../logs/2026/07/DEV_260705.md) · 구현: [`../logs/2026/07/DEV_260706.md`](../logs/2026/07/DEV_260706.md)
-> 설계/계획: [`../plans/PLAN_WEATHER_TOOL_260706.md`](../plans/PLAN_WEATHER_TOOL_260706.md)
+> 설계/계획: [`../plans/tools/PLAN_WEATHER_TOOL_260706.md`](../plans/tools/PLAN_WEATHER_TOOL_260706.md)
 > ⚠️ `KMA_API_KEY`(기상청 **API Hub** `apihub.kma.go.kr` authKey, 20,000회/일)·`OPENWEATHER_API_KEY`(geocoding + 해외/폴백) 필요.
 
 ---

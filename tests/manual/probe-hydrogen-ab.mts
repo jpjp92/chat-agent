@@ -1,6 +1,6 @@
 /**
  * Gemini 4 Hydrogen·Helium A/B 프로브 — `npx tsx tests/manual/probe-hydrogen-ab.mts [결과.json]`
- * 계획: docs/plans/PLAN_GEMINI_4_HYDROGEN_261113.md §3 1단계 · Helium(12-18 출시, `minimal` 지원)은 12-22 추가 — `ONLY=3.8-low,He-minimal,He-low EXTRA=1`
+ * 계획: docs/plans/models/PLAN_GEMINI_4_HYDROGEN_261113.md §3 1단계 · Helium(12-18 출시, `minimal` 지원)은 12-22 추가 — `ONLY=3.8-low,He-minimal,He-low EXTRA=1`
  * `EXTRA=1` 이면 환각 확인 2문항(약 용량·없는 논문)을 더한다(앞 10문항은 11-15 결과와 비교용으로 그대로).
  *
  * 유료 호출 = 질문 10 × 구성 수(기본 5, `ONLY=키,키` 로 고른다). 합성 질문만. 운영 코드(라우터·generator)를 거치지 않는 독립 프로브다.

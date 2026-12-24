@@ -1,7 +1,7 @@
 -- ============================================================================
 -- 인증 MVP 스키마 — profiles / chat_sessions / chat_messages + RLS
--- 설계: docs/plans/PLAN_AUTH_MVP_260709.md §3
--- 검증: docs/plans/PLAN_AUTH_MVP_TEST_260709.md §3 (RLS 매트릭스 18케이스)
+-- 설계: docs/plans/auth/PLAN_AUTH_MVP_260709.md §3
+-- 검증: docs/plans/auth/PLAN_AUTH_MVP_TEST_260709.md §3 (RLS 매트릭스 18케이스)
 --
 -- 적용: Supabase 대시보드 → SQL Editor에 전문 붙여넣기 → Run
 -- 대상: 스테이징(ghdpnuwbvlrxmxcazzci) 먼저. 프로덕션은 §0 주석 참조.

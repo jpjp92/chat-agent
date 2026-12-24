@@ -42,7 +42,7 @@ flowchart LR
 - **Check a claim.** “Can you check whether switching to decaf helps people sleep better?” calls for external evidence. When the answer cites sources, you can open them from the chat.
 - **Find relevant papers.** “Find human studies that measured how caffeine timing affects sleep” can route to a literature database and show matching papers as cards.
 
-For an example measured in the app, see the [research routing case study](docs/plans/PLAN_RESEARCH_SEARCH_261215.md).
+For an example measured in the app, see the [research routing case study](docs/plans/search/PLAN_RESEARCH_SEARCH_261215.md).
 
 The same pipeline handles other requests, including public-data cards and interactive scientific visuals. Next.js renders the response, and Supabase handles sign-in and conversation history. [Architecture and request flows](docs/guide/REF_Architecture.md)
 

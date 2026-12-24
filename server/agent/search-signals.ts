@@ -1,7 +1,7 @@
 /**
  * Search Signals — 텍스트로부터 얻는 검색 근거를 신호로 변환한다.
  *
- * 기획: docs/plans/PLAN_SEARCH_POLICY_260815.md (Step 4)
+ * 기획: docs/plans/search/PLAN_SEARCH_POLICY_260815.md (Step 4)
  *
  * 여기는 "증거" 레이어다. 판정하지 않는다 — 신호만 낸다.
  * 최종 결정은 search-policy.ts의 decideSearch()가 tier로 내린다.

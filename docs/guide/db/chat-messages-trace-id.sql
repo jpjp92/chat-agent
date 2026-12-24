@@ -1,5 +1,5 @@
 -- chat_messages.trace_id — 턴 ID 로 Supabase(원문)·Vercel([turn] 로그)·LangSmith(루트 run)를 잇는다. 여러 번 실행해도 안전.
--- 계획: docs/plans/PLAN_TRACE_ID_261108.md T3
+-- 계획: docs/plans/platform/PLAN_TRACE_ID_261108.md T3
 --
 -- 🔴 코드 배포보다 먼저. 열이 없는 DB 에 trace_id 를 넣는 insert 는 실패해 메시지 저장이 깨진다.
 --    dev·운영 Supabase 는 서로 다른 프로젝트라 **각각** 실행한다(dev → dev 배포 확인 → 운영 → main 반영).

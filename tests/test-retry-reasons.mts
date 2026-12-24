@@ -1,6 +1,6 @@
 /**
  * 재시도·폴백 주입 하니스 — `npx tsx tests/test-retry-reasons.mts`
- * 계획: docs/plans/PLAN_STABILITY_261112.md §4
+ * 계획: docs/plans/platform/PLAN_STABILITY_261112.md §4
  *
  * 실제 장애를 기다리지 않고 fetch 를 가짜로 바꿔 실패를 순서대로 주입한다(API 호출·비용 없음).
  * 감시 대상: ① 라우터 — 실패하면 키를 바꿔 1회, 그래도 안 되면 규칙 분류 ② 멈춘 호출은 제한 시간에 끊는다

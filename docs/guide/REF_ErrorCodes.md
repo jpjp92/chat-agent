@@ -2,7 +2,7 @@
 
 > 2026-11-10 작성. 코드가 여러 파일에 흩어져 있어 "이 코드가 어디서 정해지고 어디에 남는가"를 한 장에 모았다.
 > 코드의 **출처는 각 파일**이다 — 값을 바꾸면 이 문서도 같이 고친다.
-> 흐름(누가 throw 하고 누가 잡는가)은 [PLAN_ERROR_HANDLING](../plans/PLAN_ERROR_HANDLING.md), 로그 필드 전체는 [PLAN_TURN_LOG_261105](../plans/PLAN_TURN_LOG_261105.md).
+> 흐름(누가 throw 하고 누가 잡는가)은 [PLAN_ERROR_HANDLING](../plans/platform/PLAN_ERROR_HANDLING.md), 로그 필드 전체는 [PLAN_TURN_LOG_261105](../plans/platform/PLAN_TURN_LOG_261105.md).
 
 ## 0. 표기 규칙
 

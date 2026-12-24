@@ -87,9 +87,9 @@ if (logFail === 0) ok(`날짜 로그 ${logs.length}개 — 월 인덱스·DEV_HI
  * 잡아 25건이 거짓 실패로 떴다(작성 중 실측). `dir` 로 깊이를 고정한다.
  * 특히 하니스는 `run-all.mts` 가 **자기 디렉터리만** 훑으므로(하위는 의도적으로 제외) 최상위만 대상이다.
  */
-const groups: { label: string; glob: string; dir: string; index: string; key: (rel: string) => string; skip?: (b: string) => boolean }[] = [
-    { label: '계획서', glob: 'docs/plans/PLAN_*.md', dir: 'docs/plans', index: 'docs/plans/PLAN_INDEX.md',
-      key: r => path.basename(r, '.md'), skip: b => b === 'PLAN_INDEX' },
+const groups: { label: string; glob: string; dir: string; index: string; key: (rel: string) => string; skip?: (b: string) => boolean; deep?: boolean }[] = [
+    { label: '계획서', glob: 'docs/plans/*PLAN_*.md', dir: 'docs/plans', index: 'docs/plans/PLAN_INDEX.md',
+      key: r => path.basename(r, '.md'), skip: b => b === 'PLAN_INDEX', deep: true },
     { label: '기능 레퍼런스', glob: 'docs/guide/REF_*.md', dir: 'docs/guide', index: 'docs/guide/README.md',
       key: r => path.basename(r, '.md') },
     { label: 'DB 스키마', glob: 'docs/guide/db/*.sql', dir: 'docs/guide/db', index: 'docs/guide/db/README.md',
@@ -101,7 +101,7 @@ const groups: { label: string; glob: string; dir: string; index: string; key: (r
 for (const g of groups) {
     const index = readOr(g.index);
     if (index === null) { bad(`${g.index} 가 없다`); continue; }
-    const files = (tracked(g.glob) ?? []).filter(r => path.dirname(r) === g.dir).sort();
+    const files = (tracked(g.glob) ?? []).filter(r => path.dirname(r) === g.dir || (g.deep && path.dirname(path.dirname(r)) === g.dir)).sort();
     const missing: string[] = [];
     let n = 0;
     for (const rel of files) {
@@ -113,6 +113,11 @@ for (const g of groups) {
     for (const m of missing) bad(`${g.label} 인덱스 누락  ${g.index} ← ${m}`);
     if (missing.length === 0) ok(`${g.label} ${n}개 — ${g.index} 등록`);
 }
+
+// 계획서는 주제 폴더에 둔다(12-24) — 바로 아래 쌓이면 다시 100개가 한 줄로 늘어선다
+const loose = (tracked('docs/plans/PLAN_*.md') ?? []).filter(r => path.dirname(r) === 'docs/plans' && path.basename(r) !== 'PLAN_INDEX.md');
+for (const r of loose) bad(`계획서가 주제 폴더 밖에 있다  ${r} → docs/plans/<주제>/`);
+if (loose.length === 0) ok('계획서는 모두 주제 폴더 안에 있다');
 
 console.log(`\n대상 ${checked}건 검사`);
 console.log(`${fail === 0 ? '✅' : '❌'} 실패 ${fail} / 경고 ${warn}`);

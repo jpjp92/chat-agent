@@ -1,7 +1,7 @@
 /**
  * 일반 질문 확대 — 2.5 Flash(운영 기본) vs 3.5 Flash-Lite `minimal`, 20문항 × ROUNDS. 유료 키.
  * `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-general-35fl.mts [라운드=2]`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §8-6 — 6문항 측정은 실행마다 승패 방향이 바뀌었다.
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §8-6 — 6문항 측정은 실행마다 승패 방향이 바뀌었다.
  * 채점: gpt-6-luna 블라인드 + 감점 사유. 답·사유는 OUT(scratchpad)에만. 출력은 점수·길이·지연만.
  * 호출: 20 × 2 × 라운드 생성 + 20 × 라운드 채점
  */

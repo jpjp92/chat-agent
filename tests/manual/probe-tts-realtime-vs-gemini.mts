@@ -1,6 +1,6 @@
 /**
  * OpenAI TTS 제거(2027-01-06) 뒤 폴백 후보 비교 — `gemini-3.8-flash-tts` vs `gpt-realtime-2.1-mini`.
- * 계획: docs/plans/PLAN_TTS_STREAMING_261002.md §10
+ * 계획: docs/plans/models/PLAN_TTS_STREAMING_261002.md §10
  *
  * realtime 은 음성 대화 모델이라 "읽어 줘" 지시를 줘도 원문을 바꾸거나 질문에 답할 수 있다(§4-3).
  * 그래서 지연뿐 아니라 **원문 보존**(전사 ↔ 입력 한글 유사도)을 주 지표로 본다.

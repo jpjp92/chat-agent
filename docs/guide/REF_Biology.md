@@ -86,7 +86,7 @@ Biological processes (action potential …) use `json:biosim` — see [the secti
 
 ## json:biosim — 생물 과정 시뮬레이션 (2026-12-04, 12-13 type 3개)
 
-`json:bio` 는 분자(PDB·서열), `json:biosim` 은 모형으로 계산하는 과정. LLM 은 `type`·`parameters` 만 내고 숫자는 렌더러가 계산한다. 계획: [PLAN_BIO_DIAGRAM_261129](../plans/PLAN_BIO_DIAGRAM_261129.md) §6 · 2단계 [PLAN_BIOSIM_POPGEN_261213](../plans/PLAN_BIOSIM_POPGEN_261213.md).
+`json:bio` 는 분자(PDB·서열), `json:biosim` 은 모형으로 계산하는 과정. LLM 은 `type`·`parameters` 만 내고 숫자는 렌더러가 계산한다. 계획: [PLAN_BIO_DIAGRAM_261129](../plans/viz/PLAN_BIO_DIAGRAM_261129.md) §6 · 2단계 [PLAN_BIOSIM_POPGEN_261213](../plans/viz/PLAN_BIOSIM_POPGEN_261213.md).
 
 구현된 type(`BIOSIM_TYPES`): `hodgkin-huxley` · `hardy-weinberg` · `selection`. 라우팅: 집단유전 모형(HW 유전자형·보인자 빈도, 관찰 수 평형 검정, 한 유전자 선택)은 보여 달라는 말이 없어도 `biology`(카드가 계산값을 보여 준다), 한 가족 안의 유전(교배·자녀 형질 확률)은 `general` — [REF_ROUTER_LABELS](REF_ROUTER_LABELS.md).
 

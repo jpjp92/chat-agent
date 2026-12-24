@@ -10,7 +10,7 @@ import { requireProfile } from '../../../lib/supabase/route';
  * kordoc은 zlib·cfb 등 Node 내장 모듈을 쓰므로 nodejs 런타임 필수.
  * Supabase Storage(서울)와의 download 지연을 줄이려고 서울 리전 고정(chat/showtimes와 동일).
  *
- * 설계: docs/plans/PLAN_KORDOC_INTEGRATION_260620.md §3 (4MB 임계값 라우팅).
+ * 설계: docs/plans/tools/PLAN_KORDOC_INTEGRATION_260620.md §3 (4MB 임계값 라우팅).
  */
 export const runtime = 'nodejs';
 export const preferredRegion = 'icn1';

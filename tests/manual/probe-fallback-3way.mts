@@ -1,7 +1,7 @@
 /**
  * 폴백 모델 3자 비교 — 2.5 Flash(현행) · 3.5 Flash-Lite(일반 minimal · 의학 low) · 3.6 Flash(minimal), 유료 키.
  * `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-fallback-3way.mts`
- * 계획: docs/plans/PLAN_GEMINI_25_SHUTDOWN_261122.md §8-3 · 세 답을 무작위 순서로 한 번에 블라인드 채점(gpt-6-luna).
+ * 계획: docs/plans/models/PLAN_GEMINI_25_SHUTDOWN_261122.md §8-3 · 세 답을 무작위 순서로 한 번에 블라인드 채점(gpt-6-luna).
  * 일반·의학만(검색은 채점 모델이 최신 사실을 확인 못 해 §8-2 에서 판단 불가). 합성 질문, 점수만 출력. 호출 12×3 + 12
  */
 import fs from 'node:fs';

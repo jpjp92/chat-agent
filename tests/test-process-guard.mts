@@ -1,6 +1,6 @@
 /**
  * 떠돌이 rejection 처리 하니스 — `npx tsx tests/test-process-guard.mts`
- * 계획: docs/plans/PLAN_STABILITY_261112.md §1
+ * 계획: docs/plans/platform/PLAN_STABILITY_261112.md §1
  *
  * 감시 대상: ① LangChain Gemini 스트림이 깨져도 버려진 `response` Promise 가 새지 않음(재현은 패치 전 1건)
  * ② 리스너는 프로세스당 1개 ③ 로그 요약에 오류 문구가 실리지 않음

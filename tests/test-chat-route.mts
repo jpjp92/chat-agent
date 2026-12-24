@@ -4,7 +4,7 @@
  * ① 경로 규칙(lib/chat-route.ts) 경계값 ② 주소 바꾸기(push/replace·같은 주소 건너뜀·`/` 일 때만 차지)
  * ③ 배선(소스 정규식): 사용자 행동에서만 주소를 바꾸는지, 인증 초기화 중 null 에서 건드리지 않는지,
  *    세션 단건 조회 400·404, `/c/[id]` noindex, 계정이 바뀌는 새로고침은 `/` 로.
- * (docs/plans/PLAN_CHAT_URL_261221.md)
+ * (docs/plans/platform/PLAN_CHAT_URL_261221.md)
  */
 import fs from 'node:fs';
 import path from 'node:path';

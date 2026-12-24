@@ -1,6 +1,6 @@
 /**
  * 논문 종합 모델 비교 — `TIER1=1 npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-paper-synth.mts <outDir>`
- * 계획: docs/plans/PLAN_PAPER_SYNTH_MODEL_261224.md
+ * 계획: docs/plans/search/PLAN_PAPER_SYNTH_MODEL_261224.md
  *
  * 실제 그래프를 돌리되 **조회까지는 고정**한다: 라우터·도구 인자(역할 모델) 응답과 PubMed·arXiv 응답을 문항별로 한 번만 받아
  * 되돌려 준다 → 모델마다 다른 논문을 받아 생기는 차이를 없애고 종합 단계만 비교한다(EVAL-01).

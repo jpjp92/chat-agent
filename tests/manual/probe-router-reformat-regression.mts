@@ -1,6 +1,6 @@
 /**
  * 라우터 변형 `reformat` 회귀 — `ROUTER_VARIANT=reformat npx tsx --conditions=react-server tests/manual/probe-router-reformat-regression.mts [라운드=2] [out.json]`
- * 계획: docs/plans/PLAN_RECENCY_SEARCH_261120.md §7
+ * 계획: docs/plans/search/PLAN_RECENCY_SEARCH_261120.md §7
  *
  * 변형은 needs_search false 줄만 고친다. 그래서 보는 것:
  *   ① 골든셋 의도 정확도(동결 세트) ② 골든셋 needsSearch 가 현행과 달라진 문장 ③ SEARCH_GRAY 검색 판정

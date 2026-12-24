@@ -3,7 +3,7 @@ import { findMixedScriptWords } from './language-guard';
 
 /**
  * 요청당 구조화 로그 `[turn] {JSON}` — 응답 200 과 기능 성공(블록 생성·파싱)을 구분한다.
- * 계획·보안 원칙: docs/plans/PLAN_TURN_LOG_261105.md §3
+ * 계획·보안 원칙: docs/plans/platform/PLAN_TURN_LOG_261105.md §3
  *
  * 허용 목록 방식이다. 문자열 필드는 전부 열거값으로 강제하고 밖의 값은 "other" —
  * 모델이 쓴 펜스 이름·공급자 오류 문구를 그대로 찍으면 로그 주입(가짜 `[turn]` 줄)과 내용 유출 통로가 된다.

@@ -1,6 +1,6 @@
 /**
  * OpenAI Decisions API 호출과 라우터 의도 질문 — probe-decisions-router · probe-decisions-multiturn 공용.
- * 계획: docs/plans/PLAN_DECISION_ROUTER_261019.md
+ * 계획: docs/plans/models/PLAN_DECISION_ROUTER_261019.md
  *
  * 주의: INTENT_QUESTIONS 문구는 1·2차 측정(10-19)에서 고정한 값이다. 바꾸면 검증용 세트 결과와 비교할 수 없다.
  */

@@ -1,6 +1,6 @@
 /**
  * 최신 제품·버전 질문의 검색 턴에 "기준 시점" 한 줄을 **모델 입력의 마지막 사용자 메시지에만** 덧붙인다 — 순수.
- * 검증: `npx tsx tests/test-recency-hint.mts` · 계획: docs/plans/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2
+ * 검증: `npx tsx tests/test-recency-hint.mts` · 계획: docs/plans/search/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2
  *
  * Flash 는 최신을 물어도 기억 속 버전 번호로 검색어를 만든다("iPhone 16 battery…") → 옛 세대 글이 걸린다.
  * 시스템 프롬프트 규칙은 짧은 프롬프트에선 10/10 이었지만 운영 프롬프트(1.8만 자) 안에서는 1/3 로 묻혔다 —

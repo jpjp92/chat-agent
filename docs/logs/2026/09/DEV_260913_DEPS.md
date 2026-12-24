@@ -34,7 +34,7 @@ Dependabot 알림 **25건**을 의존성 트리와 실제 호출 지점에 대�
 - **#99 Windows RCE** — 배포는 Vercel(Linux), 개발은 WSL2(Linux). **해당 없음.**
 - **#98 Image Optimization AVIF RCE** — `next/image` 사용처가 **코드 전체에 0건**이고 `next.config.ts` 에 `images` 설정이 없어 **외부 호스트가 기본 비허용**이다. `public/` 은 비어 있고 첨부는 전부 Supabase Storage(다른 오리진)라 `/_next/image?url=` 에 태울 AVIF 를 같은 오리진에 올릴 경로가 없다. 다만 **엔드포인트 자체는 살아 있다.**
 
-🔴 **그래도 우선 올린 이유는 등급이 아니라 비용이다** — `^16.2.6` 이 이미 16.3.5 를 허용해 `package.json` 의미 변경 없이 끝나고, 같은 업그레이드가 **실제로 도달 가능한 High 4건**(Server Actions SSRF·rewrites SSRF·DoS)을 함께 닫는다. [PLAN_HARDENING §1](../../../plans/PLAN_HARDENING_260822.md) 표 #13 의 *"Next.js 16.2.11+ 로 올릴 것 — **미검증**"* 도 이걸로 해소된다.
+🔴 **그래도 우선 올린 이유는 등급이 아니라 비용이다** — `^16.2.6` 이 이미 16.3.5 를 허용해 `package.json` 의미 변경 없이 끝나고, 같은 업그레이드가 **실제로 도달 가능한 High 4건**(Server Actions SSRF·rewrites SSRF·DoS)을 함께 닫는다. [PLAN_HARDENING §1](../../../plans/security/PLAN_HARDENING_260822.md) 표 #13 의 *"Next.js 16.2.11+ 로 올릴 것 — **미검증**"* 도 이걸로 해소된다.
 
 ## 3. kordoc major 업그레이드 — 계약을 먼저 고정하고 올렸다
 
@@ -128,4 +128,4 @@ kordoc 4.13.1
 | 4 | `preferredRegion` 5개 제거 — 이제 근거가 둘(§6) | 🟢 낮음 |
 | 5 | 나머지 Moderate·Low 8건(`hono`·`qs`·`postcss`·`brace-expansion` 등)은 빌드·개발 도구 체인 | 🟢 낮음 |
 
-📌 **이번 작업은 코드 보안이 아니라 공급망 쪽이다. [PLAN_HARDENING §6](../../../plans/PLAN_HARDENING_260822.md#6-작업-순서) 의 1순위(`speech`·`summarize-title` 토큰 검증)는 그대로 남아 있고 이 업데이트가 그것을 대신하지 않는다.**
+📌 **이번 작업은 코드 보안이 아니라 공급망 쪽이다. [PLAN_HARDENING §6](../../../plans/security/PLAN_HARDENING_260822.md#6-작업-순서) 의 1순위(`speech`·`summarize-title` 토큰 검증)는 그대로 남아 있고 이 업데이트가 그것을 대신하지 않는다.**

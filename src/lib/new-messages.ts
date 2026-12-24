@@ -1,6 +1,6 @@
 /**
  * 등장 모션을 줄 "새 메시지" 판정 — 순수. 검증: `npx tsx tests/test-new-messages.mts`
- * 계획: docs/plans/PLAN_MOTION_UX_261005.md §7-3
+ * 계획: docs/plans/ui/PLAN_MOTION_UX_261005.md §7-3
  *
  * 기록 복원·세션 전환 때 대화 전체가 한꺼번에 페이드되지 않게, 이 화면에서 방금 생긴 메시지만 고른다.
  */

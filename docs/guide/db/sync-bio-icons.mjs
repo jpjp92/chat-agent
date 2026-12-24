@@ -1,7 +1,7 @@
 /**
  * 생물학 아이콘 적재 — 매니페스트 → SVG 받기 → 정리 → 버킷 `bio-icons` 업로드 → 테이블 `bio_icons` upsert
  *
- * 먼저 docs/guide/db/bio-icons.sql 실행(버킷·테이블). 계획: docs/plans/PLAN_BIO_DIAGRAM_261129.md §4
+ * 먼저 docs/guide/db/bio-icons.sql 실행(버킷·테이블). 계획: docs/plans/viz/PLAN_BIO_DIAGRAM_261129.md §4
  *
  * 실행(저장소 루트):
  *   node docs/guide/db/sync-bio-icons.mjs            # 전체(멱등 — 같은 파일은 덮어쓰기)
@@ -24,7 +24,7 @@ if (!SB_URL || !SB_KEY) { console.error('SUPABASE_URL·SUPABASE_KEY 필요'); pr
 const supabase = createClient(SB_URL, SB_KEY);
 const isDryRun = process.argv.includes('--dry-run');
 
-const MANIFEST = resolve(process.cwd(), 'docs/plans/PLAN_BIO_DIAGRAM_261129.icons.json');
+const MANIFEST = resolve(process.cwd(), 'docs/plans/viz/PLAN_BIO_DIAGRAM_261129.icons.json');
 const ALLOWED = new Set(['CC0-1.0', 'PDM-1.0', 'MIT', 'CC-BY-4.0', 'CC-BY-3.0']);
 const BUCKET = 'bio-icons';
 const MAX_BYTES = 512 * 1024;

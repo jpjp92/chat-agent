@@ -181,7 +181,7 @@ export const GraphState = Annotation.Root({
 
     // 이번 general 인텐트 요청이 Google Search grounding 이 필요한지.
     // router(규칙 + lite LLM)가 설정하고 generator 의 검색 게이트가 읽는다.
-    // 기획: docs/plans/PLAN_LATENCY_SEARCH_ROUTING.md (6-4)
+    // 기획: docs/plans/search/PLAN_LATENCY_SEARCH_ROUTING.md (6-4)
     // reducer는 반드시 `?? `를 사용 — boolean이라 `||`를 쓰면 false가 default(true)로 덮인다.
     // default는 on(true) — 회색지대/판정 누락 시 검색누락 방어를 우선 (기획 9 안전판).
     needsSearch: Annotation<boolean>({
@@ -198,7 +198,7 @@ export const GraphState = Annotation.Root({
     }),
     // 직전 턴에 실제로 검색이 일어났는지 (history의 grounding 출처로 판정 — history.ts).
     // search-gate의 멀티턴 가드가 쓴다. undefined면 판단 불가 → 게이트가 기존 정규식 근사로 폴백.
-    // 기획: docs/plans/PLAN_SEARCH_POLICY_260815.md §3 (Step 6)
+    // 기획: docs/plans/search/PLAN_SEARCH_POLICY_260815.md §3 (Step 6)
     lastTurnSearched: Annotation<boolean | undefined>({
         reducer: (x, y) => y ?? x,
         default: () => undefined,
