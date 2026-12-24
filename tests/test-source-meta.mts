@@ -104,4 +104,10 @@ assert.deepEqual(getValidSources(null), []);
 assert.deepEqual(getValidSources(undefined), []);
 assert.equal(getValidSources([null as unknown as any, { title: 'ok', uri: 'https://example.com' }]).length, 1);
 
+// line-clamp 는 display: -webkit-box 로 돈다 — `block` 이 같이 있으면 덮여 줄 수 제한이 풀린다(12-24 제목 3줄)
+for (const f of ['SourcePreviewList', 'SourcePreviewPopover', 'SourcePreviewSheet', 'SourceBar']) {
+  const src = readFileSync(new URL(`../components/${f}.tsx`, import.meta.url), 'utf8');
+  for (const cls of src.match(/(["`])[^"`\n]*line-clamp-\d[^"`\n]*\1/g) ?? []) assert.ok(!/(^|[\s"`])block(?=[\s"`])/.test(cls), `${f}: line-clamp 와 block 을 같이 쓰지 않는다 → ${cls.slice(0, 80)}`);
+}
+
 console.log('출처 메타·보안·발췌문 정제 회귀 통과');

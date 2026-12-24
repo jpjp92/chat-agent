@@ -148,7 +148,7 @@ export default function CardPreview() {
         // 웹 출처 — 9·10 은 Gemini 모양(제목 자리에 도메인뿐), 11 은 GPT 모양(페이지 제목)
         ...(SAMPLES[s.sample].kind === 'paper' && s.body !== 'none' ? { groundingSources: [
             { title: 'example.org', uri: 'https://example.org/news', citationNumber: 9 }, { title: 'example.org', uri: 'https://example.org/a', citationNumber: 10 },
-            { title: 'Clinical trial results announced by the research team', uri: 'https://example.org/b', citationNumber: 11 }] } : {}) };
+            { title: '[다시보기] 2026년 12월 24일 아침 신문 1면… 지방 이전 기준 논란과 유도만능줄기세포 임상 결과 발표, 연구진이 밝힌 다음 단계까지 한 번에 정리 (2026.12.24)', uri: 'https://example.org/b', citationNumber: 11 }] } : {}) };
     const chip = (on: boolean) => `px-2.5 py-1 rounded-lg border ${on ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-slate-300 dark:border-white/20'}`;
 
     return (
