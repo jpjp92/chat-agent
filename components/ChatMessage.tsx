@@ -13,6 +13,7 @@ import { Role, Message, UserProfile, type Language } from '../types';
 import { extractDrugChips, splitMessageParts } from '../lib/message-parts';
 import { FIXED_CARD_RE } from '../lib/chat-blocks';
 import { linkPaperMarkers, paperCardJson, paperCitations } from '../lib/paper-markers';
+import { answerCopyText } from '../lib/copy-text';
 import { CardPart } from './chat-message/CardPart';
 import { MessageAttachments } from './chat-message/attachments';
 import { useMarkdownComponents } from './chat-message/markdown';
@@ -42,14 +43,14 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
   const { validSources, popoverId, citationTriggerRef, previewSource, hoverPreview, previewGroup, openAllSourcesSignal,
     handleClosePreview, handleClosePopover, handleOpenAllSources, handleEscapePopover, restoreCitationFocus,
     clearHoverTimers, scheduleCloseHover } = sp;
-  const { isPlaying, isGenerating, isCopied, handlePlayVoice, handleCopy, contextMenu, closeContextMenu, userInteractionProps } =
-    useMessageActions(message.content, language, isUser);
   // 논문 번호 칩 — 카드가 오기 전엔 먼저 받은 목록으로, 온 뒤(저장된 대화 포함)엔 카드로
   const paperJson = isUser ? '' : paperCardJson(message.content || '');
   const paperCites = useMemo(() => {
     if (!paperJson) return paperCitations(message.paperRefs);
     try { return paperCitations(JSON.parse(paperJson)?.papers); } catch { return paperCitations(message.paperRefs); }
   }, [paperJson, message.paperRefs]);
+  const { isPlaying, isGenerating, isCopied, handlePlayVoice, handleCopy, contextMenu, closeContextMenu, userInteractionProps } =
+    useMessageActions(message.content, language, isUser, () => answerCopyText(message.content || '', validSources, paperCites, language));
   const MarkdownComponents = useMarkdownComponents(language, sp, paperCites);
 
   const i18n_menu = {
