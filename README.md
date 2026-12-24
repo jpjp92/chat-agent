@@ -2,9 +2,11 @@
 
 **Reasoning Beyond Conversation.** · *Axiom × Visual Intelligence* · 액스비 에이전트
 
-[Documentation](docs/README.md) · [Local setup](#local-setup) · [Development history](docs/DEV_HISTORY.md)
+**[axvi.app](https://axvi.app)** · [Documentation](docs/README.md) · [Local setup](#local-setup) · [Development history](docs/DEV_HISTORY.md)
 
 AXVI Agent is a chat application that combines Gemini and OpenAI with source previews and interactive scientific visuals. Ask about a research announcement, explore a function by changing its parameters, or attach a document and ask about its contents.
+
+The home screen is open to everyone. Asking a question needs a Google or Kakao sign-in, and accounts have a daily limit per model family.
 
 ## Try these questions
 
@@ -16,10 +18,10 @@ AXVI Agent is a chat application that combines Gemini and OpenAI with source pre
 | Attach a PDF and ask “What are the main findings and limitations?” | Discuss a document in the same conversation. PDF and HWP/HWPX are among the supported formats. |
 
 - **Two providers, one chat**: Gemini Helium / 3.8 Flash and GPT-6 luna (default) / GPT-5.6 luna, switchable per conversation.
-- **Grounded answers**: web search decided per turn, with clickable `[N]` citations. Previews open in a sheet on touch devices and a popover on desktop.
+- **Grounded answers**: web search decided per turn, with clickable `[N]` citations. Questions about recent research look at papers from the last 24 months and check the web. Previews open in a sheet on touch devices and a popover on desktop.
 - **Answers as cards**: drugs, pharmacies, hospitals, vets, laws, papers, movies and weather from public data and official APIs.
 - **Computed visuals**: function graphs, physics diagrams, biology simulations, molecules, crystal and protein structures, sky maps — values come from code, not from the model.
-- **Reads what you give it**: images, PDFs (including download links), video, YouTube, Office files, HWP/HWPX. Members can have answers read aloud.
+- **Reads what you give it**: images, PDFs (including download links), video, YouTube, Office files, HWP/HWPX. Answers can be read aloud.
 
 The full catalog is in the [feature guides](docs/guide/README.md).
 
@@ -49,11 +51,11 @@ The same pipeline handles other requests, including public-data cards and intera
 | Find out about | Read |
 | --- | --- |
 | Search decisions and source selection | [Search routing](docs/guide/REF_SearchRouting.md) |
-| Google and Kakao sign-in and current guest behavior | [Authentication](docs/guide/REF_Auth.md) |
+| Google and Kakao sign-in, member-only access and limits | [Authentication](docs/guide/REF_Auth.md) |
 | Security boundaries, logging and dependency checks | [Security](docs/guide/REF_Security.md) |
 | Deployment, CI and operations notes | [CI/CD](docs/guide/REF_CICD.md) |
 | Name, colors and logo | [Brand](docs/guide/REF_Brand.md) |
-| Planned changes and their status | [Plan index](docs/plans/PLAN_INDEX.md) |
+| Plans by topic and their status | [Plan index](docs/plans/PLAN_INDEX.md) |
 
 ## Local setup
 
@@ -69,7 +71,7 @@ Open `http://localhost:3000`. `npm test` runs the regression harnesses without n
 
 ## Deployment
 
-Deployed on Vercel (project `chat-agent`, region icn1). Work happens on `dev`: a push to `dev` builds a Preview, and a pull request from `dev` to `main` deploys Production on merge once the required check `verify` passes.
+Deployed on Vercel at [axvi.app](https://axvi.app) (project `chat-agent`, region icn1). Work happens on `dev`: a push to `dev` builds a Preview, and a pull request from `dev` to `main` deploys Production on merge once the required check `verify` passes.
 
 <details>
 <summary>Tech stack</summary>
@@ -81,7 +83,7 @@ Deployed on Vercel (project `chat-agent`, region icn1). Work happens on `dev`: a
 | Visualization | ApexCharts, smiles-drawer, NGL Viewer, SVG (physics, biology simulation, math graphs), Canvas (sky map), astronomy-engine, Kakao Maps |
 | Backend | Next.js Route Handlers on Vercel, LangGraph.js, LangChain |
 | AI | Google GenAI SDK, OpenAI Responses API |
-| Observability | Per-turn `[turn]` log + turn ID, LangSmith (production only, sanitized) |
+| Observability | Per-turn `[turn]` log + turn ID, LangSmith (off unless `CHAT_TRACING=true`, sanitized) |
 | Data | Supabase (PostgreSQL + Storage) → [REF_DB](docs/guide/REF_DB.md) |
 
 </details>
@@ -91,7 +93,8 @@ Deployed on Vercel (project `chat-agent`, region icn1). Work happens on `dev`: a
 
 ```
 ├── app/
-│   ├── page.tsx, layout.tsx, icon.png, manifest.ts
+│   ├── page.tsx, layout.tsx, c/[sessionId]/ # home and conversation addresses
+│   ├── icon.png, opengraph-image.jpg, manifest.ts
 │   ├── privacy/, terms/ # legal pages
 │   └── api/            # chat (SSE), fetch-url, speech, sessions, showtimes, parse-document,
 │                       # create-signed-url, proxy-image, sync-drug-image, summarize-title, client-log, map-key
@@ -108,7 +111,7 @@ Deployed on Vercel (project `chat-agent`, region icn1). Work happens on `dev`: a
 ├── utils/              # astronomy math, math normalization, streaming markdown
 ├── services/           # client API layer
 ├── tests/              # regression harnesses (npm test); manual/ holds live-provider probes
-├── docs/               # guides (REF_*), plans (PLAN_*), dated work logs (DEV_YYMMDD), DB schema
+├── docs/               # guides (REF_*), plans by topic (PLAN_*), dated work logs (DEV_YYMMDD), test cases, DB schema
 └── data/               # theater branches and coordinates, bright-star table
 ```
 
