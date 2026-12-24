@@ -47,7 +47,7 @@ const dispatch = fs.readFileSync('server/agent/stream-dispatch.ts', 'utf8');
 check('디스패치가 원문을 모아 숨긴 글의 차이만 보낸다', /st\.previewRaw \+= data\.textDelta/.test(dispatch) && /previewWithoutSourceLinks\(st\.previewRaw\)/.test(dispatch) && /shown\.startsWith\(st\.previewText\)/.test(dispatch));
 const route = fs.readFileSync('app/api/chat/route.ts', 'utf8');
 const svc = fs.readFileSync('services/geminiService.ts', 'utf8');
-check('🔴 조각 미리보기는 streamText 를 보낸 앱에만(옛 탭은 replaceText 를 몰라 미리보기가 남았다)', /streamText === true\s*\n?\s*\? dispatch\.trackingEvent/.test(route) && /typeof data\?\.textDelta === 'string'\) return;/.test(route) && /cardContexts, streamText: true \}\)/.test(svc));
+check('🔴 조각 미리보기는 streamText 를 보낸 앱에만(옛 탭은 replaceText 를 몰라 미리보기가 남았다)', /streamText === true\s*\n?\s*\? dispatch\.trackingEvent/.test(route) && /typeof data\?\.textDelta === 'string'\) return;/.test(route) && /cardContexts, streamText: true,/.test(svc));
 
 console.log(`\n${fail ? '❌' : '✅'} 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

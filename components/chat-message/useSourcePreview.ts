@@ -8,6 +8,8 @@ import { getValidSources, isMobilePreviewViewport } from '../../lib/source-meta'
  */
 export const useSourcePreview = (groundingSources: GroundingSource[] | undefined) => {
   const [previewSource, setPreviewSource] = useState<GroundingSource | null>(null);
+  /** 한 자리에 붙은 출처들 — 하나뿐이면 비어 있다(시트·팝오버가 목록 대신 하나만 보인다) */
+  const [group, setGroup] = useState<readonly GroundingSource[]>([]);
   const [hoverPreview, setHoverPreview] = useState<{ source: GroundingSource; rect: DOMRect } | null>(null);
   const [openAllSourcesSignal, setOpenAllSourcesSignal] = useState(0);
   const hoverOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -36,12 +38,13 @@ export const useSourcePreview = (groundingSources: GroundingSource[] | undefined
   const handleClosePreview = useCallback(() => setPreviewSource(null), []);
   const handleClosePopover = useCallback(() => { clearHoverTimers(); setHoverPreview(null); }, [clearHoverTimers]);
   const handleOpenAllSources = useCallback(() => setOpenAllSourcesSignal(n => n + 1), []);
-  const scheduleOpenHover = useCallback((source: GroundingSource, el: HTMLElement, delayMs: number) => {
+  const scheduleOpenHover = useCallback((source: GroundingSource, el: HTMLElement, delayMs: number, siblings: readonly GroundingSource[] = []) => {
     clearHoverTimers();
     citationTriggerRef.current = el;
     const rect = el.getBoundingClientRect();
-    if (delayMs === 0) { setHoverPreview({ source, rect }); return; }
-    hoverOpenTimerRef.current = setTimeout(() => setHoverPreview({ source, rect }), delayMs);
+    const open = () => { setGroup(siblings); setHoverPreview({ source, rect }); };
+    if (delayMs === 0) { open(); return; }
+    hoverOpenTimerRef.current = setTimeout(open, delayMs);
   }, [clearHoverTimers]);
   // 팝오버 안으로 포커스가 들어갔으면 닫지 않는다(키보드로 팝오버 링크를 누르는 중)
   const scheduleCloseHover = useCallback(() => {
@@ -49,7 +52,7 @@ export const useSourcePreview = (groundingSources: GroundingSource[] | undefined
     hoverCloseTimerRef.current = setTimeout(() => {
       if (document.getElementById(popoverId)?.contains(document.activeElement)) return;
       setHoverPreview(null);
-    }, 160);
+    }, 300);
   }, [clearHoverTimers, popoverId]);
   useEffect(() => () => clearHoverTimers(), [clearHoverTimers]);
   useEffect(() => {
@@ -60,23 +63,23 @@ export const useSourcePreview = (groundingSources: GroundingSource[] | undefined
   }, [hoverPreview, previewSource]);
 
   /** 본문 인용 번호 링크에 붙일 이벤트 — 모바일은 새 탭 대신 시트, PC 는 호버·포커스·↓ 키로 팝오버 */
-  const citationHandlers = useCallback((source: GroundingSource) => ({
+  const citationHandlers = useCallback((source: GroundingSource, siblings: readonly GroundingSource[] = []) => ({
     onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
       if (!isMobilePreviewViewport() && event.key === 'ArrowDown') {
         event.preventDefault();
-        scheduleOpenHover(source, event.currentTarget, 0);
+        scheduleOpenHover(source, event.currentTarget, 0, siblings);
         requestAnimationFrame(() => document.getElementById(popoverId)?.querySelector<HTMLElement>('a,button')?.focus());
       }
     },
     onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
-      if (!isMobilePreviewViewport()) scheduleOpenHover(source, e.currentTarget, 180);
+      if (!isMobilePreviewViewport()) scheduleOpenHover(source, e.currentTarget, 180, siblings);
     },
     onMouseLeave: () => {
       if (!isMobilePreviewViewport()) scheduleCloseHover();
     },
     onFocus: (e: React.FocusEvent<HTMLElement>) => {
       if (suppressFocusPreview.current) { suppressFocusPreview.current = false; return; }
-      if (!isMobilePreviewViewport()) scheduleOpenHover(source, e.currentTarget, 0);
+      if (!isMobilePreviewViewport()) scheduleOpenHover(source, e.currentTarget, 0, siblings);
     },
     onBlur: () => {
       if (!isMobilePreviewViewport()) scheduleCloseHover();
@@ -85,7 +88,11 @@ export const useSourcePreview = (groundingSources: GroundingSource[] | undefined
       if (isMobilePreviewViewport()) {
         e.preventDefault();
         citationTriggerRef.current = e.currentTarget;
+        setGroup(siblings);
         setPreviewSource(source);
+      } else if (e.currentTarget.tagName === 'BUTTON') {
+        // 묶음 칩은 갈 곳이 하나가 아니다 — 누르면 목록을 바로 연다
+        scheduleOpenHover(source, e.currentTarget, 0, siblings);
       } else {
         clearHoverTimers();
         setHoverPreview(null);
@@ -95,7 +102,7 @@ export const useSourcePreview = (groundingSources: GroundingSource[] | undefined
 
   return {
     validSources, popoverId, citationTriggerRef,
-    previewSource, hoverPreview, openAllSourcesSignal,
+    previewSource, hoverPreview, previewGroup: group, openAllSourcesSignal,
     handleClosePreview, handleClosePopover, handleOpenAllSources, handleEscapePopover, restoreCitationFocus,
     clearHoverTimers, scheduleCloseHover, citationHandlers,
   };

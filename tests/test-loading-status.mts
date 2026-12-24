@@ -67,5 +67,13 @@ check('지연 문구: 취소 지점 4곳(첫 조각·서버 알림·재시도·�
 check('지연 문구: 4개 언어 문구', (hook.match(/preparing: '/g) ?? []).length === 4);
 check('하드코딩 한국어 문구 없음(업로드·재시도)', hook.includes('setLoadingStatus(isImage ? status.analyzingImage : status.uploading)') && hook.includes('setLoadingStatus(status.retrying)'));
 
+// 새 대화의 첫 질문 — 대화 행을 만드는 왕복을 기다리지 않고 바로 그린다(12-24)
+const appSrc = fs.readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+check('🔴 첫 질문은 대화 만들기 요청 **전에** 화면에', hook.indexOf('setPendingMessage(userMessage)') > 0 && hook.indexOf('setPendingMessage(userMessage)') < hook.indexOf('await createSession()'));
+check('성공·실패 모두 임시 질문을 치운다', (hook.match(/setPendingMessage\(null\)/g) ?? []).length === 3);
+check('다른 대화를 열었으면 임시 질문을 그리지 않는다', appSrc.includes('pendingMessage && !currentSessionId ? [pendingMessage] : []'));
+check('대화를 못 만들면 질문을 입력칸에 되돌린다', (hook.match(/onError\([^;]*, content\);/g) ?? []).length === 2 && /if \(unsent\) setPrefill/.test(appSrc));
+check('로그인 대기 문구도 같은 빛 흐름(낭독기 상태 포함)', /role="status"[^>]*><span className="status-shimmer">\{t\.busy\}/.test(fs.readFileSync(new URL('../components/AuthModal.tsx', import.meta.url), 'utf8')));
+
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

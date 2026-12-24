@@ -23,6 +23,7 @@ import { logTurn, errLogFields } from '../../../server/agent/turn-log';
 import { countSourceKinds } from '../../../lib/source-kind';
 import { traceCallbacks, flushTraces, tracingEnabled, attachTurnMeta } from '../../../server/agent/tracing';
 import { installProcessGuard } from '../../../server/process-guard';
+import { fillPageMeta, needsPageMeta } from '../../../server/source-page-meta';
 import { createMessageSaver, dbErrorCode } from '../../../server/chat-message-save';
 
 installProcessGuard();
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
   if (profile.is_guest !== false) return Response.json({ error: 'Login required', reason: AUTH_REQUIRED }, { status: 401 });
 
   const encoder = new TextEncoder();
-  const { prompt, history, language, attachment, attachments, webContent, session_id, model, timeZone, movieContext, activeCards, cardContexts, streamText } = await req.json();
+  const { prompt, history, language, attachment, attachments, webContent, session_id, model, timeZone, movieContext, activeCards, cardContexts, streamText, lateSources } = await req.json();
   // 클라이언트 문자열을 그대로 공급자 API에 넘기지 않는다. 등록된 채팅 모델만 허용한다.
   // 허용 목록 밖 → 기본값, 퇴역 모델(3.7) → 후속 모델(3.8).
   const finalModel = resolveChatModel(model);
@@ -113,6 +114,7 @@ export async function POST(req: NextRequest) {
       let saveMs: number | undefined;
       let turnState: DispatchState | null = null;
       let firstTextMs: number | undefined;
+      let pageMetaJob: Promise<void> | null = null;
       const sendEvent = (data: any) => {
         if (firstTextMs === undefined && typeof data?.text === 'string' && data.text) firstTextMs = Date.now() - turnStartedAt;
         try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch {}
@@ -284,13 +286,14 @@ export async function POST(req: NextRequest) {
         const fullAiResponse = st.fullAiResponse;
         const allSources = st.allSources;
 
+        let answerSaved = false;
         if (fullAiResponse && session_id) {
           // user 저장이 끝난 뒤 나간다(saver 가 순서를 지킨다). 실패해도 답은 이미 나갔으므로 로그만
           const saveStartedAt = Date.now();
-          await saver.save('assistant', {
+          ({ ok: answerSaved } = await saver.save('assistant', {
             session_id, content: fullAiResponse,
             grounding_sources: allSources.length > 0 ? allSources : null,
-          });
+          }));
           saveMs = Date.now() - saveStartedAt;
         } else if (!fullAiResponse) {
           turnOutcome = 'empty';
@@ -303,6 +306,17 @@ export async function POST(req: NextRequest) {
         }
 
         sendEvent({ done: true });
+
+        // Gemini 출처의 실제 주소·페이지 제목 — 답은 이미 끝났다. 저장한 행만 고친다(RLS 로 본인 행, trace_id 로 이번 턴)
+        if (fullAiResponse && allSources.some(needsPageMeta)) {
+          pageMetaJob = fillPageMeta({
+            sources: allSources, traceId,
+            send: (sourceMeta) => { if (lateSources === true) sendEvent({ sourceMeta }); },
+            save: (sources) => answerSaved
+              ? db.from('chat_messages').update({ grounding_sources: sources }).eq('session_id', session_id).eq('trace_id', traceId).eq('role', 'assistant')
+              : Promise.resolve({ error: { code: 'not_saved' } }),
+          });
+        }
 
       } catch (error: any) {
         // 중지로 끊긴 호출은 실패가 아니다 — 나간 데까지 저장만
@@ -339,6 +353,12 @@ export async function POST(req: NextRequest) {
         if (noAnswer && quota.counted) after(() => refundChatQuota(profile.id, family, traceId));
         clearInterval(heartbeatInterval);
         req.signal.removeEventListener('abort', onClientAbort);
+        if (pageMetaJob) {
+          const job = pageMetaJob;
+          after(() => job); // 탭을 닫아도 함수가 멈추기 전에 저장까지 마친다
+          // `done` 에서 입력을 푸는 앱만 스트림을 열어 둔다 — 배포 전 탭은 스트림이 닫혀야 입력이 풀린다
+          if (lateSources === true) await job;
+        }
         try { controller.close(); } catch { /* 취소된 스트림은 이미 닫혀 있다 */ }
       }
     }

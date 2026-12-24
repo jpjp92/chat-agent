@@ -39,13 +39,6 @@ const ChatArea: React.FC<ChatAreaProps> = ({
     const [mountedAt] = useState(Date.now);
     tracker.update({ messages, sessionId, isLoadingHistory, now: mountedAt });
 
-    // 첫 렌더 후 백그라운드에서 ChatMessage 청크를 미리 받아,
-    // 사용자가 첫 메시지를 보내기 전에 준비해 둔다.
-    useEffect(() => {
-        const id = setTimeout(() => { import('./ChatMessage'); }, 200);
-        return () => clearTimeout(id);
-    }, []);
-
     useEffect(() => {
         if (isSourceDialogOpen()) return;
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });

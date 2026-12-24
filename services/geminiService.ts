@@ -231,6 +231,26 @@ export const summarizeConversation = async (history: Message[], language: Langua
   }
 };
 
+type SourceMeta = Record<string, Pick<GroundingSource, 'pageUrl' | 'pageTitle'>>;
+
+/** `done` 뒤에 남은 스트림 — 출처 제목만 온다. 답은 끝났으므로 끊겨도 알리지 않는다 */
+const readLateSources = async (reader: ReadableStreamDefaultReader<Uint8Array>, decoder: TextDecoder, buffer: string, onSourceMeta?: (meta: SourceMeta) => void) => {
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = JSON.parse(line.slice(6));
+        if (data.sourceMeta) onSourceMeta?.(data.sourceMeta);
+      }
+    }
+  } catch { /* 제목 없이 도메인으로 남는다 — 다시 열면 저장된 값이 온다 */ }
+};
+
 export const streamChatResponse = async (
   prompt: string,
   history: Message[],
@@ -255,8 +275,12 @@ export const streamChatResponse = async (
   cardContexts?: Partial<Record<'pharmacy' | 'hospital' | 'vet' | 'law', string>>,
   // 서버 진행 상태 — 'searching'(실제 웹 검색 시작) · 'lookup'(외부 조회 의도 확정). server/agent/status-event.ts
   onStatus?: (status: string) => void,
+  /** 이번 턴 논문 목록 — 본문보다 먼저 온다(번호 = 순서) */
+  onPaperRefs?: (refs: NonNullable<Message['paperRefs']>) => void,
   // 응답 중지(■) — 무활동 중단과 달리 오류·재시도 없이 조용히 끝낸다(PLAN_STOP_RESPONSE_261218)
   stopSignal?: AbortSignal,
+  /** 답이 끝난 뒤 늦게 오는 출처의 실제 주소·제목(`uri` → 값) */
+  onSourceMeta?: (meta: SourceMeta) => void,
 ) => {
   const controller = new AbortController();
   let stoppedByUser = false;
@@ -311,6 +335,7 @@ export const streamChatResponse = async (
       const keepMedia = i >= trimmedHistory.length - KEEP_MEDIA_LAST;
       return {
         ...msg,
+        paperRefs: undefined, // 화면용 — 서버는 카드에서 읽는다
         // attachment 는 attachments[0] 의 구버전 사본 — 서버(history.ts)는 attachments 가 있으면 안 본다. 중복 전송 방지.
         attachment: msg.attachments?.length ? undefined : sanitizeAttachment(msg.attachment, keepMedia),
         attachments: msg.attachments?.map(att => sanitizeAttachment(att, keepMedia)),
@@ -323,7 +348,8 @@ export const streamChatResponse = async (
     // attachment 는 attachments[0] 사본 — route.ts 는 attachments 배열이 있으면 그걸 쓴다.
     const outAttachment = outAttachments?.length ? undefined : stripPdfText(attachment);
     // streamText — 이 앱은 조각 미리보기와 끝의 replaceText 를 처리한다(서버가 옛 앱과 구분하는 표시)
-    const body = JSON.stringify({ prompt, history: sanitizedHistory, language, attachment: outAttachment, webContent, session_id: sessionId, attachments: outAttachments, model, timeZone, movieContext, activeCards, cardContexts, streamText: true });
+    // lateSources — `done` 에서 끝내고 출처 제목은 뒤에서 받는다
+    const body = JSON.stringify({ prompt, history: sanitizedHistory, language, attachment: outAttachment, webContent, session_id: sessionId, attachments: outAttachments, model, timeZone, movieContext, activeCards, cardContexts, streamText: true, lateSources: true });
     const bodyBytes = new TextEncoder().encode(body).length;
     if (bodyBytes > 1_000_000) {
       // 어떤 요소가 본문을 키웠는지 확정용 계측 — 413 재발 시 이 로그로 범인을 특정한다.
@@ -370,7 +396,7 @@ export const streamChatResponse = async (
     const decoder = new TextDecoder();
     let buffer = "";
 
-    while (true) {
+    while (!receivedDone) {
       const { done, value } = await reader.read();
       if (done) break;
 
@@ -398,10 +424,13 @@ export const streamChatResponse = async (
           // 스트리밍으로 흘린 글을 서버의 완성본(인용 번호·카드 정리)으로 바꿔 끼운다
           if (typeof data.replaceText === 'string') { onChunk(data.replaceText, true); receivedAnyText = receivedAnyText || !!data.replaceText; }
           if (data.sources && onMetadata) onMetadata(data.sources);
+          if (Array.isArray(data.paperRefs)) onPaperRefs?.(data.paperRefs);
           if (data.status && onStatus) onStatus(data.status);
         }
       }
     }
+
+    if (receivedDone) void readLateSources(reader, decoder, buffer, onSourceMeta);
 
     if (!receivedAnyText) {
       // cold start / Vercel 타임아웃 → 재시도 가능

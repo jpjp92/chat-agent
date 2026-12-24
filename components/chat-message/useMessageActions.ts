@@ -47,7 +47,7 @@ const TTS_ERROR_MESSAGES: Record<TtsErrorKind, Record<Language, string>> = {
 /**
  * 메시지 동작 — 소리 내어 읽기(TTS)·복사·사용자 프롬프트 길게 누르기 메뉴(복사·수정).
  */
-export const useMessageActions = (content: string | undefined, language: Language, isUser: boolean) => {
+export const useMessageActions = (content: string | undefined, language: Language, isUser: boolean, copyText?: () => string) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
@@ -65,7 +65,8 @@ export const useMessageActions = (content: string | undefined, language: Languag
 
   const handleCopy = () => {
     if (!content) return;
-    copyTextToClipboard(content, setIsCopied);
+    // 글로 옮길 게 없는 카드뿐이면 원문이라도 — 눌렀는데 빈 내용이 복사되지 않게
+    copyTextToClipboard((!isUser && copyText?.()) || content, setIsCopied);
   };
 
   const notifyTtsError = (kind: TtsErrorKind) => {
