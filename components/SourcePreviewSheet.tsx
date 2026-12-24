@@ -7,25 +7,25 @@ import { SourceFavicon } from './SourceBar';
 
 const i18n = {
   ko: {
-    sourceTitle: (n?: number) => (n ? `출처 ${n}` : '출처'),
+    sourceTitle: (n?: number, paper?: boolean) => [paper ? '논문' : '출처', n].filter(Boolean).join(' '),
     openOriginal: '원문 보기',
     allSources: (n: number) => `전체 출처 ${n}개`,
     close: '닫기',
   },
   en: {
-    sourceTitle: (n?: number) => (n ? `Source ${n}` : 'Source'),
+    sourceTitle: (n?: number, paper?: boolean) => [paper ? 'Paper' : 'Source', n].filter(Boolean).join(' '),
     openOriginal: 'View original',
     allSources: (n: number) => `All ${n} sources`,
     close: 'Close',
   },
   es: {
-    sourceTitle: (n?: number) => (n ? `Fuente ${n}` : 'Fuente'),
+    sourceTitle: (n?: number, paper?: boolean) => [paper ? 'Artículo' : 'Fuente', n].filter(Boolean).join(' '),
     openOriginal: 'Ver original',
     allSources: (n: number) => `Todas (${n})`,
     close: 'Cerrar',
   },
   fr: {
-    sourceTitle: (n?: number) => (n ? `Source ${n}` : 'Source'),
+    sourceTitle: (n?: number, paper?: boolean) => [paper ? 'Article' : 'Source', n].filter(Boolean).join(' '),
     openOriginal: 'Voir la source',
     allSources: (n: number) => `Toutes (${n})`,
     close: 'Fermer',
@@ -149,7 +149,7 @@ const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
           <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-slate-300 dark:bg-white/20 md:hidden" aria-hidden="true" />
           <div className="flex items-center justify-between px-5 pt-2.5 pb-1.5">
             <h2 id={titleId} className="text-[16px] font-semibold text-slate-800 dark:text-slate-100">
-              {t.sourceTitle(source.citationNumber)}
+              {t.sourceTitle(source.citationNumber, source.isPaper)}
             </h2>
             <button
               ref={closeRef}

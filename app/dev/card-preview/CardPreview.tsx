@@ -107,6 +107,8 @@ const LONG = [
 const compose = ({ kind, block }: Sample, body: Body) => {
     const card = '```json:' + kind + '\n' + block + '\n```';
     if (body === 'none') return card;
+    // 논문 번호·웹 번호가 같은 칩으로 보이는지(웹 출처 목록은 일부러 안 준다 — 글이 나오는 동안의 모습)
+    if (kind === 'paper') return `최근 연구는 임상 단계로 옮겨 가고 있습니다 [1]. 두 연구가 같은 결과를 보고했고 [2, 6][9](https://example.org/news), 배열 표기 \`a[1]\` 와 없는 번호 [12] 는 그대로입니다 [3][4].\n\n${card}`;
     if (body === 'short') return `결정구조입니다.\n\n${card}\n\n카드는 이상적인 입방정 모형입니다.`;
     return `결정구조입니다.\n\n${card}\n\n${LONG}`;
 };

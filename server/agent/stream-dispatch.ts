@@ -170,6 +170,8 @@ export function createStreamDispatch(
             if (Array.isArray(papers)) {
               st.pinnedPaperCount = papers.length;
               st.pinnedPaperUrls = papers.map((pp: any) => String(pp?.url ?? ''));
+              // 카드는 답 끝에 붙는다 — 본문의 `[n]` 이 처음부터 칩으로 보이게 목록만 먼저
+              if (papers.length) sendEvent({ paperRefs: papers.map((pp: any) => ({ title: String(pp?.title ?? ''), url: String(pp?.url ?? '') })) });
             }
           } catch { /* 부분 출력·에러 카드 — 0 으로 두면 아무것도 하지 않는다 */ }
         }

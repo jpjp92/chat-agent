@@ -255,6 +255,8 @@ export const streamChatResponse = async (
   cardContexts?: Partial<Record<'pharmacy' | 'hospital' | 'vet' | 'law', string>>,
   // 서버 진행 상태 — 'searching'(실제 웹 검색 시작) · 'lookup'(외부 조회 의도 확정). server/agent/status-event.ts
   onStatus?: (status: string) => void,
+  /** 이번 턴 논문 목록 — 본문보다 먼저 온다(번호 = 순서) */
+  onPaperRefs?: (refs: NonNullable<Message['paperRefs']>) => void,
   // 응답 중지(■) — 무활동 중단과 달리 오류·재시도 없이 조용히 끝낸다(PLAN_STOP_RESPONSE_261218)
   stopSignal?: AbortSignal,
 ) => {
@@ -311,6 +313,7 @@ export const streamChatResponse = async (
       const keepMedia = i >= trimmedHistory.length - KEEP_MEDIA_LAST;
       return {
         ...msg,
+        paperRefs: undefined, // 화면용 — 서버는 카드에서 읽는다
         // attachment 는 attachments[0] 의 구버전 사본 — 서버(history.ts)는 attachments 가 있으면 안 본다. 중복 전송 방지.
         attachment: msg.attachments?.length ? undefined : sanitizeAttachment(msg.attachment, keepMedia),
         attachments: msg.attachments?.map(att => sanitizeAttachment(att, keepMedia)),
@@ -398,6 +401,7 @@ export const streamChatResponse = async (
           // 스트리밍으로 흘린 글을 서버의 완성본(인용 번호·카드 정리)으로 바꿔 끼운다
           if (typeof data.replaceText === 'string') { onChunk(data.replaceText, true); receivedAnyText = receivedAnyText || !!data.replaceText; }
           if (data.sources && onMetadata) onMetadata(data.sources);
+          if (Array.isArray(data.paperRefs)) onPaperRefs?.(data.paperRefs);
           if (data.status && onStatus) onStatus(data.status);
         }
       }

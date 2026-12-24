@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { decodeHtmlEntities } from '../lib/html-entities';
+import { PaperNumber } from './chat-message/PaperNumber';
 
 type EvidenceLevel = 'meta-analysis' | 'rct' | 'review';
 type Source = 'pubmed' | 'arxiv';
@@ -297,7 +298,7 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                         >
                             <div className="mb-1 flex flex-wrap items-center gap-1.5">
                                 {/* 본문 인용 [n] 과 같은 번호 — `papers` 순번(서버가 정해 카드에 저장된 순서)이라 쪽을 넘겨도 이어 센다 */}
-                                <span className="text-xs font-bold tabular-nums text-violet-600 dark:text-violet-300">[{at + 1}]</span>
+                                <PaperNumber n={at + 1} />
                                 {paper.requested && <RequestedBadge label={tt.requested} />}
                                 {paper.retracted && (
                                     <span className="rounded-md bg-red-100 px-1.5 py-0.5 text-[11px] font-bold text-red-700 dark:bg-red-500/15 dark:text-red-300">

@@ -29,6 +29,8 @@ export interface GroundingSource {
   snippet?: string;
   siteName?: string;
   publishedAt?: string;
+  /** 웹이 아니라 답에 붙은 논문 카드의 항목 — 칩·미리보기에서 구분해 보인다(저장하지 않음) */
+  isPaper?: boolean;
 }
 
 export interface Message {
@@ -40,6 +42,8 @@ export interface Message {
   attachment?: MessageAttachment;
   sourceType?: SourceType;
   groundingSources?: GroundingSource[];
+  /** 이번 턴 논문 목록(번호 순) — 카드보다 먼저 와 글이 나오는 동안에도 `[n]` 이 칩으로 보인다. 저장하지 않는다(카드에 있다) */
+  paperRefs?: { title: string; url: string }[];
   isCutOff?: boolean;
   // 사용자가 응답 중지(■)로 끊은 답 — 받은 데까지만 있다
   isStopped?: boolean;

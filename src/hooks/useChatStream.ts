@@ -340,6 +340,7 @@ export const useChatStream = ({
 
     let modelResponse = '';
     let pendingSources: any[] = [];
+    let paperRefs: Message['paperRefs'];
     const modelMessageId = (Date.now() + 1).toString();
 
     // 대기 문구는 URL 처리 뒤에 한 번 정한다(pickWaitingStatus). 여기서 미리 정하면 URL 분기가 덮어쓴다.
@@ -562,6 +563,7 @@ export const useChatStream = ({
                 content: modelResponse,
                 timestamp: Date.now(),
                 groundingSources: manualGroundingSources.length > 0 ? manualGroundingSources : undefined,
+                paperRefs,
               };
               return { ...session, messages: [...session.messages, newModelMessage] };
             }
@@ -627,6 +629,7 @@ export const useChatStream = ({
           if (serverStatus === 'searching') setLoadingStatus(status.searchingWeb);
           else if (serverStatus === 'lookup') setLoadingStatus(status.lookingUp);
         },
+        (refs) => { paperRefs = refs; },
         stop.signal,
       );
 

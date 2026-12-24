@@ -1,4 +1,4 @@
-import React, { useState, lazy, Suspense } from 'react';
+import React, { useMemo, useState, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import ErrorBoundary from './ErrorBoundary';
 import SourceBar, { SourceFavicon } from './SourceBar';
@@ -12,6 +12,7 @@ import rehypeKatex from 'rehype-katex';
 import { Role, Message, UserProfile, type Language } from '../types';
 import { extractDrugChips, splitMessageParts } from '../lib/message-parts';
 import { FIXED_CARD_RE } from '../lib/chat-blocks';
+import { linkPaperMarkers, paperCardJson, paperCitations } from '../lib/paper-markers';
 import { CardPart } from './chat-message/CardPart';
 import { MessageAttachments } from './chat-message/attachments';
 import { useMarkdownComponents } from './chat-message/markdown';
@@ -43,7 +44,13 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
     clearHoverTimers, scheduleCloseHover } = sp;
   const { isPlaying, isGenerating, isCopied, handlePlayVoice, handleCopy, contextMenu, closeContextMenu, userInteractionProps } =
     useMessageActions(message.content, language, isUser);
-  const MarkdownComponents = useMarkdownComponents(language, sp);
+  // 논문 번호 칩 — 카드가 오기 전엔 먼저 받은 목록으로, 온 뒤(저장된 대화 포함)엔 카드로
+  const paperJson = isUser ? '' : paperCardJson(message.content || '');
+  const paperCites = useMemo(() => {
+    if (!paperJson) return paperCitations(message.paperRefs);
+    try { return paperCitations(JSON.parse(paperJson)?.papers); } catch { return paperCitations(message.paperRefs); }
+  }, [paperJson, message.paperRefs]);
+  const MarkdownComponents = useMarkdownComponents(language, sp, paperCites);
 
   const i18n_menu = {
     ko: { copy: '복사', edit: '수정' },
@@ -90,7 +97,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
                 rehypePlugins={[rehypeKatex]}
                 components={MarkdownComponents as any}
               >
-                {part.content || ''}
+                {linkPaperMarkers(part.content || '', paperCites)}
               </ReactMarkdown>
             </div>
           );
@@ -191,19 +198,9 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
           {!isUser && (() => {
             const drugChips = message.content ? extractDrugChips(message.content) : [];
             const hasGrounding = message.groundingSources && message.groundingSources.length > 0;
-            if (!hasGrounding && drugChips.length === 0) return null;
-            return (
-              <div className="mt-6 flex flex-wrap gap-2 animate-in fade-in">
-                {/* 출처 성격 라벨은 차트 답변에만 — 범위가 "차트 수치의 근거" 다(PLAN_CHART_SOURCE_261106 §5) */}
-                {hasGrounding && (
-                  <SourceBar
-                    sources={validSources}
-                    language={language}
-                    showKinds={/```json\s*:\s*chart/i.test(message.content || '')}
-                    openAllSignal={openAllSourcesSignal}
-                    onRestoreFocus={restoreCitationFocus}
-                  />
-                )}
+            if (!hasGrounding && drugChips.length === 0 && paperCites.length === 0) return null;
+            const previews = (
+              <>
                 <SourcePreviewSheet
                   id={popoverId}
                   source={previewSource}
@@ -226,6 +223,23 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
                   onEscape={handleEscapePopover}
                   onOpenAll={hasGrounding ? handleOpenAllSources : undefined}
                 />
+              </>
+            );
+            // 논문 번호만 있으면 출처 줄이 없다 — 빈 여백 없이 미리보기만
+            if (!hasGrounding && drugChips.length === 0) return previews;
+            return (
+              <div className="mt-6 flex flex-wrap gap-2 animate-in fade-in">
+                {/* 출처 성격 라벨은 차트 답변에만 — 범위가 "차트 수치의 근거" 다(PLAN_CHART_SOURCE_261106 §5) */}
+                {hasGrounding && (
+                  <SourceBar
+                    sources={validSources}
+                    language={language}
+                    showKinds={/```json\s*:\s*chart/i.test(message.content || '')}
+                    openAllSignal={openAllSourcesSignal}
+                    onRestoreFocus={restoreCitationFocus}
+                  />
+                )}
+                {previews}
                 {drugChips.map((chip, idx) => {
                   const normName = chip.name
                     .replace(/\(.*?\)/g, '')

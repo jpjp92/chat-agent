@@ -6,22 +6,22 @@ import { SourceFavicon } from './SourceBar';
 
 const i18n = {
   ko: {
-    badge: (n?: number) => (n ? `출처 ${n}` : '출처'),
+    badge: (n?: number, paper?: boolean) => [paper ? '논문' : '출처', n].filter(Boolean).join(' '),
     openOriginal: '원문 보기',
     allSources: (n: number) => `전체 ${n}개`,
   },
   en: {
-    badge: (n?: number) => (n ? `Source ${n}` : 'Source'),
+    badge: (n?: number, paper?: boolean) => [paper ? 'Paper' : 'Source', n].filter(Boolean).join(' '),
     openOriginal: 'View original',
     allSources: (n: number) => `All ${n}`,
   },
   es: {
-    badge: (n?: number) => (n ? `Fuente ${n}` : 'Fuente'),
+    badge: (n?: number, paper?: boolean) => [paper ? 'Artículo' : 'Fuente', n].filter(Boolean).join(' '),
     openOriginal: 'Ver original',
     allSources: (n: number) => `Todas (${n})`,
   },
   fr: {
-    badge: (n?: number) => (n ? `Source ${n}` : 'Source'),
+    badge: (n?: number, paper?: boolean) => [paper ? 'Article' : 'Source', n].filter(Boolean).join(' '),
     openOriginal: 'Voir la source',
     allSources: (n: number) => `Toutes (${n})`,
   },
@@ -114,7 +114,7 @@ const SourcePreviewPopover: React.FC<SourcePreviewPopoverProps> = ({
       ref={cardRef}
       id={id}
       role="dialog"
-      aria-label={t.badge(source.citationNumber)}
+      aria-label={t.badge(source.citationNumber, source.isPaper)}
       onFocus={onMouseEnter}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onMouseLeave(); }}
       onMouseEnter={onMouseEnter}
@@ -137,7 +137,7 @@ const SourcePreviewPopover: React.FC<SourcePreviewPopoverProps> = ({
           </span>
         </div>
         <span className="shrink-0 rounded-md bg-primary-500/10 dark:bg-primary-400/15 px-1.5 py-0.5 text-[10px] font-bold text-primary-700 dark:text-primary-300">
-          {t.badge(source.citationNumber)}
+          {t.badge(source.citationNumber, source.isPaper)}
         </span>
       </div>
 
