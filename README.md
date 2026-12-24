@@ -1,8 +1,18 @@
-# AXVI Agent
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/axvi-agent-dark.png">
+    <img src="docs/assets/axvi-agent-light.png" width="420" alt="AXVI Agent — Axiom × Visual Intelligence">
+  </picture>
+</h1>
 
-**Reasoning Beyond Conversation.** · *Axiom × Visual Intelligence* · 액스비 에이전트
+<p align="center"><b>Reasoning Beyond Conversation.</b> · 액스비 에이전트</p>
 
-**[axvi.app](https://axvi.app)** · [Documentation](docs/README.md) · [Local setup](#local-setup) · [Development history](docs/DEV_HISTORY.md)
+<p align="center">
+  <a href="https://axvi.app"><b>axvi.app</b></a> ·
+  <a href="docs/README.md">Documentation</a> ·
+  <a href="#local-setup">Local setup</a> ·
+  <a href="docs/DEV_HISTORY.md">Development history</a>
+</p>
 
 AXVI Agent is a chat application that combines Gemini and OpenAI with source previews and interactive scientific visuals. Ask about a research announcement, explore a function by changing its parameters, or attach a document and ask about its contents.
 

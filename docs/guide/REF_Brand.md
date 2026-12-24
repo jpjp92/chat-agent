@@ -59,7 +59,7 @@
 | 공유 이미지 | ✅ 12-24 — `app/opengraph-image.jpg`(1200×630, 남색 바탕 + 심볼·흰 글자, 57KB)·`opengraph-image.alt.txt`, 기준 주소 `metadataBase` = `https://axvi.app` |
 | 안드로이드 maskable | ✅ 12-24 — 192·512px, 심볼 폭 65%. 전 것은 타일 테두리 선이 비쳤다 |
 | 가로형(심볼 + 글자) PNG | 🟡 밝은·어두운 배경용 투명 PNG(`reference/logos/edited/`, git 제외) — 락업 시안에서 글자를 분리해 만듦. 리본 워드마크 "AXVI" 는 어두운 배경에서 V·I 가 묻혀 밝은 배경에만 |
-| README 로고 | ⬜ 12-20 정사각형 심볼을 넣어 봤다가(가운데 120px → 제목 왼쪽 88px) 배치가 어울리지 않아 12-21 뺌. SVG 가로형 밝은/어두운이 오면 `<picture>`(`prefers-color-scheme`)로 다시 판단 |
+| README 로고 | ✅ 12-24 — 가로형(심볼 + 글자)을 가운데, `<picture>` 로 밝은·어두운 화면 전환(`docs/assets/axvi-agent-{light,dark}.png`, 840px). 12-21 에 뺀 정사각형 심볼은 제목 글자와 나란히 놓여 어울리지 않았다 |
 
 이미지 파일(시안·카카오 아이콘)은 `reference/AXVI_Brand/`(git 제외)에 둔다.
 
