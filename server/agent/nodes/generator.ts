@@ -833,6 +833,7 @@ export const createGeneratorNode = (
             hasVideoData,
             langName,
             onRetry: noteRetry,
+            onModel: (model, downgradeBy) => turnMeta({ model, downgradeBy }),
         });
     };
     return generate;

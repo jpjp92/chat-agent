@@ -45,10 +45,11 @@ process.on('unhandledRejection', () => { stray++; });
 type Step = 'ok' | 'hang' | { status: number; apiStatus: string; message?: string } | { reject: string; message: string };
 let queue: Step[] = [];
 let calls = 0;
+let urls: string[] = [];
 const okBody = (text: string) => JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 } });
 let okText = '{"intent":"general","needs_search":false}';
 globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
-    calls++;
+    calls++; urls.push(String((_url as { url?: string })?.url ?? _url));
     const step = queue.shift() ?? 'ok';
     if (step === 'ok') return new Response(okBody(okText), { status: 200, headers: { 'content-type': 'application/json' } });
     if (step === 'hang') return new Promise<Response>((_, reject) => {
@@ -156,6 +157,47 @@ const lc = async (steps: Step[]) => {
 {
     const r = await lc([{ status: 400, apiStatus: 'INVALID_ARGUMENT', message: 'bad request' }]);
     check('LangChain 400 → 재시도 없이 오류(사유 0건)', r.reasons.length === 0 && !!r.err, JSON.stringify({ reasons: r.reasons, calls: r.calls }));
+}
+
+// ── 논문 종합은 고른 모델, 조회·다른 도구 의도는 역할 모델(PLAN_PAPER_SYNTH_MODEL_261224)
+const { AIMessage, ToolMessage } = await import('@langchain/core/messages');
+const ROLE = 'gemini-3.5-flash-lite';
+const synth = async (steps: Step[], { intent = 'paper_search', model = 'gemini-helium', afterTool = true } = {}) => {
+    queue = [...steps]; calls = 0; urls = []; okText = '종합 [1]';
+    const reasons: string[] = []; const models: string[] = [];
+    let err: any = null, res: any = null;
+    const human = new HumanMessage('커피 논문 찾아줘');
+    const messages = afterTool
+        ? [human, new AIMessage({ content: '', tool_calls: [{ name: 'search_papers', args: { query: 'coffee' }, id: 't1' }] }),
+            new ToolMessage({ name: 'search_papers', tool_call_id: 't1', content: '```json:paper\n{"papers":[{"title":"a"}]}\n```' })]
+        : [human];
+    try {
+        res = await runLangChainPath({
+            state: { ...state(''), messages, intent }, finalInstruction: 'x', resolvedModel: model, apiKey: 'free-0', systemInstructionBase: 'x',
+            useLangChain: true, sdkSuccess: false, isYoutubeRequest: false, hasVideoData: false, langName: 'Korean',
+            onRetry: (r: string) => reasons.push(r), onModel: (m: string, by?: string) => models.push(`${m}/${by}`),
+        } as any);
+    } catch (e) { err = e; }
+    return { reasons, models, err, text: String(res?.messages?.[0]?.content ?? ''), called: urls.map(u => u.match(/models\/([^:/?]+)/)?.[1] ?? '?') };
+};
+{
+    const r = await synth(['ok']);
+    check('논문 종합 = 고른 모델 하나만 호출·카드 고정 유지', !r.err && r.called.join() === 'gemini-helium' && r.text.includes('종합 [1]') && r.text.includes('```json:paper'), JSON.stringify(r));
+    check('  └ 기록도 그 모델', r.models.join() === 'gemini-helium/tool_intent', r.models.join());
+}
+{
+    const r = await synth(['ok'], { afterTool: false });
+    check('논문 조회(도구 인자) = 역할 모델', !r.err && r.called.join() === ROLE && r.models.join() === `${ROLE}/tool_intent`, JSON.stringify(r));
+}
+for (const [step, why] of [[{ status: 503, apiStatus: 'UNAVAILABLE' }, 'unavailable'], [{ status: 429, apiStatus: 'RESOURCE_EXHAUSTED' }, 'rate_limit'], [{ status: 400, apiStatus: 'INVALID_ARGUMENT', message: 'bad request' }, 'primary_failed']] as [Step, string][]) {
+    const r = await synth([step, 'ok']);
+    check(`🔴 종합 실패(${why}) → 조회 결과를 살려 역할 모델이 답함`, !r.err && r.called.join() === `gemini-helium,${ROLE}` && r.reasons.join() === why && r.models.at(-1) === `${ROLE}/unavailable`, JSON.stringify(r));
+}
+{
+    const r = await synth(['ok'], { model: 'gpt-6-luna' });
+    check('고른 모델이 GPT 면 이 경로의 종합은 역할 모델(Gemini 키로 GPT 를 부르지 않게)', !r.err && r.called.join() === ROLE, JSON.stringify(r));
+    const d = await synth(['ok'], { intent: 'drug_info' });
+    check('약 정보 종합은 그대로 역할 모델', !d.err && d.called.join() === ROLE, JSON.stringify(d));
 }
 
 // ── OpenAI: 키가 하나라 같은 요청을 잠깐 기다렸다 다시 보낸다

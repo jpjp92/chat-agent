@@ -23,7 +23,7 @@ const ERR_CODES = ['timeout', 'rate_limit', 'openai_quota', 'keys_exhausted', 'u
 export const RETRY_REASONS = ['rate_limit', 'timeout', 'unavailable', 'auth', 'media_error', 'empty', 'malformed_call', 'tool_code', 'primary_failed', 'stream_error', 'pdf_fallback'] as const;
 export type RetryReason = (typeof RETRY_REASONS)[number];
 // 선택 모델 대신 역할 모델로 간 까닭 — modelDowngraded 만으로는 "무료 키 검색 강등"과 "URL·영상 핀"이 안 갈린다(12-20 운영 점검)
-export const DOWNGRADE_BY = ['search', 'unavailable', 'media', 'youtube', 'url', 'url_file', 'openai_media', 'malformed'] as const;
+export const DOWNGRADE_BY = ['search', 'unavailable', 'media', 'youtube', 'url', 'url_file', 'openai_media', 'malformed', 'tool_intent'] as const;
 export type DowngradeBy = (typeof DOWNGRADE_BY)[number];
 // 한 턴의 재시도는 키 수·강등으로 묶여 많아야 몇 번이다 — 이상값이 로그를 키우지 않게 자른다
 const MAX_RETRY_LOG = 20;
