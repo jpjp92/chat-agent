@@ -63,7 +63,7 @@ const pp = (pmid: string, title: string, extra: Record<string, unknown> = {}) =>
     summary: '미리보기용 가상 요약입니다. 실제 논문이 아닙니다.', summaryKind: 'conclusion', ...extra });
 const PAPER_SAMPLES: [string, string, unknown][] = [
     ['trend', '논문 — 최근 24개월 · 8편(2쪽은 6번부터) · 이전 논문 1', { query: 'induced pluripotent stem cells', source: 'pubmed', total: 6323, recentMonths: 24, olderCount: 1, retracted: [], noAbstract: [],
-        papers: Array.from({ length: 8 }, (_, i) => pp(String(100010 + i), `Sample study number ${i + 1} on pluripotent stem cells`, i === 0 ? { evidence: 'review', correctionNotice: 'https://pubmed.ncbi.nlm.nih.gov/100099/' } : {})) }],
+        papers: Array.from({ length: 8 }, (_, i) => pp(String(100010 + i), `Sample study number ${i + 1} on pluripotent stem cells`, i === 0 ? { evidence: 'review', correctionNotice: 'https://pubmed.ncbi.nlm.nih.gov/100099/' } : i === 1 ? { preprint: true, publishedAs: 'https://pubmed.ncbi.nlm.nih.gov/100012/' } : i === 2 ? { preprintUrl: 'https://pubmed.ncbi.nlm.nih.gov/100011/' } : {})) }],
     ['requested', '논문 — 요청 1 + 관련 2', { query: 'Torque-generating units of the bacterial flagellar motor', source: 'pubmed', total: 3, retracted: [], noAbstract: [],
         papers: [pp('100001', 'Torque-generating units of the bacterial flagellar motor are rotary motors', { requested: true, evidence: 'review' }),
             pp('100002', 'Structure of the flagellar stator complex'), pp('100003', 'Mechanosensing in bacterial motility')] }],

@@ -1,8 +1,9 @@
 import { decodeHtmlEntities } from '../../lib/html-entities';
+import { scriptTagsToUnicode } from '../../lib/sci-text';
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
-import { PAPER_TITLES_DESCRIPTION, RECENT_MONTHS_DESCRIPTION, promoteTopicMatches, titleMatches, wantedTitles } from "./paper-title";
+import { PAPER_TITLES_DESCRIPTION, RECENT_MONTHS_DESCRIPTION, promoteTopicMatches, titleMatches, titleTypedIn, wantedTitles } from "./paper-title";
 
 /**
  * PubMed E-utilities 논문 조회 → `json:paper` 카드.
@@ -91,9 +92,10 @@ export const isRetracted = (pubtypes: string[]): boolean =>
 export const isErratumNotice = (pubtypes: string[]): boolean => pubtypes.includes('Published Erratum');
 
 /** 제목으로 고르기 — 정정문은 그것밖에 없을 때만 */
-export const pickByTitle = <T extends { pmid: string; title: string }>(title: string, records: T[], notices: ReadonlySet<string>): T | undefined => {
+export const pickByTitle = <T extends { pmid: string; title: string; summaryKind?: SummaryKind }>(title: string, records: T[], notices: ReadonlySet<string>): T | undefined => {
     const hits = records.filter(p => titleMatches(title, p.title));
-    return hits.find(p => !notices.has(p.pmid)) ?? hits[0];
+    // 편집자에게 보낸 글·답글도 제목이 같을 때가 있다 — 초록이 있는 쪽이 본 논문이다
+    return hits.find(p => !notices.has(p.pmid) && p.summaryKind !== 'none') ?? hits.find(p => !notices.has(p.pmid)) ?? hits[0];
 };
 
 type Paper = {
@@ -107,6 +109,14 @@ type Paper = {
     retracted: boolean;
     /** 저널이 낸 정정문 주소 — 정정문이 있을 때만 */
     correctionNotice?: string;
+    /** 프리프린트(PubMed `Preprint`) */
+    preprint?: true;
+    /** 이 프리프린트가 저널에 실린 판 */
+    publishedAs?: string;
+    /** 이 논문의 프리프린트 — 둘은 한 연구다 */
+    preprintUrl?: string;
+    /** 초록 전체 — 사용자가 제목으로 가리킨 논문에만(모델이 읽는 값, 카드는 `summary` 를 그린다) */
+    abstract?: string;
     doi: string | null;
     url: string;
     summary: string;
@@ -117,7 +127,7 @@ type Paper = {
 // 16진 참조(`&#x3b2;` → β)까지 — 10진만 풀다 PubMed 초록에 `TGF-&#x3b2;` 가 그대로 나갔다(12-23)
 const decodeEntities = decodeHtmlEntities;
 
-const stripTags = (s: string) => decodeEntities(s.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+const stripTags = (s: string) => decodeEntities(scriptTagsToUnicode(s.replace(/&#x2212;|&#8722;/gi, '−')).replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 
 /**
  * efetch XML 에서 PMID 별 결론 문장을 뽑는다.
@@ -217,6 +227,49 @@ export function parseCorrections(xml: string): Map<string, string> {
     return out;
 }
 
+const PREPRINT_SERVER = /\b(bioRxiv|medRxiv|arXiv|Res(earch)? Sq(uare)?|SSRN|ChemRxiv|Preprints?)\b/i;
+
+/**
+ * 같은 연구의 두 판(프리프린트 ↔ 저널 게재본) — 근거가 둘인 것처럼 읽히지 않게 잇는다.
+ * `UpdateIn`·`UpdateOf` 는 코크란 리뷰의 개정판에도 쓰여, 한쪽이 프리프린트일 때만 본다.
+ */
+export function parseVersions(xml: string): Map<string, { publishedAs?: string; preprintUrl?: string }> {
+    const out = new Map<string, { publishedAs?: string; preprintUrl?: string }>();
+    for (const block of xml.match(/<PubmedArticle>[\s\S]*?<\/PubmedArticle>/g) ?? []) {
+        const pmid = block.match(/<PMID[^>]*>(\d+)<\/PMID>/)?.[1];
+        if (!pmid) continue;
+        const link = (type: string) => {
+            for (const m of block.matchAll(/<CommentsCorrections\s+RefType="(\w+)"[^>]*>([\s\S]*?)<\/CommentsCorrections>/g)) {
+                const id = m[1] === type ? m[2].match(/<PMID[^>]*>(\d+)<\/PMID>/)?.[1] : undefined;
+                if (id) return { url: `https://pubmed.ncbi.nlm.nih.gov/${id}/`, source: m[2].match(/<RefSource>([\s\S]*?)<\/RefSource>/)?.[1] ?? '' };
+            }
+            return null;
+        };
+        if (/<PublicationType[^>]*>Preprint<\/PublicationType>/.test(block)) {
+            const next = link('UpdateIn');
+            if (next) out.set(pmid, { publishedAs: next.url });
+        } else {
+            const prev = link('UpdateOf');
+            if (prev && PREPRINT_SERVER.test(prev.source)) out.set(pmid, { preprintUrl: prev.url });
+        }
+    }
+    return out;
+}
+
+const ABSTRACT_MAX = 3000;
+/** 초록 전체(구역 이름 포함) — 가리킨 논문을 정리해 달라는 질문에 꼬리 두 문장만으로는 답이 빈다 */
+export function parseFullAbstracts(xml: string): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const block of xml.match(/<PubmedArticle>[\s\S]*?<\/PubmedArticle>/g) ?? []) {
+        const pmid = block.match(/<PMID[^>]*>(\d+)<\/PMID>/)?.[1];
+        const abstract = block.match(/<Abstract>([\s\S]*?)<\/Abstract>/)?.[1] ?? '';
+        const text = [...abstract.matchAll(/<AbstractText([^>]*)>([\s\S]*?)<\/AbstractText>/g)]
+            .map(m => { const label = m[1].match(/Label="([^"]*)"/)?.[1]; return `${label ? `${label}: ` : ''}${stripTags(m[2])}`; }).join('\n').trim();
+        if (pmid && text) out.set(pmid, text.length > ABSTRACT_MAX ? `${text.slice(0, ABSTRACT_MAX)}…` : text);
+    }
+    return out;
+}
+
 /** 꼬리의 보일러플레이트 문장을 걷어낸다. 전부 보일러플레이트면 원본을 그대로 둔다. */
 function trimTail(text: string): string {
     const sentences = splitSentences(text);
@@ -274,7 +327,7 @@ const stemTerm = (w: string) => {
     const cut = w.replace(/(ings?|ion|ies|es|s)$/, '');
     return cut.length >= 4 ? cut : w;
 };
-const mentions = (haystack: string, term: string) => haystack.includes(stemTerm(term));
+const mentions = (haystack: string, term: string) => haystack.normalize('NFKC').includes(stemTerm(term));
 
 /**
  * 코퍼스 수록량이 가장 적은 용어 = 주제어.
@@ -414,6 +467,8 @@ async function fetchPapers(ids: string[]): Promise<{ papers: Paper[]; notices: S
     if (!result) throw new Error('PubMed esummary 응답에 result 가 없다');
     const abstracts = parseAbstracts(abstractXml);
     const corrections = parseCorrections(abstractXml);
+    const versions = parseVersions(abstractXml);
+    const fullAbstracts = parseFullAbstracts(abstractXml);
 
     const notices = new Set(ids.filter(id => isErratumNotice(result[id]?.pubtype ?? [])));
     const papers = ids.flatMap((id): Paper[] => {
@@ -429,10 +484,13 @@ async function fetchPapers(ids: string[]): Promise<{ papers: Paper[]; notices: S
             evidence: toEvidence(r.pubtype ?? []),
             retracted: isRetracted(r.pubtype ?? []),
             ...(corrections.has(id) ? { correctionNotice: corrections.get(id) } : {}),
+            ...((r.pubtype ?? []).includes('Preprint') ? { preprint: true as const } : {}),
+            ...versions.get(id),
             doi: r.articleids?.find((a: { idtype: string }) => a.idtype === 'doi')?.value ?? null,
             url: `https://pubmed.ncbi.nlm.nih.gov/${id}/`,
             summary: abstracts.get(id)?.text ?? '',
             summaryKind: abstracts.get(id)?.kind ?? 'none',
+            ...(fullAbstracts.has(id) ? { abstract: fullAbstracts.get(id) } : {}),
         }];
     });
     return { papers, notices };
@@ -523,7 +581,7 @@ async function findByTitles(titles: string[]): Promise<{ found: Paper[]; notFoun
 }
 
 export const paperTool = tool(
-    async ({ query, limit, titles, recent_months }: { query: string; limit?: number; titles?: string[]; recent_months?: number }) => {
+    async ({ query, limit, titles, recent_months, question }: { query: string; limit?: number; titles?: string[]; recent_months?: number; question?: string }) => {
         const term = query?.trim() ?? '';
         const wanted = wantedTitles(titles);
         if (!term && !wanted.length) return buildCardToolOutput('paper', { query: '', source: 'pubmed', total: 0, papers: [], retracted: [], noAbstract: [] });
@@ -542,11 +600,14 @@ export const paperTool = tool(
             }
             // 제목 검색이 놓쳤어도 주제 검색에 같은 논문이 있으면 요청 논문으로 올린다
             const promoted = promoteTopicMatches(named.notFound, [...topic.papers, ...topic.retracted, ...topic.noAbstract]);
-            const requestedPapers = [...named.found, ...promoted.found];
+            const byTitle = [...named.found, ...promoted.found];
+            const typed = question ? topic.papers.filter(p => titleTypedIn(question, p.title) && !byTitle.some(b => b.pmid === p.pmid)) : [];
+            const requestedPapers = [...byTitle, ...typed];
             // 가리킨 논문이 카드 앞 번호를 받는다 — 주제 결과는 겹치지 않는 것만 뒤에 붙인다.
             const req = partitionPapers(requestedPapers.map(p => ({ ...p, requested: true })));
             const seen = new Set(requestedPapers.map(p => p.pmid));
-            const rest = <T extends { pmid: string }>(xs: T[]) => xs.filter(p => !seen.has(p.pmid));
+            // 초록 전체는 가리킨 논문에만 — 나머지까지 실으면 카드와 모델 입력이 몇 배가 된다
+            const rest = (xs: Paper[]) => xs.filter(p => !seen.has(p.pmid)).map(({ abstract: _full, ...p }) => p);
             const papers = [...req.citable, ...rest(topic.papers)].slice(0, Math.max(limit ?? 5, req.citable.length));
             const retracted = [...req.retracted, ...rest(topic.retracted)];
             const noAbstract = [...req.noAbstract, ...rest(topic.noAbstract)];
@@ -577,6 +638,7 @@ export const paperTool = tool(
             limit: z.number().optional().describe(`반환할 논문 수 (기본 5, 최대 ${MAX_RESULTS})`),
             titles: z.array(z.string()).optional().describe(PAPER_TITLES_DESCRIPTION),
             recent_months: z.number().optional().describe(RECENT_MONTHS_DESCRIPTION),
+            question: z.string().optional().describe(RECENT_MONTHS_DESCRIPTION),
         }),
     },
 );

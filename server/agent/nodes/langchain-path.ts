@@ -11,6 +11,7 @@ import { vetTool } from "../vet-tool";
 import { lawTool } from "../law-tool";
 import { movieTool } from "../movie-tool";
 import { weatherTool } from "../weather-tool";
+import { withQuestionArg } from '../paper-title';
 import { paperTool } from "../paper-tool";
 import { arxivTool } from "../arxiv-tool";
 import { cardHasResults, linkWebMarkers, pinCardToProse } from "../card-tool-output";
@@ -428,6 +429,7 @@ export const runLangChainPath = async (args: {
             const paperCall = (response as any)?.tool_calls?.find((c: any) => c.name === 'search_papers' || c.name === 'search_arxiv');
             if (paperCall) {
                 paperCall.args = withRecencyArg(paperCall.args ?? {}, trend);
+                if (paperCall.name === 'search_papers') paperCall.args = withQuestionArg(paperCall.args, latestUserTextForTools);
                 if (trend && args.trendWeb && !isOpenAIChatModel(resolvedModel)) {
                     args.trendWeb.pending ??= trendWebSearch({
                         topic: String(paperCall.args.query ?? ''), question: latestUserTextForTools, model: resolvedModel,

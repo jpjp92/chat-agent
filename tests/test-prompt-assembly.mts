@@ -259,6 +259,7 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-19: arxiv_search 22,458자(+749) — [SPECIFIC PAPERS]: 가리킨 논문은 `titles` 에 원문, `notFound` 는 1문단에서 밝히고 다른 논문으로 대체 금지(PubMed 와 같은 규칙, PLAN_ARXIV_TITLES_261219). 다른 의도 불변.
 // 2026-12-20: physics 28,984자(+336) — free_body 수직항력은 크기를 비워 보내고 렌더러가 다른 힘과 균형으로 푼다(gpt-6-luna 가 30° 당김에서 N 2.54, 실제 9.62 — PLAN_SIM_IMPROVEMENT A8). 다른 의도 불변.
 // 2026-12-24: paper_search +460자 — [CORRECTED PAPERS]: 정정문이 있는 논문도 근거로 쓰되 정정 내용은 짐작하지 않고, 숫자를 인용하면 정정이 있었다고 덧붙인다(DEV_261224 §18). 다른 의도는 불변.
+// 2026-12-24: paper_search +1575자 — 프리프린트·게재본은 한 연구, 가리킨 논문은 초록 전체로 정리·내부 사정 금지, 정정 논문의 숫자는 웹에서 왔어도 정정을 밝힘 · arxiv_search +38자(질문에 적은 제목도 titles 로) (DEV_261224 §24). 다른 의도는 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 24272, sha: '312d8120de653e72' },
     drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
@@ -276,8 +277,8 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     law_qa:          { len: 18713, sha: '5a75aecd5dec354f' },
     movie_search:    { len: 18052, sha: 'f4b79ef4107d22f9' },
     weather:         { len: 18871, sha: 'adcd2332082cc536' },
-    paper_search:    { len: 25300, sha: '956a33b766ca40ad' },
-    arxiv_search:    { len: 22458, sha: 'c7a4edb23d1eff2f' },
+    paper_search:    { len: 26875, sha: '82bd5810595b29e9' },
+    arxiv_search:    { len: 22496, sha: 'ccbf3e88e3659a07' },
     general:         { len: 23493, sha: 'a8e0d09f4e3deaf6' },
 };
 // 의도가 늘었는데 골든을 안 박으면 하니스는 조용히 초록이다 — 개수 자체를 건다.
@@ -295,7 +296,7 @@ for (const [intent, want] of Object.entries(GOLDEN)) {
 const TURN_GOLDEN: Record<string, { state: AssemblyState; len: number; sha: string }> = {
     reformat: { state: { ...emptyState('general'), reformatTurn: true }, len: 23824, sha: '64c985ca2e272547' },
     weatherFollowup: { state: { ...emptyState('weather'), weatherFollowup: true }, len: 19586, sha: 'b242bef1b97a7b5f' },
-    paperFollowup: { state: { ...emptyState('paper_search'), paperFollowup: true }, len: 25990, sha: '54cdc0d610a35ae6' },
+    paperFollowup: { state: { ...emptyState('paper_search'), paperFollowup: true }, len: 27565, sha: '126d63ded101383c' },
     cardFollowup: {
         state: {
             ...emptyState('general'), cardFollowup: 'vet',

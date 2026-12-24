@@ -14,6 +14,7 @@ import { assemblePrompt, resolveCardEntity } from "../prompt-assembly";
 import { hasVideoPart } from "../video-turn";
 import { fetchHospitalOpenStatus } from "../hospital-hours";
 import { resolveAreaCodesFromAddress } from "../hospital-tool";
+import { withQuestionArg, withoutCorrectedAbstracts } from "../paper-title";
 import { runLangChainPath } from "./langchain-path";
 import { buildTrendInstruction, isTrendTurn, withRecencyArg, type TrendWeb } from "../trend-research";
 import { applyGeminiCitations } from "../gemini-citations";
@@ -240,7 +241,12 @@ export const createGeneratorNode = (
             // 최신 동향은 최근 논문만, 종합 단계에 웹 검색을 늘 붙인다(강제는 못 한다 — chat.ts 의 followup 주석)
             const functionTool = trendTurn && searchTool
                 ? { ...searchTool, followupWebSearch: true, execute: (a: Record<string, unknown>) => searchTool.execute(withRecencyArg(a, true)) }
-                : searchTool;
+                : searchTool?.name === 'search_papers'
+                    ? { ...searchTool, execute: async (a: Record<string, unknown>) => {
+                        const out = await searchTool.execute(withQuestionArg(a, latestUserText));
+                        return searchTool.followupWebSearch ? withoutCorrectedAbstracts(out) : out;
+                    } }
+                    : searchTool;
             const resolvedMaxTokens = resolveMaxTokens({
                 hasDocumentContent,
                 isYoutubeRequest,
