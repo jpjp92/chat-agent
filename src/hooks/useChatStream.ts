@@ -639,6 +639,16 @@ export const useChatStream = ({
         },
         (refs) => { paperRefs = refs; },
         stop.signal,
+        (meta) => {
+          // 첫 턴은 제목 짓기를 기다리느라 출처가 아직 말풍선에 안 붙었을 수 있다 — 대기 중인 것과 붙은 것을 같이 고친다
+          const withMeta = (sources: NonNullable<Message['groundingSources']>) => sources.map(source => ({ ...source, ...meta[source.uri] }));
+          pendingSources = withMeta(pendingSources);
+          setSessions(prev => prev.map(session => session.id !== activeSessionId ? session : {
+            ...session,
+            messages: session.messages.map(message => message.id === modelMessageId && message.groundingSources
+              ? { ...message, groundingSources: withMeta(message.groundingSources) } : message),
+          }));
+        },
       );
 
       const videoAttachment = finalAttachments.find(attachment => attachment.mimeType?.startsWith('video/'));

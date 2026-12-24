@@ -4,6 +4,7 @@ import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import type { GroundingSource, Language } from '../../types';
 import type { SourcePreview } from './useSourcePreview';
 import { CHIP, PAPER_ICON, PAPER_TONE, WEB_TONE } from './PaperNumber';
+import { resolveSourceDisplay, sourceHref } from '../../lib/source-meta';
 import { relatedTitle } from '../SourcePreviewList';
 import type { CiteRef } from '../../utils/citeGroups';
 
@@ -118,8 +119,8 @@ export const useMarkdownComponents = (language: Language, sp: Pick<SourcePreview
     const citeChip = (ref: CiteRef, siblings: readonly GroundingSource[], props: object = {}) => {
       const source = find(ref);
       return (
-        <a key={ref[1]} href={ref[1]} target="_blank" rel="noopener noreferrer"
-          aria-label={`${kindOf(source)} ${ref[0]}${source ? `: ${source.title}` : ''}`}
+        <a key={ref[1]} href={source ? sourceHref(source) : ref[1]} target="_blank" rel="noopener noreferrer"
+          aria-label={`${kindOf(source)} ${ref[0]}${source ? `: ${resolveSourceDisplay(source).title}` : ''}`}
           {...previewProps(source, siblings)} className={`${chipBase} ${CHIP} ${toneOf(!!source?.isPaper)}`} {...props}>
           {source?.isPaper && PAPER_ICON}{ref[0]}
         </a>

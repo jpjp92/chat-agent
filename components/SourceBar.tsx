@@ -3,7 +3,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { GroundingSource, Language } from '../types';
 import { sourceKindOf, type SourceKind } from '../lib/source-kind';
-import { faviconDomain, getValidSources, resolveSourceDisplay, sourceBadge } from '../lib/source-meta';
+import { faviconDomain, getValidSources, resolveSourceDisplay, sourceBadge, sourceHref } from '../lib/source-meta';
 
 // tailwind 가 lib/ 를 훑지 않아 색 클래스는 여기에. 흰 글자가 작은 크기에서도 읽히는 진한 색만 — 순서를 바꾸면 사이트별 색이 바뀐다
 const BADGE_TONES = [
@@ -57,7 +57,7 @@ const KindTag: React.FC<{ source: GroundingSource; labels: KindLabels }> = ({ so
 // 칩도 접힌 바·닫기 버튼과 같은 44px — 출처 개수(2개↔3개)에 따라 출처 줄 높이가 달라지지 않게, 터치 목표도 맞춘다(PLAN_UI_MEASURE_261115)
 const SourceChip: React.FC<{ source: GroundingSource; kinds?: KindLabels }> = ({ source, kinds }) => (
   <a
-    href={source.uri}
+    href={sourceHref(source)}
     target="_blank"
     rel="noopener noreferrer"
     className="inline-flex items-center min-h-[44px] px-4 py-2 rounded-full bg-slate-50 dark:bg-white/[0.07] border border-slate-200 dark:border-white/10 hover:border-primary-500 dark:hover:border-primary-400/60 transition-all group"
@@ -68,7 +68,7 @@ const SourceChip: React.FC<{ source: GroundingSource; kinds?: KindLabels }> = ({
     {source.citationNumber && (
       <span className="mr-1.5 text-[10px] font-black text-primary-600 dark:text-primary-400">[{source.citationNumber}]</span>
     )}
-    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate max-w-[150px]">{source.title}</span>
+    <span className="text-[11px] font-medium text-slate-600 dark:text-slate-300 truncate max-w-[150px]">{resolveSourceDisplay(source).title}</span>
     {kinds && <span className="ml-2"><KindTag source={source} labels={kinds} /></span>}
   </a>
 );
@@ -77,7 +77,7 @@ const SourceRow: React.FC<{ source: GroundingSource; numbered: boolean; kinds?: 
   const { domain, title, showDomain } = resolveSourceDisplay(source);
   return (
     <a
-      href={source.uri}
+      href={sourceHref(source)}
       target="_blank"
       rel="noopener noreferrer"
       className="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.07] transition-colors"

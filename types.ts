@@ -29,6 +29,9 @@ export interface GroundingSource {
   snippet?: string;
   siteName?: string;
   publishedAt?: string;
+  /** 답이 끝난 뒤 서버가 채운 실제 주소·페이지 제목(Gemini) — `uri` 는 본문 인용 링크와 짝이라 바꾸지 않는다 */
+  pageUrl?: string;
+  pageTitle?: string;
   /** 웹이 아니라 답에 붙은 논문 카드의 항목 — 칩·미리보기에서 구분해 보인다(저장하지 않음) */
   isPaper?: boolean;
 }

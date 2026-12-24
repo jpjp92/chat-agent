@@ -12,13 +12,17 @@ export const isSafeHttpUrl = (uri: string): boolean => {
   }
 };
 
+/** 출처를 열 때 쓰는 주소 — Gemini 경유 주소는 몇 주 뒤 끊겨, 서버가 채운 실제 주소가 있으면 그쪽이다 */
+export const sourceHref = (source: Pick<GroundingSource, 'uri' | 'pageUrl'>): string =>
+  source.pageUrl && isSafeHttpUrl(source.pageUrl) ? source.pageUrl : source.uri;
+
 /**
  * 출처 칩·미리보기 favicon 도메인. Gemini grounding 링크는 전부 `vertexaisearch.cloud.google.com`
  * 경유라 호스트로 고르면 모두 구글 G 가 된다. 이때 제목 자리에 오는 도메인("chosun.com")을 쓴다.
  */
-export const faviconDomain = (source: { uri: string; title?: string; siteName?: string }): string => {
+export const faviconDomain = (source: { uri: string; title?: string; siteName?: string; pageUrl?: string }): string => {
   let host = '';
-  try { host = new URL(source.uri).hostname; } catch { /* 잘못된 URI — 아래 폴백 */ }
+  try { host = new URL(sourceHref(source)).hostname; } catch { /* 잘못된 URI — 아래 폴백 */ }
   const title = (source.title || '').trim().toLowerCase();
   if (host.endsWith('vertexaisearch.cloud.google.com') && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(title)) {
     return title;
@@ -80,10 +84,10 @@ interface SourceDisplayMeta {
 }
 
 /** 출처 카드·시트 공통 표시 정보. 제목 자리에 도메인만 오면 두 줄 반복을 숨긴다. */
-export const resolveSourceDisplay = (source: Pick<GroundingSource, 'uri' | 'title' | 'snippet' | 'siteName'>): SourceDisplayMeta => {
-  const safeUri = isSafeHttpUrl(source.uri) ? source.uri : null;
+export const resolveSourceDisplay = (source: Pick<GroundingSource, 'uri' | 'title' | 'snippet' | 'siteName' | 'pageUrl' | 'pageTitle'>): SourceDisplayMeta => {
+  const safeUri = isSafeHttpUrl(source.uri) ? sourceHref(source) : null;
   const domain = faviconDomain(source);
-  const title = (source.title || '').trim() || domain || source.uri;
+  const title = (source.pageTitle || source.title || '').trim() || domain || source.uri;
   const showDomain = Boolean(domain) && bareHost(domain) !== bareHost(title);
   const snippet = cleanSnippet(source.snippet, title);
   return { domain, title, showDomain, snippet, safeUri };
