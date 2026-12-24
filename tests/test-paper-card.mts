@@ -350,6 +350,11 @@ console.log('\n§4d arXiv Atom 파싱 — 프리프린트/게재 판별');
     check('엔티티 이름(그리스·기호)', unescapeXml('&alpha;-syn &plusmn; 5 &deg;C') === 'α-syn ± 5 °C');
     check('엔티티 4바이트·잘못된 값 보존', unescapeXml('&#x1D6FD; &#xD800; &#99999999;') === '𝛽 &#xD800; &#99999999;');
     check('엔티티 &amp; 는 마지막(두 번 안 풂)', unescapeXml('&amp;lt;') === '&lt;');
+    {
+        const pr = fs.readFileSync('components/PaperRenderer.tsx', 'utf8');
+        check('🔴 카드 번호 = papers 순번, 쪽을 넘겨도 이어 센다(본문 [n] 과 같은 번호)', /const at = page \* PAGE_SIZE \+ i;/.test(pr) && pr.includes('[{at + 1}]'));
+        check('철회·초록 없음 칸엔 번호 없음(본문이 가리킬 수 없다)', (pr.match(/\[\{at \+ 1\}\]/g) ?? []).length === 1);
+    }
     check('PaperRenderer 가 저장된 카드도 푼다', /decodeHtmlEntities\(paper\.summary\)/.test(fs.readFileSync('components/PaperRenderer.tsx', 'utf8')));
 
     const arxivToolSrc = read('../server/agent/arxiv-tool.ts');

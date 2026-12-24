@@ -93,7 +93,7 @@ export const sanitizeActiveCards = (value: unknown): {
  *
  * 모델이 쓴 같은 종류의 카드 블록은 지운다 — 남겨두면 카드가 두 번 렌더된다.
  */
-export const pinCardToProse = (modelText: string, toolOutput: string, type: FastPassCardType): string => {
+export const pinCardToProse = (modelText: string, toolOutput: string, type: FastPassCardType, webUris: readonly string[] = []): string => {
     const card = toolOutput.trim().match(new RegExp(`\`\`\`json:${type}\\s*\\n[\\s\\S]*?\\n\`\`\``));
     if (!card) return modelText;
     /**
@@ -114,7 +114,7 @@ export const pinCardToProse = (modelText: string, toolOutput: string, type: Fast
         .replace(new RegExp(`\`\`\`json\\s*:\\s*${type}\\s*\\n[\\s\\S]*?\\n\`\`\``, 'g'), '')
         // 카드를 열었다가 닫지 못한 잘린 블록도 걷어낸다
         .replace(new RegExp(`\`\`\`json\\s*:\\s*${type}[\\s\\S]*$`), '')
-        .trim(), card[0], type);
+        .trim(), card[0], type, webUris);
 
     return prose ? `${prose}\n\n${card[0]}` : card[0];
 };
@@ -136,7 +136,7 @@ export const pinCardToProse = (modelText: string, toolOutput: string, type: Fast
  * 주의: 범위 **안**의 잘못된 번호(지난 카드 3번을 뜻하는 `[3]`)는 여기서 못 잡는다. 결정적으로
  * 판정할 방법이 없다. 여기서 없애는 건 **가리킬 곳이 없는 마커**뿐이고, 그게 눈에 보이는 파손이다.
  */
-const dropDanglingMarkers = (prose: string, cardBlock: string, type: FastPassCardType): string => {
+const dropDanglingMarkers = (prose: string, cardBlock: string, type: FastPassCardType, webUris: readonly string[]): string => {
     if (type !== 'paper' || !prose) return prose;
     let count: number;
     try {
@@ -145,7 +145,7 @@ const dropDanglingMarkers = (prose: string, cardBlock: string, type: FastPassCar
         if (!Array.isArray(papers)) return prose;
         count = papers.length;
         // 번호 교정이 **먼저**다 — 링크형을 맨 마커로 바꾼 뒤라야 범위 검사가 그걸 볼 수 있다.
-        prose = repairPaperMarkerLinks(prose, papers.map((p: any) => p?.url));
+        prose = repairPaperMarkerLinks(prose, papers.map((p: any) => p?.url), webUris);
     } catch {
         return prose;
     }
@@ -189,17 +189,45 @@ const CARD_CITATION_HOST = /^(?:arxiv\.org|pubmed\.ncbi\.nlm\.nih\.gov)\//;
  *   · URL 이 카드 M 번과 일치 → `[M]` 으로 **고친다**(맨 마커로 — 링크는 카드가 이미 준다)
  *   · URL 이 arXiv/PubMed 인데 카드에 없음 → 마커만 뗀다. 카드 순번 계약을 어긴 번호이고,
  *     그런 문장은 논문을 제목으로도 부르고 있어 뜻이 온전하다(`dropMarkersOutsideRange` 와 같은 판단)
+ *     단 이번 턴의 웹 검색 출처(`webUris`)면 남긴다 — 검색이 arXiv·PubMed 글을 찾은 것이다
  *   · 그 밖의 호스트 → **손대지 않는다.** grounding 인용 링크다(vertexaisearch 등)
  */
-export const repairPaperMarkerLinks = (prose: string, paperUrls: string[]): string => {
+export const repairPaperMarkerLinks = (prose: string, paperUrls: string[], webUris: readonly string[] = []): string => {
     if (!prose || !Array.isArray(paperUrls) || paperUrls.length === 0) return prose;
     const normalized = paperUrls.map(u => normalizeCitationUrl(String(u ?? '')));
     return prose.replace(/(\s?)\[(\d+)\]\((https?:\/\/[^\s)]+)\)/g, (whole, lead: string, _n: string, url: string) => {
         const target = normalizeCitationUrl(url);
         const idx = normalized.findIndex(u => u && u === target);
         if (idx >= 0) return `${lead}[${idx + 1}]`;
-        return CARD_CITATION_HOST.test(target) ? '' : whole;
+        return CARD_CITATION_HOST.test(target) && !webUris.includes(url) ? '' : whole;
     });
+};
+
+/**
+ * 카드 논문 뒤에 이어 붙인 웹 출처 번호(`[6]`, 논문 5편)를 실제 링크 `[6](url)` 로 — 최신 동향 턴(trend-research.ts).
+ * `[2, 6]` 처럼 섞이면 논문은 맨 마커, 웹은 링크로 나눈다. 범위 밖 번호는 그대로 두어 `dropMarkersOutsideRange` 가 지운다.
+ */
+export const linkWebMarkers = (prose: string, paperCount: number, refs: readonly { uri: string }[]): string => {
+    if (!prose || !refs.length) return prose;
+    return prose.replace(/\[(\d+(?:\s*,\s*\d+)*)\](?!\()/g, (whole, group: string) => {
+        const nums = group.split(/\s*,\s*/).map(Number);
+        const isWeb = (n: number) => n > paperCount && n <= paperCount + refs.length;
+        if (!nums.some(isWeb)) return whole;
+        const papers = nums.filter(n => !isWeb(n));
+        return [...(papers.length ? [`[${papers.join(', ')}]`] : []), ...nums.filter(isWeb).map(n => `[${n}](${refs[n - paperCount - 1].uri})`)].join(' ');
+    });
+};
+
+/**
+ * GPT 웹 출처 번호를 카드 논문 뒤로 민다 — 둘 다 1부터 세면 한 답에 논문 `[1]` 과 웹 `[1]` 이 같이 나온다.
+ * 카드 논문이거나 본문이 쓰지 않은 출처는 목록에서 뺀다(번호만 있고 가리키는 곳이 없다).
+ */
+export const shiftWebCitations = <T extends { uri: string; citationNumber?: number }>(prose: string, sources: T[], paperCount: number): { text: string; sources: T[] } => {
+    const byUri = new Map(sources.filter(s => s.citationNumber && prose.includes(`](${s.uri})`)).map((s, i) => [s.uri, { ...s, citationNumber: paperCount + i + 1 }]));
+    return {
+        text: prose.replace(/\[\d+\]\((https?:\/\/[^\s)]+)\)/g, (whole, uri: string) => byUri.has(uri) ? `[${byUri.get(uri)!.citationNumber}](${uri})` : whole),
+        sources: [...byUri.values()],
+    };
 };
 
 export const dropMarkersOutsideRange = (prose: string, count: number): string => {

@@ -3,7 +3,7 @@ import { withSearchProviderInstruction } from '../agent/search-provider';
 import { repairOpenAIText } from './text-repair';
 import { repairDrugCardUrls } from '../agent/drug-card-urls';
 import type { LocalFunctionTool } from '../agent/local-tool-registry';
-import { assertSafeFastPassOutput, cardHasResults, pinCardToProse } from '../agent/card-tool-output';
+import { assertSafeFastPassOutput, cardHasResults, pinCardToProse, shiftWebCitations } from '../agent/card-tool-output';
 import { buildEmptyCardRules } from '../agent/card-followup';
 import { toOpenAIFilePart } from './media';
 import { llmSpan } from '../agent/tracing';
@@ -551,7 +551,13 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
         // 약 카드는 모델이 쓰므로 URL 만 도구 값으로 되돌린다(긴 퍼센트 인코딩을 베끼다 깨뜨린다 → drug-card-urls.ts).
         if (pinnedCardOutput) normalized.text = repairDrugCardUrls(normalized.text, pinnedCardOutput);
         if (pinnedCardOutput && options.functionTool?.cardType) {
-            normalized.text = pinCardToProse(normalized.text, pinnedCardOutput, options.functionTool.cardType);
+            const isPaper = options.functionTool.cardType === 'paper';
+            normalized.text = pinCardToProse(normalized.text, pinnedCardOutput, options.functionTool.cardType, isPaper ? normalized.sources.map(s => s.uri) : []);
+            if (isPaper && normalized.sources.length) {
+                let papers = 0;
+                try { papers = JSON.parse(pinnedCardOutput.match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1] ?? '{}')?.papers?.length ?? 0; } catch { /* 카드를 못 읽으면 1부터 */ }
+                Object.assign(normalized, shiftWebCitations(normalized.text, normalized.sources, papers));
+            }
         }
         return { ...normalized, usage: json.usage };
     } catch (error: any) {

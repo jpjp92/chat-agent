@@ -23,7 +23,7 @@ export type IntentType =
     | "arxiv_search"  // 물리·수학·전산·공학·계량경제 논문 조회 (arXiv). 라우터가 paper_source 에서 파생시킨다
     | "general";     // 나머지 모든 것
 
-export type ResearchGoal = "concept" | "literature" | "identify" | "verify" | "none";
+export type ResearchGoal = "concept" | "literature" | "trend" | "identify" | "verify" | "none";
 
 /**
  * LangGraph.js AgentState 정의

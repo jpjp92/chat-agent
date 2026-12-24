@@ -2,7 +2,7 @@ import { decodeHtmlEntities } from '../../lib/html-entities';
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
-import { PAPER_TITLES_DESCRIPTION, promoteTopicMatches, titleMatches, wantedTitles } from "./paper-title";
+import { PAPER_TITLES_DESCRIPTION, RECENT_MONTHS_DESCRIPTION, promoteTopicMatches, titleMatches, wantedTitles } from "./paper-title";
 
 /**
  * PubMed E-utilities 논문 조회 → `json:paper` 카드.
@@ -333,7 +333,10 @@ async function pubmedTermTotal(term: string): Promise<number> {
     }
 }
 
-async function searchPapers(query: string, limit: number): Promise<{
+/** 최근 N개월 결과가 이보다 적으면 기간을 풀어 채운다 */
+const MIN_RECENT_PAPERS = 3;
+
+async function searchPapers(query: string, limit: number, recentMonths?: number): Promise<{
     total: number; papers: Paper[]; retracted: Paper[]; noAbstract: Paper[];
 }> {
     /**
@@ -343,6 +346,7 @@ async function searchPapers(query: string, limit: number): Promise<{
     const retmax = Math.min(limit + 3, MAX_RESULTS);
     const run = async (term: string) => JSON.parse(await eutils('esearch.fcgi', {
         term, retmax, retmode: 'json', sort: 'relevance',
+        ...(recentMonths ? { datetype: 'pdat', reldate: String(Math.round(recentMonths * 30.4)) } : {}),
     }));
 
     let searchJson = await run(query);
@@ -483,7 +487,7 @@ async function findByTitles(titles: string[]): Promise<{ found: Paper[]; notFoun
 }
 
 export const paperTool = tool(
-    async ({ query, limit, titles }: { query: string; limit?: number; titles?: string[] }) => {
+    async ({ query, limit, titles, recent_months }: { query: string; limit?: number; titles?: string[]; recent_months?: number }) => {
         const term = query?.trim() ?? '';
         const wanted = wantedTitles(titles);
         if (!term && !wanted.length) return buildCardToolOutput('paper', { query: '', source: 'pubmed', total: 0, papers: [], retracted: [], noAbstract: [] });
@@ -491,7 +495,15 @@ export const paperTool = tool(
         try {
             // 순차로 — eutils 의 호출 간격(lastCallAt)은 동시 호출을 가정하지 않아 병렬이면 429 가 난다
             const named = wanted.length ? await findByTitles(wanted) : { found: [] as Paper[], notFound: [] as string[] };
-            const topic = term ? await searchPapers(term, limit ?? 5) : { total: 0, papers: [] as Paper[], retracted: [] as Paper[], noAbstract: [] as Paper[] };
+            const topic = term ? await searchPapers(term, limit ?? 5, recent_months) : { total: 0, papers: [] as Paper[], retracted: [] as Paper[], noAbstract: [] as Paper[] };
+            // 최근 논문이 적으면 기간을 풀어 뒤에 채운다 — 몇 편이 이전 논문인지 카드·모델에 알린다
+            let olderCount = 0;
+            if (recent_months && term && topic.papers.length < MIN_RECENT_PAPERS) {
+                const have = new Set([...topic.papers, ...topic.retracted, ...topic.noAbstract].map(p => p.pmid));
+                const older = (await searchPapers(term, limit ?? 5)).papers.filter(p => !have.has(p.pmid)).slice(0, (limit ?? 5) - topic.papers.length);
+                topic.papers = [...topic.papers, ...older];
+                olderCount = older.length;
+            }
             // 제목 검색이 놓쳤어도 주제 검색에 같은 논문이 있으면 요청 논문으로 올린다
             const promoted = promoteTopicMatches(named.notFound, [...topic.papers, ...topic.retracted, ...topic.noAbstract]);
             const requestedPapers = [...named.found, ...promoted.found];
@@ -510,6 +522,7 @@ export const paperTool = tool(
             return buildCardToolOutput('paper', {
                 query: term || wanted.join(' | '), source: 'pubmed', total: topic.total + named.found.length, papers, retracted, noAbstract,
                 ...(wanted.length ? { notFound: promoted.notFound } : {}),
+                ...(recent_months ? { recentMonths: recent_months, olderCount } : {}),
             });
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
@@ -527,6 +540,7 @@ export const paperTool = tool(
             query: z.string().describe("PubMed 검색어. 한국어 질문이라도 의학 용어는 영어로 변환해서 넣는다."),
             limit: z.number().optional().describe(`반환할 논문 수 (기본 5, 최대 ${MAX_RESULTS})`),
             titles: z.array(z.string()).optional().describe(PAPER_TITLES_DESCRIPTION),
+            recent_months: z.number().optional().describe(RECENT_MONTHS_DESCRIPTION),
         }),
     },
 );

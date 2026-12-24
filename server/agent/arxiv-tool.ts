@@ -2,7 +2,7 @@ import { decodeHtmlEntities } from '../../lib/html-entities';
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
-import { PAPER_TITLES_DESCRIPTION, promoteTopicMatches, titleMatches, wantedTitles } from "./paper-title";
+import { PAPER_TITLES_DESCRIPTION, RECENT_MONTHS_DESCRIPTION, promoteTopicMatches, titleMatches, wantedTitles } from "./paper-title";
 
 /**
  * arXiv API 논문 조회 → `json:paper` 카드(`source: 'arxiv'`).
@@ -83,6 +83,13 @@ export const buildArxivQueryPlan = (query: string): string[] => {
     // `all:"<구절>"` 을 가운데 두는 3단 계획은 쓰지 않는다 — `ti:` 가 0건이면 `all:"…"` 도 0건이었고
     // 최악 지연만 늘린다 → DEV_260903
     return [`ti:"${term}"`, and];
+};
+
+/** 제출일을 최근 N개월로 — arXiv 는 `submittedDate:[YYYYMMDDHHMM TO YYYYMMDDHHMM]`(UTC). */
+export const withArxivRecency = (searchQuery: string, months: number, now = new Date()): string => {
+    const from = new Date(now); from.setUTCMonth(from.getUTCMonth() - months);
+    const day = (d: Date) => d.toISOString().slice(0, 10).replace(/-/g, '');
+    return `(${searchQuery}) AND submittedDate:[${day(from)}0000 TO ${day(now)}2359]`;
 };
 
 /**
@@ -219,7 +226,7 @@ async function findArxivByTitles(titles: string[]): Promise<{ found: ArxivPaper[
 }
 
 export const arxivTool = tool(
-    async ({ query, limit, titles }: { query: string; limit?: number; titles?: string[] }) => {
+    async ({ query, limit, titles, recent_months }: { query: string; limit?: number; titles?: string[]; recent_months?: number }) => {
         const term = query?.trim() ?? '';
         const wanted = wantedTitles(titles);
         if (!term && !wanted.length) return buildCardToolOutput('paper', { query: '', source: 'arxiv', total: 0, papers: [] });
@@ -230,11 +237,15 @@ export const arxivTool = tool(
             // 0건이면 0건이다 — OR 로 넓히지 않는다. arXiv 에 없는 분야는 AND 0건이 정답이고,
             // OR 로 넓히면 단어 하나만 걸린 논문(무의미어면 수만 건)이 근거로 올라온다. 빈손으로 실패하는 편이 낫다.
             // 계획을 앞에서부터 시도하고 **결과가 나오는 첫 항목**을 쓴다. 마지막 항목까지 0건이면 그 0건이 답이다.
-            const plan = term ? buildArxivQueryPlan(term) : [];
+            const base = term ? buildArxivQueryPlan(term) : [];
+            // 최신 동향이면 기간을 건 조회가 먼저, 0건일 때만 기간 없는 조회로 내려간다
+            const plan = recent_months ? [...base.map(q => withArxivRecency(q, recent_months)), ...base] : base;
+            let olderOnly = false;
             let result = { total: 0, papers: [] as ArxivPaper[] };
             for (const searchQuery of plan) {
                 result = parseArxivFeed(await fetchArxiv(searchQuery, limit ?? 5));
                 if (result.papers.length > 0) {
+                    olderOnly = !!recent_months && base.includes(searchQuery);
                     if (searchQuery !== plan[plan.length - 1]) console.log(`[arxivTool] 구절 조회 적중: ${searchQuery} (${result.total}건)`);
                     break;
                 }
@@ -247,6 +258,7 @@ export const arxivTool = tool(
             return buildCardToolOutput('paper', {
                 query: term || wanted.join(' | '), source: 'arxiv', total: result.total + named.found.length, papers,
                 ...(wanted.length ? { notFound: promoted.notFound } : {}),
+                ...(recent_months ? { recentMonths: recent_months, olderCount: olderOnly ? result.papers.length : 0 } : {}),
             });
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
@@ -264,6 +276,7 @@ export const arxivTool = tool(
             query: z.string().describe(ARXIV_QUERY_DESCRIPTION),
             limit: z.number().optional().describe(`반환할 논문 수 (기본 5, 최대 ${MAX_RESULTS})`),
             titles: z.array(z.string()).optional().describe(PAPER_TITLES_DESCRIPTION),
+            recent_months: z.number().optional().describe(RECENT_MONTHS_DESCRIPTION),
         }),
     },
 );

@@ -13,16 +13,20 @@ import { movieTool } from "../movie-tool";
 import { weatherTool } from "../weather-tool";
 import { paperTool } from "../paper-tool";
 import { arxivTool } from "../arxiv-tool";
-import { cardHasResults, pinCardToProse } from "../card-tool-output";
-import { SystemMessage, AIMessage } from "@langchain/core/messages";
+import { cardHasResults, linkWebMarkers, pinCardToProse } from "../card-tool-output";
+import { buildTrendWebBlock, isTrendTurn, withRecencyArg, type TrendWeb, type WebRef } from "../trend-research";
+import { trendWebSearch } from "../trend-web-search";
+import { emitStatus } from "../status-event";
+import { SystemMessage, AIMessage, ToolMessage } from "@langchain/core/messages";
 import { pillNeedsRetake, pillRetakeMessage, pillUnverifiedFace } from "./pill-vision-normalize";
 import { pillNoMatchMessage, pillLookupErrorMessage, extractPillMatchType, pillCandidateTableMessage, pillWebCandidateMessage, shouldTryPillWebFallback, buildPillWebQuery } from "./pill-messages";
 import { isTimeoutError, isAuthError, markRateLimitKey } from "./retry";
-import type { RetryReason } from "../turn-log";
+import { isOpenAIChatModel } from "../../openai/models";
+import type { DowngradeBy, RetryReason } from "../turn-log";
 import { shouldAddWebSearchToPaperFollowup } from "../search-signals";
 import { pillWebSearch } from "../pill-web-search";
 import { toLangChainSafeMessages } from "./sdk-contents";
-import { withTurnAbort } from "../../turn-abort";
+import { isTurnAborted, withTurnAbort } from "../../turn-abort";
 
 // LangChain 호출 1회 상한 — 행(fetch 끊김 시 ~5분) 방지. 25s 넘게 무응답이면 끊고 키 로테이션으로 넘긴다.
 const LC_CALL_TIMEOUT_MS = 25_000;
@@ -53,6 +57,12 @@ export const runLangChainPath = async (args: {
     hasVideoData: boolean;
     /** 키를 바꿔 다시 부를 때 사유를 알린다 — [turn].retryReasons */
     onRetry?: (reason: RetryReason) => void;
+    /** 이번에 실제로 부르는 모델 — 고른 모델과 다르면 까닭도([turn].model·downgradeBy) */
+    onModel?: (model: string, downgradeBy?: DowngradeBy) => void;
+    /** 최신 동향 웹 확인 — 논문 조회와 함께 시작해 종합 때 받는다. 두 호출이 같은 턴의 다른 노드 실행이라 호출부가 들고 있는다 */
+    trendWeb?: { pending?: Promise<TrendWeb | null> };
+    /** 종합에 쓸 웹 출처(번호 = 카드 논문 수 + 순번) — 본문보다 먼저 알려야 번호가 링크로 나간다 */
+    onWebRefs?: (refs: (WebRef & { citationNumber: number })[]) => void;
     langName: LangName;
 }): Promise<{ messages: any[] }> => {
     const { state, resolvedModel, apiKey, useLangChain, sdkSuccess, isYoutubeRequest, hasVideoData, langName } = args;
@@ -79,8 +89,26 @@ export const runLangChainPath = async (args: {
     // 도구 의도는 역할 호출(역할 모델) — 게스트도 유료 키부터. SDK 실패 폴백은 사용자 모델이라 종전 로테이션.
     let lcApiKey = (useLangChain ? getRoleApiKey() : getNextApiKey()) ?? apiKey;
     let lcAttempt = 0;
+    // 논문 종합을 고른 모델로 부르다 실패했나 — 그 뒤로는 역할 모델이 답한다
+    let synthFellBack = false;
+    const trend = isTrendTurn(state);
+    let webRefs: WebRef[] = [];
+    let trendPaperCount = 0;
+    let webData = '';
+    if (trend && args.trendWeb?.pending) {
+        await emitStatus('searching');
+        const web = await args.trendWeb.pending;
+        const card = [...state.messages].reverse().map((m: any) => String(m.content ?? '').match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1]).find(Boolean);
+        try { trendPaperCount = JSON.parse(card ?? '{}')?.papers?.length ?? 0; } catch { /* 카드 없음 — 웹 번호는 1부터 */ }
+        const block = buildTrendWebBlock(web, trendPaperCount);
+        finalInstruction += block.rules;
+        webData = block.data;
+        webRefs = web?.refs ?? [];
+        if (webRefs.length) args.onWebRefs?.(webRefs.map((r, i) => ({ ...r, citationNumber: trendPaperCount + i + 1 })));
+    }
 
     while (lcAttempt < API_KEYS.length) {
+        let onSelectedSynth = false;
         try {
             // 모델 선택 원칙: LangChain 경로 인텐트는 전부 외부 API 도구 기반(MFDS·약국·병원·동물병원·
             // 법령·영화)이라 핵심은 API 데이터지 모델 추론이 아니다 → 빠른 역할 모델(ROLE_MODEL)을 쓴다.
@@ -88,17 +116,25 @@ export const runLangChainPath = async (args: {
             //   · fast-pass(출력 폐기, 카드=툴 JSON): 그 모델의 최저 thinking — 순수 tool-router.
             //   · 합성(drug_info·drug_id·law_qa·논문): `low` 캡.
             //   · 비-도구 호출(=SDK 완전 실패 폴백)만 resolvedModel 보존.
+            //   · 예외 — **논문 종합**(도구 결과를 받은 뒤)은 고른 모델이 쓴다: 여러 초록을 엮는 글이라 추론이 품질을
+            //     가른다. 조회(도구 인자)는 그대로 역할 모델(PLAN_PAPER_SYNTH_MODEL_261224).
             const FAST_PASS_INTENTS = new Set(["pharmacy_search", "hospital_search", "vet_search", "movie_search", "law_search", "weather"]);
             const SYNTH_TOOL_INTENTS = new Set(["drug_id", "drug_info", "law_qa", "paper_search", "arxiv_search"]);
             // 산문은 모델이, 카드는 도구 출력이 그대로 간다.
             const PINNED_CARD_INTENTS = { paper_search: "paper", arxiv_search: "paper" } as const;
             const isToolIntent = FAST_PASS_INTENTS.has(state.intent) || SYNTH_TOOL_INTENTS.has(state.intent);
-            const pathModel = isToolIntent ? ROLE_MODEL : resolvedModel;
+            const lastMsg = state.messages[state.messages.length - 1];
+            const isPaperSynth = state.intent in PINNED_CARD_INTENTS && lastMsg._getType() === 'tool' && !isOpenAIChatModel(resolvedModel);
+            const useSelectedModel = !isToolIntent || (isPaperSynth && !synthFellBack);
+            const pathModel = useSelectedModel ? resolvedModel : ROLE_MODEL;
+            onSelectedSynth = isPaperSynth && useSelectedModel && resolvedModel !== ROLE_MODEL;
+            if (isToolIntent) args.onModel?.(pathModel, synthFellBack ? 'unavailable' : 'tool_intent');
             // 계열(isThreeXFlash)이 아니라 측정표로 고른다 — 3.5 Flash-Lite 는 3.x 계열 목록에 없어
             // 계열로 판정하면 2.5 용 `thinkingBudget: 0` 이 나가 400 이 된다.
             const levelLcModel = usesThinkingLevel(pathModel);
             // fast-pass 는 도구 인자만 고르면 된다(출력 폐기) → 그 모델의 최저. 합성은 `low` 캡(없으면 최저).
-            const lcLevel = FAST_PASS_INTENTS.has(state.intent)
+            // 고른 모델의 종합은 SDK 경로와 같이 그 모델의 최저(지연).
+            const lcLevel = FAST_PASS_INTENTS.has(state.intent) || onSelectedSynth
                 ? lowestThinkingLevel(pathModel)
                 : supportsThinkingLevel(pathModel, 'low') ? 'low' : lowestThinkingLevel(pathModel);
             console.log(`[LangGraph] LangChain path: intent=${state.intent} → model=${pathModel}${isToolIntent ? ' (tool intent)' : ''}`);
@@ -114,7 +150,6 @@ export const runLangChainPath = async (args: {
             });
 
             // Fast-pass: 약국·병원 도구 등이 성공했으면 최종 LLM 생성을 건너뛴다
-            const lastMsg = state.messages[state.messages.length - 1];
             // 논문 종합 단계 웹검색 판정용 — 최신 human 발화. ToolMessage 이후에는 lastMsg 가
             // 도구 결과라 마지막 메시지로는 사용자의 요청을 알 수 없다.
             const latestUserTextForTools = (() => {
@@ -339,7 +374,8 @@ export const runLangChainPath = async (args: {
                 // OpenAI 의 withExplicitSearchFollowup 과 같은 구조 — 라우터가 미끄러져도 사용자의 명시 검색 요청이
                 // 사라지지 않게 하는 2차 방어다 → DEV_260902 §9.3
                 const paperCardTool = state.intent === "paper_search" ? paperTool : arxivTool;
-                allTools = shouldAddWebSearchToPaperFollowup(state.intent, lastMsg._getType() === 'tool', latestUserTextForTools)
+                // 최신 동향의 종합엔 도구가 필요 없다 — 웹은 이미 확인했고, 다시 조회하면 기다림만 는다
+                allTools = trend && lastMsg._getType() === 'tool' ? [] : shouldAddWebSearchToPaperFollowup(state.intent, lastMsg._getType() === 'tool', latestUserTextForTools)
                     ? [paperCardTool, searchWebTool]
                     : [paperCardTool];
             } else if (state.intent === "weather") {
@@ -363,6 +399,11 @@ export const runLangChainPath = async (args: {
                     : undefined);
 
             const safeMessages = toLangChainSafeMessages(state.messages, state.intent);
+            // 웹 글은 모델 입력의 도구 결과에만 붙인다 — 상태의 원본(카드 고정에 쓰는 것)은 그대로
+            const last = safeMessages.at(-1);
+            if (webData && last?._getType() === 'tool') {
+                safeMessages[safeMessages.length - 1] = new ToolMessage({ name: last.name, tool_call_id: last.tool_call_id, content: String(last.content) + webData });
+            }
 
             // `[ACTIVE_WEB_SEARCH]` 를 여기 붙이지 않는다 — 붙이면 지시가 정면으로 반대가 된다.
             //
@@ -383,6 +424,18 @@ export const runLangChainPath = async (args: {
             // 행 방지: fetch 끊김/혼잡 시 ~5분 매달림 대신 25s에 abort. DEV_260627 §3.
             const response = await llmWithTools.invoke(messages, { signal: withTurnAbort(AbortSignal.timeout(LC_CALL_TIMEOUT_MS)) });
 
+            // 기간은 모델이 아니라 라우터 판정이 정한다. 최신 동향이면 주제가 정해진 지금 웹 확인도 시작한다(PubMed 와 동시에)
+            const paperCall = (response as any)?.tool_calls?.find((c: any) => c.name === 'search_papers' || c.name === 'search_arxiv');
+            if (paperCall) {
+                paperCall.args = withRecencyArg(paperCall.args ?? {}, trend);
+                if (trend && args.trendWeb && !isOpenAIChatModel(resolvedModel)) {
+                    args.trendWeb.pending ??= trendWebSearch({
+                        topic: String(paperCall.args.query ?? ''), question: latestUserTextForTools, model: resolvedModel,
+                        today: new Intl.DateTimeFormat('en-CA', { timeZone: state.timeZone || 'Asia/Seoul' }).format(new Date()),
+                    });
+                }
+            }
+
             // 카드형 합성 intent 의 최종 답변에서는 카드를 도구 출력으로 고정한다.
             // 모델이 카드 JSON 을 다시 쓰게 두면 3개 중 1개만 제대로 냈다(card-tool-output 주석 참조).
             const pinned = PINNED_CARD_INTENTS[state.intent as keyof typeof PINNED_CARD_INTENTS];
@@ -390,13 +443,23 @@ export const runLangChainPath = async (args: {
                 const toolMsg = [...state.messages].reverse()
                     .find((m: any) => m._getType?.() === 'tool' && String(m.content ?? '').includes(`\`\`\`json:${pinned}`));
                 if (toolMsg) {
-                    const text = typeof response.content === 'string' ? response.content : '';
+                    const text = linkWebMarkers(typeof response.content === 'string' ? response.content : '', trendPaperCount, webRefs);
                     response.content = pinCardToProse(text, String(toolMsg.content), pinned);
                 }
             }
             return { messages: [response] };
 
         } catch (err: any) {
+            // 고른 모델의 종합 실패는 조회 결과를 버릴 까닭이 아니다 — 같은 도구 결과로 역할 모델이 한 번 더 쓴다.
+            // 모델별 429·503 일 수 있어 키에는 쿨다운을 걸지 않는다(키 문제면 다음 호출이 아래에서 건다).
+            if (onSelectedSynth && !isTurnAborted()) {
+                const why: RetryReason = err?.status === 429 ? 'rate_limit' : isTimeoutError(err) ? 'timeout'
+                    : err?.status === 503 ? 'unavailable' : 'primary_failed';
+                synthFellBack = true;
+                args.onRetry?.(why);
+                console.warn(`[LangGraph] Paper synthesis on ${resolvedModel} failed (${why}, status ${err?.status ?? '-'}) → ${ROLE_MODEL}`);
+                continue;
+            }
             const isRateLimit = err?.status === 429 || err?.statusText === 'Too Many Requests';
             // Failed to parse stream: 일시적 Gemini API 오류 — 다음 키로 재시도
             const isStreamError = typeof err?.message === 'string' && (

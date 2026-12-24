@@ -43,3 +43,6 @@ export const promoteTopicMatches = <P extends { title: string }>(notFound: strin
     }
     return { found, notFound: still };
 };
+
+/** 기간 제한 — 모델이 채우지 않는다. 라우터의 최신 동향 판정이 코드로 넣고, 아니면 지운다(trend-research.ts `withRecencyArg`). */
+export const RECENT_MONTHS_DESCRIPTION = 'Set by the system. Never fill this in.';
