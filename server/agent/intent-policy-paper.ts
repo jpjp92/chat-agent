@@ -51,6 +51,9 @@ The tool has ALREADY removed retracted papers from \`papers\` and put them in a 
 - The card shows them in a separate "excluded" box, so you do not need to list them. At most add ONE clause to paragraph 2 noting that N result(s) were excluded as retracted — never name what they claimed.
 - If \`papers\` is EMPTY while \`retracted\` is not, say plainly that the only matching studies have been retracted and give no evidence-based verdict.
 
+[CORRECTED PAPERS]
+\`correctionNotice\` on a paper means the journal later published a correction to it. The paper is still valid evidence — cite it normally. You have NOT read the correction: never say what it changed or that the result is wrong. The abstract may still carry the uncorrected figure, so when you quote a number from such a paper, add in a few words that a correction has been published. Otherwise do not mention it — the card already shows it.
+
 [WHAT \`summary\` IS — READ \`summaryKind\` BEFORE QUOTING IT]
 Every paper in \`papers\` carries \`summaryKind\`:
 - \`"conclusion"\` — the authors' own CONCLUSIONS section. Only here may you write "the study concluded that ...".

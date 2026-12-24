@@ -258,6 +258,7 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-19: biology 24,120자(−728) — biosim 조각 압축 4,131 → 3,403자(규칙 14개 핵심어 유지, gpt-6-luna·gemini-3.8 A/B 동일, DEV_261219 §9). 다른 의도 불변.
 // 2026-12-19: arxiv_search 22,458자(+749) — [SPECIFIC PAPERS]: 가리킨 논문은 `titles` 에 원문, `notFound` 는 1문단에서 밝히고 다른 논문으로 대체 금지(PubMed 와 같은 규칙, PLAN_ARXIV_TITLES_261219). 다른 의도 불변.
 // 2026-12-20: physics 28,984자(+336) — free_body 수직항력은 크기를 비워 보내고 렌더러가 다른 힘과 균형으로 푼다(gpt-6-luna 가 30° 당김에서 N 2.54, 실제 9.62 — PLAN_SIM_IMPROVEMENT A8). 다른 의도 불변.
+// 2026-12-24: paper_search +460자 — [CORRECTED PAPERS]: 정정문이 있는 논문도 근거로 쓰되 정정 내용은 짐작하지 않고, 숫자를 인용하면 정정이 있었다고 덧붙인다(DEV_261224 §18). 다른 의도는 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 24272, sha: '312d8120de653e72' },
     drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
@@ -275,7 +276,7 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     law_qa:          { len: 18713, sha: '5a75aecd5dec354f' },
     movie_search:    { len: 18052, sha: 'f4b79ef4107d22f9' },
     weather:         { len: 18871, sha: 'adcd2332082cc536' },
-    paper_search:    { len: 24840, sha: '86db28879db4e10c' },
+    paper_search:    { len: 25300, sha: '956a33b766ca40ad' },
     arxiv_search:    { len: 22458, sha: 'c7a4edb23d1eff2f' },
     general:         { len: 23493, sha: 'a8e0d09f4e3deaf6' },
 };
@@ -294,7 +295,7 @@ for (const [intent, want] of Object.entries(GOLDEN)) {
 const TURN_GOLDEN: Record<string, { state: AssemblyState; len: number; sha: string }> = {
     reformat: { state: { ...emptyState('general'), reformatTurn: true }, len: 23824, sha: '64c985ca2e272547' },
     weatherFollowup: { state: { ...emptyState('weather'), weatherFollowup: true }, len: 19586, sha: 'b242bef1b97a7b5f' },
-    paperFollowup: { state: { ...emptyState('paper_search'), paperFollowup: true }, len: 25530, sha: '1ca0b5f524c5160f' },
+    paperFollowup: { state: { ...emptyState('paper_search'), paperFollowup: true }, len: 25990, sha: '54cdc0d610a35ae6' },
     cardFollowup: {
         state: {
             ...emptyState('general'), cardFollowup: 'vet',

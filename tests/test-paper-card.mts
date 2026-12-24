@@ -15,7 +15,7 @@ import { BLOCK_TYPES } from '../lib/chat-blocks';
 import { HumanMessage } from '@langchain/core/messages';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly';
 import { getSystemInstruction, getIntentPolicy } from '../server/agent/prompt';
-import { toEvidence, isRetracted, parseAbstracts, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleSearchTerm } from '../server/agent/paper-tool';
+import { toEvidence, isRetracted, parseAbstracts, parseCorrections, isErratumNotice, pickByTitle, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleSearchTerm } from '../server/agent/paper-tool';
 import { titleMatches, promoteTopicMatches } from '../server/agent/paper-title';
 import { decidePaperCardFollowup, buildPaperFollowupRules } from '../server/agent/card-followup';
 import { parseArxivFeed, unescapeXml, buildArxivSearchQuery, buildArxivQueryPlan, arxivTitleQueries } from '../server/agent/arxiv-tool';
@@ -143,6 +143,19 @@ console.log('\n§2c 철회 논문 — pubtype 에 이미 들어 있는 사실이
         !isRetracted(['Journal Article', 'Expression of Concern']));
     check('평범한 논문은 false', !isRetracted(['Journal Article', 'Meta-Analysis']));
     check('빈 배열도 false', !isRetracted([]));
+
+    // 정정문 — 이미 받는 efetch 응답에서(12-24)
+    const art = (pmid: string, refs: string) => `<PubmedArticle><MedlineCitation><PMID Version="1">${pmid}</PMID><CommentsCorrectionsList>${refs}</CommentsCorrectionsList></MedlineCitation></PubmedArticle>`;
+    const ref = (type: string, pmid?: string) => `<CommentsCorrections RefType="${type}"><RefSource>J. 2025;1:1</RefSource>${pmid ? `<PMID Version="1">${pmid}</PMID>` : ''}</CommentsCorrections>`;
+    const page = (pmid: string) => `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`;
+    const fixed = parseCorrections(art('1', ref('CommentIn', '8') + ref('ErratumIn', '9')) + art('2', ref('ErratumIn')) + art('3', ref('ErratumIn', '8') + ref('ErratumIn', '9')) + art('4', ref('ErratumFor', '1')) + art('5', ref('CommentIn', '9')));
+    check('정정문이 하나면 그 주소', fixed.get('1') === page('9'), fixed.get('1'));
+    check('PMID 가 없거나 여럿이면 논문 자신의 페이지', fixed.get('2') === page('2') && fixed.get('3') === page('3'));
+    const same = [{ pmid: '9', title: 'A trial of X in adults' }, { pmid: '1', title: 'A trial of X in adults' }];
+    check('제목이 같으면 정정문이 아니라 원래 논문', pickByTitle('A trial of X in adults', same, new Set(['9']))?.pmid === '1');
+    check('정정문밖에 없으면 그것이라도', pickByTitle('A trial of X in adults', same.slice(0, 1), new Set(['9']))?.pmid === '9');
+    check('정정문 판정은 Published Erratum 만', isErratumNotice(['Published Erratum']) && !isErratumNotice(['Journal Article', 'Review']));
+    check('정정문 자신·일반 논평은 정정 논문이 아니다', !fixed.has('4') && !fixed.has('5'));
     // 철회돼도 연구 설계는 사실이다 — 등급을 지우는 게 아니라 철회를 덧붙인다
     check('철회 논문의 등급 판정은 그대로다',
         toEvidence(['Meta-Analysis', 'Retracted Publication']) === 'meta-analysis');
@@ -231,6 +244,9 @@ console.log('\n§4g 철회·요약 출처 — 카드가 사실이 아닌 걸 사
         /bg-red-100 px-1\.5 py-0\.5 text-\[11px\] font-bold text-red-700/.test(src));
     check('철회 배지가 등급 배지보다 먼저 온다',
         src.indexOf('tt.retracted') < src.indexOf('evidence.label[lang]'));
+    check('정정 배지는 노랑이고 정정문으로 이어진다(철회와 구분)', /href=\{paper\.correctionNotice\}[\s\S]{0,450}bg-amber-100[\s\S]{0,200}Erratum/.test(src));
+    check('4개 언어 모두 정정 설명(툴팁)이 있다', ['저널이 낸 정정문 보기', 'View the published correction', 'Ver la corrección publicada', 'Voir la correction publiée'].every(p => src.includes(p)));
+    check('정정 내용을 짐작하지 말라는 규칙', /\[CORRECTED PAPERS\][\s\S]{0,400}never say what it changed/.test(prompt));
     check('4개 언어 모두 철회 문구가 있다',
         ["retracted: '철회됨'", "retracted: 'Retracted'", "retracted: 'Retractado'", "retracted: 'Rétracté'"]
             .every(phrase => src.includes(phrase)));

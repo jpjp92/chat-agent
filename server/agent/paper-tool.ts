@@ -84,6 +84,18 @@ export const toEvidence = (pubtypes: string[]): EvidenceLevel | null => {
 export const isRetracted = (pubtypes: string[]): boolean =>
     pubtypes.includes('Retracted Publication');
 
+/**
+ * 남의 논문을 고치는 정정문 기록. 원래 논문과 **제목이 똑같은 경우가 많아**(PMID 39864438 ↔ 39753110) 제목 검색이
+ * 정정문을 요청한 논문으로 골랐다. 정정문에는 초록도 결과도 없으므로 근거 목록 어느 칸에도 넣지 않는다.
+ */
+export const isErratumNotice = (pubtypes: string[]): boolean => pubtypes.includes('Published Erratum');
+
+/** 제목으로 고르기 — 정정문은 그것밖에 없을 때만 */
+export const pickByTitle = <T extends { pmid: string; title: string }>(title: string, records: T[], notices: ReadonlySet<string>): T | undefined => {
+    const hits = records.filter(p => titleMatches(title, p.title));
+    return hits.find(p => !notices.has(p.pmid)) ?? hits[0];
+};
+
 type Paper = {
     pmid: string;
     title: string;
@@ -93,6 +105,8 @@ type Paper = {
     evidence: EvidenceLevel | null;
     /** PubMed 가 철회로 표시한 논문 */
     retracted: boolean;
+    /** 저널이 낸 정정문 주소 — 정정문이 있을 때만 */
+    correctionNotice?: string;
     doi: string | null;
     url: string;
     summary: string;
@@ -182,6 +196,23 @@ export function parseAbstracts(xml: string): Map<string, { text: string; kind: S
         }
 
         out.set(pmid, { text: text.slice(0, 400), kind: text ? kind : 'none' });
+    }
+    return out;
+}
+
+/**
+ * efetch XML 에서 정정문이 있는 논문 → 정정문 주소. 이미 받는 응답이라 추가 호출이 없다.
+ * `ErratumIn` 이 "이 논문의 정정문은 저기" 이고, `ErratumFor` 는 자기가 정정문이라는 뜻이라 보지 않는다.
+ * 정정문에 PMID 가 없거나(표본 100편 중 14편) 여럿이면 정정 내역이 다 나오는 논문 자신의 페이지로 보낸다.
+ */
+export function parseCorrections(xml: string): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const block of xml.match(/<PubmedArticle>[\s\S]*?<\/PubmedArticle>/g) ?? []) {
+        const pmid = block.match(/<PMID[^>]*>(\d+)<\/PMID>/)?.[1];
+        const errata = [...block.matchAll(/<CommentsCorrections\s+RefType="ErratumIn"[^>]*>([\s\S]*?)<\/CommentsCorrections>/g)];
+        if (!pmid || !errata.length) continue;
+        const notice = errata.length === 1 ? errata[0][1].match(/<PMID[^>]*>(\d+)<\/PMID>/)?.[1] : undefined;
+        out.set(pmid, `https://pubmed.ncbi.nlm.nih.gov/${notice ?? pmid}/`);
     }
     return out;
 }
@@ -367,12 +398,13 @@ async function searchPapers(query: string, limit: number, recentMonths?: number)
         }
     }
     if (!ids.length) return { total, papers: [], retracted: [], noAbstract: [] };
-    const papers = await fetchPapers(ids);
+    const { papers: records, notices } = await fetchPapers(ids);
+    const papers = records.filter(p => !notices.has(p.pmid));
     return { total, ...(await narrowToTopic(papers, query, limit)) };
 }
 
 /** PMID 목록 → 서지·초록. 주제 검색과 제목 검색이 같이 쓴다. */
-async function fetchPapers(ids: string[]): Promise<Paper[]> {
+async function fetchPapers(ids: string[]): Promise<{ papers: Paper[]; notices: Set<string> }> {
     const [summaryText, abstractXml] = await Promise.all([
         eutils('esummary.fcgi', { id: ids.join(','), retmode: 'json' }),
         eutils('efetch.fcgi', { id: ids.join(','), retmode: 'xml' }),
@@ -381,8 +413,10 @@ async function fetchPapers(ids: string[]): Promise<Paper[]> {
     const result = JSON.parse(summaryText)?.result;
     if (!result) throw new Error('PubMed esummary 응답에 result 가 없다');
     const abstracts = parseAbstracts(abstractXml);
+    const corrections = parseCorrections(abstractXml);
 
-    return ids.flatMap((id): Paper[] => {
+    const notices = new Set(ids.filter(id => isErratumNotice(result[id]?.pubtype ?? [])));
+    const papers = ids.flatMap((id): Paper[] => {
         const r = result[id];
         if (!r) return [];
         return [{
@@ -394,12 +428,14 @@ async function fetchPapers(ids: string[]): Promise<Paper[]> {
             authors: (r.authors ?? []).map((a: { name: string }) => a.name).filter(Boolean),
             evidence: toEvidence(r.pubtype ?? []),
             retracted: isRetracted(r.pubtype ?? []),
+            ...(corrections.has(id) ? { correctionNotice: corrections.get(id) } : {}),
             doi: r.articleids?.find((a: { idtype: string }) => a.idtype === 'doi')?.value ?? null,
             url: `https://pubmed.ncbi.nlm.nih.gov/${id}/`,
             summary: abstracts.get(id)?.text ?? '',
             summaryKind: abstracts.get(id)?.kind ?? 'none',
         }];
     });
+    return { papers, notices };
 }
 
 async function narrowToTopic(papers: Paper[], query: string, limit: number) {
@@ -476,10 +512,10 @@ async function findByTitles(titles: string[]): Promise<{ found: Paper[]; notFoun
         candidates.set(t, byTitle.length ? byTitle : await idsFor(clean, { sort: 'relevance' }));
     }
     const ids = [...new Set([...candidates.values()].flat())];
-    const records = ids.length ? await fetchPapers(ids) : [];
+    const { papers: records, notices } = ids.length ? await fetchPapers(ids) : { papers: [] as Paper[], notices: new Set<string>() };
     const found: Paper[] = [], notFound: string[] = [];
     for (const t of titles) {
-        const hit = records.find(p => candidates.get(t)!.includes(p.pmid) && titleMatches(t, p.title));
+        const hit = pickByTitle(t, records.filter(p => candidates.get(t)!.includes(p.pmid)), notices);
         if (hit && !found.some(p => p.pmid === hit.pmid)) found.push(hit);
         else if (!hit) notFound.push(t);
     }
