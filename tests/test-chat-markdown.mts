@@ -45,6 +45,22 @@ check('~~두 개~~ 는 취소선', ofType('가격 ~~10,000원~~ 8,000원', 'dele
 check('코드 블록 안 물결표 원문', ofType('```\nseq 1~10\n```', 'code')[0]?.value === 'seq 1~10');
 check('굵게 안 범위', text('**0~1 전체 범위**로') === '0~1 전체 범위로');
 
+// ④-2 붙어 있는 인용 번호 묶기(utils/citeGroups.ts, 12-24)
+const groups = (md: string) => all(parse(md)).filter(n => n.type === 'citeGroup').map(n => (JSON.parse(String(((n as unknown as { data: { hProperties: { dataCites: string } } }).data.hProperties.dataCites))) as [number, string][]).map(r => r[0]));
+const L = (n: number, u = `https://s/${n}`) => `[${n}](${u})`;
+check('셋이 붙으면 한 묶음', JSON.stringify(groups(`결과 ${L(1)}${L(7)} ${L(8)}.`)) === '[[1,7,8]]');
+check('하나는 묶지 않는다 · 글자가 끼면 다른 자리', groups(`가 ${L(1)}. 나 ${L(2)} 그리고 ${L(3)}`).length === 0);
+check('쉼표·공백 사이는 같은 자리, 같은 출처 되풀이는 한 번', JSON.stringify(groups(`${L(1)}, ${L(2)}, ${L(1)}`)) === '[[1,2]]');
+check('숫자 아닌 링크는 묶지 않는다', groups(`[문서](https://a)[2](https://b)`).length === 0);
+// 칩이 앞 낱말·뒤 문장부호와 한 덩어리(줄 끝에서 칩만 떨어지지 않게)
+const flat = (n: { type: string; value?: string; children?: unknown[] }): string => n.type === 'citeGroup' ? '#' : n.value ?? (n.children as typeof n[] | undefined ?? []).map(flat).join('');
+const keeps = (md: string) => all(parse(md)).filter(n => n.type === 'citeKeep').map(n => flat(n as Parameters<typeof flat>[0]));
+check('칩은 앞 낱말·뒤 문장부호와 붙는다', JSON.stringify(keeps(`결과가 나왔다 ${L(1)}${L(2)}. 다음 ${L(3)}`)) === '["나왔다 #.","다음 3"]');
+check('붙여도 글자·순서는 그대로', flat(parse(`긴문장이계속이어지는낱말 ${L(1)}, 그리고 ${L(2)}${L(3)}) 끝 ${L(4)}`) as Parameters<typeof flat>[0]) === '긴문장이계속이어지는낱말 1, 그리고 #) 끝 4');
+check('앞뒤에 글자가 없으면 감싸지 않는다', keeps(L(1)).length === 0);
+check('표·목록·굵게 안에서도', JSON.stringify(groups(`| a |\n|---|\n| x ${L(1)}${L(2)} |\n\n- **y ${L(3)}${L(4)}**`)) === '[[1,2],[3,4]]');
+check('묶음 앞뒤 글자 유지', text(`앞 ${L(1)}${L(2)}. 뒤`) === '앞 . 뒤', text(`앞 ${L(1)}${L(2)}. 뒤`));
+
 // ⑤ 렌더러가 엔티티 치환으로 되돌아가지 않았는지 — 같은 플러그인 목록을 쓰는지
 const src = fs.readFileSync(new URL('../components/ChatMessage.tsx', import.meta.url), 'utf8');
 check('ChatMessage 에 &#126; 치환 없음', !src.includes('&#126;'));

@@ -5,12 +5,12 @@ import { decodeHtmlEntities } from './html-entities';
  * 본문의 논문 번호 `[n]`(= 카드의 n번째 논문)을 웹 출처와 같은 인용 칩으로 — 한 답에 `[1]` 글자와 칩이 섞여 보였다.
  * 저장된 답은 맨 번호 그대로 두고 화면에서만 바꾼다(서버의 번호 계약·옛 대화가 그대로 쓰인다).
  */
-type PaperLike = { title?: unknown; url?: unknown; summary?: unknown };
+type PaperLike = { title?: unknown; url?: unknown; summary?: unknown; journal?: unknown; year?: unknown };
 
 /** 논문 목록 → 번호 붙은 출처. 순서가 곧 번호라 주소가 없는 논문은 자리만 비운다. */
 export const paperCitations = (papers: unknown): GroundingSource[] =>
     (Array.isArray(papers) ? papers as PaperLike[] : []).flatMap((p, i) => typeof p?.url === 'string' && /^https?:\/\//.test(p.url)
-        ? [{ title: decodeHtmlEntities(String(p.title ?? '')), uri: p.url, citationNumber: i + 1, isPaper: true, ...(typeof p.summary === 'string' && p.summary ? { snippet: decodeHtmlEntities(p.summary) } : {}) }]
+        ? [{ title: decodeHtmlEntities(String(p.title ?? '')), uri: p.url, citationNumber: i + 1, isPaper: true, siteName: [p.journal, p.year].filter(v => typeof v === 'string' && v).map(v => decodeHtmlEntities(v as string)).join(' · ') || undefined, ...(typeof p.summary === 'string' && p.summary ? { snippet: decodeHtmlEntities(p.summary) } : {}) }]
         : []);
 
 /** 답 안의 논문 카드 원문(JSON) — 카드가 다 왔을 때만. 문자열이라 메모 키로 쓴다. */

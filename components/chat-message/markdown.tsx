@@ -4,6 +4,8 @@ import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import type { GroundingSource, Language } from '../../types';
 import type { SourcePreview } from './useSourcePreview';
 import { CHIP, PAPER_ICON, PAPER_TONE, WEB_TONE } from './PaperNumber';
+import { relatedTitle } from '../SourcePreviewList';
+import type { CiteRef } from '../../utils/citeGroups';
 
 const NO_CITES: readonly GroundingSource[] = [];
 
@@ -104,7 +106,26 @@ const CodeBlock: React.FC<any> = ({ children }) => {
  */
 export const useMarkdownComponents = (language: Language, sp: Pick<SourcePreview, 'validSources' | 'popoverId' | 'citationHandlers'>, paperCites: readonly GroundingSource[] = NO_CITES) => {
   const { validSources, popoverId, citationHandlers } = sp;
-  return useMemo(() => ({
+  return useMemo(() => {
+    const find = ([n, uri]: CiteRef) => [...validSources, ...paperCites].find(item => item.uri === uri && item.citationNumber === n);
+    const kindOf = (source: GroundingSource | undefined) => source?.isPaper
+      ? { ko: '논문', en: 'Paper', es: 'Artículo', fr: 'Article' }[language]
+      : { ko: '출처', en: 'Source', es: 'Fuente', fr: 'Source' }[language];
+    const chipBase = 'relative -top-0.5 mx-0.5 no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400';
+    const toneOf = (paper: boolean) => paper ? `${PAPER_TONE} hover:bg-teal-100 dark:hover:bg-teal-400/20` : WEB_TONE;
+    const previewProps = (source: GroundingSource | undefined, siblings: readonly GroundingSource[]) => source
+      ? { 'aria-haspopup': 'dialog' as const, 'aria-expanded': false, 'aria-controls': popoverId, ...citationHandlers(source, siblings) } : {};
+    const citeChip = (ref: CiteRef, siblings: readonly GroundingSource[], props: object = {}) => {
+      const source = find(ref);
+      return (
+        <a key={ref[1]} href={ref[1]} target="_blank" rel="noopener noreferrer"
+          aria-label={`${kindOf(source)} ${ref[0]}${source ? `: ${source.title}` : ''}`}
+          {...previewProps(source, siblings)} className={`${chipBase} ${CHIP} ${toneOf(!!source?.isPaper)}`} {...props}>
+          {source?.isPaper && PAPER_ICON}{ref[0]}
+        </a>
+      );
+    };
+    return ({
     // 본문 이미지는 약 후보 표의 로고·알약 사진뿐이다 — 원본 크기(최대 200KB 사진)로 표가 늘어나지 않게 작게 고정
     img: ({ alt, src }: { alt?: string; src?: string }) => (
       <img src={src} alt={alt ?? ''} loading="lazy" referrerPolicy="no-referrer"
@@ -124,26 +145,7 @@ export const useMarkdownComponents = (language: Language, sp: Pick<SourcePreview
     a: ({ children, href, ...props }: any) => {
       const label = React.Children.toArray(children).join('').trim();
       // 숫자만 적힌 링크는 인용 번호다 — 웹 출처 목록은 답이 끝난 뒤 적용되므로, 그 전에도 칩 모양은 같게 두고 미리보기만 나중에 붙인다
-      if (/^\d+$/.test(label) && /^https?:/.test(href ?? '')) {
-        const source = [...validSources, ...paperCites].find(item => item.uri === href && item.citationNumber === Number(label));
-        const isPaper = !!source?.isPaper;
-        const kind = isPaper
-          ? { ko: '논문', en: 'Paper', es: 'Artículo', fr: 'Article' }[language]
-          : { ko: '출처', en: 'Source', es: 'Fuente', fr: 'Source' }[language];
-        return (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${kind} ${label}${source ? `: ${source.title}` : ''}`}
-            {...(source ? { 'aria-haspopup': 'dialog' as const, 'aria-expanded': false, 'aria-controls': popoverId, ...citationHandlers(source) } : {})}
-            className={`relative -top-0.5 mx-0.5 no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-400 ${CHIP} ${isPaper ? `${PAPER_TONE} hover:bg-teal-100 dark:hover:bg-teal-400/20` : WEB_TONE}`}
-            {...props}
-          >
-            {isPaper && PAPER_ICON}{label}
-          </a>
-        );
-      }
+      if (/^\d+$/.test(label) && /^https?:/.test(href ?? '')) return citeChip([Number(label), href], [], props);
       return <a className="text-primary-600 dark:text-primary-400 hover:underline transition-all font-medium" target="_blank" rel="noopener noreferrer" href={href} {...props}>{children}</a>;
     },
     kbd: ({ ...props }) => <kbd className="bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 px-1.5 py-0.5 rounded shadow-sm text-[11px] font-sans mx-0.5 font-bold" {...props} />,
@@ -180,5 +182,25 @@ export const useMarkdownComponents = (language: Language, sp: Pick<SourcePreview
     // 숫자 정렬은 `tabular-nums` 가 잡는다.
     td: ({ children }: any) => <td className="px-3 py-2 sm:px-4 sm:py-3.5 text-slate-600 dark:text-slate-300 border-b border-slate-50 dark:border-white/5 border-r border-slate-50 dark:border-white/5 last:border-r-0 group-last:border-b-0 text-[12px] sm:text-[14px] leading-snug sm:leading-relaxed align-middle tabular-nums">{children}</td>,
     tr: ({ children }: any) => <tr className="group border-b border-slate-50 dark:border-white/5 last:border-b-0 hover:bg-slate-50/30 dark:hover:bg-white/[0.01] transition-colors">{children}</tr>,
-  }), [validSources, paperCites, language, popoverId, citationHandlers]);
+    // 한 자리에 붙은 출처는 한 칩(누르면 같은 목록) — 둘은 `3, 4`, 셋부터 첫 번호 +나머지 수(utils/citeGroups.ts)
+    'cite-group': (props: Record<string, unknown>) => {
+      const refs = JSON.parse(String(props['data-cites'] ?? '[]')) as CiteRef[];
+      const known = refs.map(find).filter((x): x is GroundingSource => !!x);
+      const first = find(refs[0]);
+      const pair = refs.length === 2;
+      const restHasWeb = refs.slice(1).some(ref => !find(ref)?.isPaper);
+      return (
+        <button type="button" disabled={!known.length} {...previewProps(known[0], known)}
+          aria-label={`${relatedTitle(language, refs.length)}: ${refs.map(ref => `${kindOf(find(ref))} ${ref[0]}`).join(', ')}`}
+          className={`${chipBase} ${CHIP} ${toneOf(!!first?.isPaper)}`}>
+          {first?.isPaper && PAPER_ICON}{refs[0][0]}
+          {pair && ','}
+          <span className={`inline-flex items-center gap-0.5 ${pair ? 'ml-0.5' : 'ml-1'} ${first?.isPaper && restHasWeb ? 'text-primary-700 dark:text-primary-300' : ''} ${pair && !first?.isPaper && !restHasWeb ? 'text-teal-800 dark:text-teal-200' : ''}`}>
+            {pair ? <>{!first?.isPaper && !restHasWeb && PAPER_ICON}{refs[1][0]}</> : `+${refs.length - 1}`}
+          </span>
+        </button>
+      );
+    },
+    });
+  }, [validSources, paperCites, language, popoverId, citationHandlers]);
 };

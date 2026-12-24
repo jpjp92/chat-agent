@@ -4,30 +4,29 @@ import type { GroundingSource, Language } from '../types';
 import { resolveSourceDisplay } from '../lib/source-meta';
 import { useSourceDialog } from '../src/hooks/useSourceDialog';
 import { SourceFavicon } from './SourceBar';
+import SourcePreviewList, { allSourcesLabel, kindSummary, relatedTitle } from './SourcePreviewList';
+
+const NO_GROUP: readonly GroundingSource[] = [];
 
 const i18n = {
   ko: {
     sourceTitle: (n?: number, paper?: boolean) => [paper ? '논문' : '출처', n].filter(Boolean).join(' '),
     openOriginal: '원문 보기',
-    allSources: (n: number) => `전체 출처 ${n}개`,
     close: '닫기',
   },
   en: {
     sourceTitle: (n?: number, paper?: boolean) => [paper ? 'Paper' : 'Source', n].filter(Boolean).join(' '),
     openOriginal: 'View original',
-    allSources: (n: number) => `All ${n} sources`,
     close: 'Close',
   },
   es: {
     sourceTitle: (n?: number, paper?: boolean) => [paper ? 'Artículo' : 'Fuente', n].filter(Boolean).join(' '),
     openOriginal: 'Ver original',
-    allSources: (n: number) => `Todas (${n})`,
     close: 'Cerrar',
   },
   fr: {
     sourceTitle: (n?: number, paper?: boolean) => [paper ? 'Article' : 'Source', n].filter(Boolean).join(' '),
     openOriginal: 'Voir la source',
-    allSources: (n: number) => `Toutes (${n})`,
     close: 'Fermer',
   },
 };
@@ -37,6 +36,9 @@ const SWIPE_CLOSE_PX = 60;
 interface SourcePreviewSheetProps {
   id?: string;
   source: GroundingSource | null;
+  /** 한 자리에 붙은 출처들 — 둘 이상이면 목록으로 */
+  group?: readonly GroundingSource[];
+  webOnly?: boolean;
   language?: Language;
   totalCount?: number;
   onClose: () => void;
@@ -51,6 +53,8 @@ interface SourcePreviewSheetProps {
 const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
   id,
   source,
+  group = NO_GROUP,
+  webOnly = false,
   language = 'ko',
   totalCount = 0,
   onClose,
@@ -92,6 +96,7 @@ const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
 
   const t = i18n[language as keyof typeof i18n] || i18n.ko;
   const { domain, title, showDomain, snippet, safeUri } = resolveSourceDisplay(source);
+  const titled = showDomain || source.isPaper || !!source.siteName;
 
   const resetDrag = () => {
     if (closingRef.current) return;
@@ -149,7 +154,8 @@ const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
           <div className="mx-auto mt-2.5 h-1 w-9 rounded-full bg-slate-300 dark:bg-white/20 md:hidden" aria-hidden="true" />
           <div className="flex items-center justify-between px-5 pt-2.5 pb-1.5">
             <h2 id={titleId} className="text-[16px] font-semibold text-slate-800 dark:text-slate-100">
-              {t.sourceTitle(source.citationNumber, source.isPaper)}
+              {group.length > 1 ? relatedTitle(language, group.length) : t.sourceTitle(source.citationNumber, source.isPaper)}
+              {group.length > 1 && <span className="ml-2 text-[12.5px] font-normal text-slate-500 dark:text-slate-400">{kindSummary(language, group)}</span>}
             </h2>
             <button
               ref={closeRef}
@@ -163,17 +169,20 @@ const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
           </div>
         </div>
 
+        {group.length > 1 ? (
+          <div className="overflow-y-auto overscroll-contain px-5 pb-1"><SourcePreviewList sources={group} large /></div>
+        ) : (
         <div className="overflow-y-auto overscroll-contain px-5 pt-1 pb-2 space-y-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="flex items-center justify-center w-[22px] h-[22px] shrink-0 rounded-md bg-slate-100 dark:bg-white/90">
               <SourceFavicon domain={domain} className="w-[18px] h-[18px]" iconClassName="text-[12px] text-slate-500" textClassName="text-[10px]" />
             </span>
             <span className="text-[12px] font-normal text-slate-500 dark:text-slate-400 truncate">
-              {showDomain ? domain : (source.siteName || domain)}
+              {source.isPaper && source.siteName ? source.siteName : showDomain ? domain : (source.siteName || domain)}
             </span>
           </div>
 
-          {safeUri ? (
+          {titled && (safeUri ? (
             <a
               href={safeUri}
               target="_blank"
@@ -187,7 +196,7 @@ const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
             <p className="text-[15px] font-semibold leading-snug text-slate-800 dark:text-slate-100 line-clamp-2" style={{ overflowWrap: 'anywhere' }}>
               {title}
             </p>
-          )}
+          ))}
 
           {snippet && (
             <p className="text-[14px] font-normal leading-normal text-slate-600 dark:text-slate-300 line-clamp-3" style={{ overflowWrap: 'anywhere' }}>
@@ -195,19 +204,21 @@ const SourcePreviewSheet: React.FC<SourcePreviewSheetProps> = ({
             </p>
           )}
         </div>
+        )}
 
         <div className="flex items-center justify-between gap-2 px-5 pt-2">
           {totalCount > 1 && onOpenAll ? (
             <button
               type="button"
               onClick={() => requestClose(() => { onClose(); onOpenAll(); })}
-              className="inline-flex items-center min-h-[44px] px-2 -ml-2 text-[13px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100"
+              className={`inline-flex items-center gap-1.5 min-h-[44px] px-2 text-[13px] font-semibold text-violet-700 dark:text-violet-300 ${group.length > 1 ? 'mx-auto' : '-ml-2'}`}
             >
-              {t.allSources(totalCount)}
+              {allSourcesLabel(language, totalCount, webOnly)}
+              <i className="fa-solid fa-arrow-right text-[10px]" aria-hidden="true" />
             </button>
           ) : <span />}
 
-          {safeUri && (
+          {safeUri && group.length < 2 && (
             <a
               href={safeUri}
               target="_blank"

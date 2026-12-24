@@ -39,7 +39,7 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
   const isUser = message.role === Role.USER;
   const [zoomSrc, setZoomSrc] = useState<string | null>(null);
   const sp = useSourcePreview(message.groundingSources);
-  const { validSources, popoverId, citationTriggerRef, previewSource, hoverPreview, openAllSourcesSignal,
+  const { validSources, popoverId, citationTriggerRef, previewSource, hoverPreview, previewGroup, openAllSourcesSignal,
     handleClosePreview, handleClosePopover, handleOpenAllSources, handleEscapePopover, restoreCitationFocus,
     clearHoverTimers, scheduleCloseHover } = sp;
   const { isPlaying, isGenerating, isCopied, handlePlayVoice, handleCopy, contextMenu, closeContextMenu, userInteractionProps } =
@@ -204,6 +204,8 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
                 <SourcePreviewSheet
                   id={popoverId}
                   source={previewSource}
+                  group={previewGroup}
+                  webOnly={paperCites.length > 0}
                   language={language}
                   totalCount={validSources.length}
                   onClose={handleClosePreview}
@@ -212,6 +214,8 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
                 />
                 <SourcePreviewPopover
                   source={hoverPreview?.source ?? null}
+                  group={previewGroup}
+                  webOnly={paperCites.length > 0}
                   anchorRect={hoverPreview?.rect ?? null}
                   language={language}
                   totalCount={validSources.length}

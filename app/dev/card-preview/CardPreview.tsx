@@ -107,8 +107,8 @@ const LONG = [
 const compose = ({ kind, block }: Sample, body: Body) => {
     const card = '```json:' + kind + '\n' + block + '\n```';
     if (body === 'none') return card;
-    // 논문 번호·웹 번호가 같은 칩으로 보이는지(웹 출처 목록은 일부러 안 준다 — 글이 나오는 동안의 모습)
-    if (kind === 'paper') return `최근 연구는 임상 단계로 옮겨 가고 있습니다 [1]. 두 연구가 같은 결과를 보고했고 [2, 6][9](https://example.org/news), 배열 표기 \`a[1]\` 와 없는 번호 [12] 는 그대로입니다 [3][4].\n\n${card}`;
+    // 논문·웹 번호 칩: 하나·둘(다 보임)·셋(첫 번호 +2)·코드와 없는 번호는 그대로
+    if (kind === 'paper') return `최근 연구는 임상 단계로 옮겨 가고 있습니다 [1]. 두 연구가 같은 결과를 보고했고 [2, 6][9](https://example.org/news), 배열 표기 \`a[1]\` 와 없는 번호 [12] 는 그대로입니다 [3][4]. 임상 결과도 나왔습니다 [1][10](https://example.org/a)[11](https://example.org/b).\n\n${card}`;
     if (body === 'short') return `결정구조입니다.\n\n${card}\n\n카드는 이상적인 입방정 모형입니다.`;
     return `결정구조입니다.\n\n${card}\n\n${LONG}`;
 };
@@ -143,7 +143,11 @@ export default function CardPreview() {
 
     if (!s) return null;
     const set = (p: Partial<State>) => setS(prev => prev && { ...prev, ...p });
-    const message: Message = { id: `preview-${s.sample}-${s.body}`, role: Role.MODEL, content: compose(SAMPLES[s.sample], s.body), timestamp: 0 };
+    const message: Message = { id: `preview-${s.sample}-${s.body}`, role: Role.MODEL, content: compose(SAMPLES[s.sample], s.body), timestamp: 0,
+        // 웹 출처 — 9·10 은 Gemini 모양(제목 자리에 도메인뿐), 11 은 GPT 모양(페이지 제목)
+        ...(SAMPLES[s.sample].kind === 'paper' && s.body !== 'none' ? { groundingSources: [
+            { title: 'example.org', uri: 'https://example.org/news', citationNumber: 9 }, { title: 'example.org', uri: 'https://example.org/a', citationNumber: 10 },
+            { title: 'Clinical trial results announced by the research team', uri: 'https://example.org/b', citationNumber: 11 }] } : {}) };
     const chip = (on: boolean) => `px-2.5 py-1 rounded-lg border ${on ? 'border-primary-500 text-primary-600 dark:text-primary-400' : 'border-slate-300 dark:border-white/20'}`;
 
     return (

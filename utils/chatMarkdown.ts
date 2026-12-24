@@ -5,6 +5,7 @@ import remarkMath from 'remark-math';
 // 한국어에서 "수치+단위+조사"는 흔한 형태라 실제 답변에서 자주 터진다(DEV_260801 §3-4).
 import remarkCjkFriendly from 'remark-cjk-friendly';
 import type { PluggableList } from 'unified';
+import { remarkCiteGroups } from './citeGroups';
 
 // 채팅 답 마크다운의 remark 플러그인 — 렌더러(ChatMessage)와 하니스(test-chat-markdown)가 같은 목록을 쓴다.
 // singleTilde: false — 기본값이면 "3~5도, 40~60%" 처럼 범위 둘 사이가 취소선이 된다.
@@ -13,4 +14,5 @@ export const CHAT_REMARK_PLUGINS: PluggableList = [
     [remarkGfm, { singleTilde: false }],
     [remarkMath, { singleDollarTextMath: false }],
     remarkCjkFriendly,
+    remarkCiteGroups,
 ];
