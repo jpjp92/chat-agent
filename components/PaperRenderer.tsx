@@ -18,6 +18,8 @@ interface Paper {
     evidence?: EvidenceLevel | null;
     /** PubMed 가 철회로 표시한 논문 */
     retracted?: boolean;
+    /** 저널이 낸 정정문 주소(PubMed) — 있을 때만. 철회와 달리 근거로 쓸 수 있는 논문이다 */
+    correctionNotice?: string;
     /** arXiv 1차 분류(cs.LG, econ.EM …) */
     category?: string;
     /** arXiv: 저널 게재 판본이 확인되는가 */
@@ -72,7 +74,7 @@ const T: Record<Lang, {
     heading: string; found: string; of: string; notFound: string;
     disclaimer: Record<Source, string>; prev: string; next: string; authorsMore: string;
     peerReviewed: string; preprint: string; recent: string; olderAdded: string;
-    retracted: string; excerpt: string; noAbstract: string;
+    retracted: string; corrected: string; excerpt: string; noAbstract: string;
     excludedTitle: string; excludedNote: string;
     noAbstractTitle: string; noAbstractNote: string;
     lookupFailed: string; lookupFailedNote: Record<Source, string>;
@@ -88,7 +90,7 @@ const T: Record<Lang, {
         },
         prev: '이전', next: '다음', authorsMore: '외 {n}명',
         peerReviewed: '게재됨', preprint: '프리프린트', recent: '최근 {n}개월', olderAdded: '이전 논문 {n}건 포함',
-        retracted: '철회됨',
+        retracted: '철회됨', corrected: '저널이 낸 정정문 보기',
         lookupFailed: '논문을 조회하지 못했습니다', lookupFailedNote: { pubmed: 'PubMed 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.', arxiv: 'arXiv 응답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.' },
         noAbstractTitle: '초록이 없어 요약하지 못한 논문', noAbstractNote: 'PubMed 에 초록이 등록돼 있지 않아 내용을 요약할 수 없었습니다. 논문 자체의 문제가 아니니 원문을 직접 확인해 보세요.',
         excludedTitle: '철회되어 제외된 논문', excludedNote: '철회된 논문은 근거 목록에서 빼두었습니다. 다른 곳에서 이 논문을 보더라도 결과를 신뢰하지 마세요.',
@@ -105,7 +107,7 @@ const T: Record<Lang, {
         },
         prev: 'Prev', next: 'Next', authorsMore: '+{n} more',
         peerReviewed: 'Published', preprint: 'Preprint', recent: 'Last {n} months', olderAdded: 'incl. {n} older',
-        retracted: 'Retracted',
+        retracted: 'Retracted', corrected: 'View the published correction',
         lookupFailed: 'Could not reach the database', lookupFailedNote: { pubmed: 'No response from PubMed. Please try again in a moment.', arxiv: 'No response from arXiv. Please try again in a moment.' },
         noAbstractTitle: 'No abstract — not summarised', noAbstractNote: 'PubMed holds no abstract for these, so they could not be summarised. That is a gap in the record, not a flaw in the paper — open the original to read it.',
         excludedTitle: 'Excluded — retracted', excludedNote: 'Retracted papers are kept out of the evidence list. If you meet one elsewhere, do not rely on its results.',
@@ -122,7 +124,7 @@ const T: Record<Lang, {
         },
         prev: 'Anterior', next: 'Siguiente', authorsMore: '+{n} más',
         peerReviewed: 'Publicado', preprint: 'Preprint', recent: 'Últimos {n} meses', olderAdded: 'incl. {n} anteriores',
-        retracted: 'Retractado',
+        retracted: 'Retractado', corrected: 'Ver la corrección publicada',
         lookupFailed: 'No se pudo consultar la base', lookupFailedNote: { pubmed: 'PubMed no respondió. Inténtelo de nuevo en un momento.', arxiv: 'arXiv no respondió. Inténtelo de nuevo en un momento.' },
         noAbstractTitle: 'Sin resumen — no sintetizados', noAbstractNote: 'PubMed no tiene resumen de estos artículos, así que no se pudieron sintetizar. Es una laguna del registro, no un defecto del artículo: consulte el original.',
         excludedTitle: 'Excluidos por retractación', excludedNote: 'Los artículos retractados quedan fuera de la lista de evidencia. Si los encuentra en otro sitio, no confíe en sus resultados.',
@@ -139,7 +141,7 @@ const T: Record<Lang, {
         },
         prev: 'Précédent', next: 'Suivant', authorsMore: '+{n} autres',
         peerReviewed: 'Publié', preprint: 'Prépublication', recent: '{n} derniers mois', olderAdded: 'dont {n} plus anciens',
-        retracted: 'Rétracté',
+        retracted: 'Rétracté', corrected: 'Voir la correction publiée',
         lookupFailed: 'Base de données injoignable', lookupFailedNote: { pubmed: 'Aucune réponse de PubMed. Réessayez dans un instant.', arxiv: "Aucune réponse d'arXiv. Réessayez dans un instant." },
         noAbstractTitle: 'Sans résumé — non synthétisés', noAbstractNote: "PubMed ne contient aucun résumé pour ces articles ; ils n'ont donc pas pu être synthétisés. C'est une lacune de la notice, pas un défaut de l'article — consultez l'original.",
         excludedTitle: 'Exclus — rétractés', excludedNote: 'Les articles rétractés sont écartés de la liste de preuves. Si vous en croisez un ailleurs, ne vous fiez pas à ses résultats.',
@@ -309,6 +311,20 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                                     <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${evidence.className}`}>
                                         {evidence.label[lang]}
                                     </span>
+                                )}
+                                {/* 철회(빨강)와 달리 참고할 사실이다 — 누르면 정정문. 이름은 학술 용어 그대로(새 판으로 읽히지 않게), 뜻은 툴팁이 각 언어로 */}
+                                {paper.correctionNotice && /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\//.test(paper.correctionNotice) && (
+                                    <a
+                                        href={paper.correctionNotice}
+                                        title={tt.corrected}
+                                        aria-label={`Erratum — ${tt.corrected}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold text-amber-800 hover:underline dark:bg-amber-400/15 dark:text-amber-200"
+                                    >
+                                        Erratum
+                                        <i className="fa-solid fa-arrow-up-right-from-square text-[8px]" aria-hidden="true" />
+                                    </a>
                                 )}
                                 {source === 'arxiv' && (
                                     <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${paper.published ? ARXIV_BADGE.published : ARXIV_BADGE.preprint}`}>

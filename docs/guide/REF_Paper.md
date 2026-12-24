@@ -227,6 +227,9 @@ self-attention` 으로 조회해 원 논문 없는 카드를 냈다. **논문 �
 ⚠️ `Retraction of Publication` 은 **뜻이 정반대**다 — 남의 철회를 알리는 공고문이다.
 `Expression of Concern` 도 철회가 아니다. 둘 중 하나라도 철회로 잡으면 정상 문헌을 깎는다.
 
+**정정된 논문**(efetch `ErratumIn`)은 빼지 않는다 — 번호를 그대로 받고 카드에 노란 `Erratum` 배지(`correctionNotice`, 누르면 정정문)가 붙는다.
+반대로 **정정문 자신**(`Published Erratum`)은 원래 논문과 제목이 같고 초록이 없어 결과에서 뺀다(DEV_261224 §18).
+
 목록에서 빠지는 만큼 근거가 얇아지므로 `retmax` 를 `limit + 3` 으로 받고 필터 뒤에 자른다.
 
 ---
