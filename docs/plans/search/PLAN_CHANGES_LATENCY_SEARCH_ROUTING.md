@@ -44,10 +44,10 @@ needsSearch: Annotation<boolean>({
 ## 검증 스크립트 (신규)
 | 스크립트 | 대상 | 결과 |
 |---|---|---|
-| `scripts/test-search-rules.mjs` | 룰 프로토타입(LLM-free) | 단일턴 22/22, FP 0, 가드 4/4 |
-| `scripts/test-search-routing-multilingual.mjs` | lite 다국어(en/es/fr) | 14/14 |
-| `scripts/verify-intentrules-search.mts` | 프로덕션 `intent-rules.ts` export ↔ 프로토타입 일치 | ~~22/22~~ → ⚠️ **현재 20/22 `❌ MISMATCH`** (아래) |
-| `scripts/verify-search-integration.mts` | router+generator 합성 결정 시뮬레이션 | **15/15** |
+| `scripts/search-router/test-search-rules.mjs` | 룰 프로토타입(LLM-free) | 단일턴 22/22, FP 0, 가드 4/4 |
+| `scripts/search-router/test-search-routing-multilingual.mjs` | lite 다국어(en/es/fr) | 14/14 |
+| `scripts/search-router/verify-intentrules-search.mts` | 프로덕션 `intent-rules.ts` export ↔ 프로토타입 일치 | ~~22/22~~ → ⚠️ **현재 20/22 `❌ MISMATCH`** (아래) |
+| `scripts/search-router/verify-search-integration.mts` | router+generator 합성 결정 시뮬레이션 | **15/15** |
 
 - 타입: `npx tsc --noEmit` → **0 errors** (state/router/generator 전체).
 

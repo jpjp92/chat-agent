@@ -8,7 +8,7 @@
 --       INSERT 트리거라 profiles.is_guest 가 true 로 남는다(실측 확인).
 --       클라이언트가 update 하게 두면 링크 직후 크래시·탭 종료 시 영구히 어긋난다.
 --
--- 검증: npx tsx scripts/test-auth-identity.ts  → 10/10
+-- 검증: npx tsx scripts/auth-db/test-auth-identity.ts  → 10/10
 -- ============================================================================
 
 create or replace function public.sync_profile_from_auth()

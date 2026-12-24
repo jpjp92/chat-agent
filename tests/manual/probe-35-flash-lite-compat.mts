@@ -15,7 +15,7 @@ const PAID = env.API_KEY_TIER1;
 const FREE = Object.keys(env).filter(k => /^API_KEY\d*$/.test(k)).map(k => env[k]).find(Boolean);
 if (!PAID || !FREE) { console.error('키 없음'); process.exit(1); }
 const FL35 = 'gemini-3.5-flash-lite', FL25 = 'gemini-2.5-flash-lite';
-const IMG = fs.readFileSync('scripts/movie-spike-output/badge-dark.png').toString('base64');
+const IMG = fs.readFileSync('scripts/movie/movie-spike-output/badge-dark.png').toString('base64');
 
 async function call(label: string, key: string, model: string, body: any) {
     const t0 = Date.now();

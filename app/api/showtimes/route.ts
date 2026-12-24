@@ -11,7 +11,7 @@ import { consumeAuxQuota } from '../../../server/aux-quota';
  * SWR 인메모리 캐시: fresh 120s 그대로 / stale 30분 즉시 반환 + 백그라운드 갱신.
  * 한국 정부/극장 API 접근을 위해 서울 리전 고정(law-tool과 동일 이유).
  *
- * 스파이크 원본: scripts/test-showtimes-server.mjs (DEV_260610/260611).
+ * 스파이크 원본: scripts/movie/test-showtimes-server.mjs (DEV_260610/260611).
  */
 export const runtime = 'nodejs';
 export const preferredRegion = 'icn1';

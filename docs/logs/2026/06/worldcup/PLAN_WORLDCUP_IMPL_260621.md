@@ -44,7 +44,7 @@
 
 **Files:**
 - Create: `lib/sports/football-data.ts`
-- Verify: `scripts/test-sports-render.mjs` (기존, 동일 로직 검증) + 신규 import 스모크
+- Verify: `scripts/public-apis/test-sports-render.mjs` (기존, 동일 로직 검증) + 신규 import 스모크
 
 **Interfaces:**
 - Produces:
@@ -159,7 +159,7 @@ Expected: 신규 파일 관련 에러 0 (PASS)
 
 - [ ] **Step 3: 데이터 로직 동작 확인 (기존 스크립트)**
 
-Run: `node scripts/test-sports-render.mjs`
+Run: `node scripts/public-apis/test-sports-render.mjs`
 Expected: 12조 표 + 득점왕 표 + 최근 경기 표 정상 출력 (이 스크립트가 동일 파싱/포맷 알고리즘을 검증). 이미 검증됨.
 
 - [ ] **Step 4: Commit**

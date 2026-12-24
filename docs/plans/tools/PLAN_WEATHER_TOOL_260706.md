@@ -5,7 +5,7 @@
 > 트리거: reference `news` 프로젝트의 KMA+OpenWeather 하이브리드 날씨 구현 검토
 > 선행 검토·검증: [DEV_260705](../../logs/2026/07/DEV_260705.md) (실험 결과·강수 파싱·언어 매핑)
 > 프리뷰: `preview/weather-card-sample.html` (카드 디자인, 라이트/다크 + 4개 언어)
-> 검증 스크립트: `scripts/test-weather-hybrid.ts`
+> 검증 스크립트: `scripts/public-apis/test-weather-hybrid.ts`
 
 ---
 
@@ -43,7 +43,7 @@ weather intent (router 분리, search:false)
   → WeatherRenderer 카드 (렌더러는 출처 무관)
 ```
 
-레퍼런스 코어(`reference/news/app/api/weather/route.ts`, 768줄)를 이식하되 아래 4가지를 우리 방식으로 개선.
+레퍼런스 코어(`reference/past/code/news/app/api/weather/route.ts`, 768줄)를 이식하되 아래 4가지를 우리 방식으로 개선.
 
 ---
 
@@ -54,14 +54,14 @@ weather intent (router 분리, search:false)
 - 레퍼런스는 24개 도시 `nx/ny`를 표에 하드코딩(24개 도시 제약).
 - **`dfsXyConv(lat,lon)` LCC 공식**(~30줄, 오프라인) 채택 → 표 폐기 + **전국 커버**.
 - 파이프라인: `도시명 → OpenWeather geocoding(lat/lon) → dfsXyConv → nx/ny → KMA`.
-- **✅ 검증**: 공식 결과가 레퍼런스 하드코딩값과 정확 일치(서울 60,127·부산 98,76). ([DEV_260705 §4](../../logs/2026/07/DEV_260705.md), `scripts/test-weather-hybrid.ts`)
+- **✅ 검증**: 공식 결과가 레퍼런스 하드코딩값과 정확 일치(서울 60,127·부산 98,76). ([DEV_260705 §4](../../logs/2026/07/DEV_260705.md), `scripts/public-apis/test-weather-hybrid.ts`)
 - **육상예보(`getLandFcst`) 생략** — `shortRegId`/`stnId`는 공식 없음(코드표 파일만). notes는 규칙기반으로 충분 + KMA 호출 3→2종(33%↓).
 
 ### 3-2. 강수: 현재 우선 + 예보 fallback + PCP 파싱 강화
 
 - KMA `RN1`(현재 1h 누적)은 지금 안 오면 대부분 0 → 비 예보 있어도 0 표시 오해.
 - **표시 로직** (레퍼런스 `e8fe197` 채택): `현재>0 ? "Xmm 현재" : 예보(daily[0])>0 ? "Xmm 예상" : "0mm"`.
-- **PCP 파싱 강화** — KMA PCP 범위 문자열(`30.0~50.0mm`·`1.0mm 미만`)이 naive `replace`로 `null`화(폭우 때 강수량 소실) → firstNumber 정규식 + `A~Bmm→(A+B)/2`·`미만→/2` (`reference/news/app/api/weather/route.ts:318` numericValue, [DEV_260705 §7-2](../../logs/2026/07/DEV_260705.md)).
+- **PCP 파싱 강화** — KMA PCP 범위 문자열(`30.0~50.0mm`·`1.0mm 미만`)이 naive `replace`로 `null`화(폭우 때 강수량 소실) → firstNumber 정규식 + `A~Bmm→(A+B)/2`·`미만→/2` (`reference/past/code/news/app/api/weather/route.ts:318` numericValue, [DEV_260705 §7-2](../../logs/2026/07/DEV_260705.md)).
 
 ### 3-3. 다국어 (ko/en/es/fr)
 
@@ -93,7 +93,7 @@ weather intent (router 분리, search:false)
 
 ## 5. 구현 체크리스트 (공통 패턴: `tool → router.ts → generator.ts → langchain-path.ts → ChatMessage.tsx → Renderer.tsx`)
 
-> **구현 완료 (2026-07-06)** — 아래 전부 배선·검증. `npx tsx scripts/test-weather-tool.ts`로 서울/전주/부산/Tokyo/없는도시 스모크 통과, `tsc --noEmit` 0.
+> **구현 완료 (2026-07-06)** — 아래 전부 배선·검증. `npx tsx scripts/public-apis/test-weather-tool.ts`로 서울/전주/부산/Tokyo/없는도시 스모크 통과, `tsc --noEmit` 0.
 
 - [x] `server/lib/weather/index.ts` — `buildWeatherData` 코어 (툴에서 분리, 렌더러와 타입 공유)
   - [x] `dfsXyConv` 공식 + OpenWeather geocoding **1회** 재사용 (격자 하드코딩 X, 전국 커버). geocoding country=KR → KMA
@@ -128,7 +128,7 @@ weather intent (router 분리, search:false)
 ## 7. 참조
 
 - 검토·검증 로그: [DEV_260705](../../logs/2026/07/DEV_260705.md)
-- 검증 스크립트: `scripts/test-weather-hybrid.ts`
+- 검증 스크립트: `scripts/public-apis/test-weather-hybrid.ts`
 - 카드 프리뷰: `preview/weather-card-sample.html`
-- 레퍼런스 구현: `reference/news/app/api/weather/route.ts`
+- 레퍼런스 구현: `reference/past/code/news/app/api/weather/route.ts`
 - TODO 항목: [TODO.md §P3 ⓪](../../TODO.md)

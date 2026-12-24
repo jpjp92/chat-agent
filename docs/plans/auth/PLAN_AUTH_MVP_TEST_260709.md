@@ -39,8 +39,8 @@ STG_SUPABASE_SERVICE_ROLE_KEY=<role=service_role>  # §3-3 teardown 전용
 | 스키마 적용 ([`docs/guide/db/auth-mvp-schema.sql`](../../guide/db/auth-mvp-schema.sql)) | ✅ 3테이블 노출 확인 |
 | 승격 동기화 트리거 ([`auth-mvp-sync-trigger.sql`](../../guide/db/auth-mvp-sync-trigger.sql)) | ✅ 적용 |
 | Anonymous Sign-ins | ✅ 활성 (`role=authenticated`, `is_anonymous=true` 실측) |
-| **RLS 매트릭스 18케이스** | ✅ **18/18** (`npx tsx scripts/test-auth-rls.ts`) |
-| **신원/트리거 10케이스** | ✅ **10/10** (`npx tsx scripts/test-auth-identity.ts`) |
+| **RLS 매트릭스 18케이스** | ✅ **18/18** (`npx tsx scripts/auth-db/test-auth-rls.ts`) |
+| **신원/트리거 10케이스** | ✅ **10/10** (`npx tsx scripts/auth-db/test-auth-identity.ts`) |
 | Manual Linking | ✅ 활성 (2026-07-14) |
 | Google provider | ✅ 등록 (2026-07-14, `google: true` 실측) |
 | **라우트 계약 6케이스** | ✅ **6/6** |
@@ -84,8 +84,8 @@ Google 로그인의 위험은 리다이렉트 핸드셰이크가 아니라 **그
 
 | 스크립트 | 역할 |
 |---|---|
-| `scripts/test-auth-rls.ts` | RLS 매트릭스 (§3) — DB 직접, dev 서버 불필요 |
-| `scripts/test-auth-routes.ts` | 라우트 계약 (§4) — `npm run dev` 필요 |
+| `scripts/auth-db/test-auth-rls.ts` | RLS 매트릭스 (§3) — DB 직접, dev 서버 불필요 |
+| `scripts/auth-db/test-auth-routes.ts` | 라우트 계약 (§4) — `npm run dev` 필요 |
 
 마이그레이션 SQL은 **대시보드 SQL 편집기에서 수동 1회 적용**(CLI·pg 드라이버 도입 불필요). 스크립트는 *행동*만 검증한다.
 
@@ -475,7 +475,7 @@ curl -s "https://ghdpnuwbvlrxmxcazzci.supabase.co/auth/v1/settings" \
 | ✅ | Google Cloud OAuth 클라이언트 | 생성 (동의 화면 Testing + 테스트 사용자 등록) |
 | ✅ | §5 수동 E2E | 전 항목 통과 |
 
-**브라우저 없이 확인**: `npx tsx scripts/test-auth-link-preflight.ts`
+**브라우저 없이 확인**: `npx tsx scripts/auth-db/test-auth-link-preflight.ts`
 `skipBrowserRedirect` 로 URL 만 받아오면 서버 판정이 그대로 드러난다 →
 게스트 메시지 5개를 태워 모달을 띄울 필요가 없다.
 

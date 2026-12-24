@@ -1,7 +1,7 @@
 /**
  * 라우터 프롬프트 변형 A/B — 운영 코드를 바꾸지 않고 프로브에서만 Gemini 요청의 systemInstruction 을 고친다.
  * `ROUTER_VARIANT=reasoning` 이면 출력 JSON 맨 앞에 "reasoning"(사용자가 무엇을 받고 싶은가, 한 문장)을 쓰게 한다.
- * 참고: reference/Wireless-Value-Added-Agent 의 1차 의도 분류가 reasoning 을 먼저 출력한다(10-23 검토).
+ * 참고: reference/past/code-external/Wireless-Value-Added-Agent-main 의 1차 의도 분류가 reasoning 을 먼저 출력한다(10-23 검토).
  *
  * 프로브 맨 앞에서 import 한다(라우터 import 전). 변형이 하나라도 적용되지 않으면 측정이 무효이므로 예외를 던진다.
  */

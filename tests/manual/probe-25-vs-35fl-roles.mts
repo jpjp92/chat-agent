@@ -10,7 +10,7 @@ for (const f of ['.env.local', '.env']) if (fs.existsSync(f)) for (const l of fs
 }
 const KEY = env.API_KEY_TIER1; if (!KEY) { console.error('유료 키 없음'); process.exit(1); }
 const N = Number(process.argv[2] ?? 3);
-const IMG = fs.readFileSync('scripts/movie-spike-output/badge-dark.png').toString('base64');
+const IMG = fs.readFileSync('scripts/movie/movie-spike-output/badge-dark.png').toString('base64');
 const txt = (t: string) => [{ role: 'user', parts: [{ text: t }] }];
 const S = { temperature: 0.2, topP: 0.8, topK: 40 };
 const MIN = { thinkingConfig: { thinkingLevel: 'MINIMAL' } };

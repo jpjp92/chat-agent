@@ -550,7 +550,7 @@ H·J그룹에서 프롬프트만 고쳐놓고 배포에서 확인하려다 두 �
 
 - 미포착 `목성의 위성은 몇 개야?` → `general`. 의도적으로 남겼다 — general+검색이 받아준다
 - 🔴 **별건**: `hasMedicalIntentKeyword`의 `효과`가 `이 마케팅 전략 효과 있어?`를 `drug_info`로 보낸다.
-  `scripts/test-dosage-form-intent.mts`가 이를 **기대값으로 굳혀두고** 있어 하니스가 결함을 정상으로 기록 중이다.
+  `scripts/search-router/test-dosage-form-intent.mts`가 이를 **기대값으로 굳혀두고** 있어 하니스가 결함을 정상으로 기록 중이다.
   이번 계획의 범위 밖이지만 **같은 종류의 결함**이고, 하니스가 틀린 기대값을 들고 있는 쪽이 더 나쁘다
 
 ---
@@ -726,7 +726,7 @@ $ git show main:api/_lib/agent/nodes/router.ts | grep -c '"weather"'
 ```
 npx tsx scripts/test-weather-followup.mts   # 23/23, 회귀 0
 npx tsx scripts/test-intent-rules.mts       # 69 통과 · 알려진결함 1 · 회귀 0
-npx tsx scripts/test-dosage-form-intent.mts # exit 0
+npx tsx scripts/search-router/test-dosage-form-intent.mts # exit 0
 npx tsx scripts/test-search-policy.mts      # history 증거 7/7
 npx tsc --noEmit                            # 0
 ```

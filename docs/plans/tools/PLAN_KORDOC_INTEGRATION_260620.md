@@ -2,7 +2,7 @@
 
 > 작성일: 2026-06-20
 > 상태: **P1~P3 구현·E2E 검증 완료 (2026-06-21)**. 직행/Storage/트렁케이트/415/정리 전 경로 통과. 구현 기록: `docs/logs/DEV_260621.md` §6.
-> 레퍼런스: `reference/kordoc/통합가이드.md`, `reference/kordoc/route.ts`, `reference/kordoc/kordoc-tester.html`
+> 레퍼런스: `reference/past/code/kordoc/통합가이드.md`, `reference/past/code/kordoc/route.ts`, `reference/past/code/kordoc/kordoc-tester.html`
 > 패키지: [`kordoc`](https://www.npmjs.com/package/kordoc) v3.1.1 — HWP3/HWP/HWPX/HWPML/PDF/XLS/XLSX/DOCX → Markdown
 
 ---
@@ -25,7 +25,7 @@
 
 ---
 
-## 1.5 검증 결과 (2026-06-20) — `scripts/test-kordoc.mjs`
+## 1.5 검증 결과 (2026-06-20) — `scripts/docs-render/test-kordoc.mjs`
 
 실제 정부 사업계획서 4종(사용자 제공)으로 서버 파싱 검증 완료. **전부 파싱 성공, 표 구조 완벽 보존**(`<table>` + colspan/rowspan).
 
@@ -41,7 +41,7 @@
 2. **🔴 전송 방식 재설계 필수** — 4개 중 **3개가 base64 변환 시 Vercel 4.5MB 본문 한도 초과**. 레퍼런스 가이드의 인라인 base64 POST(`{fileData}`)는 실제 정부 문서 대다수에서 413 실패. → **§3 전송 방식을 4MB 임계값 라우팅(직행 multipart + 대용량 Storage)으로 변경**.
 3. **마크다운 토큰 예산 주의** — NIA 159K자 ≈ 5만 토큰+. 모델 컨텍스트 한도/비용 고려해 길이 상한·요약 전 트렁케이트 정책 필요(다운스트림).
 
-### Storage 왕복 파이프라인 검증 — `scripts/test-kordoc-pipeline.mjs`
+### Storage 왕복 파이프라인 검증 — `scripts/docs-render/test-kordoc-pipeline.mjs`
 
 §3 전송 경로(signed URL 업로드 → 서버 download → kordoc → 정리)를 실제 Supabase(`chat-docs`)로 end-to-end 검증. **4종 전부 성공**, Vercel 4.5MB 한도 우회 확인.
 
@@ -54,7 +54,7 @@
 
 → 최대 32MB도 왕복 4초로 `maxDuration=60` 충분. `createSignedUploadUrl`+`uploadToSignedUrl`+`download`+`remove` 전부 동작 확인. (이후 레이턴시 벤치로 일반 문서는 직행 multipart가 더 빠름이 드러나, 최종 설계는 §3 임계값 라우팅.)
 
-### 기존 방식 vs kordoc 비교 — `scripts/test-kordoc-compare.mjs` (문체부 hwpx)
+### 기존 방식 vs kordoc 비교 — `scripts/docs-render/test-kordoc-compare.mjs` (문체부 hwpx)
 
 | 항목 | 기존(JSZip `<hp:t>`) | kordoc |
 |---|---|---|
@@ -64,7 +64,7 @@
 
 핵심은 글자수 +25%가 아니라 **셀 경계 소실**이다. 기존 방식은 `용어 및 약어 정의 에듀테크 교육... 데이터 레이블 ...`처럼 셀이 공백으로 뭉개져 모델이 "용어=정의" 쌍을 구분 못 함. kordoc은 `<th>`/`<td>`로 키-값이 명확 → 요약·표 질의 정확도 직결. 처리 시간 차(46→351ms)는 무시 가능.
 
-### 전송 아키텍처 레이턴시 벤치 — `scripts/test-kordoc-latency.mjs` (runs=3 평균, 실측)
+### 전송 아키텍처 레이턴시 벤치 — `scripts/docs-render/test-kordoc-latency.mjs` (runs=3 평균, 실측)
 
 | 파일 | raw | A) Storage 경유 | B) 직행 multipart | 단축 |
 |---|---|---|---|---|
@@ -140,8 +140,8 @@ kordoc API 표면(테스터 실측 기준):
 
 ### P0 — 서버 검증 ✅ 완료 (2026-06-20)
 - [x] `npm i kordoc` (v3.1.1, package.json 등록)
-- [x] `scripts/test-kordoc.mjs` — 라우트와 동일 경로(`parse`)로 파싱, 포맷/블록/표/길이/제목/마크다운 미리보기 출력
-- [x] fixtures — `reference/kordoc/` 정부 문서 4종 (사용자 제공)
+- [x] `scripts/docs-render/test-kordoc.mjs` — 라우트와 동일 경로(`parse`)로 파싱, 포맷/블록/표/길이/제목/마크다운 미리보기 출력
+- [x] fixtures — `reference/past/code/kordoc/` 정부 문서 4종 (사용자 제공)
 - [x] 4종 전부 `success=true` + 표 보존 확인 → §1.5 결과표. **전송 방식 재설계 필요 발견**.
 
 ### P1 — 서버 라우트 ✅ 완료 (2026-06-21)
@@ -186,7 +186,7 @@ kordoc API 표면(테스터 실측 기준):
 
 ## 6. 검증 기준 (Success Criteria)
 
-- `scripts/test-kordoc.mjs`: 4종 fixtures 전부 `success=true`, 표 포함 문서는 `tableCount ≥ 1`.
+- `scripts/docs-render/test-kordoc.mjs`: 4종 fixtures 전부 `success=true`, 표 포함 문서는 `tableCount ≥ 1`.
 - `npm run build` ✓ (route 추가 후 라우트 수 13→14, 타입 오류 0).
 - 실대화 플로우: `.hwp`/`.hwpx` 업로드 → 표가 마크다운으로 보존된 요약 응답.
 - `.hwpx` kordoc 실패 강제 시 JSZip 폴백 동작.

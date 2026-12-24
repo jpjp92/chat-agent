@@ -338,4 +338,4 @@ grant select, insert, update, delete on public.chat_messages to authenticated;
 --     join pg_namespace n on n.oid = c.relnamespace
 --   where n.nspname = 'auth' and c.relname = 'users' and not t.tgisinternal;
 --
--- 그 다음: npx tsx scripts/test-auth-rls.ts  (18/18 통과해야 함)
+-- 그 다음: npx tsx scripts/auth-db/test-auth-rls.ts  (18/18 통과해야 함)

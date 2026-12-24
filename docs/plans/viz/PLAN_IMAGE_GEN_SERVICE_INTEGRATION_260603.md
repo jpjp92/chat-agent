@@ -61,7 +61,7 @@ server/agent/intent-rules.ts    # image_gen rule 트리거 추가
 
 추출 매핑 (테스트 스크립트 → 서버 모듈):
 
-| `scripts/openai-image2-pipeline-test.mjs` | → | `server/image/` |
+| `scripts/images/openai-image2-pipeline-test.mjs` | → | `server/image/` |
 |---|---|---|
 | `buildStructuringPrompt` | → | `pipeline.ts` |
 | `structureWithGemini` | → | `pipeline.ts` (키 로테이션을 `server/config.ts`로 교체) |

@@ -99,8 +99,8 @@ Vet 은 `영업`·`영업중`·`폐업` 셋뿐이라 가장 작고, `영업중` 
 ### 측정 1. 날씨 멀티턴 — es/fr (하니스, 자동) — ✅ **11/11 · 11/11**
 
 ```bash
-WM_LANG=es WM_MODELS=3.6 npx tsx --import ./scripts/_loader-server-only-shim.mjs scripts/test-weather-multiturn.ts
-WM_LANG=fr WM_MODELS=3.6 npx tsx --import ./scripts/_loader-server-only-shim.mjs scripts/test-weather-multiturn.ts
+WM_LANG=es WM_MODELS=3.6 npx tsx --import ./scripts/_loader-server-only-shim.mjs scripts/public-apis/test-weather-multiturn.ts
+WM_LANG=fr WM_MODELS=3.6 npx tsx --import ./scripts/_loader-server-only-shim.mjs scripts/public-apis/test-weather-multiturn.ts
 ```
 
 > 🔴 **돌리기 전에 하니스를 먼저 고쳐야 했다.** `const SCENARIO = LANG === 'ko' ? TURNS : TURNS_EN` 이라
@@ -139,7 +139,7 @@ BACKLOG C1 은 2턴 최소 확인을 제안했지만, **기존 하니스의 8턴
 > 🔴 여기도 하니스를 먼저 고쳐야 했다. `getSystemInstruction('Korean')` 이 **하드코딩**이었고 `compileAgentGraph` 에 `langName` 을 아예 넘기지 않았다(날씨 하니스는 넘긴다). `MM_LANG` 스위치 + EN 시나리오를 추가하고 배선을 날씨와 맞췄다.
 
 ```bash
-MM_LANG=en MM_MODELS=3.6 npx tsx --import ./scripts/_loader-server-only-shim.mjs scripts/test-movie-multiturn.ts
+MM_LANG=en MM_MODELS=3.6 npx tsx --import ./scripts/_loader-server-only-shim.mjs scripts/movie/test-movie-multiturn.ts
 ```
 
 **결과 (gemini-3.6-flash, 2026-08-05): 8/8 (회귀 5/5 · 회색지대 3/3)**

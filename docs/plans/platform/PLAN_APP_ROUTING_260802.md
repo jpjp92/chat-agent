@@ -3,7 +3,7 @@
 > 작성: 2026-08-02
 > 상태: **설계만. 착수 전** — 인증 프로덕션 컷오버([PLAN_AUTH_PROD_ROLLOUT_260719](../auth/PLAN_AUTH_PROD_ROLLOUT_260719.md)) 이후.
 > **12-21: [PLAN_CHAT_URL_261221](PLAN_CHAT_URL_261221.md) 로 이어감**(뼈대 그대로, 첫 메시지 세션 생성·계정 전환·단건 조회 404 반영). 아래 줄 번호는 08-02 기준.
-> 레퍼런스: `reference/cowork26` (App Router + `history.pushState` 선택 동기화)
+> 레퍼런스: `reference/past/code/cowork26` (App Router + `history.pushState` 선택 동기화)
 
 ## 문제
 
@@ -41,7 +41,7 @@ lib/chatRoute.ts        →  경로 ↔ 상태 변환 단일 소스
 ```
 
 ```ts
-// lib/chatRoute.ts — reference/cowork26 의 lib/selection-route.ts 대응
+// lib/chatRoute.ts — reference/past/code/cowork26 의 lib/selection-route.ts 대응
 export function getChatPath(sessionId?: string | null): string;      // null → '/'
 export function readSessionIdFromPath(pathname: string): string | null;
 ```
@@ -60,7 +60,7 @@ export function readSessionIdFromPath(pathname: string): string | null;
 `history.pushState` 는 Next 가 모르는 채로 주소만 바꾸므로 트리가 유지된다. 레퍼런스도 같은 선택을 했다:
 
 ```ts
-// reference/cowork26/hooks/use-selection-navigation.ts
+// reference/past/code/cowork26/hooks/use-selection-navigation.ts
 const state = { ...window.history.state, coworkSelection: true }
 if (history === 'push') window.history.pushState(state, '', path)
 else window.history.replaceState(state, '', path)

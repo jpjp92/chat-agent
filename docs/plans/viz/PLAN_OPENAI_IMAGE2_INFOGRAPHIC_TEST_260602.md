@@ -2,8 +2,8 @@
 
 > 대상 모델: `gpt-image-2-2026-04-21`  
 > 라우팅/구조화 모델: `gemini-2.5-flash-lite`  
-> 테스트 스크립트: `scripts/openai-image2-pipeline-test.mjs`  
-> 출력 경로: `scripts/image-gen-output/openai-image2-pipeline/`
+> 테스트 스크립트: `scripts/images/openai-image2-pipeline-test.mjs`  
+> 출력 경로: `scripts/images/image-gen-output/openai-image2-pipeline/`
 
 ---
 
@@ -36,7 +36,7 @@ User input
 생성 스크립트:
 
 ```bash
-node scripts/openai-image2-pipeline-test.mjs
+node scripts/images/openai-image2-pipeline-test.mjs
 ```
 
 주요 옵션:
@@ -257,7 +257,7 @@ report-1780388490243.json
 대표 출력:
 
 ```txt
-scripts/image-gen-output/openai-image2-pipeline/
+scripts/images/image-gen-output/openai-image2-pipeline/
 ```
 
 - `cpu-vs-gpu-gpt-image-2-2026-04-21-low-1536x1024-1780378188477.png`

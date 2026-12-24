@@ -26,7 +26,7 @@ DB가 정당한 3조건(① 재배포 없이 갱신 ② 대용량 ③ 다중 서
 
 ## 현재 구조의 구멍
 
-1. **출력 경로 불일치(수동 복사)**: 생성 스크립트는 `scripts/movie-spike-output/branches.json`에 쓰는데, 소비되는 파일은 `data/theater-branches.json`. 갱신 때마다 수동 복사가 끼어들고 문서화도 안 됨 → 까먹기 쉬움.
+1. **출력 경로 불일치(수동 복사)**: 생성 스크립트는 `scripts/movie/movie-spike-output/branches.json`에 쓰는데, 소비되는 파일은 `data/theater-branches.json`. 갱신 때마다 수동 복사가 끼어들고 문서화도 안 됨 → 까먹기 쉬움.
 2. **갱신 명령/주기 부재**: `npm run` 스크립트 없음, "언제 갱신하나"도 미기록.
 3. **데이터 품질 버그(메가박스)**:
    - `brchNo 0084: "href"` — 스크래퍼가 지점명 대신 `href` 속성을 잘못 캡처한 쓰레기 엔트리
@@ -43,7 +43,7 @@ DB가 정당한 3조건(① 재배포 없이 갱신 ② 대용량 ③ 다중 서
 - 출력 대상을 `data/theater-branches.json`으로 변경. **임시 파일에 쓰고 검증 통과 시 rename**(부분 실패가 기존 정상 데이터를 덮지 않게).
 - **sanity 게이트**: 스크랩 결과가 임계치 미만이면 **쓰지 않고 exit 1**.
   - 기준(현재 177/239/116 대비 ~-15% 허용): `cgv ≥ 150`, `lotte ≥ 200`, `mega ≥ 100`.
-- 디버그용 raw 사본은 기존처럼 `scripts/movie-spike-output/branches.json`에도 남김(선택).
+- 디버그용 raw 사본은 기존처럼 `scripts/movie/movie-spike-output/branches.json`에도 남김(선택).
 
 ### ② 생성 시 정규화 (data/ 파일을 깨끗하게)
 

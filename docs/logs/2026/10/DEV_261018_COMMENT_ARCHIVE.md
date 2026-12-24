@@ -1701,7 +1701,7 @@
 // ============================================================
 // 검색 필요 판정 (general 인텐트만)
 //   기획: docs/plans/search/PLAN_LATENCY_SEARCH_ROUTING.md (4-1, 4-2, 6-3, 9-2)
-//   검증: scripts/test-search-rules.mjs (단일턴 22/22, OFF→ON FP 0, 멀티턴 가드 4/4)
+//   검증: scripts/search-router/test-search-rules.mjs (단일턴 22/22, OFF→ON FP 0, 멀티턴 가드 4/4)
 //   ※ 아래 정규식은 위 테스트 프로토타입과 동일하게 유지할 것 (변경 시 테스트 동기화).
 //   ※ rule은 lite(router LLM) fallback·fast-path용. 다국어 회색지대는 lite가 처리하므로
 //      여기 키워드는 ko 중심 + 핵심 en. 필요 시 es/fr 보강 (기획 9-5).
@@ -1923,7 +1923,7 @@
  *     JSON 추론에 예산이 소진돼 **빈 응답**이 났다 → 2026-06-23 minimal 로 전환
  *   - general(비검색 코드·작문·추론) 포함 그 외 전부: 같은 값
  *     검증: 코드/수학/추론 5케이스 품질 저하 0 + 평균 25%(코드 58%) 단축
- *     (tests 이전 `scripts/test-low-vs-minimal-reasoning.ts`, doc §3-3 연장)
+ *     (tests 이전 `scripts/models/test-low-vs-minimal-reasoning.ts`, doc §3-3 연장)
  *
  * 🔴 **"minimal" 을 리터럴로 박지 않는다.** 3.7 의 하한은 `low` 이고 `minimal` 은 **400 으로 거부**한다.
  *    `lowestThinkingLevel(model)` 이 모델마다 다른 하한을 준다.
@@ -3653,7 +3653,7 @@
  * 멀티 도시: cities 배열을 받아 병렬 조회 → 도시별 json:weather 블록을 이어 붙여 반환
  * (예: "전주, 서울 날씨" → 카드 2개). route.ts on_tool_end가 각 블록을 스트리밍.
  *
- * 설계·검증: PLAN_WEATHER_TOOL_260706 / DEV_260705 / scripts/test-weather-hybrid.ts.
+ * 설계·검증: PLAN_WEATHER_TOOL_260706 / DEV_260705 / scripts/public-apis/test-weather-hybrid.ts.
  */
 ```
 
@@ -3738,7 +3738,7 @@
  *  - 출력은 **언어 중립 구조 데이터**(condition/note 코드 + 숫자). i18n은 클라이언트(WeatherRenderer)가 담당.
  *  - 강수: 현재 우선 + 예보 fallback + PCP 범위/미만 파싱 강화(폭우 시 강수량 소실 방지).
  *
- * 검증: scripts/test-weather-hybrid.ts (KMA키=API Hub authKey·공식 격자 일치·레이턴시 1s, DEV_260705 §4).
+ * 검증: scripts/public-apis/test-weather-hybrid.ts (KMA키=API Hub authKey·공식 격자 일치·레이턴시 1s, DEV_260705 §4).
  */
 ```
 
@@ -4405,6 +4405,6 @@
  * 도착 또는 스트림 종료)될 때 통째로 출현하게 한다.
  *
  * 안전성: isStreaming=false(최종 렌더)면 원본을 그대로 반환 → 출력 1바이트 불변.
- * scripts/test-table-streaming.ts 가 동일 함수로 RAW 14프레임 → 0 검증.
+ * scripts/models/test-table-streaming.ts 가 동일 함수로 RAW 14프레임 → 0 검증.
  */
 ```

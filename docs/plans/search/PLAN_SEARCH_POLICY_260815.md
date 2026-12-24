@@ -211,7 +211,7 @@ prev="오늘 AI 뉴스 알려줘" → classifySearchNeed=on   → prevSearched=t
 
 문제는 **왜 아무도 몰랐나**다:
 
-- `test-search-rules.mjs`는 정규식을 **프로덕션에서 import하지 않고 파일 상단에 복사**해 두고 있다(`scripts/test-search-rules.mjs#L15-L40`).
+- `test-search-rules.mjs`는 정규식을 **프로덕션에서 import하지 않고 파일 상단에 복사**해 두고 있다(`scripts/search-router/test-search-rules.mjs#L15-L40`).
   → 프로덕션이 바뀌어도 **프로토타입은 그대로 22/22 초록**. 실제로 지금도 초록이다.
 - 드리프트를 잡으라고 만든 `verify-intentrules-search.mts`는 RED가 됐지만, **CI에 물려 있지 않아** 아무도 보지 않았다.
 
@@ -252,8 +252,8 @@ scripts/test-search-policy.mts        exit 0
   게이트 회귀   : 23/23   (Step 4 신설 + Step 6 4건)
   history 증거  : 7/7     (Step 6 — deriveLastTurnSearched)
 
-scripts/verify-intentrules-search.mts exit 0   22/22, FP 0, 가드 4/4
-node scripts/test-search-rules.mjs    exit 0   (⚠️ 복사본 채점 — Step 7에서 처리)
+scripts/search-router/verify-intentrules-search.mts exit 0   22/22, FP 0, 가드 4/4
+node scripts/search-router/test-search-rules.mjs    exit 0   (⚠️ 복사본 채점 — Step 7에서 처리)
 npx tsc --noEmit                      exit 0
 npm run build                         exit 0
 ```
