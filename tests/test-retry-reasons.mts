@@ -45,11 +45,11 @@ process.on('unhandledRejection', () => { stray++; });
 type Step = 'ok' | 'hang' | { status: number; apiStatus: string; message?: string } | { reject: string; message: string };
 let queue: Step[] = [];
 let calls = 0;
-let urls: string[] = [];
+let urls: string[] = []; let lastBody = '';
 const okBody = (text: string) => JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text }] }, finishReason: 'STOP' }], usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 } });
 let okText = '{"intent":"general","needs_search":false}';
 globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
-    calls++; urls.push(String((_url as { url?: string })?.url ?? _url));
+    calls++; urls.push(String((_url as { url?: string })?.url ?? _url)); lastBody = String(init?.body ?? '');
     const step = queue.shift() ?? 'ok';
     if (step === 'ok') return new Response(okBody(okText), { status: 200, headers: { 'content-type': 'application/json' } });
     if (step === 'hang') return new Promise<Response>((_, reject) => {
@@ -162,7 +162,7 @@ const lc = async (steps: Step[]) => {
 // ── 논문 종합은 고른 모델, 조회·다른 도구 의도는 역할 모델(PLAN_PAPER_SYNTH_MODEL_261224)
 const { AIMessage, ToolMessage } = await import('@langchain/core/messages');
 const ROLE = 'gemini-3.5-flash-lite';
-const synth = async (steps: Step[], { intent = 'paper_search', model = 'gemini-helium', afterTool = true } = {}) => {
+const synth = async (steps: Step[], { intent = 'paper_search', model = 'gemini-helium', afterTool = true, web = null as any } = {}) => {
     queue = [...steps]; calls = 0; urls = []; okText = '종합 [1]';
     const reasons: string[] = []; const models: string[] = [];
     let err: any = null, res: any = null;
@@ -173,7 +173,7 @@ const synth = async (steps: Step[], { intent = 'paper_search', model = 'gemini-h
         : [human];
     try {
         res = await runLangChainPath({
-            state: { ...state(''), messages, intent }, finalInstruction: 'x', resolvedModel: model, apiKey: 'free-0', systemInstructionBase: 'x',
+            state: { ...state(''), messages, intent, ...(web ? { researchGoal: 'trend' } : {}) }, trendWeb: web ? { pending: Promise.resolve(web) } : undefined, finalInstruction: 'x', resolvedModel: model, apiKey: 'free-0', systemInstructionBase: 'x',
             useLangChain: true, sdkSuccess: false, isYoutubeRequest: false, hasVideoData: false, langName: 'Korean',
             onRetry: (r: string) => reasons.push(r), onModel: (m: string, by?: string) => models.push(`${m}/${by}`),
         } as any);
@@ -192,6 +192,11 @@ const synth = async (steps: Step[], { intent = 'paper_search', model = 'gemini-h
 for (const [step, why] of [[{ status: 503, apiStatus: 'UNAVAILABLE' }, 'unavailable'], [{ status: 429, apiStatus: 'RESOURCE_EXHAUSTED' }, 'rate_limit'], [{ status: 400, apiStatus: 'INVALID_ARGUMENT', message: 'bad request' }, 'primary_failed']] as [Step, string][]) {
     const r = await synth([step, 'ok']);
     check(`🔴 종합 실패(${why}) → 조회 결과를 살려 역할 모델이 답함`, !r.err && r.called.join() === `gemini-helium,${ROLE}` && r.reasons.join() === why && r.models.at(-1) === `${ROLE}/unavailable`, JSON.stringify(r));
+}
+{
+    const r = await synth(['ok'], { web: { text: '- EVIL_WEB_TEXT [1]', refs: [{ title: 'a', uri: 'https://a.org' }] } });
+    const body = JSON.parse(lastBody || '{}'); const sys = JSON.stringify(body.systemInstruction ?? ''), turns = JSON.stringify((body.contents ?? []).map((c: any) => c.parts?.map((p: any) => p.functionResponse ?? null)));
+    check('🔴 최신 동향: 웹 글은 도구 결과로만 간다(시스템 지시 아님)·카드엔 안 섞임', !r.err && !!body.systemInstruction && !sys.includes('EVIL_WEB_TEXT') && turns.includes('EVIL_WEB_TEXT [2]') && r.text.includes('종합 [1]') && !r.text.includes('EVIL_WEB_TEXT'), JSON.stringify({ sys: sys.slice(0, 80), turns: turns.slice(0, 200), r }));
 }
 {
     const r = await synth(['ok'], { model: 'gpt-6-luna' });

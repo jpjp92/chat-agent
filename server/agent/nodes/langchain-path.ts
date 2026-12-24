@@ -17,7 +17,7 @@ import { cardHasResults, linkWebMarkers, pinCardToProse } from "../card-tool-out
 import { buildTrendWebBlock, isTrendTurn, withRecencyArg, type TrendWeb, type WebRef } from "../trend-research";
 import { trendWebSearch } from "../trend-web-search";
 import { emitStatus } from "../status-event";
-import { SystemMessage, AIMessage } from "@langchain/core/messages";
+import { SystemMessage, AIMessage, ToolMessage } from "@langchain/core/messages";
 import { pillNeedsRetake, pillRetakeMessage, pillUnverifiedFace } from "./pill-vision-normalize";
 import { pillNoMatchMessage, pillLookupErrorMessage, extractPillMatchType, pillCandidateTableMessage, pillWebCandidateMessage, shouldTryPillWebFallback, buildPillWebQuery } from "./pill-messages";
 import { isTimeoutError, isAuthError, markRateLimitKey } from "./retry";
@@ -94,12 +94,15 @@ export const runLangChainPath = async (args: {
     const trend = isTrendTurn(state);
     let webRefs: WebRef[] = [];
     let trendPaperCount = 0;
+    let webData = '';
     if (trend && args.trendWeb?.pending) {
         await emitStatus('searching');
         const web = await args.trendWeb.pending;
         const card = [...state.messages].reverse().map((m: any) => String(m.content ?? '').match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1]).find(Boolean);
         try { trendPaperCount = JSON.parse(card ?? '{}')?.papers?.length ?? 0; } catch { /* 카드 없음 — 웹 번호는 1부터 */ }
-        finalInstruction += buildTrendWebBlock(web, trendPaperCount);
+        const block = buildTrendWebBlock(web, trendPaperCount);
+        finalInstruction += block.rules;
+        webData = block.data;
         webRefs = web?.refs ?? [];
         if (webRefs.length) args.onWebRefs?.(webRefs.map((r, i) => ({ ...r, citationNumber: trendPaperCount + i + 1 })));
     }
@@ -396,6 +399,11 @@ export const runLangChainPath = async (args: {
                     : undefined);
 
             const safeMessages = toLangChainSafeMessages(state.messages, state.intent);
+            // 웹 글은 모델 입력의 도구 결과에만 붙인다 — 상태의 원본(카드 고정에 쓰는 것)은 그대로
+            const last = safeMessages.at(-1);
+            if (webData && last?._getType() === 'tool') {
+                safeMessages[safeMessages.length - 1] = new ToolMessage({ name: last.name, tool_call_id: last.tool_call_id, content: String(last.content) + webData });
+            }
 
             // `[ACTIVE_WEB_SEARCH]` 를 여기 붙이지 않는다 — 붙이면 지시가 정면으로 반대가 된다.
             //
