@@ -9,7 +9,7 @@
 ### 1. package.json 스크립트
 - [ ] `test` 스크립트(`tsx tests/run-all.mts`)를 지운다
 - [ ] `verify` 에서 하니스 단계(`&& npm test`)를 뺀다 → `typecheck:strict && lint -- --quiet && lint:dead`
-- [ ] tests 를 참조하는 나머지 스크립트도 지운다: `audit:url-openai` · `audit:wikidocs-openai` · `audit:wikidocs-puppeteer` · `test:openai-live`(전부 `tests/manual/`)
+- [ ] tests 를 참조하는 나머지 스크립트도 지운다: `audit:url-openai` · `audit:wikidocs-openai` · `test:openai-live`(전부 `tests/manual/`)
 
 ### 2. knip.json
 - [ ] `entry` 에서 `tests/*.mts` · `tests/manual/**/*.{mts,mjs,ts}` · `tests/lib/server-only-stub.ts` 를 뺀다
