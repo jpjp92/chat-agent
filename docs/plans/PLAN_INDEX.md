@@ -27,7 +27,7 @@
 | models | [STREAMING_ANSWER_261221](models/PLAN_STREAMING_ANSWER_261221.md) | 첫 글자 지연: GPT 스트리밍 완료 · 2단계(Gemini) 대기 |
 | models | [STOP_RESPONSE_261218](models/PLAN_STOP_RESPONSE_261218.md) | 응답 중지 버튼 — TC STOP |
 | models | [OUTPUT_LANGUAGE_GUARD_261210](models/PLAN_OUTPUT_LANGUAGE_GUARD_261210.md) | 답의 문자 체계 혼입 — 1단계 탐지 완료, 빈도 지켜보기 |
-| search | [WEB_EVIDENCE_261225](search/PLAN_WEB_EVIDENCE_261225.md) | 웹 근거 정확성(SRC-03) — 동향 답 번호 오류 수정방안(§6) 정리, 구현·유료 실측 승인 대기 |
+| search | [WEB_EVIDENCE_261225](search/PLAN_WEB_EVIDENCE_261225.md) | 웹 근거 정확성(SRC-03) — 번호 지시문은 실측 기준 미달로 되돌림(§7), 다음은 찾은 내용에 번호 먼저 매기기 |
 | search | [PAPER_SYNTH_MODEL_261224](search/PLAN_PAPER_SYNTH_MODEL_261224.md) | 논문 종합을 고른 모델로 + 최신 동향 턴 — TC SYN·TRD·NUM, 후속 §6 |
 | search | [RESEARCH_SEARCH_261215](search/PLAN_RESEARCH_SEARCH_261215.md) | 연구 질문 목적 분류 — TC RS |
 | search | [SOURCE_PREVIEW_261215](search/PLAN_SOURCE_PREVIEW_261215.md) | 출처 미리보기 — 실기기 확인 |
@@ -135,7 +135,7 @@
 
 | 계획서 | 상태 | 내용 |
 |---|---|---|
-| [WEB_EVIDENCE_261225](search/PLAN_WEB_EVIDENCE_261225.md) | 🔵 지금 | 웹 근거 정확성(SRC-03) — 수정방안 정리, 구현·실측 승인 대기 |
+| [WEB_EVIDENCE_261225](search/PLAN_WEB_EVIDENCE_261225.md) | 🔵 지금 | 웹 근거 정확성(SRC-03) — 지시문 방식 기준 미달, 방안 마 승인 대기 |
 | [PAPER_SYNTH_MODEL_261224](search/PLAN_PAPER_SYNTH_MODEL_261224.md) | 🔵 지금 | 논문 종합을 고른 모델로 + 최신 동향 턴 — TC SYN·TRD·NUM, 후속 §6 |
 | [RESEARCH_SEARCH_261215](search/PLAN_RESEARCH_SEARCH_261215.md) | 🔵 지금 | 연구 질문 목적 분류 — TC RS |
 | [SOURCE_PREVIEW_261215](search/PLAN_SOURCE_PREVIEW_261215.md) | 🔵 지금 | 출처 미리보기 — 실기기 확인 |
