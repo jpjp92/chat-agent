@@ -73,7 +73,8 @@ check('CSP frame-src 에서 accounts.google.com 뺌(끼워 넣는 화면이 없�
 
 check('홈 첫 진입 로그인 창 — 탭마다 한 번, 로그인한 탭(로그아웃 직후)은 안 띄움, 이미 열린 창은 덮지 않음',
     /if \(!signedOut\) \{ markEntryLoginShown\(\); return; \}/.test(app) && /if \(entryLoginShown\(\)\) return;/.test(app) && /setAuthModalReason\(prev => prev \?\? 'login'\)/.test(app));
-check('첫 진입 창 문구 — 할 일(Google·카카오 로그인), 4개 언어', modal.includes("loginTitle: 'AXVI Agent 시작하기'") && modal.includes("subtitle: 'Google 또는 카카오 계정으로 로그인하세요.'") && (modal.match(/subtitle: '/g) || []).length === 4);
+check('로그인 창 글은 한 줄(처음·보내기), 4개 언어 — 이름은 로고가, 공급자는 버튼이 말한다', (modal.match(/loginTitle: '/g) ?? []).length === 4 && (modal.match(/sendTitle: '/g) ?? []).length === 4 && !/subtitle/.test(modal));
+check('가로형 로고 — 라이트·다크 각각, 자리 고정(높이를 미리 알린다)', ['light', 'dark'].every(m => modal.includes(`src="/axvi-agent-${m}.webp" alt="AXVI Agent" width={220} height={37}`) && fs.existsSync(`public/axvi-agent-${m}.webp`)));
 console.log('\n── ④ 카카오(리다이렉트 OAuth) ──');
 check('카카오 scopes 명시(사진 누락 대응)', /scopes: 'profile_nickname profile_image account_email'/.test(hook) && (hook.match(/KAKAO_OAUTH_OPTIONS\(\)/g) || []).length === 1);
 check('카카오 signIn 은 signInWithOAuth({ provider: kakao })', /signInWithOAuth\(\{ provider: 'kakao'/.test(hook));
