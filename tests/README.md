@@ -271,7 +271,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-key-tier.mts` | **Gemini 키 등급** — 회원 유료 키 우선·실패 시 무료 로테이션·게스트는 무료만(PLAN_GEMINI_PAID_FIRST) |
 | `test-math-normalize.mts` | **수식 후처리** — 실제 렌더 체인(remark-math → rehype-katex)으로 줄 첫머리 `$$식$$ 문장` 삼킴 재현·보정, 펜스 블록+목록 등 정상 입력은 바이트 동일(DEV_261009 §2-2). LaTeX 명령이 든 단일 `$…$` 를 인라인 수식으로 올리고 통화·코드는 그대로, 화학식은 정체(DEV_261122 §9). 표 안 `$$…$$` 의 `|`(절대값·조건부 확률)가 표 칸으로 쪼개지던 것 보정 — gfm 체인으로 칸 수 확인(PLAN_MATHPLOT_261213 §1) |
 | `test-mathplot.mts` | **수학 그래프(json:mathplot)** — 수식 파서 값(여러 표기 `^` `**` `2x` `|x|` `π` `sin x` `x^(1/3)`)·거부(실행·접근 시도·모르는 이름·길이·깊이·노드 상한, eval·new Function 없음)·블록 정리(못 읽는 식만 표시·매개변수 거름·범위 보정)·곡선 끊기(tan·1/x·floor, 가파른 연속은 잇기)·자동 y 범위·눈금, 배선(라우터 math·프롬프트 조각·채팅 블록·검색 끔)(PLAN_MATHPLOT_261213) |
-| `test-google-id.mts` | **Google 로그인(GIS ID 토큰)** — nonce 원문/SHA-256 일치, 로그인만(계정 연결 linkIdentity·익명 로그인 없음 — 12-22 회원 전용), 계정 전환 버튼 없음, 클라이언트 ID 없으면 리다이렉트 폴백, CSP · 카카오 signIn·scopes (DEV_261011 §5·§6 · DEV_261222) |
+| `test-google-id.mts` | **Google 로그인(ID 토큰)** — Google 에 해시 nonce 만, 돌아올 주소는 우리 주소, 🔴 `state` 다르면 거절·토큰은 주소에서 지움·저장값 한 번만, 취소와 실패 구분, 카카오 토큰은 안 건드림, 버튼은 iframe 없이 우리가 그림, 계정 연결·익명 로그인 없음 |
 | `test-stream-preview.mts` | **GPT 스트리밍 미리보기 출처 링크 숨김** — `([도메인](url))`·도메인 라벨 링크 제거, 덜 온 링크 보류, 조각마다 이어 붙이기만(단조), 조각 미리보기는 `streamText` 를 보낸 앱에만(옛 탭 호환) (DEV_261223 §4) |
 | `test-shared-rules.mts` | **함께 쓰는 판정** — 사용량 제한(429) 입력 표·화면 오류 분류, Google 경유 주소, 상영표 엔티티(잘못된 숫자에 예외 없음), 🔴 앱 코드에 사본이 다시 생기지 않는지 (PLAN_CODE_CLEANUP_261225) |
 | `test-member-quota.mts` | **회원 하루 한도·회원 전용** — 고른 모델의 계열, 🔴 확인 못 하면 막음(RPC 실패·값 없음 → 503, admin 만 통과), 차감된 서버 오류 턴만 되돌림(service_role), 게스트 401·한도 429, 보조 라우트 503, 로그인 뒤 `/c/<uuid>` 만 복귀(🔴 토큰 해시 보존, 그냥 홈이면 옛 주소 잊기), 공개 저장소에 한도 숫자 없음 (PLAN_MEMBERS_ONLY_261222) |

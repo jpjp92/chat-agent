@@ -11,7 +11,7 @@
 | [Architecture](REF_Architecture.md) | LangGraph, 모델·intent 라우팅, URL Fetch, 오류·스트리밍 정책 + **도구 정의가 두 벌인 구조** · 턴 ID·`[turn]` 로그·떠돌이 rejection·메시지 저장 | 2026-11-13 현행화(모델 목록·관측·안정성) |
 | [TTS](REF_TTS.md) | 소리 내어 읽기 — **모델 정책(3.8 Lite → OpenAI 폴백)·가격·흐름·인증/한도·오류 처리** | 2026-10-04 신규 |
 | [한 줄 요약](REF_OneLineSummary.md) | 응답 맨 위 `한 줄 요약` — **경로별로 나오는지·안 나오는지·구조**, 알려진 불일치(YouTube 자막 경로) | 2026-10-10 신규 |
-| [Auth](REF_Auth.md) | 게스트 → **Google(GIS ID 토큰)·카카오(리다이렉트)**, link/signIn·충돌·해시 제거 규칙 + **Google Cloud·Supabase·Kakao Developers 콘솔 설정** | 2026-10-12 신규 |
+| [Auth](REF_Auth.md) | 게스트 → **Google(ID 토큰)·카카오**, link/signIn·충돌·해시 제거 규칙 + **Google Cloud·Supabase·Kakao Developers 콘솔 설정** | 2026-10-12 신규 |
 | [Security](REF_Security.md) | **보안 아키텍처·방어 경계** — 라우트 인증·`no-store`, SSRF·`undici` DNS 재바인딩(TOCTOU), 본문 크기/시간 제한·이미지 스니핑, 로그/캐시/LangSmith 마스킹, 의존성 현황(`Next.js 16.5.2`)·회귀 하니스 · **공개 저장소 점검(§8 — 이력 포함 키 0건·`.gitignore`·배포 보호)** | 2026-12-16 신규 · 12-20 §8 |
 | [DB](REF_DB.md) | Supabase Auth, RLS, 채팅 테이블(`chat_messages.trace_id`), Storage, URL 캐시, MFDS | 2026-11-13 `trace_id`·저장 경로 추가 |
 | [ErrorCodes](REF_ErrorCodes.md) | 에러·결과 코드 한곳 — 사용자 분류·`[turn]` errCode·outcome·재시도 사유·OpenAI 내부 코드·`[trace]` 상태, 원인별 대응표·어긋남, 표기 규칙(값 snake_case) | 2026-11-10 신규 |

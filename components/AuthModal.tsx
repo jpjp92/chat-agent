@@ -1,24 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { Language } from '../types';
-import GoogleIdButton from './GoogleIdButton';
-import { GOOGLE_CLIENT_ID, type GoogleCredential } from '../src/lib/google-id';
 import { reportClientError } from '../src/lib/client-error';
 
 /**
  * 로그인 창 — 회원 전용(PLAN_MEMBERS_ONLY_261222). 게스트 ↔ Google 연결·충돌 화면은 없앴다(게스트가 없다).
- * Google 은 GIS ID 토큰(앱 안에서 끝남, 동의 화면에 앱 도메인), 카카오는 리다이렉트.
+ * 둘 다 우리가 그린 버튼으로 다른 사이트에 갔다가 돌아온다 — Google 이 그려 주는 버튼은 움직이고 잘려서 뺐다(DEV_261225 §14).
  */
 interface AuthModalProps {
     isOpen: boolean;
     onClose: () => void;
     /** 왜 열렸는가 — 'send' 보내기·첨부를 눌러서, 'login' 계정 메뉴·대화 주소에서 */
     reason?: 'send' | 'login';
-    /** GIS 를 못 쓸 때(클라이언트 ID 없음·스크립트 차단) 리다이렉트 Google 로그인 */
-    onGoogleRedirect: () => Promise<void>;
-    /** GIS ID 토큰으로 로그인 — 성공하면 훅이 새로고침한다 */
-    onCredential: (cred: GoogleCredential) => Promise<void>;
+    /** Google 에서 돌아왔는데 로그인이 안 됐다 — 창을 오류 문구와 함께 연다 */
+    failed?: boolean;
+    onGoogle: () => Promise<void>;
     onKakao: () => Promise<void>;
-    isDark: boolean;
     language: Language;
 }
 
@@ -27,7 +23,7 @@ const i18n = {
         sendTitle: '로그인하고 계속하기',
         loginTitle: 'AXVI Agent 시작하기',
         subtitle: 'Google 또는 카카오 계정으로 로그인하세요.',
-        google: 'Google로 계속하기',
+        google: 'Google 계정으로 계속하기',
         kakao: '카카오 로그인',
         busy: '로그인하는 중',
         genericError: '로그인하지 못했습니다. 잠시 후 다시 시도해주세요.',
@@ -83,15 +79,20 @@ const KakaoMark = () => (
 );
 
 const AuthModal: React.FC<AuthModalProps> = ({
-    isOpen, onClose, reason = 'login', onGoogleRedirect, onCredential, onKakao, isDark, language,
+    isOpen, onClose, reason = 'login', failed = false, onGoogle, onKakao, language,
 }) => {
     const t = i18n[language] || i18n.ko;
-    // GIS 를 못 쓰면(클라이언트 ID 없음·스크립트 차단) 리다이렉트 버튼으로 떨어진다.
-    const [gisFailed, setGisFailed] = useState(!GOOGLE_CLIENT_ID);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => { setBusy(false); setError(null); }, [isOpen]);
+    useEffect(() => { setBusy(false); setError(failed ? t.genericError : null); }, [isOpen, failed, t]);
+
+    // 로그인 화면에서 뒤로가기로 돌아오면 떠나기 직전 화면이 그대로 되살아난다 — "로그인하는 중"에 갇히지 않게
+    useEffect(() => {
+        const onShow = (e: PageTransitionEvent) => { if (e.persisted) setBusy(false); };
+        window.addEventListener('pageshow', onShow);
+        return () => window.removeEventListener('pageshow', onShow);
+    }, []);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -103,11 +104,11 @@ const AuthModal: React.FC<AuthModalProps> = ({
     if (!isOpen) return null;
 
     /** 공통 — 실패 원본은 서버 로그로(client-error.ts), 화면엔 한 줄 */
-    const run = (tag: 'auth.idToken' | 'auth.kakao' | 'auth.signIn', fn: () => Promise<void>) => async () => {
+    const run = (tag: 'auth.kakao' | 'auth.signIn', fn: () => Promise<void>) => async () => {
         setBusy(true); setError(null);
         try {
             await fn();
-            // 성공하면 새로고침(GIS)·리다이렉트(카카오·Google 대체)로 페이지를 떠난다
+            // 성공하면 Google·카카오로 페이지를 떠난다
         } catch (e: any) {
             reportClientError(tag, e);
             setError(t.genericError);
@@ -140,32 +141,21 @@ const AuthModal: React.FC<AuthModalProps> = ({
                             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">{t.subtitle}</p>
                         </div>
 
-                        {!gisFailed ? (
-                            <div className="mt-5">
-                                <GoogleIdButton
-                                    onCredential={cred => { void run('auth.idToken', () => onCredential(cred))(); }}
-                                    onUnavailable={() => setGisFailed(true)}
-                                    language={language}
-                                    isDark={isDark}
-                                    disabled={busy}
-                                />
-                            </div>
-                        ) : (
-                            <button
-                                onClick={run('auth.signIn', onGoogleRedirect)}
-                                disabled={busy}
-                                className="w-full mt-5 h-8 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10 disabled:opacity-60 text-slate-800 dark:text-slate-100 font-medium text-sm flex items-center justify-center gap-2.5 transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
-                            >
-                                <GoogleMark />
-                                {t.google}
-                            </button>
-                        )}
+                        {/* Google 로그인 버튼 — Google 브랜드 가이드의 흰 버튼(다크에서도 흰색): 공식 G 로고·#1f1f1f 글자·"계속하기" 문구 */}
+                        <button
+                            onClick={run('auth.signIn', onGoogle)}
+                            disabled={busy}
+                            className="w-full mt-5 h-10 rounded-full bg-white border border-[#dadce0] hover:bg-slate-50 disabled:opacity-60 text-[#1f1f1f] font-medium text-sm flex items-center justify-center gap-2.5 transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+                        >
+                            <GoogleMark />
+                            {t.google}
+                        </button>
 
-                        {/* 카카오 로그인 버튼 — 카카오 디자인 가이드: #FEE500 · 검정 심볼 · "카카오 로그인" 문구. 높이·글자 크기는 Google 버튼(GIS medium, 32px·14px)에 맞춘다 */}
+                        {/* 카카오 로그인 버튼 — 카카오 디자인 가이드: #FEE500 · 검정 심볼 · "카카오 로그인" 문구. 높이·글자 크기는 Google 버튼과 같다 */}
                         <button
                             onClick={run('auth.kakao', onKakao)}
                             disabled={busy}
-                            className="w-full mt-2.5 h-8 rounded-full bg-[#FEE500] hover:brightness-95 disabled:opacity-60 text-[rgba(0,0,0,0.85)] font-medium text-sm flex items-center justify-center gap-2 transition-[filter] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+                            className="w-full mt-2.5 h-10 rounded-full bg-[#FEE500] hover:brightness-95 disabled:opacity-60 text-[rgba(0,0,0,0.85)] font-medium text-sm flex items-center justify-center gap-2 transition-[filter] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
                         >
                             <KakaoMark />
                             {t.kakao}
