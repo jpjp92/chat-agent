@@ -42,32 +42,32 @@ const GOLDEN_MODELS: Record<string, { section: string; label: L10n; description:
         section: 'gemini',
         label: { ko: 'Gemini Helium', en: 'Gemini Helium', es: 'Gemini Helium', fr: 'Gemini Helium' },
         description: {
-            ko: '빠르고 최신 정보에 강한 Gemini', en: 'Fast Gemini, strong on current info',
-            es: 'Gemini rápido, fuerte en información actual', fr: "Gemini rapide, fort sur l'actualité",
+            ko: '빠른 응답 · 최신 정보', en: 'Fast replies · Current info',
+            es: 'Respuestas rápidas · Info actual', fr: 'Réponses rapides · Actualité',
         },
     },
     'gemini-3.8-flash': {
         section: 'gemini',
         label: { ko: 'Gemini 3.8 Flash', en: 'Gemini 3.8 Flash', es: 'Gemini 3.8 Flash', fr: 'Gemini 3.8 Flash' },
         description: {
-            ko: '안정적인 Gemini Flash', en: 'Stable Gemini Flash',
-            es: 'Gemini Flash estable', fr: 'Gemini Flash stable',
+            ko: '안정적인 범용 모델', en: 'Stable all-round model',
+            es: 'Modelo general estable', fr: 'Modèle polyvalent stable',
         },
     },
     'gpt-6-luna': {
         section: 'openai',
         label: { ko: 'GPT-6 luna', en: 'GPT-6 luna', es: 'GPT-6 luna', fr: 'GPT-6 luna' },
         description: {
-            ko: '가볍고 빠른 기본 모델', en: 'Light, fast default',
-            es: 'Modelo predeterminado ligero y rápido', fr: 'Modèle par défaut léger et rapide',
+            ko: '빠르고 가벼운 기본 모델', en: 'Fast, light default',
+            es: 'Predeterminado, rápido y ligero', fr: 'Par défaut, rapide et léger',
         },
     },
     'gpt-5.6-luna': {
         section: 'openai',
         label: { ko: 'GPT-5.6 luna', en: 'GPT-5.6 luna', es: 'GPT-5.6 luna', fr: 'GPT-5.6 luna' },
         description: {
-            ko: '균형 잡힌 OpenAI 모델', en: 'Balanced OpenAI model',
-            es: 'Modelo OpenAI equilibrado', fr: 'Modèle OpenAI équilibré',
+            ko: '균형 잡힌 범용 모델', en: 'Balanced all-round model',
+            es: 'Modelo general equilibrado', fr: 'Modèle polyvalent équilibré',
         },
     },
 };
@@ -184,6 +184,7 @@ for (const file of UI_FILES) {
     check(`5. 배선  ${short}  선택된 모델 라벨 렌더`, /pickLabel\(selectedModelOption\.label, language\)/.test(src));
     check(`5. 배선  ${short}  섹션 라벨 렌더`, /pickLabel\(section\.label, language\)/.test(src));
     check(`5. 배선  ${short}  옵션 라벨 렌더`, /pickLabel\(option\.label, language\)/.test(src));
+    check(`5. 배선  ${short}  회사 색은 고른 모델에만(DEV_261225 §15)`, /isSelected \? selected : /.test(src) && /isSelected \? text : /.test(src));
     check(`5. 배선  ${short}  옵션 설명 렌더`, /pickLabel\(option\.description, language\)/.test(src));
 }
 
