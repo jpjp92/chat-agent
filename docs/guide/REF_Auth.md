@@ -37,7 +37,7 @@ flowchart TB
 
 - **회원 전용.** 세션이 없으면 로그인 전 상태(오류 아님). 브라우저에 남은 **옛 익명 세션은 시작할 때 로컬 로그아웃**하고 대화 목록 캐시를 지운다. 서버는 `is_guest !== false` 를 401 로 막는다.
 - **계정 연결(linkIdentity) 없음** — 붙일 익명 계정이 없다. "다른 계정으로 로그인" 버튼도 없다(로그아웃 → 로그인).
-- **로그인 왕복에 쓰던 것 보존**: 질문·고른 모델·보던 `/c/<uuid>` 를 `sessionStorage`(`axvi.authReturn`)에. 카카오는 `/` 로 돌아오므로 대화 목록 훅보다 먼저 주소를 되돌린다(`restoreAuthReturnPath`, 대화 주소만). 질문은 입력칸에만 — 자동 전송 안 함.
+- **로그인 왕복에 쓰던 것 보존**: 질문·고른 모델·보던 `/c/<uuid>` 를 `sessionStorage`(`axvi.authReturn`)에. 카카오는 `/` 로 돌아오므로 대화 목록 훅보다 먼저 주소를 되돌린다(`restoreAuthReturnPath`, 대화 주소만 · 로그인 결과를 달고 돌아온 때만 · 토큰이 든 `#` 은 그대로 — 버리면 로그인이 사라진다, 12-25). 질문은 입력칸에만 — 자동 전송 안 함.
 - **하루 한도**: 등급(`profiles.plan` free·pro·admin, 사용자는 못 바꿈) × 사용자가 **고른** 모델 계열(gpt·gemini). 값은 DB `plan_limits` 에만(공개 저장소에 숫자 없음). 🔴 확인 못 하면 막는다(RPC 실패·값 없음 → 503, admin 만 통과). 서버 오류로 답을 못 받은 턴만 되돌린다(service_role). 남은 횟수는 계정 메뉴(`get_chat_quota`).
 - **로그인·로그아웃 뒤엔 새로고침**하되 주소의 `#access_token…` 을 버린다(`location.replace`). 리다이렉트(implicit) 로그인 뒤 토큰이 해시에 남고,
   그대로 `reload()` 하면 끝난 세션 토큰을 다시 싣는다(카카오 → 로그아웃 → Google 실패, 10-11). 세션 확인 직후에도 `stripAuthHash()`.

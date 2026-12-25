@@ -15,14 +15,22 @@ const read = (): Stash | null => {
     try { const raw = sessionStorage.getItem(KEY); return raw ? JSON.parse(raw) as Stash : null; } catch { return null; }
 };
 
+/** 카카오가 로그인 결과(토큰·오류)를 달고 돌아온 주소인가 */
+const AUTH_RESULT = /[?#&](access_token|code|error|error_code)=/;
+
 /**
  * 카카오로 `/` 에 돌아왔으면 보던 대화 주소로 되돌린다 — 대화 목록 훅이 **처음 주소를 읽기 전에** 불러야 한다(App 맨 앞).
+ * 🔴 해시를 그대로 옮긴다: 로그인 토큰이 `#access_token=…` 으로 오고 supabase-js 는 이 뒤에 읽는다. 버리면 로그인이 조용히 사라진다.
+ * 그냥 홈을 연 것이면 옮기지 않고 옛 주소를 잊는다 — 남겨 두면 다른 계정으로 로그인할 때 남의 대화 주소가 열린다.
  * 대화 주소(`/c/…`)만 받는다 — 다른 경로를 넣어 엉뚱한 곳으로 보내지 못하게.
  */
 export const restoreAuthReturnPath = (): void => {
     const s = read();
-    if (!s?.path || window.location.pathname !== '/' || !/^\/c\/[0-9a-f-]{36}$/i.test(s.path)) return;
-    window.history.replaceState(null, '', s.path + window.location.search);
+    const { pathname, search, hash } = window.location;
+    if (!s?.path || pathname !== '/') return;
+    if (!AUTH_RESULT.test(search + hash)) { stashAuthReturn({ ...s, path: undefined }); return; }
+    if (!/^\/c\/[0-9a-f-]{36}$/i.test(s.path)) return;
+    window.history.replaceState(null, '', s.path + search + hash);
 };
 
 /** 되살릴 질문·모델을 꺼내고 지운다(로그인된 뒤 한 번). */
