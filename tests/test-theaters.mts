@@ -12,7 +12,8 @@
  * 구조만으로는 `북포항`(정답)과 `남양주`(오답)를 가를 수 없다. 둘 다 `방위+질의` 모양이다.
  */
 
-import { resolveBranch, defaultsForRegion, type ChainKey } from '../lib/theaters.js';
+import { readFileSync } from 'node:fs';
+import { CHAINS, resolveBranch, defaultsForRegion, type ChainKey } from '../lib/theaters.js';
 
 let pass = 0, fail = 0;
 const ok = (cond: boolean, label: string, detail = '') => {
@@ -74,6 +75,14 @@ ok(성남.lotte?.nm === '성남중앙(신흥역)' && 성남.mega?.nm === '성남
 // 지역을 말하지 않으면 매칭 실패가 아니라 "기본값 사용"이다 — 세 칸 모두 채워야 한다
 const 무지역 = defaultsForRegion(undefined);
 ok(!!(무지역.cgv && 무지역.lotte && 무지역.mega), '지역 미지정 → 기본 지점 3종 유지');
+
+console.log('\n── ⑦ 극장 색 글자 ──');
+const card = readFileSync(new URL('../components/MovieRenderer.tsx', import.meta.url), 'utf8');
+const mix = Number(card.match(/dark:text-\[color-mix\(in_srgb,var\(--chain\)_(\d+)%,white\)\]/)?.[1]) / 100;
+const lum = (rgb: number[]) => rgb.map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+const darkChip = [31, 39, 58]; // 다크 카드 위 회차 칩의 배경 근사
+const ratios = CHAINS.map(c => (lum([1, 3, 5].map(i => parseInt(c.color.slice(i, i + 2), 16) * mix + 255 * (1 - mix))) + 0.05) / (lum(darkChip) + 0.05));
+ok(ratios.every(r => r >= 4.5), '다크에서 세 극장 글자 대비 4.5 이상(원래 색은 2.0~3.1)', ratios.map(r => r.toFixed(1)).join(' '));
 
 console.log(`\n${fail === 0 ? '✅' : '❌'} 통과 ${pass} / 실패 ${fail}`);
 process.exit(fail === 0 ? 0 : 1);
