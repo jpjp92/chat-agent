@@ -160,11 +160,6 @@ html {
   background: rgba(255, 255, 255, 0.15);
 }
 
-.glass-effect {
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-
 /* Ambient orb animation */
 @keyframes orbFloat {
   0%, 100% { transform: translate(0, 0) scale(1); }
@@ -218,10 +213,7 @@ html {
    클래스마다 animation 을 주면 서로 덮어쓰므로 키프레임 하나에 변수로 조합한다.
    duration-*·ease-out 은 transition 전용이라 여기에 안 먹는다 — 길이는 토큰으로. */
 :root {
-  --motion-fast: 120ms;
-  --motion-normal: 180ms;
   --motion-enter: 200ms;
-  --motion-panel: 260ms;
   --motion-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 

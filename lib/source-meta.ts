@@ -1,4 +1,5 @@
 import type { GroundingSource } from '../types';
+import { GROUNDING_REDIRECT_HOST } from './grounding-redirect';
 
 const SNIPPET_MAX_CHARS = 200;
 
@@ -24,7 +25,7 @@ export const faviconDomain = (source: { uri: string; title?: string; siteName?: 
   let host = '';
   try { host = new URL(sourceHref(source)).hostname; } catch { /* 잘못된 URI — 아래 폴백 */ }
   const title = (source.title || '').trim().toLowerCase();
-  if (host.endsWith('vertexaisearch.cloud.google.com') && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(title)) {
+  if (host.endsWith(GROUNDING_REDIRECT_HOST) && /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(title)) {
     return title;
   }
   return host;

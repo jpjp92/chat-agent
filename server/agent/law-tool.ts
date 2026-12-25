@@ -3,6 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { getRoleApiKey, markKeyRateLimited } from "../config";
 import { ROLE_MODEL, roleGenConfig } from "../models";
+import { isRateLimitError } from "../rate-limit-error";
 import { buildCardToolOutput } from "./card-tool-output";
 
 const LAW_BASE_URL = "https://www.law.go.kr/DRF";
@@ -183,7 +184,7 @@ ${JSON.stringify(input)}`
         const parsed = JSON.parse(response.text || "{}");
         return normalizeLawPlan(parsed, fallback);
     } catch (error: any) {
-        const isRateLimit = error?.status === 429 || String(error?.message || "").includes("429") || String(error?.message || "").includes("RESOURCE_EXHAUSTED");
+        const isRateLimit = isRateLimitError(error);
         if (isRateLimit) markKeyRateLimited(apiKey);
         console.warn("[LawTool] Gemini query interpretation failed; using fallback plan:", error?.status || error?.message || error);
         return fallback;

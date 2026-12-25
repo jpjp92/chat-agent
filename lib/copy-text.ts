@@ -1,4 +1,5 @@
 import type { GroundingSource, Language } from '../types';
+import { GROUNDING_REDIRECT, GROUNDING_REDIRECT_PATTERN } from './grounding-redirect';
 import { resolveSourceDisplay } from './source-meta';
 import { splitMessageParts, type MessagePart } from './message-parts';
 import { blockFenceRegex, INCOMPLETE_BLOCK_RE } from './chat-blocks';
@@ -13,13 +14,12 @@ const SOURCES_LABEL: Record<Language, string> = { ko: '출처', en: 'Sources', e
 const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]*`|\$\$[\s\S]*?(?:\$\$|$))/;
 const CITE_LINK = /\[(\d{1,3})\]\((https?:\/\/[^)\s]+)\)/g;
 const PAPER_MARK = /\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?![(:])/g;
-const REDIRECT = 'vertexaisearch.cloud.google.com/grounding-api-redirect/';
-const REDIRECT_LINK = /\[([^[\]\n]{1,300})\]\(https?:\/\/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect\/[^)\s]+\)/g;
+const REDIRECT_LINK = new RegExp(String.raw`\[([^[\]\n]{1,300})\]\(https?://${GROUNDING_REDIRECT_PATTERN}[^)\s]+\)`, 'g');
 
 const refLine = (n: number, source: GroundingSource): string => {
     const { title, domain, showDomain, safeUri } = resolveSourceDisplay(source);
     // 실제 주소를 못 구한 Gemini 출처는 도메인까지만 — 경유 주소는 길고 한 달이면 끊긴다
-    const url = safeUri && !safeUri.includes(REDIRECT) ? safeUri : showDomain ? domain : '';
+    const url = safeUri && !safeUri.includes(GROUNDING_REDIRECT) ? safeUri : showDomain ? domain : '';
     return [`[${n}] ${title}`, source.isPaper ? source.siteName : '', url].filter(Boolean).join(' — ');
 };
 

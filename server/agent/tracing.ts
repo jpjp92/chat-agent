@@ -20,6 +20,7 @@ import { Client } from 'langsmith';
 import { LangChainTracer } from '@langchain/core/tracers/tracer_langchain';
 import { awaitAllCallbacks } from '@langchain/core/callbacks/promises';
 import { traceable } from 'langsmith/traceable';
+import { GROUNDING_REDIRECT_PATTERN } from '../../lib/grounding-redirect';
 
 type Run = Record<string, unknown>;
 
@@ -192,7 +193,7 @@ const REDACT: Array<[RegExp, string]> = [
     // Storage 서명 URL — 첨부 원본에 바로 접근되는 주소다
     [/https:\/\/[a-z0-9.-]+\.supabase\.co\/storage\/[^\s"')\]]+/g, '[storage-url]'],
     // grounding 리다이렉트 — 출처는 title(도메인)로 충분하고, 주소 자체는 읽을 수 없는 긴 토큰이다
-    [/https:\/\/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect\/[^\s"')\]]+/g, '[redirect]'],
+    [new RegExp(String.raw`https://${GROUNDING_REDIRECT_PATTERN}[^\s"')\]]+`, 'g'), '[redirect]'],
 ];
 export const redactText = (t: string): string => REDACT.reduce((acc, [re, rep]) => acc.replace(re, rep), t);
 

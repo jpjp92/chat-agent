@@ -93,10 +93,10 @@ const compressImage = (dataUrl: string, mimeType: string): Promise<string> => {
 
 // 문구는 리터럴뿐이라 모듈 상수로 둔다 — 컴포넌트 안에 두면 음성 인식 이펙트의 의존성이 된다
 const i18n = {
-  fr: { stop: "Arrêter la réponse", placeholder: "Posez une question", sizeError: "Trop lourd (Max 100Mo)", typeError: "Fichier non supporté", dropTitle: "Déposer le fichier ici", dropSubtitle: "Ajouter au chat", limitError: "Max 3 fichiers", micDenied: "Autorisez le micro", micNetwork: "Vérifiez votre connexion", micError: "Échec de la dictée. Réessayez" },
-  ko: { stop: "응답 중지", placeholder: "무엇이든 물어보세요", sizeError: "용량 초과 (최대 100MB)", typeError: "지원하지 않는 파일", dropTitle: "파일을 여기에 놓으세요", dropSubtitle: "채팅에 추가하기", limitError: "최대 3개 파일만 첨부 가능", micDenied: "마이크 권한을 허용해 주세요", micNetwork: "네트워크 연결을 확인해 주세요", micError: "음성 인식에 실패했습니다. 다시 시도해 주세요" },
-  en: { stop: "Stop response", placeholder: "Ask anything", sizeError: "Too large (Max 100MB)", typeError: "Unsupported file", dropTitle: "Drop file here", dropSubtitle: "Add to chat", limitError: "Max 3 files", micDenied: "Allow microphone access", micNetwork: "Check your connection", micError: "Voice input failed. Try again" },
-  es: { stop: "Detener respuesta", placeholder: "Haz una pregunta", sizeError: "Muy grande (Máx 100MB)", typeError: "Archivo no soportado", dropTitle: "Suelta el archivo aquí", dropSubtitle: "Añadir al chat", limitError: "Máx 3 archivos", micDenied: "Permite el micrófono", micNetwork: "Revisa tu conexión", micError: "Falló el dictado. Inténtalo de nuevo" }
+  fr: { stop: "Arrêter la réponse", placeholder: "Posez une question", sizeError: "Trop lourd (Max 100Mo)", typeError: "Fichier non supporté", dropTitle: "Déposer le fichier ici", limitError: "Max 3 fichiers", micDenied: "Autorisez le micro", micNetwork: "Vérifiez votre connexion", micError: "Échec de la dictée. Réessayez" },
+  ko: { stop: "응답 중지", placeholder: "무엇이든 물어보세요", sizeError: "용량 초과 (최대 100MB)", typeError: "지원하지 않는 파일", dropTitle: "파일을 여기에 놓으세요", limitError: "최대 3개 파일만 첨부 가능", micDenied: "마이크 권한을 허용해 주세요", micNetwork: "네트워크 연결을 확인해 주세요", micError: "음성 인식에 실패했습니다. 다시 시도해 주세요" },
+  en: { stop: "Stop response", placeholder: "Ask anything", sizeError: "Too large (Max 100MB)", typeError: "Unsupported file", dropTitle: "Drop file here", limitError: "Max 3 files", micDenied: "Allow microphone access", micNetwork: "Check your connection", micError: "Voice input failed. Try again" },
+  es: { stop: "Detener respuesta", placeholder: "Haz una pregunta", sizeError: "Muy grande (Máx 100MB)", typeError: "Archivo no soportado", dropTitle: "Suelta el archivo aquí", limitError: "Máx 3 archivos", micDenied: "Permite el micrófono", micNetwork: "Revisa tu conexión", micError: "Falló el dictado. Inténtalo de nuevo" }
 };
 
 // SSR 경고 방지용 레이아웃 이펙트 — 브라우저에서는 페인트 전 동기 측정으로 입력창 깜빡임·흔들림 차단

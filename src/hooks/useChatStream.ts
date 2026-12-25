@@ -581,7 +581,6 @@ export const useChatStream = ({
         language,
         undefined,
         webContext,
-        'text',
         (sources) => {
           // 출처는 스트리밍이 끝난 뒤 적용 — 칩이 중간에 나타나지 않게
           pendingSources = sources || [];

@@ -93,7 +93,7 @@ check('위험한 pageUrl 은 쓰지 않는다', sourceHref({ uri: 'https://a.com
         ev({ text: '답' }); ev({ done: true }); await new Promise(r => setTimeout(r, 300)); ev({ sourceMeta: { u: { pageTitle: 'T' } } }); c.close();
     } }), { headers: { 'content-type': 'text/event-stream' } }); }) as typeof fetch;
     let late: unknown = null, cut = false; const at = Date.now();
-    const args = ['q', [], () => {}, 'ko', undefined, undefined, 'text', undefined, undefined, undefined, 'gpt-6-luna', () => { cut = true; }, undefined, undefined, undefined, undefined, undefined, undefined, (m: unknown) => { late = m; }] as unknown as Parameters<typeof streamChatResponse>;
+    const args = ['q', [], () => {}, 'ko', undefined, undefined, undefined, undefined, undefined, 'gpt-6-luna', () => { cut = true; }, undefined, undefined, undefined, undefined, undefined, undefined, (m: unknown) => { late = m; }] as unknown as Parameters<typeof streamChatResponse>;
     await streamChatResponse(...args);
     const ms = Date.now() - at;
     check('done 에서 바로 끝난다', ms < 250 && late === null && !cut, { ms, late, cut });

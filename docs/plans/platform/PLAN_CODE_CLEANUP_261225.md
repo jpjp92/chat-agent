@@ -1,6 +1,6 @@
 # PLAN_CODE_CLEANUP_261225 — 중복 로직·죽은 코드 정리
 
-> 작성: 2026-12-25 · 상태: **기획**(구현 전) · 계기: 사용자 요청 전체 점검
+> 작성: 2026-12-25 · 상태: **1·2단계 구현**(12-25, DEV_261225 §10·§12) · 3단계는 그 카드를 고칠 때 · 계기: 사용자 요청 전체 점검
 > 관련: [DEV_261225](../../logs/2026/12/DEV_261225.md) · 다음 작업인 모델 비용 집계가 1단계의 "사용량 제한 판정"을 같이 쓴다
 
 ## 1. 점검 결과
@@ -20,6 +20,8 @@
 | D1 | `app/api/showtimes/route.ts` 가 특수문자 변환을 따로 갖고 있다. 범위를 벗어난 숫자 엔티티(`&#9999999999;`)에서 **예외**가 난다(재현함). 공용 `lib/html-entities.ts` 는 원문을 그대로 둔다 | 공용 함수로 | 상영표 이름 `2D&#40;더빙&#41;` 이 전과 같고, 잘못된 값에서 예외 없음 |
 | D2 | "사용량 제한(429)" 판정 — `router`·`generator`·`vision`·`law-tool`·`tts/synth` 가 같은 식을 각자, `drug-info-tool` 은 `quota` 까지 넓게, `chat-error-policy` 는 화면 분류용 | 공용 `isRateLimitError` 하나(순수 함수). `drug-info-tool` 의 넓은 판정과 `tts/retry` 의 재시도 판정은 **뜻이 달라** 공용 위에 얹는다 | 입력 표(상태 429·문구 429·RESOURCE_EXHAUSTED·503·문자열 없음)로 전후 같은 결과 |
 | D3 | Google 경유 주소(`vertexaisearch…/grounding-api-redirect/`)를 6개 파일이 각자 적는다 — `source-meta`·`copy-text`·`source-page-meta`·`gemini-citations`·`pill-web-search`·`tracing` | 주소 조각을 `lib/` 상수 하나로. 정규식은 쓰임이 달라(전체 일치·본문 속·마크다운 링크) 각자 만든다 | 기존 하니스 6개 그대로 통과 |
+
+구현하며 정한 것: `tts/retry` 는 공용 판정을 얹지 않았다 — 429 는 상태로 이미 가르고, 나머지는 모두 재시도라 결과가 같다. LangChain 경로는 `statusText` 를 봐서 따로 둔다(`nodes/retry.ts` 주석).
 
 ## 3. 2단계 — 지우기
 | # | 대상 |

@@ -154,18 +154,18 @@ const AuthModal: React.FC<AuthModalProps> = ({
                             <button
                                 onClick={run('auth.signIn', onGoogleRedirect)}
                                 disabled={busy}
-                                className="w-full mt-5 h-[36px] rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10 disabled:opacity-60 text-slate-800 dark:text-slate-100 font-medium text-[15.75px] flex items-center justify-center gap-2.5 transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+                                className="w-full mt-5 h-8 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10 disabled:opacity-60 text-slate-800 dark:text-slate-100 font-medium text-sm flex items-center justify-center gap-2.5 transition-colors active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
                             >
                                 <GoogleMark />
                                 {t.google}
                             </button>
                         )}
 
-                        {/* 카카오 로그인 버튼 — 카카오 디자인 가이드: #FEE500 · 검정 심볼 · "카카오 로그인" 문구. 높이·글자 크기는 Google 버튼(GIS medium 14px 를 36px 높이로 키운 15.75px)에 맞춘다 */}
+                        {/* 카카오 로그인 버튼 — 카카오 디자인 가이드: #FEE500 · 검정 심볼 · "카카오 로그인" 문구. 높이·글자 크기는 Google 버튼(GIS medium, 32px·14px)에 맞춘다 */}
                         <button
                             onClick={run('auth.kakao', onKakao)}
                             disabled={busy}
-                            className="w-full mt-2.5 h-[36px] rounded-full bg-[#FEE500] hover:brightness-95 disabled:opacity-60 text-[rgba(0,0,0,0.85)] font-medium text-[15.75px] flex items-center justify-center gap-2 transition-[filter] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+                            className="w-full mt-2.5 h-8 rounded-full bg-[#FEE500] hover:brightness-95 disabled:opacity-60 text-[rgba(0,0,0,0.85)] font-medium text-sm flex items-center justify-center gap-2 transition-[filter] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
                         >
                             <KakaoMark />
                             {t.kakao}

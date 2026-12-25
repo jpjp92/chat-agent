@@ -4,6 +4,7 @@
  * 본문 인용 링크가 `uri` 로 출처와 짝지어져 있어 `uri` 는 바꾸지 않고 `pageUrl`·`pageTitle` 을 더한다.
  * 실패는 조용히 — 못 채운 출처는 지금처럼 도메인으로 보인다.
  */
+import { GROUNDING_REDIRECT_PATTERN } from '../lib/grounding-redirect';
 import { decodeHtmlEntities } from '../lib/html-entities';
 import { BROWSER_UA } from './browser-ua';
 import { safeFetch } from './ssrf';
@@ -11,7 +12,7 @@ import { safeFetch } from './ssrf';
 type WebSource = { uri: string; title?: string; citationNumber?: number; pageUrl?: string; pageTitle?: string };
 type PageMeta = Pick<WebSource, 'pageUrl' | 'pageTitle'>;
 
-const REDIRECT_RE = /^https:\/\/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect\//;
+const REDIRECT_RE = new RegExp(`^https://${GROUNDING_REDIRECT_PATTERN}`);
 const CONCURRENCY = 6;
 const PER_SOURCE_MS = 3_500;
 /** 전체 상한 — 넘으면 그때까지 채운 것만 쓴다 */

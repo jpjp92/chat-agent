@@ -97,8 +97,8 @@ const SAMPLES: Record<string, Sample> = {
 };
 
 // 본문 길이 — 말풍선은 내용 폭으로 줄어든다. none(카드만)·short·long(최대 폭) 에서 카드 폭이 같아야 한다(hasFixedCard)
-type Body = 'none' | 'short' | 'long' | 'cut';
-const BODIES: Body[] = ['none', 'short', 'long', 'cut'];
+type Body = 'none' | 'short' | 'long' | 'cut' | 'formula';
+const BODIES: Body[] = ['none', 'short', 'long', 'cut', 'formula'];
 const LONG = [
     '카드는 이상적인 입방정 모형입니다. 원자 좌표와 결합, 배위수는 구조 유형과 격자 상수로 계산했습니다.',
     '실제 물질은 온도와 조성에 따라 팔면체가 기울거나 격자가 늘어날 수 있습니다. 그래서 카드의 격자 상수는 대표 실측값이고, 결합 길이도 그 값에서 나온 이상적인 거리입니다.',
@@ -107,6 +107,23 @@ const LONG = [
 const compose = ({ kind, block }: Sample, body: Body) => {
     const card = '```json:' + kind + '\n' + block + '\n```';
     if (body === 'none') return card;
+    if (body === 'formula') return String.raw`본문 속 수식 $E = mc^2$, $\frac{a}{b}$, $\sqrt[3]{x^2+1}$ 와 글자 $\text{속도}$ 입니다.
+
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+
+$$
+\begin{pmatrix} a & b \\ c & d \end{pmatrix} \begin{bmatrix} x \\ y \end{bmatrix} = \begin{cases} 1 & x > 0 \\ 0 & \text{그 밖} \end{cases}
+$$
+
+$$
+\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}, \quad \int_0^{\infty} e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}, \quad \overbrace{a+b+c}^{3} \quad \hat{\mathbf{x}} \quad \mathcal{L} \quad \mathbb{R}
+$$
+
+$$
+f(x) = a_0 + a_1x + a_2x^2 + a_3x^3 + a_4x^4 + a_5x^5 + a_6x^6 + a_7x^7 + a_8x^8 + a_9x^9 + a_{10}x^{10} + a_{11}x^{11} + a_{12}x^{12}
+$$`;
     if (body === 'cut') return '광합성은 빛에너지를 화학에너지로 바꾸는 과정입니다. 먼저 명반응에서는 엽록소가 빛을 흡수해 물을 분해하고, 이때 나온 전자가';
     // 논문·웹 번호 칩: 하나·둘(다 보임)·셋(첫 번호 +2)·코드와 없는 번호는 그대로
     if (kind === 'paper') return `최근 연구는 임상 단계로 옮겨 가고 있습니다 [1]. 두 연구가 같은 결과를 보고했고 [2, 6][9](https://example.org/news), 배열 표기 \`a[1]\` 와 없는 번호 [12] 는 그대로입니다 [3][4]. 임상 결과도 나왔습니다 [1][10](https://example.org/a)[11](https://example.org/b).\n\n${card}`;

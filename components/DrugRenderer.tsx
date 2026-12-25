@@ -57,7 +57,6 @@ export const DrugRenderer: React.FC<DrugRendererProps> = ({ data, language = 'ko
             dosage: '복용 안내',
             efficacy: '주요 효능 및 효과',
             noImage: '이미지 준비 중',
-            syncing: '이미지 정보를 찾는 중...',
             details: '자세히',
             features: '식별 정보'
         },

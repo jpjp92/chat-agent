@@ -12,6 +12,7 @@ import { getNextApiKey, isPaidKey, markKeyRateLimited } from '../config';
 import { modelCaps, roleGenConfig } from '../models';
 import { isOpenAIChatModel } from '../openai/models';
 import { generateOpenAIChat } from '../openai/chat';
+import { GROUNDING_REDIRECT_PATTERN } from '../../lib/grounding-redirect';
 import { PILL_DOMAINS, parsePillWebCandidates, type PillWebCandidate } from './pill-web-candidates';
 
 const PILL_WEB_TIMEOUT_MS = 15_000;
@@ -24,7 +25,7 @@ const buildPrompt = (query: string) =>
 
 // Gemini grounding 은 출처를 불투명 리디렉트 주소로 준다 — 모델이 그대로 쓰면 도메인 필터에서 후보가 버려졌다(11-28, 4개 중 1개).
 // 실제 주소를 Location 헤더로 풀어 도메인을 확인한다. 병렬·짧은 타임아웃이라 지연은 작다.
-const REDIRECT_RE = /https?:\/\/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect\/[^\s|)\]]+/g;
+const REDIRECT_RE = new RegExp(String.raw`https?://${GROUNDING_REDIRECT_PATTERN}[^\s|)\]]+`, 'g');
 async function resolveGroundingRedirects(text: string): Promise<string> {
     const urls = [...new Set(text.match(REDIRECT_RE) ?? [])];
     if (urls.length === 0) return text;

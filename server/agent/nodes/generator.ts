@@ -9,6 +9,7 @@ import { buildSdkContents } from "./sdk-contents";
 import { resolveMaxTokens, resolveThinkingConfig, thinkingRetryLevel, heavyMediaTimeoutAction } from "./generation-config";
 import { decideGoogleSearch } from "./search-gate";
 import { isTimeoutError, isAuthError, markRateLimitKey } from "./retry";
+import { isRateLimitError } from "../../rate-limit-error";
 import { needsHospitalHoursLookup } from "../card-followup";
 import { assemblePrompt, resolveCardEntity } from "../prompt-assembly";
 import { hasVideoPart } from "../video-turn";
@@ -710,7 +711,7 @@ export const createGeneratorNode = (
                     }
                     // 중지로 끊긴 것 — 시간 초과로 보고 다른 키·폴백으로 다시 생성하지 않는다
                     if (isTurnAborted()) throw err;
-                    const isRateLimit = err?.status === 429 || err?.message?.includes('429') || err?.message?.includes('RESOURCE_EXHAUSTED');
+                    const isRateLimit = isRateLimitError(err);
                     const isUnavailable = err?.status === 503 || err?.message?.includes('503') || err?.message?.includes('UNAVAILABLE');
                     const isTimeout = isTimeoutError(err);
                     const isAuth = isAuthError(err);

@@ -4,8 +4,8 @@ import { markKeyRateLimited, markKeyDailyExhausted, isDailyQuotaError } from "..
  * 공용 오류 분류·키 로테이션 헬퍼 — generator.ts 의 SDK·LangChain catch 블록에서
  * 완전히 같은 부분만 모았다.
  *
- * 참고: `isRateLimit`/`isUnavailable` 은 일부러 공유하지 않는다 — 판정식이
- * 두 경로에서 다르다(SDK 는 메시지 문자열, LangChain 은 statusText 를 본다).
+ * 참고: LangChain 경로의 `isRateLimit`/`isUnavailable` 은 일부러 따로 둔다 — 판정식이
+ * 다르다(SDK 는 메시지 문자열까지 보는 `isRateLimitError`, LangChain 은 statusText 를 본다).
  * 합치면 동작이 바뀌므로 별도 과제다.
  */
 

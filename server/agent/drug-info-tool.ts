@@ -15,6 +15,7 @@ import {
     isPaidKey,
 } from "../config";
 import { ROLE_MODEL, roleGenConfig, searchModelFor } from "../models";
+import { isRateLimitError } from "../rate-limit-error";
 import { searchWebTool } from "./tools";
 import {
     buildDrugFallbackInstruction,
@@ -44,8 +45,9 @@ type DrugSearchOutcome =
     | { status: 'empty' }
     | ({ status: 'unavailable' } & DrugSearchUnavailable);
 
+/** 공용 판정보다 넓다 — 할당량을 문구로만 알리는 오류도 "검색해도 없다"로 새지 않게 */
 const isQuotaError = (e: any): boolean =>
-    e?.status === 429 || /429|RESOURCE_EXHAUSTED|quota/i.test(e?.message ?? '');
+    isRateLimitError(e) || /resource_exhausted|quota/i.test(e?.message ?? '');
 
 /**
  * Gemini SDK + Google Search grounding 으로 약 정보를 찾는다.

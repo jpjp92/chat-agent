@@ -499,7 +499,7 @@ dev 에만 있다(푸시·배포는 사용자). 라우터 쪽 확인 항목은 0
 React Compiler 전제 규칙 4개(31건)는 의도된 패턴이라 **경고로 낮췄다** — 고친 게 아니라 낮춘 것이다.
 
 - [ ] (선택) 경고로 낮춘 31건 개별 정리 — 그 컴포넌트를 고칠 때 같이. 11건이 `ConstellationRenderer.tsx` 에 몰려 있다. React Compiler 를 켤 때는 필수
-- [ ] **미사용 매개변수 예외 1건** — `services/geminiService.ts` `streamChatResponse` 의 `_contentType`(서버가 판정해 안 씀). 위치 인자라 지우면 호출부가 밀려 `_` 접두로 검사에서 뺐다. 이 시그니처를 옵션 객체로 바꿀 때 **인자째 제거**한다
+- [x] ✅ 12-25 제거 — **미사용 매개변수 예외 1건** — `services/geminiService.ts` `streamChatResponse` 의 `_contentType`(서버가 판정해 안 씀). 위치 인자라 지우면 호출부가 밀려 `_` 접두로 검사에서 뺐다. 이 시그니처를 옵션 객체로 바꿀 때 **인자째 제거**한다
 
 ### 4. `src/` 이주 완결 — **방향은 정해졌고 실행만 남았다**
 
