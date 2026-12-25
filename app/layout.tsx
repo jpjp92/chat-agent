@@ -53,13 +53,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/regular.min.css"
           crossOrigin="anonymous"
         />
-
-        {/* KaTeX */}
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css"
-          crossOrigin="anonymous"
-        />
       </head>
       <body className="text-slate-900 dark:text-[#e3e3e3] antialiased">
         {/* 다크 모드 초기화 — 페인트 전에 실행해 FOUC 방지 */}
