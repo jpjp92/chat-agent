@@ -172,3 +172,13 @@ export function defaultsForRegion(region?: string): Record<ChainKey, Branch | nu
   };
   return { cgv: pick('cgv'), lotte: pick('lotte'), mega: pick('mega') };
 }
+
+/**
+ * 메가박스 상영관 이름 — 층·장비 표기를 빼고 **관 번호를 앞으로**: "9층 르 리클라이너 2관[Laser]" → "2관 르 리클라이너".
+ * 폰에서는 이름 뒤가 잘려 몇 관인지 보이지 않았다. 번호가 없는 관(DOLBY CINEMA·스크린A)은 그대로.
+ */
+export const megaScreenName = (raw: string): string => {
+  const name = (raw || '').replace(/[\s_|]+/g, ' ').replace(/^\s*\d+층\s*/, '').split(/[[(]|\s\d+석/)[0].trim();
+  const [, before, number, after] = name.match(/^(.*?)(?<!\d)(\d+[관호])(?=\s|$)(.*)$/) ?? [];
+  return (number ? [number, before.trim(), after.trim()].filter(Boolean).join(' ') : name).slice(0, 16).trim();
+};

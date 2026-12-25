@@ -13,7 +13,8 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { CHAINS, resolveBranch, defaultsForRegion, type ChainKey } from '../lib/theaters.js';
+import { decodeHtmlEntities } from '../lib/html-entities.js';
+import { CHAINS, resolveBranch, defaultsForRegion, megaScreenName, type ChainKey } from '../lib/theaters.js';
 
 let pass = 0, fail = 0;
 const ok = (cond: boolean, label: string, detail = '') => {
@@ -83,6 +84,16 @@ const lum = (rgb: number[]) => rgb.map(v => v / 255).map(v => v <= 0.04045 ? v /
 const darkChip = [31, 39, 58]; // 다크 카드 위 회차 칩의 배경 근사
 const ratios = CHAINS.map(c => (lum([1, 3, 5].map(i => parseInt(c.color.slice(i, i + 2), 16) * mix + 255 * (1 - mix))) + 0.05) / (lum(darkChip) + 0.05));
 ok(ratios.every(r => r >= 4.5), '다크에서 세 극장 글자 대비 4.5 이상(원래 색은 2.0~3.1)', ratios.map(r => r.toFixed(1)).join(' '));
+
+console.log('\n── ⑧ 메가박스 상영관 이름(12-25 실제 응답) ──');
+for (const [raw, want] of [
+    ['9층 르 리클라이너 2관[Laser]', '2관 르 리클라이너'], ['르 리클라이너 10관', '10관 르 리클라이너'],
+    ['르 리클라이너 6관&#40;마이어사운드&#41;', '6관 르 리클라이너'], ['디즈니시네마 11관&#40;르 리클라이너&#41;', '11관 디즈니시네마'],
+    ['MEGA | LED 2관', '2관 MEGA LED'], ['MEGA | MX4D관 &#40;Meyer Sound&#41;', 'MEGA MX4D관'], ['컴포트 120° 1관', '1관 컴포트 120°'],
+    ['컴포트 8관_리클라이너[Laser]', '8관 컴포트 리클라이너'], ['부티크 스위트 102호 [Laser]', '102호 부티크 스위트'],
+    ['DOLBY CINEMA [Laser]', 'DOLBY CINEMA'], ['스크린A관 [Laser]', '스크린A관'], ['3관', '3관'], ['', ''],
+]) ok(megaScreenName(decodeHtmlEntities(raw)) === want, `${raw || '(빈 값)'} → ${want || '(빈 값)'}`, megaScreenName(decodeHtmlEntities(raw)));
+ok(/screen: megaScreenName\(screenFull\), screenFull/.test(readFileSync(new URL('../app/api/showtimes/route.ts', import.meta.url), 'utf8')), '상영표가 이 이름을 쓰고 원래 이름도 싣는다');
 
 console.log(`\n${fail === 0 ? '✅' : '❌'} 통과 ${pass} / 실패 ${fail}`);
 process.exit(fail === 0 ? 0 : 1);

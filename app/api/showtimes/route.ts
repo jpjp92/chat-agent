@@ -1,4 +1,5 @@
 import { decodeHtmlEntities } from '../../../lib/html-entities';
+import { megaScreenName } from '../../../lib/theaters';
 import { BROWSER_UA } from '../../../server/browser-ua';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireProfile } from '../../../lib/supabase/route';
@@ -67,11 +68,10 @@ async function fetchMegabox(brchNo: string, today: string, tomorrow: string): Pr
   const byMovie: Record<string, MovieEntry> = {};
   for (const f of list) {
     const key = f.movieNm;
-    // 상영관명 잡음 제거: "9층 르 리클라이너 2관[Laser]" → "르 리클라이너 2관"
-    const screen = (f.theabExpoNm || '').replace(/\s+/g, ' ').replace(/^\d+층\s*/, '').split(/[[(]|\s\d+석/)[0].trim().slice(0, 16);
+    const screenFull = decodeName(f.theabExpoNm).trim();
     const mposter = f.moviePosterImg ? (f.moviePosterImg.startsWith('http') ? f.moviePosterImg : 'https://www.megabox.co.kr' + f.moviePosterImg) : '';
     byMovie[key] = byMovie[key] || { chain: '메가박스', cinema: `메가박스 ${decodeName(f.brchNm)}`, movie: decodeName(f.movieNm), date: f.playDe || date, poster: mposter, rating: f.admisClassCdNm || '', format: decodeName((f.playKindNm || '2D').replace(/\s+/g, '')), showtimes: [] };
-    byMovie[key].showtimes.push({ start: f.playStartTime, end: f.playEndTime, screen, left: Number(f.restSeatCnt), total: Number(f.totSeatCnt) });
+    byMovie[key].showtimes.push({ start: f.playStartTime, end: f.playEndTime, screen: megaScreenName(screenFull), screenFull, left: Number(f.restSeatCnt), total: Number(f.totSeatCnt) });
   }
   return Object.values(byMovie);
 }
