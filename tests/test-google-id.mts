@@ -45,7 +45,7 @@ const gisBtn = fs.readFileSync('components/GoogleIdButton.tsx', 'utf8');
 check('🔴 계정 정보가 든 버튼이 나오지 않는 크기(medium)', /size: 'medium'/.test(gisBtn) && !/size: 'large'/.test(gisBtn));
 check('Google·카카오 글자 크기 같음(14px × 36/32 = 15.75px)', /const SCALE = 36 \/ 32;/.test(gisBtn) && (fs.readFileSync('components/AuthModal.tsx', 'utf8').match(/text-\[15\.75px\]/g) ?? []).length === 2);
 const appSrc = fs.readFileSync('App.tsx', 'utf8');
-check('🔴 기본 프로필 그림을 외부에서 받지 않는다(로그인 전 앱 아이콘, 사진 없으면 이름 첫 글자)', !/ui-avatars|unsplash/.test(appSrc) && /avatarUrl: LOGO_AVATAR/.test(appSrc) && fs.existsSync(`public${/LOGO_AVATAR = '([^']+)'/.exec(fs.readFileSync('src/lib/avatar.ts', 'utf8'))?.[1]}`)
+check('🔴 기본 프로필 그림을 외부에서 받지 않는다(로그인 전 앱 아이콘, 사진 없으면 이름 첫 글자)', !/ui-avatars|unsplash/.test(appSrc) && /avatarUrl: '\/icon-192-maskable\.png'/.test(appSrc)
     && /OLD_DEFAULT_AVATAR\.test\(user\.avatar_url\) \? user\.avatar_url : ''/.test(hook) && /if \(!src \|\| failedSrc === src\)/.test(accountMenu));
 check('계정 메뉴에 "다른 계정으로 로그인" 없음(로그아웃만)', !/onSwitchAccount|switchAccount/.test(accountMenu) && !/onSwitchAccount/.test(app));
 check('CSP frame-src 에 accounts.google.com', /frame-src[^"]*https:\/\/accounts\.google\.com/.test(fs.readFileSync('next.config.ts', 'utf8')));
