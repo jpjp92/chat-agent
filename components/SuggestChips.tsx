@@ -49,7 +49,7 @@ const SuggestChips: React.FC<SuggestChipsProps> = ({ language, onSelect }) => {
                     key={c.label}
                     type="button"
                     onClick={() => onSelect(c.sample, c.attach)}
-                    className="flex items-center justify-center gap-2 min-w-0 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-white/[0.05] hover:bg-slate-50 dark:hover:bg-white/[0.08] hover:border-slate-300 dark:hover:border-white/20 active:scale-[0.98] transition-colors"
+                    className="flex items-center justify-center gap-2 min-w-0 border border-slate-200 dark:border-transparent rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#96aaff]/[0.085] hover:bg-slate-50 dark:hover:bg-[#96aaff]/[0.15] hover:border-slate-300 dark:hover:border-transparent active:scale-[0.98] transition-colors"
                 >
                     <i className={`fa-solid ${c.icon} text-[13px] shrink-0 text-slate-500 dark:text-slate-400`}></i>
                     <span className="truncate">{c.label}</span>

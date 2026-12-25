@@ -99,7 +99,6 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 (`live-openai-chat-models.mts` 가 그걸 재는 하니스다) A/B 팔로 쓰면 모델 불확실성이 섞인다 —
 검증된 `gpt-5.6-luna` 를 쓴다.
 
-- `npm run audit:wikidocs-puppeteer -- <URL>`: Browserless Puppeteer와 Cheerio 결과 비교
 - `npm run audit:url-openai -- <URL>`: `OPENAI_API_KEY_TIER1`로 장애 표본의 웹 검색과 정확한 URL 출처 확인
 - `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/live-paper-card.mts [모델] [질의]`: 그래프를 실제로 돌려
   논문 카드가 나오는지 확인(PubMed·arXiv 양쪽 — 질의 주제에 따라 라우터가 고른다).

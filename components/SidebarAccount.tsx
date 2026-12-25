@@ -28,7 +28,7 @@ function Avatar({ src, name, className }: { src?: string; name: string; classNam
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   if (!src || failedSrc === src) {
     return (
-      <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-indigo-500 font-semibold text-white dark:bg-indigo-400/80`}>
+      <span aria-hidden="true" className={`${className} inline-flex items-center justify-center bg-gradient-to-br from-indigo-500 to-violet-500 font-semibold text-white`}>
         {(name.trim()[0] ?? '?').toUpperCase()}
       </span>
     );
@@ -48,6 +48,8 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
   const trigger = useRef<HTMLButtonElement>(null);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
+  const languageButton = useRef<HTMLButtonElement>(null);
+  const languageList = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState<UserProfile | null>(null);
   const i18n = {
     ko: {
@@ -121,9 +123,24 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
     trigger.current?.focus();
   }
 
+  function closeLanguages() {
+    if (languageList.current?.matches(':popover-open')) languageList.current.hidePopover();
+    languageButton.current?.focus();
+  }
+
+  /** 언어 목록은 메뉴 위에 뜬다 — 메뉴 안에서 펼치면 메뉴가 늘어나 테마·로그인이 밀렸다. 아래 자리가 모자라면 위로 */
+  function placeLanguages(list: HTMLDivElement) {
+    const bounds = languageButton.current?.getBoundingClientRect();
+    if (!bounds) return;
+    const height = Object.keys(languages).length * 38 + 10;
+    const below = bounds.bottom + 4 + height <= window.innerHeight - 8;
+    list.style.right = `${window.innerWidth - bounds.right}px`;
+    list.style.top = below ? `${bounds.bottom + 4}px` : 'auto';
+    list.style.bottom = below ? 'auto' : `${window.innerHeight - bounds.top + 4}px`;
+  }
+
   function openAccount() {
     setDraft(null);
-    setLanguageOpen(false);
     setIsDarkMode(document.documentElement.classList.contains('dark'));
     const element = dialog.current;
     if (!element) return;
@@ -192,7 +209,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
           }
         }}
         onClick={event => { if (event.target === event.currentTarget) closeAccount(); }}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-indigo-200/90 bg-white/95 p-0 text-slate-800 shadow-[0_18px_48px_rgba(49,46,129,0.2)] backdrop-blur-2xl backdrop:bg-slate-950/45 dark:border-indigo-300/25 dark:bg-[#232d52]/95 dark:text-slate-100 dark:shadow-[0_20px_56px_rgba(2,6,23,0.72)] md:right-auto md:rounded-xl md:text-[13px] md:backdrop:bg-transparent z-[80]">
+        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-indigo-200/90 bg-white/95 p-0 text-slate-800 shadow-[0_18px_48px_rgba(49,46,129,0.2)] backdrop-blur-2xl backdrop:bg-slate-950/45 dark:border-transparent dark:bg-[#232d52]/95 dark:text-slate-100 dark:shadow-[0_20px_56px_rgba(2,6,23,0.72)] md:right-auto md:rounded-xl md:text-[13px] md:backdrop:bg-transparent z-[80]">
         <div className="space-y-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:space-y-1 md:p-2">
           <div className="flex items-center gap-3 border-b border-indigo-200/50 pb-3 dark:border-indigo-200/10">
             <Avatar src={userProfile.avatarUrl} name={userProfile.name} className="h-10 w-10 shrink-0 rounded-full text-base" />
@@ -257,41 +274,43 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
                   </div>
                 </div>
               )}
-              <div>
-                <button type="button" className={row} aria-expanded={languageOpen} aria-controls={languagesId}
-                  onClick={() => setLanguageOpen(!languageOpen)}>
-                  <i className="fa-solid fa-globe w-4" aria-hidden="true" />
-                  <span className="flex-1">{languageLabel}</span>
-                  <span className="text-slate-600 dark:text-slate-300">{languages[language]}</span>
-                  <i className={`fa-solid fa-chevron-down text-[10px] transition-transform ${languageOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                </button>
-                {languageOpen && (
-                  <div id={languagesId} className="mx-2 mb-2 space-y-0.5 rounded-xl border border-indigo-200/50 bg-indigo-50/55 p-1 dark:border-indigo-300/15 dark:bg-[#161e38]/75"
-                    onKeyDown={event => {
-                      const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
-                      const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-                      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                        event.preventDefault();
-                        buttons[(index + (event.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length]?.focus();
-                      }
-                      if (event.key === 'Escape') {
-                        event.stopPropagation();
-                        setLanguageOpen(false);
-                        event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('button')?.focus();
-                      }
-                    }}>
-                    {(Object.keys(languages) as Language[]).map(code => (
-                      <button key={code} type="button" aria-pressed={language === code}
-                        onClick={() => { onLanguageChange(code); setLanguageOpen(false); }}
-                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] transition-colors ${language === code
-                          ? 'bg-gradient-to-r from-indigo-100 to-violet-100/70 font-semibold text-indigo-800 dark:from-indigo-400/20 dark:to-violet-400/10 dark:text-violet-200'
-                          : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-white/5'}`}>
-                        <span>{languages[code]}</span>
-                        {language === code && <i className="fa-solid fa-check text-[10px]" aria-hidden="true" />}
-                      </button>
-                    ))}
-                  </div>
-                )}
+              <button ref={languageButton} type="button" className={row} aria-expanded={languageOpen} popoverTarget={languagesId}>
+                <i className="fa-solid fa-globe w-4" aria-hidden="true" />
+                <span className="flex-1">{languageLabel}</span>
+                <span className="text-slate-600 dark:text-slate-300">{languages[language]}</span>
+                <i className={`fa-solid fa-chevron-down text-[10px] transition-transform ${languageOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              </button>
+              <div ref={languageList} id={languagesId} popover="auto" role="group" aria-label={languageLabel}
+                onBeforeToggle={event => { if (event.newState === 'open') placeLanguages(event.currentTarget); }}
+                onToggle={event => {
+                  const open = event.newState === 'open';
+                  setLanguageOpen(open);
+                  if (open) event.currentTarget.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+                }}
+                className="fixed inset-auto m-0 w-44 rounded-xl border border-indigo-200/80 bg-white p-1 text-slate-800 shadow-[0_12px_32px_rgba(49,46,129,0.22)] dark:border-transparent dark:bg-[#2f3b6e] dark:shadow-[0_14px_36px_rgba(2,6,23,0.7)]"
+                onKeyDown={event => {
+                  const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button'));
+                  const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+                  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault();
+                    buttons[(index + (event.key === 'ArrowDown' ? 1 : buttons.length - 1)) % buttons.length]?.focus();
+                  }
+                  if (event.key === 'Escape') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeLanguages();
+                  }
+                }}>
+                {(Object.keys(languages) as Language[]).map(code => (
+                  <button key={code} type="button" aria-pressed={language === code}
+                    onClick={() => { onLanguageChange(code); closeLanguages(); }}
+                    className={`flex h-[38px] w-full items-center justify-between rounded-lg px-3 text-left text-[13px] transition-colors ${language === code
+                      ? 'bg-indigo-50 font-semibold text-indigo-800 dark:bg-indigo-400/15 dark:text-violet-200'
+                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5'}`}>
+                    <span>{languages[code]}</span>
+                    {language === code && <i className="fa-solid fa-check text-[10px]" aria-hidden="true" />}
+                  </button>
+                ))}
               </div>
               <button type="button" className={row} onClick={toggleTheme}>
                 <i className={`fa-solid w-4 ${isDarkMode ? 'fa-moon' : 'fa-sun'}`} aria-hidden="true" />

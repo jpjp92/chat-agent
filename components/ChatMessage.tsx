@@ -155,11 +155,12 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
             })()
           )}
 
+          {/* 내 질문 — 배경도 연보라라 색을 한 단계 띄우고 선·그림자는 없앤다(그림자는 바깥 overflow-hidden 에 잘려 아래가 끊겨 보였다, DEV_261225 §4) */}
           {/* break-all 을 두지 않는다 — 카드(논문·약·장소)가 물려받아 영어 단어가 넘치지 않아도 중간에서 갈렸다. 넘칠 때만 끊는 overflowWrap 으로 충분(DEV_261219 §6) */}
           <div 
             {...userInteractionProps}
             className={`relative transition-all duration-300 cursor-default ${isUser
-            ? 'overflow-hidden px-4 sm:px-5 py-3 rounded-[24px] bg-[#e5eaf9] dark:bg-indigo-500/20 dark:border dark:border-indigo-500/30 text-slate-800 dark:text-indigo-100 shadow-sm w-fit max-w-full ml-auto'
+            ? 'overflow-hidden px-4 sm:px-5 py-3 rounded-[24px] bg-[#d3daff] dark:bg-[#2b3a78] text-indigo-950 dark:text-indigo-50 w-fit max-w-full ml-auto'
             : 'px-1 py-1 text-slate-800 dark:text-[#e3e3e3] w-full'
             }`} style={{ overflowWrap: 'anywhere', touchAction: isUser ? 'pan-y' : 'auto', WebkitTouchCallout: isUser ? 'none' : 'default' }}>
             <div className="font-normal leading-relaxed w-full">

@@ -169,6 +169,7 @@ export default function CardPreview() {
             <main className="px-4 sm:px-10 lg:px-20">
                 <div className="max-w-3xl w-full mx-auto">
                     <div data-preview-chat className="flex min-h-0 flex-col pt-4">
+                        {s.body === 'cut' && ['광합성 알려줘', '광합성의 명반응과 암반응이 어떻게 이어지는지 단계별로 자세히 설명해줘'].map((q, i) => <ChatMessage key={q} message={{ id: `preview-q${i}`, role: Role.USER, content: q, timestamp: 0 }} language={s.lang} />)}
                         <ChatMessage key={message.id} message={message} language={s.lang} />
                     </div>
                 </div>
