@@ -53,7 +53,7 @@ const GoogleIdButton: React.FC<Props> = ({ onCredential, onUnavailable, language
                     // 다크에서도 흰 단색(outline) — filled_black 은 반투명 회색이라 카카오 노랑 옆에서 흐려 보인다.
                     theme: 'outline',
                     // `large` 는 로그인한 적이 있으면 이름·이메일·사진이 든 두 줄 버튼으로 바뀐다. `medium`(32px·14px) 이하는 그렇지 않다.
-                    // 🔴 CSS 로 키우지 않는다 — iframe 이라 흐려지는 순간 확대가 두 번 걸려 버튼이 커지고 잘렸다(DEV_261225 §11). 크기는 카카오 버튼이 맞춘다
+                    // 🔴 CSS 로 키우지 않는다 — iframe 이라 번지거나 어긋날 수 있다. 크기는 카카오 버튼이 맞춘다
                     size: 'medium',
                     shape: 'pill',
                     text: 'continue_with',
@@ -77,7 +77,7 @@ const GoogleIdButton: React.FC<Props> = ({ onCredential, onUnavailable, language
         <div className="relative w-full h-8">
             {!ready && (
                 // 빈 알약이면 버튼이 아닌 것처럼 보였다 — GIS 버튼과 같은 로고·문구를 먼저 보인다(누를 수 없으니 흐리게)
-                <div aria-hidden className="absolute inset-x-0 top-0 mx-auto h-8 max-w-[400px] rounded-full bg-white border border-slate-200 dark:border-white/10 flex items-center justify-center gap-2.5 text-sm font-medium text-[#3c4043]">
+                <div aria-hidden className="absolute z-10 inset-x-0 top-0 mx-auto h-8 max-w-[400px] rounded-full bg-white border border-slate-200 dark:border-white/10 flex items-center justify-center gap-2.5 text-sm font-medium text-[#3c4043]">
                     <svg viewBox="0 0 48 48" className="w-[18px] h-[18px] opacity-60">
                         <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/>
                         <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/>
@@ -91,12 +91,12 @@ const GoogleIdButton: React.FC<Props> = ({ onCredential, onUnavailable, language
                 브라우저가 iframe 바탕을 불투명 흰색으로 칠해 알약 버튼 둘레에 흰 사각형이 생겼다(12-22).
                 높이 고정(32px) + 알약 모양으로 자르기 — GIS 는 임시 버튼을 진짜 iframe 으로 바꿔 끼운다. 그 틈에 iframe 이 네모로
                 칠해지거나 버튼이 둘로 쌓여 카카오 버튼을 밀었다(12-25). 바깥 2px 는 키보드 포커스 테두리 자리 */}
-            <div
-                className={`[color-scheme:light] [clip-path:inset(-2px_round_20px)] relative w-full max-w-[400px] mx-auto h-8 transition-opacity duration-200 ${!ready ? 'opacity-0' : disabled ? 'opacity-60' : 'opacity-100'} ${disabled ? 'pointer-events-none' : ''}`}
-                aria-busy={disabled}
-            >
+            <div className="[color-scheme:light] [clip-path:inset(-2px_round_20px)] relative w-full max-w-[400px] mx-auto h-8" aria-busy={disabled}>
                 <div ref={box} className="absolute inset-x-0 top-0 flex flex-col items-center" />
             </div>
+            {/* 🔴 흐리게 하기·나타나기를 버튼을 감싼 요소의 opacity 로 하지 않는다 — 다른 사이트의 iframe 이라 그 순간 브라우저가 따로 떼어 그리고,
+                사용자 PC 에서 1.25배로 커지며 잘렸다(DEV_261225 §11). 창 바탕색을 위에 덮는다(클릭도 여기서 막힌다) */}
+            {disabled && ready && <div aria-hidden className="absolute z-10 -inset-0.5 bg-white/40 dark:bg-slate-900/40" />}
         </div>
     );
 };

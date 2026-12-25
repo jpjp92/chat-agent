@@ -45,7 +45,9 @@ const gisBtn = fs.readFileSync('components/GoogleIdButton.tsx', 'utf8');
 check('🔴 계정 정보가 든 버튼이 나오지 않는 크기(medium)', /size: 'medium'/.test(gisBtn) && !/size: 'large'/.test(gisBtn));
 const modalSrc = fs.readFileSync('components/AuthModal.tsx', 'utf8');
 check('Google·카카오 높이·글자 크기 같음(GIS medium 32px·14px)', (modalSrc.match(/\bh-8 rounded-full[^"]*\btext-sm\b/g) ?? []).length === 2);
-check('🔴 Google iframe 을 CSS 로 키우지 않는다(흐려질 때 두 번 확대돼 잘렸다)', !/scale\(|SCALE|\bscale-|\bzoom\b/.test(gisBtn));
+check('🔴 Google iframe 을 CSS 로 키우지 않는다', !/scale\(|SCALE|\bscale-|\bzoom\b/.test(gisBtn));
+const gisWrap = gisBtn.match(/<div className="([^"]*)" aria-busy=\{disabled\}>\s*<div ref=\{box\} className="([^"]*)"/);
+check('🔴 iframe 을 감싼 요소에 opacity·transition 없음 — 누르는 순간 커지고 잘렸다. 흐리기는 위에 덮어서', !!gisWrap && !/opacity|transition|filter|transform/.test(gisWrap[1] + gisWrap[2]) && /disabled && ready && <div aria-hidden/.test(gisBtn));
 const appSrc = fs.readFileSync('App.tsx', 'utf8');
 check('🔴 기본 프로필 그림을 외부에서 받지 않는다(로그인 전 앱 아이콘, 사진 없으면 이름 첫 글자)', !/ui-avatars|unsplash/.test(appSrc) && /avatarUrl: '\/icon-192-maskable\.png'/.test(appSrc)
     && /OLD_DEFAULT_AVATAR\.test\(user\.avatar_url\) \? user\.avatar_url : ''/.test(hook) && /if \(!src \|\| failedSrc === src\)/.test(accountMenu));

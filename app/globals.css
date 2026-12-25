@@ -200,7 +200,8 @@ html {
 }
 
 .modal-backdrop-in { animation: modalBackdropIn 200ms ease-out both; }
-.modal-panel-in    { animation: modalPanelIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* backwards — 끝난 뒤에도 붙어 있으면(both) 안에 든 Google 버튼 iframe 이 계속 따로 그려진다 */
+.modal-panel-in    { animation: modalPanelIn 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
   .modal-backdrop-in,
