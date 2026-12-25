@@ -148,5 +148,9 @@ const limits = fs.readFileSync('lib/limits.ts', 'utf8');
 check('lib/limits.ts 에 하루 횟수 상수 없음', !/LIMIT\s*=\s*\d+/.test(limits));
 check('refund_chat_quota 는 service_role 만', /revoke execute on function public\.refund_chat_quota\(uuid, text\) from public, anon, authenticated;/.test(sql) && /grant execute on function public\.refund_chat_quota\(uuid, text\) to service_role;/.test(sql));
 
+const dash = fs.readFileSync('docs/guide/db/admin-dashboard.sql', 'utf8').replace(/--[^\n]*/g, '');
+check('🔴 대시보드용 뷰 — 이메일·이름·대화·파일 이름을 읽지 않고, 권한을 회수한다', !/auth\.users|email|display_name|\bcontent\b|\btitle\b|o\.name|attachment_/.test(dash)
+    && (dash.match(/create or replace view admin\.\w+/g) || []).length === 4 && /revoke all on all tables in schema admin from public, anon, authenticated;/.test(dash));
+
 console.log(`\n${fail ? '❌' : '✅'} 실패 ${fail}`);
 process.exit(fail ? 1 : 0);
