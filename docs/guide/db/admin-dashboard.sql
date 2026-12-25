@@ -112,7 +112,9 @@ select u.day, p.plan, u.kind,
 
 
 -- ── 저장 용량 ───────────────────────────────────────────────────────────────
--- 표의 items 는 통계 어림값이다(정확한 행 수를 세려면 표를 다 읽어야 한다).
+-- 표의 items 는 통계 어림값이다(정확한 행 수를 세려면 표를 다 읽어야 한다). 작은 표는 수십 행 어긋날 수 있다(url_cache 실제 65 · 통계 42).
+-- 맞추려면 `analyze public.<표>;` — 데이터는 바뀌지 않는다. 크기(bytes)는 정확하다. pg_class.reltuples 는 쓰지 않는다 —
+-- 작은 표는 분석 전이라 -1 로 남아 있다(12-25 운영에서 url_cache 65행이 0 으로 보였다).
 create or replace view admin.storage_overview as
 with sizes as (
   select 1 as ord, 'database' as area, 'total' as name, null::bigint as items, pg_database_size(current_database()) as bytes
@@ -121,8 +123,9 @@ with sizes as (
   union all
   select 3, 'bucket', o.bucket_id, count(*), coalesce(sum((o.metadata ->> 'size')::bigint), 0)::bigint from storage.objects o group by o.bucket_id
   union all
-  select 4, 'table', c.relname::text, greatest(c.reltuples, 0)::bigint, pg_total_relation_size(c.oid)
-    from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+  select 4, 'table', c.relname::text, st.n_live_tup, pg_total_relation_size(c.oid)
+    from pg_class c left join pg_stat_all_tables st on st.relid = c.oid
+   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
 )
 select area, name, items, bytes, pg_size_pretty(bytes) as size from sizes order by ord, bytes desc;
 
