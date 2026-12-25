@@ -102,11 +102,23 @@ export const uploadToStorage = async (file: { fileName: string; data: string; mi
 /**
  * 세션 관리
  */
+const RETRY_DELAY_MS = 600;
+/**
+ * 읽기 요청 — 연결 실패·서버 오류(5xx)면 한 번만 다시. 서버와 DB 의 연결이 한순간 끊기면 목록이 빈 채로 남아
+ * 대화가 사라진 것처럼 보였다(12-25). 4xx 는 다시 해도 같고, 쓰기 요청은 두 번 실행될 수 있어 쓰지 않는다.
+ */
+const authedRead = async (url: string): Promise<Response> => {
+  const first = await authedFetch(url).catch(() => null);
+  if (first && first.status < 500) return first;
+  await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
+  return authedFetch(url);
+};
+
 // user_id 는 더 이상 보내지 않는다 — 서버가 Bearer 토큰의 auth.uid() 로 스코프한다.
 export const fetchSessions = async (offset = 0, limit = 30) => {
   let response: Response;
   try {
-    response = await authedFetch(`/api/sessions?offset=${offset}&limit=${limit}`);
+    response = await authedRead(`/api/sessions?offset=${offset}&limit=${limit}`);
   } catch (networkErr: any) {
     throw new Error(`Sessions network error: ${networkErr?.message ?? 'fetch failed'}`);
   }
@@ -127,7 +139,7 @@ export const createSession = async (title?: string) => {
 
 /** 대화 하나(세션 행 + 메시지). `status` 404·400 = 없거나 남의 것·형식 오류 — 대화 주소 딥링크가 가른다. */
 export const fetchSessionMessages = async (sessionId: string) => {
-  const response = await authedFetch(`/api/sessions?session_id=${encodeURIComponent(sessionId)}`);
+  const response = await authedRead(`/api/sessions?session_id=${encodeURIComponent(sessionId)}`);
   const body = await response.json().catch(() => ({}));
   return { ...body, status: response.status };
 };

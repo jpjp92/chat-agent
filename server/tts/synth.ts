@@ -1,5 +1,6 @@
 import 'server-only';
-import { GoogleGenAI } from '@google/genai';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { geminiClient } from '../gemini-client';
 import { API_KEYS, getNextApiKey, markKeyRateLimited, markKeyDailyExhausted, isDailyQuotaError } from '../config';
 import { SERVER_MODELS } from '../models';
 import { isRateLimitError } from '../rate-limit-error';
@@ -62,7 +63,7 @@ const FAST_HANDOFF: Attempts = { maxAttempts: 2, firstByteTimeoutMs: 6_000 };
  * 2.5 TTS 는 stream 으로 불러도 한 덩어리로 온다(§4-1 ①) — 3.1 부터 실제로 스트리밍된다.
  */
 async function* geminiOnce(model: string, text: string, apiKey: string, signal: AbortSignal): AsyncGenerator<Uint8Array> {
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = geminiClient(apiKey, 'tts');
     const stream = await ai.models.generateContentStream({
         model,
         contents: [{ parts: [{ text }] }],
@@ -198,13 +199,15 @@ export async function synthesizeSpeechStream(text: string, signal: AbortSignal):
     const order = (): TtsProvider[] =>
         firstProvider && firstProvider !== providers[0] ? [firstProvider, ...providers.filter(p => p !== firstProvider)] : providers;
 
+    // 뒤 조각은 응답이 읽힐 때(요청 문맥 밖) 시작한다 — 사용량이 이 요청에 세어지게 문맥을 붙잡아 둔다
+    const inRequest = AsyncLocalStorage.snapshot();
     const buffers: ChunkBuffer[] = [];
     const launch = (i: number) => {
         if (i < pieces.length && !buffers[i]) {
-            buffers[i] = new ChunkBuffer(synthWithFallback(pieces[i], order(), controller.signal, p => {
+            buffers[i] = inRequest(() => new ChunkBuffer(synthWithFallback(pieces[i], order(), controller.signal, p => {
                 if (i === 0) firstProvider = p;
                 else if (firstProvider && p !== firstProvider) console.warn(`[speech] chunk ${i + 1}/${pieces.length} read by ${p} (voice change)`);
-            }));
+            })));
         }
     };
     for (let i = 0; i <= PREFETCH; i++) launch(i);

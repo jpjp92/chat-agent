@@ -3,7 +3,8 @@ import { z } from "zod";
 import { INTERNAL_LLM_TAG } from './internal-llm';
 import { resolveImprints } from './drug-imprint';
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
-import { GoogleGenAI } from "@google/genai";
+import { geminiClient } from "../gemini-client";
+import { trackUsage } from "../model-usage";
 import { HumanMessage } from "@langchain/core/messages";
 import {
     API_KEYS,
@@ -89,7 +90,7 @@ async function searchDrugViaGoogleSearch(drugName: string, prompt: string = REFE
         attemptedKeys.add(apiKey);
 
         try {
-            const genai = new GoogleGenAI({ apiKey });
+            const genai = geminiClient(apiKey, 'drug_search');
             const model = searchModelFor(DRUG_SEARCH_MODEL, isPaidKey(apiKey));
             const response = await genai.models.generateContent({
                 model,
@@ -226,7 +227,7 @@ async function extractImprintViaVision(imageUrl: string, side: 'front' | 'back' 
         });
 
         // 내부 호출 — 이 출력이 사용자 스트림으로 새면 GPT 답이 통째로 버려진다(internal-llm.ts).
-        const response = await model.invoke([message], { tags: [INTERNAL_LLM_TAG] });
+        const response = await trackUsage({ provider: 'gemini', model: ROLE_MODEL, purpose: 'drug_image', paid: isPaidKey(apiKey) }, () => model.invoke([message], { tags: [INTERNAL_LLM_TAG] }));
         const text = typeof response.content === "string" ? response.content.trim() : "";
 
         // "없음"(각인 없음)·"마크"(로고/애매한 기호)는 override하지 않고 DB placeholder 유지.

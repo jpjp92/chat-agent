@@ -9,7 +9,8 @@
  *  · 빠진 정보는 모델이 `lookup` 이름만 내고 "…도 찾아볼까요?" 는 서버가 붙인다(composeWeatherAnswer).
  *  · 짧게: 수치는 카드·템플릿이 이미 보여 준다. 자세한 분석은 다음 턴(카드가 떠 있으면 후속 규칙이 카드 데이터로 답한다).
  */
-import { GoogleGenAI, Type } from '@google/genai';
+import { Type } from '@google/genai';
+import { geminiClient } from '../gemini-client';
 import { getRoleApiKey, markKeyRateLimited } from '../config';
 import { ROLE_MODEL, roleGenConfig } from '../models';
 import { buildWeatherAnswerPrompt, composeWeatherAnswer } from './weather-answer-prompt';
@@ -23,7 +24,7 @@ export async function weatherQuickAnswer(question: string, cards: any[], lang: W
     if (!apiKey || !question.trim()) return '';
     const startedAt = Date.now();
     try {
-        const ai = new GoogleGenAI({ apiKey });
+        const ai = geminiClient(apiKey, 'weather');
         const res = await ai.models.generateContent({
             model: ROLE_MODEL,
             contents: [{ role: 'user', parts: [{ text: buildWeatherAnswerPrompt(question, cards, lang, today) }] }],

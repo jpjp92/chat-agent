@@ -1,7 +1,8 @@
 import { AgentStateType } from "../state";
 import { type LangName, pickByLang } from "../lang";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
-import { getNextApiKey, getRoleApiKey, markKeyInvalid, API_KEYS } from "../../config";
+import { getNextApiKey, getRoleApiKey, markKeyInvalid, isPaidKey, API_KEYS } from "../../config";
+import { trackUsage } from "../../model-usage";
 import { ROLE_MODEL, usesThinkingLevel, lowestThinkingLevel, supportsThinkingLevel } from "../../models";
 import { identifyPillTool, searchWebTool } from "../tools";
 import { searchDrugInfoTool } from "../drug-info-tool";
@@ -423,7 +424,8 @@ export const runLangChainPath = async (args: {
             ];
 
             // 행 방지: fetch 끊김/혼잡 시 ~5분 매달림 대신 25s에 abort. DEV_260627 §3.
-            const response = await llmWithTools.invoke(messages, { signal: withTurnAbort(AbortSignal.timeout(LC_CALL_TIMEOUT_MS)) });
+            const response = await trackUsage({ provider: 'gemini', model: pathModel, purpose: 'tool_path', paid: isPaidKey(lcApiKey) }, () =>
+                llmWithTools.invoke(messages, { signal: withTurnAbort(AbortSignal.timeout(LC_CALL_TIMEOUT_MS)) }));
 
             // 기간은 모델이 아니라 라우터 판정이 정한다. 최신 동향이면 주제가 정해진 지금 웹 확인도 시작한다(PubMed 와 동시에)
             const paperCall = (response as any)?.tool_calls?.find((c: any) => c.name === 'search_papers' || c.name === 'search_arxiv');

@@ -1,5 +1,5 @@
 import { tool } from "@langchain/core/tools";
-import { GoogleGenAI } from "@google/genai";
+import { geminiClient } from "../gemini-client";
 import { z } from "zod";
 import { getRoleApiKey, markKeyRateLimited } from "../config";
 import { ROLE_MODEL, roleGenConfig } from "../models";
@@ -136,7 +136,7 @@ async function interpretLawQuery(input: LawToolInput): Promise<LawQueryPlan> {
     if (!apiKey) return fallback;
 
     try {
-        const ai = new GoogleGenAI({ apiKey });
+        const ai = geminiClient(apiKey, 'law');
         const response = await ai.models.generateContent({
             model: ROLE_MODEL,
             contents: [{

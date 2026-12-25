@@ -5,7 +5,7 @@
  * weather-extra.ts·pill-web-search.ts 와 같은 규칙. **논문 조회와 동시에** 돌려 기다림을 줄인다.
  * 실패·시간 초과는 null — 논문만으로 답하고 확인하지 못했다고 밝힌다.
  */
-import { GoogleGenAI } from '@google/genai';
+import { geminiClient } from '../gemini-client';
 import { getNextApiKey, isPaidKey } from '../config';
 import { modelCaps, roleGenConfig, searchModelFor } from '../models';
 import { withTurnAbort } from '../turn-abort';
@@ -28,7 +28,7 @@ export async function trendWebSearch(args: { topic: string; question: string; mo
     const model = searchModelFor(args.model, isPaidKey(apiKey));
     if (!modelCaps(model).groundingReliable) return null;
     try {
-        const res = await new GoogleGenAI({ apiKey }).models.generateContent({
+        const res = await geminiClient(apiKey, 'trend_search').models.generateContent({
             model,
             contents: [{ role: 'user', parts: [{ text: buildPrompt(args.topic, args.question, args.today) }] }],
             config: { tools: [{ googleSearch: {} }], maxOutputTokens: 4096, abortSignal: withTurnAbort(AbortSignal.timeout(TREND_WEB_TIMEOUT_MS)), ...roleGenConfig(model) },

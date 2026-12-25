@@ -65,10 +65,10 @@ const ALL_CHAT_MODEL_OPTIONS: ReadonlyArray<{
     label: 'Gemini Helium',
     // 설명은 시기("최신")가 아니라 특징 — 새 모델이 나와도 틀리지 않게(12-23 앱 경로 실측: 일반 턴 가장 빠름·최신성 4/4)
     description: {
-      ko: '빠르고 최신 정보에 강한 Gemini',
-      en: 'Fast Gemini, strong on current info',
-      es: 'Gemini rápido, fuerte en información actual',
-      fr: "Gemini rapide, fort sur l'actualité",
+      ko: '빠른 응답 · 최신 정보',
+      en: 'Fast replies · Current info',
+      es: 'Respuestas rápidas · Info actual',
+      fr: 'Réponses rapides · Actualité',
     },
   },
   {
@@ -76,10 +76,10 @@ const ALL_CHAT_MODEL_OPTIONS: ReadonlyArray<{
     section: 'gemini',
     label: 'Gemini 3.8 Flash',
     description: {
-      ko: '안정적인 Gemini Flash',
-      en: 'Stable Gemini Flash',
-      es: 'Gemini Flash estable',
-      fr: 'Gemini Flash stable',
+      ko: '안정적인 범용 모델',
+      en: 'Stable all-round model',
+      es: 'Modelo general estable',
+      fr: 'Modèle polyvalent stable',
     },
   },
   {
@@ -87,10 +87,10 @@ const ALL_CHAT_MODEL_OPTIONS: ReadonlyArray<{
     section: 'openai',
     label: 'GPT-6 luna',
     description: {
-      ko: '가볍고 빠른 기본 모델',
-      en: 'Light, fast default',
-      es: 'Modelo predeterminado ligero y rápido',
-      fr: 'Modèle par défaut léger et rapide',
+      ko: '빠르고 가벼운 기본 모델',
+      en: 'Fast, light default',
+      es: 'Predeterminado, rápido y ligero',
+      fr: 'Par défaut, rapide et léger',
     },
   },
   {
@@ -98,10 +98,10 @@ const ALL_CHAT_MODEL_OPTIONS: ReadonlyArray<{
     section: 'openai',
     label: 'GPT-5.6 luna',
     description: {
-      ko: '균형 잡힌 OpenAI 모델',
-      en: 'Balanced OpenAI model',
-      es: 'Modelo OpenAI equilibrado',
-      fr: 'Modèle OpenAI équilibré',
+      ko: '균형 잡힌 범용 모델',
+      en: 'Balanced all-round model',
+      es: 'Modelo general equilibrado',
+      fr: 'Modèle polyvalent équilibré',
     },
   },
   {

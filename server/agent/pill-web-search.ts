@@ -6,7 +6,7 @@
  * (GPT 면 web_search, Gemini 면 grounding). 무료 키·검색 못 믿는 모델이면 null → 호출부가 DDG 로 한 번 더 시도.
  * 지연: 폴백이 필요한 경우에만 모델 호출 1회가 붙는다.
  */
-import { GoogleGenAI } from '@google/genai';
+import { geminiClient } from '../gemini-client';
 import { HumanMessage } from '@langchain/core/messages';
 import { getNextApiKey, isPaidKey, markKeyRateLimited } from '../config';
 import { modelCaps, roleGenConfig } from '../models';
@@ -52,7 +52,7 @@ export async function pillWebSearch(query: string, model: string): Promise<{ can
     try {
         if (isOpenAIChatModel(model)) {
             const r = await generateOpenAIChat({
-                model, messages: [new HumanMessage(buildPrompt(query))], instructions: 'You identify pills from imprint search results only.',
+                usagePurpose: 'pill_search', model, messages: [new HumanMessage(buildPrompt(query))], instructions: 'You identify pills from imprint search results only.',
                 useWebSearch: true, webSearchDomains: PILL_DOMAINS, maxOutputTokens: 4096, timeoutMs: PILL_WEB_TIMEOUT_MS,
             });
             return format(r.text, r.sources);
@@ -65,7 +65,7 @@ export async function pillWebSearch(query: string, model: string): Promise<{ can
             return null;
         }
         try {
-            const res = await new GoogleGenAI({ apiKey }).models.generateContent({
+            const res = await geminiClient(apiKey, 'pill_search').models.generateContent({
                 model,
                 contents: [{ role: 'user', parts: [{ text: buildPrompt(query) }] }],
                 config: { tools: [{ googleSearch: {} }], maxOutputTokens: 4096, abortSignal: AbortSignal.timeout(PILL_WEB_TIMEOUT_MS), ...roleGenConfig(model) },
