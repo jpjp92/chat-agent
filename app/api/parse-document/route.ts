@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { requireProfile } from '../../../lib/supabase/route';
 
 /**
@@ -109,10 +109,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Storage download failed' }, { status: 502 });
     }
 
-    // 주의: 보안: 라우트에서 service-role `remove()`를 호출하지 않는다.
-    // 무인증 앱이라 caller가 filePath의 소유자인지 검증할 수 없어, 정리용 delete가
-    // 임의 파일 삭제(IDOR/파괴) 벡터가 됨. 고아 파일 정리는 chat-docs 버킷 TTL/
-    // 스케줄 정리로 위임(계획서 P3 백로그). 근본 해결은 앱 전역 인증 + 유저별 prefix.
+    // 글자를 뽑으려고 올린 임시본이다 — 대화에 붙는 파일은 보낼 때 따로 올라가므로, 남기면 어느 대화 것도 아닌 파일이 된다.
+    // 사용자 권한(RLS)으로 지워 남의 파일은 지울 수 없다
+    after(async () => {
+      const { error: removeError } = await db.storage.from(STORAGE_BUCKET).remove([filePath]);
+      if (removeError) console.warn('[parse-document] temp file left behind:', removeError.name);
+    });
     const buffer = Buffer.from(await data.arrayBuffer());
     const result = await parseBuffer(buffer);
     return buildResponse(result);

@@ -80,4 +80,5 @@ const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const lc = src('../server/agent/nodes/langchain-path.ts'), gen = src('../server/agent/nodes/generator.ts');
 eq('Gemini: 논문 조회와 함께 웹 확인을 시작하고 종합 때 받는다', [/args\.trendWeb\.pending \?\?= trendWebSearch/.test(lc), /await args\.trendWeb\.pending/.test(lc)], [true, true]);
 eq('GPT: 최근 논문 + 종합 단계 웹 검색', /trendTurn && searchTool\s*\n\s*\? \{ \.\.\.searchTool, followupWebSearch: true, execute: .*withRecencyArg\(a, true\)/.test(gen), true);
+eq('🔴 GPT 동향도 정정된 논문의 옛 초록을 뺀다(웹을 볼 수 있는 턴)', /followupWebSearch: true, execute: async .*withoutCorrectedAbstracts\(await searchTool\.execute\(withRecencyArg\(a, true\)\)\)/.test(gen), true);
 console.log(fail ? `\n❌ 실패 ${fail}` : '\n✅ 전부 통과'); process.exit(fail ? 1 : 0);

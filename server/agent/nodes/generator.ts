@@ -239,9 +239,10 @@ export const createGeneratorNode = (
             if (useWebSearch) await emitStatus('searching');
             // 논문 카드 + 명시 검색 요청이면 종합 단계에 웹 검색을 붙인다(판정은 레지스트리에).
             const searchTool = withExplicitSearchFollowup(localFunctionTool, latestUserText);
-            // 최신 동향은 최근 논문만, 종합 단계에 웹 검색을 늘 붙인다(강제는 못 한다 — chat.ts 의 followup 주석)
+            // 최신 동향은 최근 논문만, 종합 단계에 웹 검색을 늘 붙인다(강제는 못 한다 — chat.ts 의 followup 주석).
+            // 웹을 볼 수 있으니 정정된 논문의 초록은 여기서도 뺀다. Gemini 동향은 종합 때 웹을 다시 볼 수 없어 초록을 남긴다
             const functionTool = trendTurn && searchTool
-                ? { ...searchTool, followupWebSearch: true, execute: (a: Record<string, unknown>) => searchTool.execute(withRecencyArg(a, true)) }
+                ? { ...searchTool, followupWebSearch: true, execute: async (a: Record<string, unknown>) => withoutCorrectedAbstracts(await searchTool.execute(withRecencyArg(a, true))) }
                 : searchTool?.name === 'search_papers'
                     ? { ...searchTool, execute: async (a: Record<string, unknown>) => {
                         const out = await searchTool.execute(withQuestionArg(a, latestUserText));

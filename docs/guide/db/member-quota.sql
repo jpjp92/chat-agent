@@ -11,7 +11,7 @@
 --   §4 consume_chat_quota   — 확인·차감을 한 문장으로(원자적 조건부 upsert). admin 은 세지 않는다
 --   §5 refund_chat_quota    — 서버 오류로 답을 못 받은 턴 되돌리기. **service_role 만** 부른다(사용자가 직접 불러 한도를 되돌리지 못하게)
 --   §6 get_chat_quota       — 오늘 남은 횟수(계정 메뉴)
---   §7 consume_aux_quota    — 보조 라우트 한도를 회원에게도(등급별, plan_limits 의 fetch_url·drug_image·showtimes)
+--   §7 consume_aux_quota    — 보조 라우트 한도를 회원에게도(등급별, plan_limits 의 fetch_url·drug_image·showtimes·title)
 --
 -- 위협 모델은 tts-quota.sql·aux-quota.sql 과 같다: 테이블은 RLS on·정책 없음, 함수는 security definer·search_path 비움,
 --   종류는 화이트리스트, 판정에 쓰는 is_guest·plan 은 사용자가 못 쓰는 컬럼.
@@ -34,11 +34,15 @@ grant update (display_name, avatar_url) on public.profiles to authenticated;
 -- ── §2. 한도 값 ─────────────────────────────────────────────────────────────
 create table if not exists public.plan_limits (
   plan text not null check (plan in ('free', 'pro', 'admin')),
-  kind text not null check (kind in ('chat_gpt', 'chat_gemini', 'fetch_url', 'drug_image', 'showtimes')),
+  kind text not null check (kind in ('chat_gpt', 'chat_gemini', 'fetch_url', 'drug_image', 'showtimes', 'title')),
   daily_limit integer check (daily_limit is null or daily_limit >= 0),  -- null = 무제한
   updated_at timestamptz not null default now(),
   primary key (plan, kind)
 );
+-- 12-25 'title'(대화 제목 생성) 추가 — 이미 있는 표에도
+alter table public.plan_limits drop constraint if exists plan_limits_kind_check;
+alter table public.plan_limits add constraint plan_limits_kind_check
+  check (kind in ('chat_gpt', 'chat_gemini', 'fetch_url', 'drug_image', 'showtimes', 'title'));
 alter table public.plan_limits enable row level security;
 revoke all on public.plan_limits from anon, authenticated;
 -- 값 넣기(저장소 밖 SQL): insert into public.plan_limits (plan, kind, daily_limit) values ('free','chat_gpt', <n>), …
@@ -183,14 +187,14 @@ begin
   if uid is null then
     return jsonb_build_object('allowed', false, 'reason', 'unauthenticated');
   end if;
-  if p_kind is null or p_kind not in ('fetch_url', 'drug_image', 'showtimes') then
+  if p_kind is null or p_kind not in ('fetch_url', 'drug_image', 'showtimes', 'title') then
     return jsonb_build_object('allowed', false, 'reason', 'invalid');
   end if;
 
   select coalesce(p.is_guest, true), p.plan into guest, user_plan from public.profiles p where p.id = uid;
   if guest is null or guest then
     -- 🔧 게스트 하루 한도(캐시 미스 호출 수) — aux-quota.sql 과 같은 값
-    daily_limit := case p_kind when 'fetch_url' then 20 when 'drug_image' then 60 when 'showtimes' then 20 end;
+    daily_limit := case p_kind when 'fetch_url' then 20 when 'drug_image' then 60 when 'showtimes' then 20 else 0 end;
   else
     if user_plan = 'admin' then
       return jsonb_build_object('allowed', true, 'reason', 'admin');
@@ -200,9 +204,10 @@ begin
     if found_limit is null or daily_limit is null then
       return jsonb_build_object('allowed', true, 'reason', 'member');
     end if;
-    if daily_limit <= 0 then
-      return jsonb_build_object('allowed', false, 'reason', 'quota', 'used', 0, 'limit', daily_limit);
-    end if;
+  end if;
+  -- 첫 호출은 아래 insert 가 조건 없이 통과시키므로 0 은 여기서 막는다
+  if daily_limit <= 0 then
+    return jsonb_build_object('allowed', false, 'reason', 'quota', 'used', 0, 'limit', daily_limit);
   end if;
 
   insert into public.aux_usage as u (user_id, day, kind, calls)

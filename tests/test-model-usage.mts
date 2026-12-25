@@ -86,6 +86,21 @@ let sent: { p_env?: string; p_rows?: Row[] } = {};
 globalThis.fetch = (async (_u: unknown, init: RequestInit) => { sent = JSON.parse(String(init.body)); return new Response(null, { status: 204 }); }) as typeof fetch;
 await saveUsage(bag);
 check('환경과 숫자만 보낸다', sent.p_env === 'preview' && sent.p_rows?.length === 1 && Object.entries(sent.p_rows[0]).every(([k, v]) => typeof v === 'number' || ['provider', 'model', 'purpose', 'key_kind', 'family'].includes(k)), sent);
+// 음성을 도중에 멈춤 — 응답이 먼저 닫혀 저장이 스트림보다 앞선다
+bag = createUsageBag('none'); sent = {};
+const stop = new AbortController();
+globalThis.fetch = (async (u: unknown, init: RequestInit) => {
+    if (String(u).includes('record_model_usage')) { sent = JSON.parse(String(init.body)); return new Response(null, { status: 204 }); }
+    return new Response(new ReadableStream({ start(c) {
+        c.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ candidates: gem.candidates })}\n\n`));
+        init.signal?.addEventListener('abort', () => setTimeout(() => c.error(Object.assign(new Error('aborted'), { name: 'AbortError' })), 20));
+    } }), { headers: { 'content-type': 'text/event-stream' } });
+}) as typeof fetch;
+const speaking = runWithUsage(bag, async () => { for await (const c of await geminiClient('paid-1', 'tts').models.generateContentStream({ model: 'tts', contents: 'x', config: { abortSignal: stop.signal } })) void c; }).catch(() => {});
+await new Promise(r => setTimeout(r, 30)); stop.abort();
+await saveUsage(bag); await speaking;
+same('🔴 음성을 멈춘 직후 저장해도 그 호출이 남는다', sent.p_rows?.map(r => pick(r, 'purpose', 'calls', 'unmetered')), [['tts', 1, 1]]);
+check('끝난 스트림은 기다리는 목록에서 빠진다', bag.inflight.size === 0);
 sent = {}; await saveUsage(createUsageBag('gpt')); check('부른 게 없으면 저장하지 않는다', !sent.p_env);
 globalThis.fetch = (async () => reply({ code: 'PGRST202', message: 'no function' }, 404)) as typeof fetch;
 const warn = console.warn; let warned = 0; console.warn = () => { warned++; };

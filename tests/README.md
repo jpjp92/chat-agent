@@ -243,7 +243,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-source-kind.mts` | 출처 성격 분류 — 점 경계 접미사·공식/2차 목록, 흉내 도메인·호스트명 아닌 제목은 기타, 개수 집계 |
 | `test-source-page-meta.mts` | Gemini 출처의 실제 주소·제목 — 제목 고르기(og·엔티티·euc-kr·차단 화면 제외), 같은 주소 한 번·동시 6개·시간 상한, `uri` 유지, 실패해도 조용히, 앱은 `done` 에서 끝나고 제목은 뒤늦게(옛 탭 호환) (DEV_261224 §16) |
 | `test-cut-off.mts` | 중간에 끊긴 답 — GPT·Gemini 종료 표시, `[turn]`, 저장(`end_state` 열이 없어도 답은 저장), 화면 배선 (DEV_261224 §20) |
-| `test-chat-title.mts` | 대화 제목 — 보내는 양 제한, 모델마다 한 번, 유료 키 하나 (DEV_261224 §23) |
+| `test-chat-title.mts` | 대화 제목 — 보내는 양 제한, 모델마다 한 번, 유료 키 하나, 하루 한도를 넘으면 질문 앞부분 (DEV_261224 §23 · DEV_261225 §21) |
 | `test-copy-text.mts` | 답 복사 글 — 카드 JSON·경유 주소 제거, 번호별 출처 목록, 코드·수식·일반 링크 유지, 카드뿐인 답은 글로 (DEV_261224 §17) |
 | `test-source-meta.mts` | 출처 미리보기 메타 — 유효 출처 필터의 번호·순서 보존/원본 불변/빈 입력/DB null 호환, `http(s)` 전용 URL 검증, Gemini 리다이렉트 도메인 보정, 제목·도메인 중복 숨김, 발췌문 HTML/공백/길이 정제 |
 | `test-research-routing.mts` | 연구 질문 목적 분류·파생 — `parseResearchGoal` 폴백, `identify→general+needs_search` 단일 매핑, `paper_source` 3분기, `resolveIntentFrom` 정상 파생 vs 가드 구분 |
@@ -256,7 +256,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-sidebar-width.mts` | 사이드바 폭 — 범위(220~440) 안 정수·저장값이 숫자가 아니면 기본값·범위 밖은 범위 안으로 |
 | `test-retry-reasons.mts` | 재시도·폴백 **실패 주입**(가짜 fetch) — 라우터 429·503·멈춤·무효 키: 키 바꿔 1회 → 규칙 분류, 제한 시간에 끊김, 사유 열거값만 · LangChain 503·429·타임아웃·끊김·INTERNAL 사유 · 400 은 재시도 없음 · OpenAI 429·5xx·끊김 재시도(최대 2회)와 끝내 실패 시 로그 코드·화면 분류, 할당량·400·401·타임아웃은 재시도 없음 · 떠돌이 rejection 0건 · 논문 종합 = 고른 모델, 실패하면 역할 모델(12-24) |
 | `test-brand-assets.mts` | manifest 아이콘 파일·크기, 공유 이미지 1200×630·용량, 기준 주소 `axvi.app`, 대화 주소 noindex(12-24) |
-| `test-trend-research.mts` | 최신 연구 동향 턴 — 어느 턴에 붙는가, 기간은 코드가 넣고 최신성 단어 제거, 논문·웹 번호 겹침 없음(Gemini 스트림·GPT), 웹 확인 실패 문안, 안 쓴 출처 제거, 본문 논문 번호 → 칩 링크(코드·수식·없는 번호 제외)(12-24) |
+| `test-trend-research.mts` | 최신 연구 동향 턴 — 어느 턴에 붙는가, 기간은 코드가 넣고 최신성 단어 제거, 논문·웹 번호 겹침 없음(Gemini 스트림·GPT), 웹 확인 실패 문안, 안 쓴 출처 제거, 본문 논문 번호 → 칩 링크(코드·수식·없는 번호 제외), GPT 동향도 정정된 논문의 초록 제외(12-24·25) |
 | `test-paper-card.mts` | 논문 카드 — 근거 등급 판정(추정 금지)·초록 결론 추출과 꼬리 보일러플레이트 제거·철회 판정(정반대 값 구분)·검색어 붕괴 방어·인용할 수 없는 논문의 분리·**멀티턴 후속 판정**(재조회 vs 카드 대화)·**카드 범위 밖 인용 마커 제거**(스트림 배선 포함)·프롬프트 계약·배선. **소스를 정규식으로** 본다 · 제목 검색(PubMed 단어별 `[ti]`·arXiv `ti:` 구절→단어 AND)·주제 결과 안전망·arXiv `titles` 두 경로·정책 `[SPECIFIC PAPERS]`(DEV_261219 §5·§7, 실측 `manual/probe-arxiv-titles.mts`) |
 | `test-stream-dispatch.mts` | **SSE 이벤트 루프** — 가짜 이벤트를 넣고 나온 프레임을 본다. 카드 8종이 각자 나가는가, **else-if 체인에서 앞 분기가 뒤를 삼키지 않는가**, law_qa 억제, sports 게이트, generator 밖 토큰 차단, 청크 경계 인용, 출처 중복 제거. 모델도 네트워크도 없다 | §9 는 **빈 카드 선전송 금지** — 카드를 먼저 보내면 `fullAiResponse` 가 채워져 생성기의 산문이 통째로 폐기된다(§6.30). §10 은 **오늘 날짜 사후 검증**([today-guard.ts](../server/agent/today-guard.ts), DEV_260928 §14) — 오검출 방어 6건이 핵심이다(정상 답변에 정정이 달라붙으면 안 된다). 🔴 날짜를 리터럴로 쓰지 않고 오늘에서 **상대**로 만든다 — 고정 날짜는 그날 하루만 맞고 이후엔 조용히 초록으로 남는다
 | `test-stop-response.mts` | **응답 중지(■)** — 턴 중지 신호(`server/turn-abort.ts`)가 감싼 요청 안에서만 호출 신호에 합쳐지는가, 중지 뒤 OpenAI 요청이 바로 끊기고 **다시 보내지 않는가**(끊긴 연결이 `fetch failed` 모양이어도 — 가드를 빼면 요청 4회로 실패), 서버·화면 배선(route·generator·langchain·요청 함수·훅·입력창·말풍선). 가짜 fetch, 네트워크 없음 | 실측은 `manual/probe-stop-response.mts`(회원 키, < $0.01) · PLAN_STOP_RESPONSE_261218 |
@@ -275,10 +275,11 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-google-id.mts` | **Google 로그인(ID 토큰)** — Google 에 해시 nonce 만, 돌아올 주소는 우리 주소, 🔴 `state` 다르면 거절·토큰은 주소에서 지움·저장값 한 번만, 취소와 실패 구분, 카카오 토큰은 안 건드림, 버튼은 iframe 없이 우리가 그림, 계정 연결·익명 로그인 없음 |
 | `test-stream-preview.mts` | **GPT 스트리밍 미리보기 출처 링크 숨김** — `([도메인](url))`·도메인 라벨 링크 제거, 덜 온 링크 보류, 조각마다 이어 붙이기만(단조), 조각 미리보기는 `streamText` 를 보낸 앱에만(옛 탭 호환) (DEV_261223 §4) |
 | `test-session-read-retry.mts` | **대화 목록·대화 열기 재시도** — 연결 실패·5xx 는 한 번 다시, 4xx·🔴 쓰기 요청은 다시 하지 않음 (DEV_261225 §16) |
-| `test-model-usage.mts` | **모델 사용량 집계** — 공급자 3종 토큰(🔴 Gemini 생각 포함)·검색 횟수, 실제 SDK 에 가짜 응답(429·스트림·중지), 동시 요청 안 섞임, 저장 실패는 로그만, 🔴 세지 않는 호출 자리 없음, SQL 칸·권한 (PLAN_MODEL_USAGE_261225) |
+| `test-model-usage.mts` | **모델 사용량 집계** — 공급자 3종 토큰(🔴 Gemini 생각 포함)·검색 횟수, 실제 SDK 에 가짜 응답(429·스트림·중지, 🔴 음성을 멈춘 직후 저장), 동시 요청 안 섞임, 저장 실패는 로그만, 🔴 세지 않는 호출 자리 없음, SQL 칸·권한 (PLAN_MODEL_USAGE_261225) |
+| `test-attachment-cleanup.mts` | **대화를 지우면 첨부도 삭제** — 실제 supabase-js 에 가짜 서버: 🔴 자기 폴더만(남의 폴더·약 사진·옛 경로·웹 링크 제외), 다른 대화가 쓰거나 확인 못 하면 남김, 칸이 없는 DB, 실패는 개수만 로그, 읽기 → 삭제 → 응답 뒤 순서, service_role 없음, 첨부 상한과 안내 문구가 저장소 한도와 같음 (DEV_261225 §22·§23) |
 | `test-ui-language.mts` | **처음 쓸 화면 언어** — 고른 언어 → 브라우저 언어 순서 → 영어, 자동으로 정한 값은 저장하지 않음 (DEV_261225 §18) |
 | `test-shared-rules.mts` | **함께 쓰는 판정** — 사용량 제한(429) 입력 표·화면 오류 분류, Google 경유 주소, 상영표 엔티티(잘못된 숫자에 예외 없음), 🔴 앱 코드에 사본이 다시 생기지 않는지 (PLAN_CODE_CLEANUP_261225) |
-| `test-member-quota.mts` | **회원 하루 한도·회원 전용** — 고른 모델의 계열, 🔴 확인 못 하면 막음(RPC 실패·값 없음 → 503, admin 만 통과), 차감된 서버 오류 턴만 되돌림(service_role), 게스트 401·한도 429, 보조 라우트 503, 로그인 뒤 `/c/<uuid>` 만 복귀(🔴 토큰 해시 보존, 그냥 홈이면 옛 주소 잊기), 공개 저장소에 한도 숫자 없음 (PLAN_MEMBERS_ONLY_261222) |
+| `test-member-quota.mts` | **회원 하루 한도·회원 전용** — 고른 모델의 계열, 🔴 확인 못 하면 막음(RPC 실패·값 없음 → 503, admin 만 통과), 차감된 서버 오류 턴만 되돌림(service_role), 게스트 401·한도 429, 보조 라우트 503(제목만 예외 — 한도 초과일 때만 막음), 로그인 뒤 `/c/<uuid>` 만 복귀(🔴 토큰 해시 보존, 그냥 홈이면 옛 주소 잊기), 공개 저장소에 한도 숫자 없음 (PLAN_MEMBERS_ONLY_261222) |
 | `test-openai-pdf.mts` | **GPT PDF 직접** — PDF part → Responses `input_file`(업로드·링크 `file_url`, 인라인 `file_data`, image_url 분기보다 먼저), 핀은 영상·오디오만, 링크 다운로드 400 만 2.5 재시도, generator 배선 (DEV_261011) |
 | `test-chat-route.mts` | **대화 주소 `/c/<uuid>`** — 경로 규칙(uuid·대문자·끝 `/`·잘린 값·`/c/abc`→bad), push/replace(같은 주소 안 쌓음·쿼리 유지·첫 메시지는 `/` 일 때만 차지), 배선(사용자 행동에서만 주소 갱신·인증 중 null 에서 안 건드림·딥링크는 첫 목록 뒤·popstate), 세션 API 400·404, `/c/[id]` noindex, 로그아웃·계정 전환은 `/` (PLAN_CHAT_URL_261221) |
 | `test-edge-color.mts` | **배경 오브·가장자리 색** — 셸 `isolate`(없으면 오브가 셸 배경 뒤로 숨음)·다크 오브 투명도·`--edge-top/bottom`·`color-scheme`·`html` 위→아래 그라데이션·`body` 배경 없음·`theme-color` 배선(PLAN_EDGE_COLOR_ORB_261221) |

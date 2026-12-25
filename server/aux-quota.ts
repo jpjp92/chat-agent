@@ -29,3 +29,13 @@ export async function consumeAuxQuota(
     }
     return NextResponse.json({ error: 'Invalid request', reason: data?.reason ?? 'denied' }, { status: 400 });
 }
+
+/**
+ * 제목 한도를 다 썼는가 — 위와 달리 **한도 초과일 때만** 막는다. 답은 이미 왔고 한 번 값이 아주 작아,
+ * 한도를 확인하지 못했다고(RPC 실패 · SQL 전 배포의 'invalid') 제목까지 버리지 않는다.
+ */
+export const titleQuotaReached = async (auth: { db: SupabaseClient }): Promise<boolean> => {
+    const { data, error } = await auth.db.rpc('consume_aux_quota', { p_kind: 'title' });
+    if (error) console.warn('[Title API] quota check failed:', error.code ?? error.message);
+    return !error && data?.reason === 'quota';
+};

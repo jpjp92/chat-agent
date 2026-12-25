@@ -128,7 +128,7 @@
     - 버킷 **비공개** + 서명 다운로드 URL(만료) — 지금은 공개 URL 을 아는 누구나 PDF·이미지·영상 접근
     - 저장 값 이관 — `chat_messages.attachment_url` 이 `getPublicUrl` 결과라 그대로 두면 과거 첨부가 깨진다
     - **삭제 연동** — 세션 삭제 시 객체가 남는다(`storage.remove` 0건). 고아 객체 정리
-    - **용량·형식 상한** — 버킷 `file_size_limit`·`allowed_mime_types` 없음(클라 100MB 검사뿐)
+    - **용량·형식 상한** — 버킷 `file_size_limit`·`allowed_mime_types` 없음(클라 50MB 검사와 요금제 상한 50MB)
     - 레거시 평면 경로(소유자 불명) 처리
   - [ ] **Phase 2** — 버킷 비공개 + 서명 다운로드 URL + `chat_messages.attachment_url` 백필. 🔴 **미뤄진 진짜 이유가 이것이다** — 저장된 값이 `getPublicUrl` 결과라 비공개로 돌리면 **과거 대화 이미지가 전부 400**
   - [x] 🔴 **적용 순서: SQL 먼저, 배포 나중.** 코드를 먼저 올리면 정책이 없어 업로드가 전부 거부된다 — 이 순서로 실행했고 무중단이었다

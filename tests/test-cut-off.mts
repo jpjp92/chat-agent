@@ -8,7 +8,7 @@ import { geminiCutOff, openAICutOff } from '../server/agent/cut-off';
 import { generateOpenAIChat } from '../server/openai/chat';
 import { createStreamDispatch } from '../server/agent/stream-dispatch';
 import { buildTurnLog } from '../server/agent/turn-log';
-import { withOptionalEndState } from '../server/chat-message-save';
+import { withOptionalColumns } from '../server/chat-message-save';
 
 let fail = 0;
 const check = (name: string, ok: boolean, detail?: unknown) => { console.log(`${ok ? '✅' : '❌'} ${name}${ok ? '' : ` → ${JSON.stringify(detail)}`}`); if (!ok) fail++; };
@@ -50,7 +50,7 @@ check('[turn] 밖의 값은 other, 정상 턴엔 칸이 없다', log({ outcome: 
 // 저장 — 열이 아직 없는 DB
 const run = async (row: Record<string, unknown>, codes: (string | null)[]) => {
     const sent: Record<string, unknown>[] = [];
-    const res = await withOptionalEndState(async r => { sent.push(r); const code = codes[sent.length - 1]; return { error: code ? { code } : null }; })(row);
+    const res = await withOptionalColumns(async r => { sent.push(r); const code = codes[sent.length - 1]; return { error: code ? { code } : null }; })(row);
     return { sent, ok: !res.error };
 };
 const missing = await run({ content: '답', end_state: 'length' }, ['PGRST204', null]);

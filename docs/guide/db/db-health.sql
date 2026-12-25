@@ -40,6 +40,13 @@ select jsonb_pretty(jsonb_build_object(
   'extensions', (select jsonb_object_agg(extname, extversion) from pg_extension),
   'realtime_tables', (select jsonb_agg(schemaname || '.' || tablename) from pg_publication_tables where pubname = 'supabase_realtime'),
   'storage', (select jsonb_object_agg(bucket_id, x) from (select bucket_id, jsonb_build_object('files', count(*), 'size', pg_size_pretty(sum((metadata ->> 'size')::bigint)), 'last', max(created_at)::date) x from storage.objects group by bucket_id) b),
+  -- 어느 대화에도 안 나오는 첨부(보내지 않은 파일·삭제 실패). 약 사진 캐시는 뺀다. to_jsonb — attachment_paths 칸이 없는 DB 에서도 돈다
+  'orphan_files', (with used as (
+        select split_part(m.attachment_url, '/storage/v1/object/public/', 2) p from public.chat_messages m where m.attachment_url like '%/storage/v1/object/public/%'
+        union select jsonb_array_elements_text(case when jsonb_typeof(to_jsonb(m) -> 'attachment_paths') = 'array' then to_jsonb(m) -> 'attachment_paths' else '[]' end) from public.chat_messages m where m.attachment_url is not null)
+      select jsonb_build_object('files', count(*), 'size', pg_size_pretty(coalesce(sum((o.metadata ->> 'size')::bigint), 0)), 'last', max(o.created_at)::date)
+        from storage.objects o where o.bucket_id in ('chat-imgs', 'chat-videos', 'chat-docs') and o.name not like 'drug-cache/%'
+         and not exists (select 1 from used where used.p = o.bucket_id || '/' || o.name)),
   'auth', (select jsonb_build_object('users', count(*), 'anonymous', count(*) filter (where is_anonymous),
         'anon_active_7d', count(*) filter (where is_anonymous and last_sign_in_at > now() - interval '7 days'),
         'sessions', (select count(*) from auth.sessions), 'refresh_tokens', (select count(*) from auth.refresh_tokens)) from auth.users)
