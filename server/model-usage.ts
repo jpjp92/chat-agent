@@ -33,20 +33,22 @@ const add = (bag: UsageBag, meta: CallMeta, counts: Partial<Record<typeof COUNTS
     for (const c of COUNTS) row[c] += counts[c] ?? 0;
 };
 
-const addResponse = (bag: UsageBag, meta: CallMeta, response: unknown) => {
+const tokensOf = (response: unknown) => {
     const u = usageOf(response), searches = searchCountOf(response), thoughts = u?.output_token_details?.reasoning ?? 0;
-    add(bag, meta, {
-        calls: 1, unmetered: u ? 0 : 1,
+    return {
+        unmetered: u ? 0 : 1,
         input_tokens: u?.input_tokens, cached_tokens: u?.input_token_details?.cache_read, cache_write_tokens: u?.input_token_details?.cache_creation,
         output_tokens: u ? Math.max(0, u.output_tokens - thoughts) : 0, thought_tokens: thoughts,
         search_calls: searches ? 1 : 0, search_queries: searches,
-    });
+    };
 };
-/** 중지·시간 초과·연결 끊김은 이미 만든 만큼 청구됐을 수 있다 — 토큰을 모르는 호출로도 센다. 상태 코드가 온 거절은 청구되지 않는다 */
-const addError = (bag: UsageBag, meta: CallMeta, error: unknown) => {
+const addResponse = (bag: UsageBag, meta: CallMeta, response: unknown) => add(bag, meta, { calls: 1, ...tokensOf(response) });
+/** 중지·시간 초과·연결 끊김은 이미 만든 만큼 청구됐을 수 있다 — 토큰을 모르는 호출로도 센다. 상태 코드가 온 거절은 청구되지 않는다.
+ *  `partial` = 끊기기 전에 토큰을 실어 온 마지막 조각 — 있으면 그 값까지는 안다 */
+const addError = (bag: UsageBag, meta: CallMeta, error: unknown, partial?: unknown) => {
     const limited = isRateLimitError(error);
     const refused = typeof (error as { status?: unknown } | null)?.status === 'number';
-    add(bag, meta, { calls: 1, rate_limited: limited ? 1 : 0, errors: limited ? 0 : 1, unmetered: limited || refused ? 0 : 1 });
+    add(bag, meta, { calls: 1, rate_limited: limited ? 1 : 0, errors: limited ? 0 : 1, ...(partial ? tokensOf(partial) : { unmetered: limited || refused ? 0 : 1 }) });
 };
 const quietly = (fn: () => void) => { try { fn(); } catch { /* 집계만 잃는다 */ } };
 
@@ -85,7 +87,7 @@ export async function* trackUsageStream<T>(meta: CallMeta, open: () => Promise<A
         failed = { error };
         throw error;
     } finally {
-        if (bag) quietly(() => (failed ? addError(bag, meta, failed.error) : addResponse(bag, meta, last)));
+        if (bag) quietly(() => (failed ? addError(bag, meta, failed.error, last) : addResponse(bag, meta, last)));
         bag?.inflight.delete(running);
         settle();
     }

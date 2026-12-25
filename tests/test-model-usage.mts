@@ -61,6 +61,11 @@ same('스트림 — 조각은 다 지나가고 마지막 조각의 토큰을 센
 bag = createUsageBag('none');
 await runWithUsage(bag, async () => { for await (const c of await geminiClient('paid-1', 'tts').models.generateContentStream({ model: 'tts', contents: 'x' })) { void c; break; } });
 same('스트림을 도중에 멈추면 토큰 모름', pick(rows(bag)[0], 'calls', 'unmetered'), [1, 1]);
+bag = createUsageBag('none');
+globalThis.fetch = (async () => { let sentOne = false; return new Response(new ReadableStream({ pull(c) { if (sentOne) return c.error(new TypeError('terminated')); sentOne = true; c.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(gem)}\n\n`)); } }), { headers: { 'content-type': 'text/event-stream' } }); }) as typeof fetch;
+const broke = await runWithUsage(bag, async () => { for await (const c of await geminiClient('paid-1', 'tts').models.generateContentStream({ model: 'tts', contents: 'x' })) void c; }).then(() => null, e => e);
+check('끊긴 스트림의 오류는 그대로 던진다', !!broke);
+same('🔴 토큰이 온 뒤 끊기면 오류로 세되 토큰은 남긴다', pick(rows(bag)[0], 'calls', 'errors', 'unmetered', 'input_tokens', 'output_tokens', 'thought_tokens'), [1, 1, 0, 140, 20, 300]);
 
 console.log('\n── 3. GPT ──');
 bag = createUsageBag('gpt');
