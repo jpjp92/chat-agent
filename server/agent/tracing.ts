@@ -20,6 +20,7 @@ import { Client } from 'langsmith';
 import { LangChainTracer } from '@langchain/core/tracers/tracer_langchain';
 import { awaitAllCallbacks } from '@langchain/core/callbacks/promises';
 import { traceable } from 'langsmith/traceable';
+import { usageOf } from '../token-usage';
 import { GROUNDING_REDIRECT_PATTERN } from '../../lib/grounding-redirect';
 
 type Run = Record<string, unknown>;
@@ -53,58 +54,6 @@ const cleanMeta = (meta: unknown): Record<string, unknown> => {
         else if (Array.isArray(v)) out[k] = v.filter(x => typeof x === 'string' && TAG_RE.test(x)).slice(0, 10);
     }
     return out;
-};
-
-type Usage = { input_tokens: number; output_tokens: number; total_tokens: number; input_token_details?: { cache_read: number } };
-const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : null);
-
-/**
- * 출력에서 토큰 수만 꺼낸다 — 출력은 통째로 비우므로 LangSmith 가 토큰을 못 센다. 숫자 외에는 읽지 않는다.
- * LangChain 메시지 `usage_metadata`(input_tokens·output_tokens) · `llm_output.tokenUsage`(promptTokens·completionTokens)
- */
-export const usageOf = (outputs: unknown): Usage | null => {
-    const seen = new Set<unknown>();
-    const walk = (o: unknown, depth: number): Usage | null => {
-        if (!o || typeof o !== 'object' || depth > 6 || seen.has(o)) return null;
-        seen.add(o);
-        const x = o as Record<string, unknown>;
-        const um = x.usage_metadata as Record<string, unknown> | undefined;
-        if (um && typeof um === 'object') {
-            const i = num(um.input_tokens), out = num(um.output_tokens);
-            if (i !== null || out !== null) return { input_tokens: i ?? 0, output_tokens: out ?? 0, total_tokens: num(um.total_tokens) ?? (i ?? 0) + (out ?? 0) };
-        }
-        // Gemini SDK 응답 `usageMetadata`(promptTokenCount·candidatesTokenCount)
-        const gm = x.usageMetadata as Record<string, unknown> | undefined;
-        if (gm && typeof gm === 'object') {
-            const i = num(gm.promptTokenCount), out = num(gm.candidatesTokenCount);
-            if (i !== null || out !== null) {
-                const u: Usage = { input_tokens: i ?? 0, output_tokens: out ?? 0, total_tokens: num(gm.totalTokenCount) ?? (i ?? 0) + (out ?? 0) };
-                // 암묵 캐시로 처리된 입력 — 단가가 달라 LangSmith 비용 계산에 필요하다
-                const cached = num(gm.cachedContentTokenCount);
-                if (cached) u.input_token_details = { cache_read: cached };
-                return u;
-            }
-        }
-        // OpenAI Responses `usage`(input_tokens·output_tokens)
-        const ou = x.usage as Record<string, unknown> | undefined;
-        if (ou && typeof ou === 'object') {
-            const i = num(ou.input_tokens), out = num(ou.output_tokens);
-            if (i !== null || out !== null) {
-                const u: Usage = { input_tokens: i ?? 0, output_tokens: out ?? 0, total_tokens: num(ou.total_tokens) ?? (i ?? 0) + (out ?? 0) };
-                const cached = num((ou.input_tokens_details as Record<string, unknown> | undefined)?.cached_tokens);
-                if (cached) u.input_token_details = { cache_read: cached };
-                return u;
-            }
-        }
-        const tu = x.tokenUsage as Record<string, unknown> | undefined;
-        if (tu && typeof tu === 'object') {
-            const i = num(tu.promptTokens), out = num(tu.completionTokens);
-            if (i !== null || out !== null) return { input_tokens: i ?? 0, output_tokens: out ?? 0, total_tokens: num(tu.totalTokens) ?? (i ?? 0) + (out ?? 0) };
-        }
-        for (const v of Object.values(x)) { const u = walk(v, depth + 1); if (u) return u; }
-        return null;
-    };
-    return walk(outputs, 0);
 };
 
 /** 출력 어딘가의 `groundingMetadata.groundingChunks` 개수 — 배열 길이만 읽는다 */

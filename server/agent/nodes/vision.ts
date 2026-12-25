@@ -1,8 +1,9 @@
 import { AgentStateType } from "../state";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
-import { getNextApiKey, getRoleApiKey, markKeyRateLimited, markKeyDailyExhausted, isDailyQuotaError, API_KEYS } from "../../config";
+import { getNextApiKey, getRoleApiKey, markKeyRateLimited, markKeyDailyExhausted, isDailyQuotaError, isPaidKey, API_KEYS } from "../../config";
 import { ROLE_MODEL, roleGenConfig } from "../../models";
 import { isRateLimitError } from "../../rate-limit-error";
+import { trackUsage } from "../../model-usage";
 import { HumanMessage } from "@langchain/core/messages";
 import { normalizePillVision } from "./pill-vision-normalize";
 import { cropPillRegion } from "./pill-crop";
@@ -149,7 +150,7 @@ Return ONLY a JSON object in this exact format, no other text:
                 ...(roleGenConfig(ROLE_MODEL, { sampling: { temperature: 0.1 } }) as any),
             });
 
-            const response = await model.invoke([message]);
+            const response = await trackUsage({ provider: 'gemini', model: ROLE_MODEL, purpose: 'pill_vision', paid: isPaidKey(apiKey) }, () => model.invoke([message]));
             const visionText = typeof response.content === "string" ? response.content : "";
             const jsonMatch = visionText.match(/\{[\s\S]*\}/);
 

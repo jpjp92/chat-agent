@@ -32,6 +32,7 @@ Supabase → SQL Editor 에 **전문을 붙여넣고 Run**. 순서를 지킬 것
 | 12 | `member-quota.sql` | 회원 등급(`profiles.plan` free·pro·admin) · `plan_limits` · `chat_usage` · 채팅 한도 RPC(차감·되돌리기·남은 횟수) · 보조 라우트 한도를 회원에게도 | 🔴 **코드 배포보다 먼저** + 한도 **값은 저장소 밖 SQL** 로 넣는다(공개 저장소라 숫자를 두지 않음). 값이 없으면 채팅이 막힌다. 계획 [PLAN_MEMBERS_ONLY_261222](../../plans/auth/PLAN_MEMBERS_ONLY_261222.md) |
 | 13 | `admin-members.sql` | 관리용 뷰 `admin.members`(정식 회원)·`admin.anon_summary`(익명 요약)·`admin.usage_daily`(최근 14일 사용량) | 앱은 안 씀, SQL Editor 전용. 이메일을 조인하므로 **API 에 노출 안 되는 `admin` 스키마**에 두고 권한 회수 — Exposed schemas 에 넣지 말 것 |
 | 14 | `chat-messages-end-state.sql` | `chat_messages.end_state` — 끝까지 오지 않은 답 표시 | 배포와 순서 없음(없으면 표시만 빠짐). 1 에 이미 들어 있다 |
+| 15 | `model-usage.sql` | `model_usage_daily`(모델·용도·키별 하루 합계) + `record_model_usage()` | 🔴 **배포보다 먼저.** 없어도 답은 정상, 집계만 빠진다. 단가·사용자 정보 없음 |
 
 인증 컷오버(프로덕션)는 `auth-mvp-preflight-prod.sql` → `auth-mvp-cutover-prod.sql` → `auth-mvp-verify-prod.sql` 순서를
 따로 탄다. `auth-mvp-sync-trigger.sql` · `auth-mvp-identity-sync.sql` · `auth-mvp-guest-limit.sql` 은 그 부속이다.

@@ -1,5 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { synthesizeSpeechStream } from '../../../server/tts/synth';
+import { saveUsage } from '../../../server/model-usage-store';
+import { createUsageBag, runWithUsage } from '../../../server/model-usage';
 import { toSpeakableText } from '../../../lib/tts-speakable';
 import { createRouteClient, unauthorized, isAuthError } from '../../../lib/supabase/route';
 
@@ -41,7 +43,9 @@ export async function POST(req: NextRequest) {
     }
 
     try {
-        const { provider, chunks, stream } = await synthesizeSpeechStream(speakable, req.signal);
+        const usage = createUsageBag('none');
+        after(() => saveUsage(usage));
+        const { provider, chunks, stream } = await runWithUsage(usage, () => synthesizeSpeechStream(speakable, req.signal));
         return new Response(stream, {
             headers: {
                 'Content-Type': 'audio/pcm',

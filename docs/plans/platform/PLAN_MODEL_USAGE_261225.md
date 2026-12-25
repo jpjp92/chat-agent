@@ -1,6 +1,6 @@
 # PLAN_MODEL_USAGE_261225 — 모델 사용량·비용 집계
 
-> 작성: 2026-12-25 · 상태: **기획**(구현 전) · 계기: Gemini 단가가 2027-01-01 에 오른다 — 그 전 며칠이라도 지금 단가의 사용량을 남겨야 앞뒤를 비교할 수 있다
+> 작성: 2026-12-25 · 상태: **1~4단계 구현**(12-25, DEV_261225 §17) · 5단계 실측 ✅(9/9 일치) · 🙋 SQL 다시 실행(캐시 쓰기 칸) → 배포 → 6단계 · 계기: Gemini 단가가 2027-01-01 에 오른다 — 그 전 며칠이라도 지금 단가의 사용량을 남겨야 앞뒤를 비교할 수 있다
 > 관련: [PLAN_CODE_CLEANUP_261225](PLAN_CODE_CLEANUP_261225.md)(사용량 제한 판정 공용화) · [PLAN_MEMBERS_ONLY_261222](../auth/PLAN_MEMBERS_ONLY_261222.md)(하루 한도) · [PLAN_LANGSMITH_TRACING_261107](PLAN_LANGSMITH_TRACING_261107.md)
 > 🔒 단가·한도 숫자는 이 문서와 SQL 에 쓰지 않는다. 계산 쿼리는 로컬 `.claude/ADMIN_QUERIES.md` 에 둔다.
 
@@ -34,7 +34,7 @@
 | `key_kind` | `paid` · `free` |
 | `family` | 그 턴에 사용자가 고른 계열 `gpt`·`gemini`, 채팅 밖이면 `none` |
 | `calls` · `rate_limited` · `errors` · `unmetered` | 전체 · 429 · 그 밖의 실패 · 토큰을 모르는 호출 |
-| `input_tokens` · `cached_tokens` · `output_tokens` · `thought_tokens` | 입력(캐시 포함) · 그중 캐시 · 답 · 생각. 🔴 답과 생각은 겹치지 않게: Gemini 는 원래 따로, GPT 는 `reasoning_tokens` 가 출력에 들어 있으니 빼서 넣는다 |
+| `input_tokens` · `cached_tokens` · `cache_write_tokens` · `output_tokens` · `thought_tokens` | 입력(캐시 포함) · 그중 캐시 읽기 · 그중 캐시 쓰기(GPT, 단가가 다르다) · 답 · 생각. 🔴 답과 생각은 겹치지 않게: Gemini 는 원래 따로, GPT 는 `reasoning_tokens` 가 출력에 들어 있으니 빼서 넣는다 |
 | `search_calls` · `search_queries` | 검색이 실제로 돈 호출 · 그 안의 검색 횟수(요금을 세는 단위가 모델마다 달라 둘 다) |
 
 - 저장은 RPC `record_model_usage(rows jsonb)` 한 번 — 있는 줄에 더한다(동시에 와도 안 잃는다). `security definer`, **service_role 만** 실행. 표는 RLS 켜고 정책 없음.
@@ -50,6 +50,8 @@
 - 토큰 읽기는 `tracing.ts` 의 `usageOf` 를 고쳐 함께 쓴다 → LangSmith 의 토큰 수도 같이 맞는다.
 
 ### 4-2. 다는 자리
+> 구현하며 바꾼 것: Gemini SDK 는 자리마다 감싸지 않고 **클라이언트를 만드는 곳을 하나로**(`server/gemini-client.ts` `geminiClient(키, 용도)`) 모아 거기서 센다. 하니스는 `new GoogleGenAI` 를 직접 쓰는 곳을 막는다. LangChain 3곳과 GPT 는 `trackUsage` 로 감싼다.
+
 | 용도 `purpose` | 파일 | 방법 |
 |---|---|---|
 | `answer` | `nodes/generator.ts` · `openai/chat.ts` | `llmSpan` 안에서 |

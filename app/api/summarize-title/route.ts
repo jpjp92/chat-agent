@@ -1,8 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenAI } from '@google/genai';
+import { NextRequest, NextResponse, after } from 'next/server';
+import { geminiClient } from '../../../server/gemini-client';
 import { getMemberApiKey } from '../../../server/config';
 import { SUMMARY_MODELS, roleGenConfig } from '../../../server/models';
 import { buildTitlePrompt, titleFrom, FALLBACK_TITLE } from '../../../server/chat-title';
+import { saveUsage } from '../../../server/model-usage-store';
+import { createUsageBag, runWithUsage } from '../../../server/model-usage';
 import { requireProfile } from '../../../lib/supabase/route';
 
 export const runtime = 'nodejs';
@@ -22,11 +24,13 @@ export async function POST(req: NextRequest) {
 
     const apiKey = getMemberApiKey();
     if (!apiKey) return NextResponse.json({ title: FALLBACK_TITLE });
-    const ai = new GoogleGenAI({ apiKey });
-    const title = await titleFrom(SUMMARY_MODELS, async (model) => (await ai.models.generateContent({
+    const ai = geminiClient(apiKey, 'title');
+    const usage = createUsageBag('none');
+    after(() => saveUsage(usage));
+    const title = await runWithUsage(usage, () => titleFrom(SUMMARY_MODELS, async (model) => (await ai.models.generateContent({
         model,
         contents: [{ parts: [{ text: prompt }] }],
         config: { maxOutputTokens: 400, abortSignal: AbortSignal.timeout(TITLE_TIMEOUT_MS), ...roleGenConfig(model, { sampling: { temperature: 0.3 } }) },
-    })).text);
+    })).text));
     return NextResponse.json({ title });
 }

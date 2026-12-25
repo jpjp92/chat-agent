@@ -99,6 +99,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 (`live-openai-chat-models.mts` 가 그걸 재는 하니스다) A/B 팔로 쓰면 모델 불확실성이 섞인다 —
 검증된 `gpt-5.6-luna` 를 쓴다.
 
+- `probe-model-usage.mts`: 사용량 집계가 공급자 원본 숫자와 같은가 — 유료 9회(약 $0.03). `save` 를 주면 DB(development)에 더한다
 - `npm run audit:url-openai -- <URL>`: `OPENAI_API_KEY_TIER1`로 장애 표본의 웹 검색과 정확한 URL 출처 확인
 - `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/live-paper-card.mts [모델] [질의]`: 그래프를 실제로 돌려
   논문 카드가 나오는지 확인(PubMed·arXiv 양쪽 — 질의 주제에 따라 라우터가 고른다).
@@ -273,6 +274,8 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-mathplot.mts` | **수학 그래프(json:mathplot)** — 수식 파서 값(여러 표기 `^` `**` `2x` `|x|` `π` `sin x` `x^(1/3)`)·거부(실행·접근 시도·모르는 이름·길이·깊이·노드 상한, eval·new Function 없음)·블록 정리(못 읽는 식만 표시·매개변수 거름·범위 보정)·곡선 끊기(tan·1/x·floor, 가파른 연속은 잇기)·자동 y 범위·눈금, 배선(라우터 math·프롬프트 조각·채팅 블록·검색 끔)(PLAN_MATHPLOT_261213) |
 | `test-google-id.mts` | **Google 로그인(ID 토큰)** — Google 에 해시 nonce 만, 돌아올 주소는 우리 주소, 🔴 `state` 다르면 거절·토큰은 주소에서 지움·저장값 한 번만, 취소와 실패 구분, 카카오 토큰은 안 건드림, 버튼은 iframe 없이 우리가 그림, 계정 연결·익명 로그인 없음 |
 | `test-stream-preview.mts` | **GPT 스트리밍 미리보기 출처 링크 숨김** — `([도메인](url))`·도메인 라벨 링크 제거, 덜 온 링크 보류, 조각마다 이어 붙이기만(단조), 조각 미리보기는 `streamText` 를 보낸 앱에만(옛 탭 호환) (DEV_261223 §4) |
+| `test-session-read-retry.mts` | **대화 목록·대화 열기 재시도** — 연결 실패·5xx 는 한 번 다시, 4xx·🔴 쓰기 요청은 다시 하지 않음 (DEV_261225 §16) |
+| `test-model-usage.mts` | **모델 사용량 집계** — 공급자 3종 토큰(🔴 Gemini 생각 포함)·검색 횟수, 실제 SDK 에 가짜 응답(429·스트림·중지), 동시 요청 안 섞임, 저장 실패는 로그만, 🔴 세지 않는 호출 자리 없음, SQL 칸·권한 (PLAN_MODEL_USAGE_261225) |
 | `test-shared-rules.mts` | **함께 쓰는 판정** — 사용량 제한(429) 입력 표·화면 오류 분류, Google 경유 주소, 상영표 엔티티(잘못된 숫자에 예외 없음), 🔴 앱 코드에 사본이 다시 생기지 않는지 (PLAN_CODE_CLEANUP_261225) |
 | `test-member-quota.mts` | **회원 하루 한도·회원 전용** — 고른 모델의 계열, 🔴 확인 못 하면 막음(RPC 실패·값 없음 → 503, admin 만 통과), 차감된 서버 오류 턴만 되돌림(service_role), 게스트 401·한도 429, 보조 라우트 503, 로그인 뒤 `/c/<uuid>` 만 복귀(🔴 토큰 해시 보존, 그냥 홈이면 옛 주소 잊기), 공개 저장소에 한도 숫자 없음 (PLAN_MEMBERS_ONLY_261222) |
 | `test-openai-pdf.mts` | **GPT PDF 직접** — PDF part → Responses `input_file`(업로드·링크 `file_url`, 인라인 `file_data`, image_url 분기보다 먼저), 핀은 영상·오디오만, 링크 다운로드 400 만 2.5 재시도, generator 배선 (DEV_261011) |

@@ -8,6 +8,7 @@ import { assertSafeFastPassOutput, cardHasResults, pinCardToProse, shiftWebCitat
 import { buildEmptyCardRules } from '../agent/card-followup';
 import { toOpenAIFilePart } from './media';
 import { llmSpan } from '../agent/tracing';
+import { trackUsage, type UsagePurpose } from '../model-usage';
 import type { RetryReason } from '../agent/turn-log';
 import { OPENAI_QUOTA_ERROR_CODES } from '../chat-error-policy';
 import { isTurnAborted, withTurnAbort } from '../turn-abort';
@@ -58,6 +59,8 @@ export type OpenAIChatResult = {
 };
 
 export type OpenAIChatOptions = {
+    /** 사용량 집계의 용도 — 답이 아닌 보조 검색이 부를 때만 적는다 */
+    usagePurpose?: UsagePurpose;
     model: string;
     messages: any[];
     instructions: string;
@@ -391,7 +394,7 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
                         model: typeof body.model === 'string' ? body.model : 'other',
                         search: Array.isArray(body.tools) && body.tools.some((t: JsonObject) => t?.type === 'web_search'),
                         attempt, retryReason: why,
-                    }, () => requestOnce(body, phase, stream), () => ({ ...body }));
+                    }, () => trackUsage({ provider: 'openai', model: String(body.model), purpose: options.usagePurpose ?? 'answer', paid: true }, () => requestOnce(body, phase, stream)), () => ({ ...body }));
                 } catch (error: any) {
                     // 응답 중지(■)로 끊긴 요청은 다시 보내지 않는다
                     if (isTurnAborted()) throw error;

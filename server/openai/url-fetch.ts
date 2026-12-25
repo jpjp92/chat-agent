@@ -1,3 +1,4 @@
+import { recordResponse } from '../model-usage';
 import {
     DEFAULT_OPENAI_URL_FETCH_MODEL,
     openAIModelCapabilities,
@@ -225,6 +226,7 @@ export async function fetchUrlContentWithOpenAI(
         } catch {
             // JSON 이 아닌 공급자 실패는 아래 status 로 처리한다.
         }
+        recordResponse({ provider: 'openai', model, purpose: 'url_fetch', paid: true }, response.status, json);
         const error = asObject(json.error);
         const errorCode = asString(error?.code);
         const errorType = asString(error?.type);

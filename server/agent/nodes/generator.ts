@@ -1,6 +1,6 @@
 import { AgentStateType } from "../state";
 import type { DowngradeBy, RetryReason } from '../turn-log';
-import { GoogleGenAI } from "@google/genai";
+import { geminiClient } from "../../gemini-client";
 import { getNextApiKey, getRoleApiKey, markKeyInvalid, isPaidKey, API_KEYS } from "../../config";
 import { DEFAULT_CHAT_MODEL, SERVER_MODELS, ROLE_MODEL, modelCaps, isThreeXFlash, roleGenConfig, usesThinkingLevel, searchModelFor } from "../../models";
 import { AIMessage, HumanMessage } from "@langchain/core/messages";
@@ -358,7 +358,7 @@ export const createGeneratorNode = (
                 let hadMultimodalContent = false;
 
                 try {
-                    const genai = new GoogleGenAI({ apiKey: sdkApiKey });
+                    const genai = geminiClient(sdkApiKey, 'answer');
                     const needsSearchFallback = searchFallbackFor(sdkApiKey);
                     // 이 attempt의 모든 SDK 서브콜을 한 데드라인으로 묶음 — 행/혼잡 시 catch의 timeout 강등 경로로.
                     // 무거운 미디어 턴만 긴 데드라인(HEAVY_MEDIA_CALL_TIMEOUT_MS) — 25s는 정상 영상 분석을 끊는다.
@@ -430,7 +430,7 @@ export const createGeneratorNode = (
                     // 검색 강등·503 강등·미디어 핀으로 역할 모델에 가는 호출은 유료 키부터(무료 키면 3.5 Flash-Lite 검색이 429).
                     // 재시도 키 로테이션(sdkApiKey)은 그대로 두고 이 시도의 호출만 바꾼다.
                     const roleKey = effectiveModel === ROLE_MODEL && !isPaidKey(sdkApiKey) ? getRoleApiKey() : null;
-                    const callGenai = roleKey && roleKey !== sdkApiKey ? new GoogleGenAI({ apiKey: roleKey }) : genai;
+                    const callGenai = roleKey && roleKey !== sdkApiKey ? geminiClient(roleKey, 'answer') : genai;
                     // 역할 모델도 무료 키로는 검색이 429 — 유료 키가 쿨다운이라 위 roleKey 까지 무료면 2.5 Flash-Lite 로 찾는다
                     const searchModel = searchModelFor(SEARCH_FALLBACK_MODEL, isPaidKey(roleKey ?? sdkApiKey));
                     if (useGoogleSearch && needsSearchFallback) {
@@ -499,7 +499,7 @@ export const createGeneratorNode = (
                             const s1RetryKey = getNextApiKey() ?? sdkApiKey;
                             const s1RetryModel = searchModelFor(SEARCH_FALLBACK_MODEL, isPaidKey(s1RetryKey));
                             noteRetry('empty');
-                            const s1Retry = await callGemini('stage1_retry', new GoogleGenAI({ apiKey: s1RetryKey }).models, {
+                            const s1Retry = await callGemini('stage1_retry', geminiClient(s1RetryKey, 'answer').models, {
                                 model: s1RetryModel,
                                 contents: modelContents,
                                 config: {
@@ -800,7 +800,7 @@ export const createGeneratorNode = (
             console.log('[LangGraph] YouTube fallback: all', resolvedModel, 'keys failed — retrying with', SERVER_MODELS.FLASH_3_5);
             try {
                 const fbKey = getNextApiKey() ?? geminiApiKey;
-                const fbGenai = new GoogleGenAI({ apiKey: fbKey });
+                const fbGenai = geminiClient(fbKey, 'answer');
                 const fbContents: any[] = [];
                 for (const msg of state.messages) {
                     if (msg._getType() === 'human') {

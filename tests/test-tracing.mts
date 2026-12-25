@@ -9,7 +9,8 @@ import { StateGraph, START, END, Annotation } from '@langchain/langgraph';
 import { FakeStreamingChatModel } from '@langchain/core/utils/testing';
 import { AIMessageChunk, HumanMessage } from '@langchain/core/messages';
 import { awaitAllCallbacks } from '@langchain/core/callbacks/promises';
-import { createSanitizingClient, makeTracer, sanitizeRun, usageOf, traceGemini, rawMode, rawAllowedForTurn, scrubRaw, redactText, errorName, tracingEnabled, traceCallbacks, turnMetaOf } from '../server/agent/tracing.js';
+import { usageOf } from '../server/token-usage';
+import { createSanitizingClient, makeTracer, sanitizeRun, traceGemini, rawMode, rawAllowedForTurn, scrubRaw, redactText, errorName, tracingEnabled, traceCallbacks, turnMetaOf } from '../server/agent/tracing.js';
 
 let pass = 0, fail = 0;
 const check = (name: string, cond: boolean, detail = '') => {

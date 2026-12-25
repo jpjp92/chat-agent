@@ -1,6 +1,6 @@
 import { logUrlHost, logErrorCode } from '../../../lib/safe-log';
 import { readCapped as readBoundedBody } from '../../../lib/image-bytes';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { assertPublicUrl, safeFetch, SsrfError } from '../../../server/ssrf';
 import { isPdfResponse, isPdfText } from '../../../server/pdf-sniff';
 import { extractPdfTextOnServer } from '../../../server/pdf-text-node';
@@ -12,6 +12,8 @@ import { requireProfile } from '../../../lib/supabase/route';
 import { consumeAuxQuota } from '../../../server/aux-quota';
 import { BROWSER_UA } from '../../../server/browser-ua';
 import { isShareableCacheUrl } from '../../../lib/url-cache-policy';
+import { saveUsage } from '../../../server/model-usage-store';
+import { createUsageBag, runWithUsage } from '../../../server/model-usage';
 import { fetchUrlContentWithOpenAI, isOpenAIUrlFallbackHost } from '../../../server/openai/url-fetch';
 
 export const runtime = 'nodejs';
@@ -269,7 +271,9 @@ export async function POST(req: NextRequest) {
         // 보류 중인 Brunch/Wikidocs 보조 공급자. 기본값은 OFF이며, ScrapingBee와 browserless가
         // 모두 실패한 뒤 OPENAI_URL_FALLBACK_ENABLED=true인 경우에만 호출한다.
         const openAIUrlFallback = async (): Promise<string | null> => {
-            const result = await fetchUrlContentWithOpenAI(targetUrl);
+            const usage = createUsageBag('none');
+            after(() => saveUsage(usage));
+            const result = await runWithUsage(usage, () => fetchUrlContentWithOpenAI(targetUrl));
             if (result.content) {
                 console.info('[fetch-url] OpenAI URL fallback succeeded', {
                     hostname: logUrlHost(targetUrl),

@@ -10,6 +10,8 @@ import { resolveChatModel } from '../../../server/models';
 import { isDailyQuotaError, isAllKeysDailyExhausted } from '../../../server/config';
 import { runWithTurnSignal } from '../../../server/turn-abort';
 import { runWithKeyTier } from '../../../server/key-tier';
+import { saveUsage } from '../../../server/model-usage-store';
+import { createUsageBag, runWithUsage } from '../../../server/model-usage';
 import { HumanMessage } from '@langchain/core/messages';
 import { buildHistoryMessages, deriveLastTurnSearched, deriveLastTurnSourceLabels } from '../../../server/agent/history';
 import { classifyChatError, type ChatErrorType } from '../../../server/chat-error-policy';
@@ -104,7 +106,10 @@ export async function POST(req: NextRequest) {
   const stop = new AbortController();
   const onClientAbort = () => stop.abort();
   req.signal.addEventListener('abort', onClientAbort, { once: true });
-  const stream = runWithKeyTier(keyTier, () => runWithTurnSignal(stop.signal, () => new ReadableStream({
+  // 모델 사용량 — 답이 끝난 뒤 하루 합계에 더한다
+  const usage = createUsageBag(family);
+  after(() => saveUsage(usage));
+  const stream = runWithUsage(usage, () => runWithKeyTier(keyTier, () => runWithTurnSignal(stop.signal, () => new ReadableStream({
     cancel() { stop.abort(); },
     async start(controller) {
       // [turn] 로그 — 종료 경로마다 결과만 정하고 finally 에서 한 번 남긴다(PLAN_TURN_LOG_261105)
@@ -366,7 +371,7 @@ export async function POST(req: NextRequest) {
         try { controller.close(); } catch { /* 취소된 스트림은 이미 닫혀 있다 */ }
       }
     }
-  })));
+  }))));
 
   return new Response(stream, {
     headers: {

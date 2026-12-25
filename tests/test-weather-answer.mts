@@ -103,7 +103,7 @@ check('⑥ 라우터: weather_extra 정의 + 날씨 요청 어휘가 있을 때�
 check('⑥ 라우터: 현상 목록에 "자외선" 단독도(전엔 "자외선 지수" 만)', /\|가뭄\|자외선\|꽃가루\|/.test(router));
 const ex2 = fs.readFileSync(new URL('../server/agent/weather-extra.ts', import.meta.url), 'utf8');
 check('⑥ 검색 모델: GPT web_search · Gemini 선택 모델 grounding · 무료 키(역할 모델 강등)는 검색 생략 → 역질문',
-    /isOpenAIChatModel\(args\.model\)[\s\S]{0,300}useWebSearch: true/.test(ex2)
+    /isOpenAIChatModel\(args\.model\)[\s\S]{0,400}useWebSearch: true/.test(ex2)
     && /if \(\(!caps\.freeTierSearch && !isPaidKey\(apiKey\)\) \|\| !caps\.groundingReliable\) \{[\s\S]{0,120}return null;/.test(ex2)
     && /tools: \[\{ googleSearch: \{\} \}\]/.test(ex2));
 check('⑥ route: extra 있으면 검색 답, 없거나 실패하면 역할 모델 답 · 출처를 저장 전에',

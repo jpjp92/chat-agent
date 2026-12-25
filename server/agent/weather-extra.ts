@@ -8,7 +8,7 @@
  * 호출부가 역할 모델 답("미세먼지도 찾아볼까요?")으로 바로 답하고, 원하면 다음 턴(`lookup`)에 찾는다.
  * 실패해도 null — 같은 폴백.
  */
-import { GoogleGenAI } from '@google/genai';
+import { geminiClient } from '../gemini-client';
 import { HumanMessage } from '@langchain/core/messages';
 import { getNextApiKey, isPaidKey, markKeyRateLimited } from '../config';
 import { modelCaps, roleGenConfig } from '../models';
@@ -31,7 +31,7 @@ export async function weatherExtraAnswer(args: {
     try {
         if (isOpenAIChatModel(args.model)) {
             const r = await generateOpenAIChat({
-                model: args.model, messages: [new HumanMessage(prompt)], instructions: INSTRUCTIONS,
+                usagePurpose: 'weather_extra', model: args.model, messages: [new HumanMessage(prompt)], instructions: INSTRUCTIONS,
                 // 공식 출처로만 — 제한이 없으면 제3자 사이트·지난 뉴스 기사의 수치를 옮겼다(DEV_261127 §11). go.kr = 기상청·지자체 대기정보
                 useWebSearch: true, webSearchDomains: ['airkorea.or.kr', 'go.kr'], maxOutputTokens: 8192, timeoutMs: WEATHER_EXTRA_TIMEOUT_MS,
             });
@@ -47,7 +47,7 @@ export async function weatherExtraAnswer(args: {
         }
         const model = args.model;
         try {
-            const res = await new GoogleGenAI({ apiKey }).models.generateContent({
+            const res = await geminiClient(apiKey, 'weather_extra').models.generateContent({
                 model,
                 contents: [{ role: 'user', parts: [{ text: prompt }] }],
                 // 가장 낮은 thinking — 1~3문장 검색 답에 기본 thinking 은 13~23s 였다(3.8 Flash, 11-25 실측 4회)
