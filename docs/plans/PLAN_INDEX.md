@@ -19,7 +19,7 @@
 | auth | [LOGIN_ON_ENTRY_261224](auth/PLAN_LOGIN_ON_ENTRY_261224.md) | 홈 첫 진입 로그인 창 — TC ENTRY |
 | auth | [MEMBERS_ONLY_261222](auth/PLAN_MEMBERS_ONLY_261222.md) | 회원 전용 + 등급·계열별 하루 한도 — TC MEM·QUO |
 | security | [SECURITY_CACHE_261204](security/PLAN_SECURITY_CACHE_261204.md) | A~C 완료 · 남음: 제3자로 가는 정보, 공개 첨부 버킷은 AWS 이전 때 |
-| platform | [CODE_CLEANUP_261225](platform/PLAN_CODE_CLEANUP_261225.md) | 중복 로직·죽은 코드 정리 — 1·2단계 구현 전 |
+| platform | [CODE_CLEANUP_261225](platform/PLAN_CODE_CLEANUP_261225.md) | 중복 로직·죽은 코드 정리 — 1단계 구현 12-25, 2단계(지우기) 전 |
 | platform | [CHAT_URL_261221](platform/PLAN_CHAT_URL_261221.md) | 대화마다 주소 `/c/<uuid>` — TC CHU |
 | platform | [LANGSMITH_TRACING_261107](platform/PLAN_LANGSMITH_TRACING_261107.md) | L0~L3 완료 · L4 실배포 측정 남음 |
 | models | [GEMINI_HELIUM_261223](models/PLAN_GEMINI_HELIUM_261223.md) | 3.6 내리고 Helium + 3.8, 기본 GPT-6 luna — TC MOD |

@@ -2,6 +2,7 @@ import { AgentStateType } from "../state";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { getNextApiKey, getRoleApiKey, markKeyRateLimited, markKeyDailyExhausted, isDailyQuotaError, API_KEYS } from "../../config";
 import { ROLE_MODEL, roleGenConfig } from "../../models";
+import { isRateLimitError } from "../../rate-limit-error";
 import { HumanMessage } from "@langchain/core/messages";
 import { normalizePillVision } from "./pill-vision-normalize";
 import { cropPillRegion } from "./pill-crop";
@@ -179,7 +180,7 @@ Do NOT print the extracted vision data as JSON. Use the database lookup result s
             }; // LLM 은 성공했지만 파싱할 JSON 없음
 
         } catch (err: any) {
-            const isRateLimit = err?.status === 429 || err?.message?.includes('429') || err?.message?.includes('RESOURCE_EXHAUSTED');
+            const isRateLimit = isRateLimitError(err);
             if (isRateLimit && attempt < MAX_ATTEMPTS - 1) {
                 if (isDailyQuotaError(err)) {
                     markKeyDailyExhausted(apiKey);

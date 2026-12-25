@@ -2,6 +2,7 @@ import 'server-only';
 import { GoogleGenAI } from '@google/genai';
 import { API_KEYS, getNextApiKey, markKeyRateLimited, markKeyDailyExhausted, isDailyQuotaError } from '../config';
 import { SERVER_MODELS } from '../models';
+import { isRateLimitError } from '../rate-limit-error';
 import { splitForTts } from './split';
 import { withTtsRetry } from './retry';
 
@@ -101,7 +102,7 @@ function synthGemini(model: string, text: string, signal: AbortSignal, attempts:
         firstByteTimeoutMs: attempts.firstByteTimeoutMs,
         maxAttempts: Math.min(attempts.maxAttempts ?? 3, API_KEYS.length),
         onError: (error: any, n) => {
-            const isRateLimit = error?.status === 429 || error?.message?.includes('429') || error?.message?.includes('RESOURCE_EXHAUSTED');
+            const isRateLimit = isRateLimitError(error);
             if (isRateLimit && keys[n]) isDailyQuotaError(error) ? markKeyDailyExhausted(keys[n]) : markKeyRateLimited(keys[n]);
         },
     });

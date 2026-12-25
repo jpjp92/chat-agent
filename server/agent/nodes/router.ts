@@ -5,6 +5,7 @@ import { HumanMessage, AIMessage } from "@langchain/core/messages";
 import { GoogleGenAI } from "@google/genai";
 import { getNextApiKey, getRoleApiKey, markKeyRateLimited, markKeyDailyExhausted, markKeyInvalid, isDailyQuotaError } from "../../config";
 import { ROUTER_MODEL, roleGenConfig } from "../../models";
+import { isRateLimitError } from "../../rate-limit-error";
 import { classifyIntentByRules, resolveClinicIntent, resolveWeatherStickiness, hasMedicalIntentKeyword, hasDosageFormKeyword, classifySearchNeed, isNonBiomedicalPaperTopic, resolvePaperArtifactIntent } from "../intent-rules";
 import { previousResponseExcerpt } from "../previous-response";
 import { decideWeatherFollowup } from "../weather-followup";
@@ -318,7 +319,7 @@ Some words name a field on each side — the OBJECT decides, never the word: mus
             }
             break; // LLM 응답 수신 — 재시도 불필요
         } catch (error: any) {
-            const isRateLimit = error?.status === 429 || error?.message?.includes('429') || error?.message?.includes('RESOURCE_EXHAUSTED');
+            const isRateLimit = isRateLimitError(error);
             if (isRateLimit) {
                 if (isDailyQuotaError(error)) {
                     markKeyDailyExhausted(routerKey);

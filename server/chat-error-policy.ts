@@ -1,3 +1,5 @@
+import { isRateLimitError } from './rate-limit-error';
+
 export type ChatErrorType =
     | 'rate_limit'
     | 'daily_exhausted'
@@ -30,7 +32,7 @@ export const classifyChatError = (
 
     if (error?.safetyBlock) return 'safety';
     if (isOpenAIQuotaError(error)) return 'openai_quota';
-    if (status === 429 || message.includes('429') || message.includes('RESOURCE_EXHAUSTED')) {
+    if (isRateLimitError({ status, message })) {
         return options.geminiDailyQuota ? 'daily_exhausted' : 'rate_limit';
     }
     if (message.includes('No API key available') || message.includes('All API keys')) {

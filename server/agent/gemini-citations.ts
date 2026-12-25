@@ -9,6 +9,8 @@
  * 쓰면 한글 문장 한가운데를 잘라 텍스트가 깨진다 → DEV_260824
  */
 
+import { GROUNDING_REDIRECT_PATTERN } from '../../lib/grounding-redirect';
+
 type GroundedSource = { title: string; uri: string; citationNumber?: number };
 
 /**
@@ -22,7 +24,7 @@ export const stripFabricatedCitations = (text: string, before = ''): string => {
 };
 
 /** grounding redirect URL 패턴 — 사람이 읽을 수 없는 불투명 리다이렉트라 본문 노출은 항상 버그다. */
-const GROUNDING_REDIRECT_URL = String.raw`https?:\/\/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect\/[^\s)\]]+`;
+const GROUNDING_REDIRECT_URL = String.raw`https?://${GROUNDING_REDIRECT_PATTERN}[^\s)\]]+`;
 
 /**
  * 모델이 **본문에 직접 써 넣은** grounding redirect URL 을 지운다.
