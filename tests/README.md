@@ -276,6 +276,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-stream-preview.mts` | **GPT 스트리밍 미리보기 출처 링크 숨김** — `([도메인](url))`·도메인 라벨 링크 제거, 덜 온 링크 보류, 조각마다 이어 붙이기만(단조), 조각 미리보기는 `streamText` 를 보낸 앱에만(옛 탭 호환) (DEV_261223 §4) |
 | `test-session-read-retry.mts` | **대화 목록·대화 열기 재시도** — 연결 실패·5xx 는 한 번 다시, 4xx·🔴 쓰기 요청은 다시 하지 않음 (DEV_261225 §16) |
 | `test-model-usage.mts` | **모델 사용량 집계** — 공급자 3종 토큰(🔴 Gemini 생각 포함)·검색 횟수, 실제 SDK 에 가짜 응답(429·스트림·중지), 동시 요청 안 섞임, 저장 실패는 로그만, 🔴 세지 않는 호출 자리 없음, SQL 칸·권한 (PLAN_MODEL_USAGE_261225) |
+| `test-ui-language.mts` | **처음 쓸 화면 언어** — 고른 언어 → 브라우저 언어 순서 → 영어, 자동으로 정한 값은 저장하지 않음 (DEV_261225 §18) |
 | `test-shared-rules.mts` | **함께 쓰는 판정** — 사용량 제한(429) 입력 표·화면 오류 분류, Google 경유 주소, 상영표 엔티티(잘못된 숫자에 예외 없음), 🔴 앱 코드에 사본이 다시 생기지 않는지 (PLAN_CODE_CLEANUP_261225) |
 | `test-member-quota.mts` | **회원 하루 한도·회원 전용** — 고른 모델의 계열, 🔴 확인 못 하면 막음(RPC 실패·값 없음 → 503, admin 만 통과), 차감된 서버 오류 턴만 되돌림(service_role), 게스트 401·한도 429, 보조 라우트 503, 로그인 뒤 `/c/<uuid>` 만 복귀(🔴 토큰 해시 보존, 그냥 홈이면 옛 주소 잊기), 공개 저장소에 한도 숫자 없음 (PLAN_MEMBERS_ONLY_261222) |
 | `test-openai-pdf.mts` | **GPT PDF 직접** — PDF part → Responses `input_file`(업로드·링크 `file_url`, 인라인 `file_data`, image_url 분기보다 먼저), 핀은 영상·오디오만, 링크 다운로드 400 만 2.5 재시도, generator 배선 (DEV_261011) |

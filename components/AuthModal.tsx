@@ -20,9 +20,8 @@ interface AuthModalProps {
 
 const i18n = {
     ko: {
-        sendTitle: '로그인하고 계속하기',
-        loginTitle: 'AXVI Agent 시작하기',
-        subtitle: 'Google 또는 카카오 계정으로 로그인하세요.',
+        sendTitle: '로그인하고 계속하세요',
+        loginTitle: '로그인하고 대화를 시작하세요',
         google: 'Google 계정으로 계속하기',
         kakao: '카카오 로그인',
         busy: '로그인하는 중',
@@ -31,8 +30,7 @@ const i18n = {
     },
     en: {
         sendTitle: 'Sign in to continue',
-        loginTitle: 'Get started with AXVI Agent',
-        subtitle: 'Sign in with your Google or Kakao account.',
+        loginTitle: 'Sign in to start chatting',
         google: 'Continue with Google',
         kakao: 'Login with Kakao',
         busy: 'Signing in',
@@ -41,8 +39,7 @@ const i18n = {
     },
     es: {
         sendTitle: 'Inicia sesión para continuar',
-        loginTitle: 'Empieza con AXVI Agent',
-        subtitle: 'Inicia sesión con tu cuenta de Google o Kakao.',
+        loginTitle: 'Inicia sesión para empezar a chatear',
         google: 'Continuar con Google',
         kakao: 'Login with Kakao',
         busy: 'Iniciando sesión',
@@ -51,8 +48,7 @@ const i18n = {
     },
     fr: {
         sendTitle: 'Connectez-vous pour continuer',
-        loginTitle: 'Commencer avec AXVI Agent',
-        subtitle: 'Connectez-vous avec votre compte Google ou Kakao.',
+        loginTitle: 'Connectez-vous pour commencer à discuter',
         google: 'Continuer avec Google',
         kakao: 'Login with Kakao',
         busy: 'Connexion',
@@ -131,15 +127,15 @@ const AuthModal: React.FC<AuthModalProps> = ({
                     </button>
 
                     <div className="p-6">
-                        <div className="flex justify-center pt-1 pb-4">
-                            <img src="/icon-192.png" alt="" className="w-12 h-12 rounded-2xl ring-1 ring-slate-200 dark:ring-white/10" />
+                        {/* 가로형 로고(심볼 + 이름) — 정사각형 앱 아이콘은 다크에서 창 배경에 묻혀 작아 보였다(DEV_261225 §18).
+                            이름은 로고가, 공급자는 버튼이 말하므로 글은 한 줄만. 안 보이는 쪽 로고는 lazy 라 받지 않는다 */}
+                        <div className="flex justify-center pt-1.5">
+                            <img src="/axvi-agent-light.webp" alt="AXVI Agent" width={220} height={37} loading="lazy" className="dark:hidden" />
+                            <img src="/axvi-agent-dark.webp" alt="AXVI Agent" width={220} height={37} loading="lazy" className="hidden dark:block" />
                         </div>
-                        <div className="text-center space-y-1.5">
-                            <h3 id="auth-modal-title" className="text-lg font-bold text-slate-900 dark:text-white leading-tight">
-                                {reason === 'send' ? t.sendTitle : t.loginTitle}
-                            </h3>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium leading-relaxed">{t.subtitle}</p>
-                        </div>
+                        <h3 id="auth-modal-title" className="mt-3.5 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
+                            {reason === 'send' ? t.sendTitle : t.loginTitle}
+                        </h3>
 
                         {/* Google 로그인 버튼 — Google 브랜드 가이드의 흰 버튼(다크에서도 흰색): 공식 G 로고·#1f1f1f 글자·"계속하기" 문구 */}
                         <button

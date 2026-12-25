@@ -16,6 +16,7 @@ import { useAuthSession } from './src/hooks/useAuthSession';
 import { consumeOAuthError, getSupabaseClient } from './lib/supabase/client';
 import { entryLoginShown, markEntryLoginShown, restoreAuthReturnPath, stashAuthReturn, takeAuthReturn } from './src/lib/auth-return';
 import { routeFromPath } from './lib/chat-route';
+import { initialLanguage } from './lib/ui-language';
 import type { ChatFamily } from './lib/limits';
 import { useChatSessions } from './src/hooks/useChatSessions';
 import { useChatStream } from './src/hooks/useChatStream';
@@ -25,7 +26,11 @@ const ViewportDebug = lazy(() => import('./components/ViewportDebug'));
 // katex CSS 는 ChatMessage.tsx(지연 로드 청크) 안에서 import 한다 — 초기 CSS 를 키우지 않으려고
 
 const App: React.FC = () => {
-  const [language, setLanguage] = useState<Language>('ko');
+  const [language, setLanguage] = useState<Language>(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('gemini_language'); } catch { /* 저장이 막힌 브라우저 — 브라우저 언어로 */ }
+    return initialLanguage(saved, navigator.languages ?? [navigator.language]);
+  });
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [selectedModel, setSelectedModel] = useState<ChatModelId>(() => {
@@ -296,10 +301,8 @@ const App: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id, isTyping]);
 
-  useEffect(() => {
-    const savedLang = localStorage.getItem('gemini_language') as Language;
-    if (savedLang) setLanguage(savedLang);
-  }, []);
+  // 낭독기 발음·브라우저 번역 제안이 화면 언어를 따르게
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
 
   useEffect(() => {
     if (hydratedUserProfile) {
