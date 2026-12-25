@@ -3,8 +3,9 @@
  * (docs/plans/auth/PLAN_AUTH_PROD_ROLLOUT_260719.md §5 — supabase.co 노출 해소).
  *
  * 내용은 **실제 코드에서 확인한 것만** 적는다. 근거:
- *   - 저장 항목      : scripts/sql/auth-mvp-schema.sql (profiles / chat_sessions / chat_messages)
- *   - 스토리지 공개성 : scripts/sql/auth-mvp-storage-buckets.sql (public = true)
+ *   - 저장 항목      : docs/guide/db/auth-mvp-schema.sql (profiles / chat_sessions / chat_messages)
+ *   - 스토리지 공개성 : docs/guide/db/auth-mvp-storage-buckets.sql (public = true)
+ *   - 첨부 삭제      : server/attachment-files.ts (대화를 지울 때)
  *   - 외부 전송처    : server/ · app/api/ 의 아웃바운드 도메인
  * 기능이 바뀌면 이 문서도 같이 고쳐야 한다.
  */
@@ -53,7 +54,7 @@ export default function PrivacyPage() {
                 <p>서비스는 답변을 만들기 위해 아래 외부 서비스로 정보를 전송합니다.</p>
                 <Bullets items={[
                     <><b>Google (Gemini API)</b> — 대화 내용과 첨부 파일이 답변 생성을 위해 전송됩니다. 검색이 필요한 질문에서는 Google 검색 결과가 함께 사용됩니다. 음성 읽기를 사용하면 답변 텍스트가 음성 합성을 위해 전송됩니다. 대화는 Gemini API <b>유료 등급</b>으로 처리됩니다(Google 정책상 유료 등급 요청은 Google 제품 개선에 사용되지 않음). 다만 유료 등급 요청이 일시적으로 실패하면 <b>무료 등급</b>으로 처리될 수 있으며, 무료 등급 요청은 Google 제품 개선에 사용될 수 있습니다.</>,
-                    <><b>OpenAI</b> — GPT 모델을 선택한 경우 대화 내용과 첨부 파일이 답변 생성을 위해 전송됩니다. 음성 읽기에서 Gemini 음성 합성이 실패하면 답변 텍스트가 OpenAI 음성 합성으로 전송될 수 있습니다.</>,
+                    <><b>OpenAI</b> — GPT 모델을 선택한 경우 대화 내용과 첨부 파일이 답변 생성을 위해 전송됩니다.</>,
                     <><b>Supabase</b> — 계정·대화·첨부 파일의 저장소이자 인증 제공자입니다.</>,
                     <><b>Vercel</b> — 서비스 호스팅.</>,
                     <><b>공공·공개 API</b> — 질문 유형에 따라 <b>조회에 필요한 부분만</b> 전달됩니다. 예: 날씨는 지역명(기상청·OpenWeather), 의약품은 약품명(식품의약품안전처), 약국·병원은 지역명(공공데이터포털·건강보험심사평가원), 법령은 법령명(국가법령정보센터), 영화 상영시간은 지역·지점(CGV·롯데시네마·메가박스). 대화 전문이 전달되지는 않습니다.</>,
@@ -80,7 +81,7 @@ export default function PrivacyPage() {
             <Section n={5} title="보관과 삭제" titleEn="Retention and deletion">
                 <Bullets items={[
                     '대화와 첨부 파일은 이용자가 삭제하거나 계정이 삭제될 때까지 보관합니다.',
-                    '대화 삭제는 서비스 화면에서 직접 할 수 있습니다.',
+                    '대화 삭제는 서비스 화면에서 직접 할 수 있습니다. 대화를 삭제하면 그 대화에 올린 첨부 파일도 함께 삭제됩니다. 다른 대화에서도 쓰는 파일은 남습니다.',
                     <>현재 서비스 화면에는 <b>계정 삭제 기능이 없습니다.</b> 계정과 관련 데이터 전부의 삭제를 원하시면 아래 문의처로 요청해 주세요. 계정을 삭제하면 그 계정의 프로필·대화·메시지가 함께 삭제됩니다.</>,
                     '로그인하지 않은 익명 게스트 계정은 브라우저 저장소를 지우면 다시 접근할 수 없게 되며, 해당 데이터는 서버에 남아 있다가 정리 대상이 됩니다.',
                 ]} />
