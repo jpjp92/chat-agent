@@ -17,12 +17,13 @@ export const dbErrorCode = (error: { code?: unknown } | null | undefined) =>
     typeof error?.code === 'string' && CODE_RE.test(error.code) ? error.code : 'db_error_unknown';
 
 type Insert = (row: Record<string, unknown>) => PromiseLike<InsertResult>;
-/** `end_state` 열이 아직 없는 DB(chat-messages-end-state.sql 전)면 그 칸만 빼고 다시 넣는다 — 표시보다 답 저장이 먼저다 */
-export const withOptionalEndState = (insert: Insert): Insert => async (row) => {
+/** SQL(chat-messages-end-state · -attachment-paths) 전의 DB 에는 없을 수 있는 열. 한 행에는 하나만 실린다(앞은 답, 뒤는 질문) */
+const OPTIONAL_COLUMNS = ['end_state', 'attachment_paths'];
+/** 그 열이 아직 없는 DB 면 그 칸만 빼고 다시 넣는다 — 표시·기록보다 글 저장이 먼저다 */
+export const withOptionalColumns = (insert: Insert): Insert => async (row) => {
     const res = await insert(row);
-    if (!('end_state' in row) || (res.error?.code !== 'PGRST204' && res.error?.code !== '42703')) return res;
-    const { end_state: _dropped, ...rest } = row;
-    return insert(rest);
+    if (!OPTIONAL_COLUMNS.some(c => c in row) || (res.error?.code !== 'PGRST204' && res.error?.code !== '42703')) return res;
+    return insert(Object.fromEntries(Object.entries(row).filter(([c]) => !OPTIONAL_COLUMNS.includes(c))));
 };
 
 export const createMessageSaver = (opts: {

@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { createRouteClient, isAuthError, unauthorized } from '../../../lib/supabase/route';
+import { NextRequest, NextResponse, after } from 'next/server';
+import { createRouteClient, isAuthError, unauthorized, userIdFromToken } from '../../../lib/supabase/route';
 import { isSessionId } from '../../../lib/chat-route';
+import { removeFiles, sessionFiles } from '../../../server/attachment-files';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -85,9 +86,16 @@ export async function DELETE(req: NextRequest) {
     const { session_id } = await req.json();
     if (!session_id) return NextResponse.json({ error: 'session_id is required' }, { status: 400 });
 
+    // 첨부 목록은 지우기 전에만 알 수 있다 — 못 읽으면 대화도 지우지 않는다(파일만 영영 남는다). 다시 누르면 된다
+    const uid = userIdFromToken(req) ?? '', base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+    const files = await sessionFiles(db, session_id, uid, base);
+    if (files.error) return fail(files.error, 'DELETE attachments');
+
     // RLS 가 타인의 세션을 걸러내므로 소유권 검증 코드가 필요 없다.
     const { error } = await db.from('chat_sessions').delete().eq('id', session_id);
     if (error) return fail(error, 'DELETE');
+    // 파일은 응답 뒤에 — 화면이 기다리지 않는다
+    after(() => removeFiles(db, files.paths, uid, base));
 
     return NextResponse.json({ success: true });
 }

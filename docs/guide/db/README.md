@@ -33,6 +33,7 @@ Supabase → SQL Editor 에 **전문을 붙여넣고 Run**. 순서를 지킬 것
 | 13 | `admin-members.sql` | 관리용 뷰 `admin.members`(정식 회원)·`admin.anon_summary`(익명 요약)·`admin.usage_daily`(최근 14일 사용량) | 앱은 안 씀, SQL Editor 전용. 이메일을 조인하므로 **API 에 노출 안 되는 `admin` 스키마**에 두고 권한 회수 — Exposed schemas 에 넣지 말 것 |
 | 14 | `chat-messages-end-state.sql` | `chat_messages.end_state` — 끝까지 오지 않은 답 표시 | 배포와 순서 없음(없으면 표시만 빠짐). 1 에 이미 들어 있다 |
 | 15 | `model-usage.sql` | `model_usage_daily`(모델·용도·키별 하루 합계) + `record_model_usage()` | 🔴 **배포보다 먼저.** 없어도 답은 정상, 집계만 빠진다. 단가·사용자 정보 없음 |
+| 16 | `chat-messages-attachment-paths.sql` | `chat_messages.attachment_paths` — 메시지에 올린 파일 전부. 대화를 지울 때 파일도 지운다 | 배포와 순서 없음(없으면 기록만 빠진다 — 되도록 먼저). 1 에 이미 들어 있다 |
 | — | `db-health.sql` | DB 전체 점검(모든 스키마의 표·크기·권한·정책·인덱스·함수) | **읽기만.** 결과 JSON 한 칸. 결과 파일은 저장소에 넣지 않는다 |
 | — | `backup-db.mjs` | 표 전부·계정 목록·첨부를 내 PC(`reference/now/db-backup/`, git 제외)로 받기 | **읽기만.** 무료 요금제는 자동 백업이 없다. 지우기 전·한 달에 한 번: `node --env-file=.env.local docs/guide/db/backup-db.mjs` |
 

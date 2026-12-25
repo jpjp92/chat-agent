@@ -26,7 +26,8 @@ import { countSourceKinds } from '../../../lib/source-kind';
 import { traceCallbacks, flushTraces, tracingEnabled, attachTurnMeta } from '../../../server/agent/tracing';
 import { installProcessGuard } from '../../../server/process-guard';
 import { fillPageMeta, needsPageMeta } from '../../../server/source-page-meta';
-import { createMessageSaver, dbErrorCode, withOptionalEndState } from '../../../server/chat-message-save';
+import { createMessageSaver, dbErrorCode, withOptionalColumns } from '../../../server/chat-message-save';
+import { uploadedPaths } from '../../../server/attachment-files';
 
 installProcessGuard();
 
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
   const db = createRouteClient(req);
   if (!db) return unauthorized();
   // 메시지 저장은 응답을 막지 않는다. 스트림이 닫힌 뒤 남은 저장을 여기서 마저 끝낸다(빠른 실패·URL 실패 경로)
-  const saver = createMessageSaver({ traceId, insert: withOptionalEndState((row) => db.from('chat_messages').insert(row)) });
+  const saver = createMessageSaver({ traceId, insert: withOptionalColumns((row) => db.from('chat_messages').insert(row)) });
   after(() => saver.settle());
 
   // 회원 전용(PLAN_MEMBERS_ONLY_261222) — 게스트(옛 익명 세션)는 LLM 을 부르기 전에 401.
@@ -200,9 +201,12 @@ export async function POST(req: NextRequest) {
 
       if (session_id) {
         const mainAttachment = allAttachments.length > 0 ? allAttachments[0] : null;
+        // 대화를 지울 때 함께 지울 파일들 — 화면용 attachment_url 은 첫 번째만 담는다
+        const files = uploadedPaths(allAttachments, profile.id, process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
         void saver.save('user', {
           session_id, content: prompt,
-          attachment_url: mainAttachment?.storageUrl || (mainAttachment?.data?.startsWith('http') ? mainAttachment.data : (mainAttachment?.mimeType || null))
+          attachment_url: mainAttachment?.storageUrl || (mainAttachment?.data?.startsWith('http') ? mainAttachment.data : (mainAttachment?.mimeType || null)),
+          ...(files.length ? { attachment_paths: files } : {}),
         });
       }
 
