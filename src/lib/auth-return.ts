@@ -40,11 +40,18 @@ export const takeAuthReturn = (): Stash | null => {
     return s;
 };
 
-/** 홈 첫 진입 로그인 창 — 탭마다 한 번(닫았는데 새로고침마다 다시 뜨면 귀찮다). 저장이 막히면 매번 뜨는 쪽보다 안 뜨는 쪽으로 */
-const ENTRY_KEY = 'axvi.entryLogin';
-export const entryLoginShown = (): boolean => {
-    try { return sessionStorage.getItem(ENTRY_KEY) === '1'; } catch { return true; }
+/**
+ * 방금 로그아웃했는가 — 홈 로그인 창은 들어올 때마다 띄우는데, 나가자마자 다시 로그인하라고 하지 않게 그 한 번만 뺀다.
+ * 로그아웃은 새로고침으로 끝나 표시를 남겼다가 다음 화면에서 한 번 읽고 지운다. 읽은 값은 그 화면 동안 기억한다(effect 가 다시 돌아도 같게).
+ */
+const SIGNED_OUT_KEY = 'axvi.signedOut';
+let signedOutJustNow: boolean | undefined;
+export const markSignedOut = (): void => {
+    try { sessionStorage.setItem(SIGNED_OUT_KEY, '1'); } catch { /* 창이 한 번 더 뜰 뿐 */ }
 };
-export const markEntryLoginShown = (): void => {
-    try { sessionStorage.setItem(ENTRY_KEY, '1'); } catch { /* 무시 */ }
+export const justSignedOut = (): boolean => {
+    if (signedOutJustNow === undefined) {
+        try { signedOutJustNow = sessionStorage.getItem(SIGNED_OUT_KEY) === '1'; sessionStorage.removeItem(SIGNED_OUT_KEY); } catch { signedOutJustNow = false; }
+    }
+    return signedOutJustNow;
 };

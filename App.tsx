@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import SidebarAccount from './components/SidebarAccount';
 import ModelSelect from './components/ModelSelect';
 import ChatSidebar from './components/ChatSidebar';
@@ -14,7 +14,7 @@ import ChatArea from './components/ChatArea';
 import { UserProfile, Language, MessageAttachment } from './types';
 import { useAuthSession } from './src/hooks/useAuthSession';
 import { consumeOAuthError, getSupabaseClient } from './lib/supabase/client';
-import { entryLoginShown, markEntryLoginShown, restoreAuthReturnPath, stashAuthReturn, takeAuthReturn } from './src/lib/auth-return';
+import { justSignedOut, restoreAuthReturnPath, stashAuthReturn, takeAuthReturn } from './src/lib/auth-return';
 import { routeFromPath } from './lib/chat-route';
 import { initialLanguage } from './lib/ui-language';
 import type { ChatFamily } from './lib/limits';
@@ -179,11 +179,12 @@ const App: React.FC = () => {
   });
 
   // 로그인 전에 대화 주소(/c/…)로 들어오면 로그인 창 — 로그인 뒤 같은 주소로 돌아와 그 대화가 열린다.
-  // 홈으로 들어와도 탭마다 한 번은 띄운다(회원 전용이라 보낼 때까지 미루면 늦게 알게 된다). 닫으면 다시 띄우지 않고 보낼 때만 —
-  // 이 탭에서 로그인한 적이 있으면(로그아웃 직후) 띄우지 않는다.
+  // 홈으로 들어와도 **들어올 때마다** 띄운다 — 회원 전용이라 로그인 말고는 할 일이 없다. 닫으면 이 화면에선 다시 띄우지 않고 보낼 때만.
+  // 로그아웃 직후와, 쓰던 중에 세션이 끝난 화면(다른 탭 로그아웃)에서는 띄우지 않는다.
+  const wasSignedIn = useRef(false);
   useEffect(() => {
     if (isAuthLoading) return;
-    if (!signedOut) { markEntryLoginShown(); return; }
+    if (!signedOut) { wasSignedIn.current = true; return; }
     const path = window.location.pathname;
     if (routeFromPath(path).kind === 'chat') {
       stashAuthReturn({ path });
@@ -191,12 +192,9 @@ const App: React.FC = () => {
       return;
     }
     if (signInFailed) { setAuthModalReason('login'); return; }
-    if (entryLoginShown()) return;
+    if (wasSignedIn.current || justSignedOut()) return;
     // 홈이 그려진 뒤에 띄운다(창이 먼저 번쩍이지 않게)
-    const t = setTimeout(() => {
-      markEntryLoginShown();
-      setAuthModalReason(prev => prev ?? 'login');
-    }, 300);
+    const t = setTimeout(() => setAuthModalReason(prev => prev ?? 'login'), 300);
     return () => clearTimeout(t);
   }, [isAuthLoading, signedOut, signInFailed]);
 
