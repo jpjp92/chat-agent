@@ -71,7 +71,7 @@ AXVI Agent의 서버·클라이언트·의존성 보안 경계와 검증 하니�
 | `hono` · `@hono/node-server` | **`4.13.27` · `2.1.12` 패치 완료** (12-15) | moderate 2건 해소 |
 | `undici` | **`8.14.1` 도입** (12-15) | SSRF TOCTOU 방어, 신규 경고 0건 |
 | `kordoc` 내부 `zod` | **override `^4.6.7`** (12-19, [DEV_261219 §12](../logs/2026/12/DEV_261219.md)) | `kordoc/dist/index.js`가 `zod` 미import(`cli`/`mcp` 전용) — 그래도 경고를 닫으려 zod 4 로 강제, HWPX 파싱 확인 |
-| `gaxios → rimraf → glob/minimatch` | **보류** (audit moderate 4) | `gaxios@7.1.3` 소스 내 `rimraf` 호출 0건(선언만 잔존) |
+| `gaxios → rimraf → glob/minimatch` | **해결** (12-25) | `gaxios` 7.3.1 이 `rimraf` 줄기를 뺐다. 같은 날 lint 도구 쪽 `minimatch`·`semver` 도 올려 audit moderate 0 |
 | `katex` | **보류** (audit low 4) | `trust: false` 기본값 + 기존 prototype pollution 선행 조건 + `0.19.1` breaking |
 
 - **후속 보류 범위**: 공개 첨부 Storage 버킷 전환·DB 권한 세분화는 AWS 이전 계획에 따른다.
