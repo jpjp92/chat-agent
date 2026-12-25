@@ -610,7 +610,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, disabled, language = 'ko'
         onDragOver={disabled ? undefined : handleDragOver}
         onDragLeave={disabled ? undefined : handleDragLeave}
         onDrop={disabled ? undefined : handleDrop}
-        className={`relative flex flex-wrap items-center justify-between gap-y-1 bg-white/80 dark:bg-white/[0.07] backdrop-blur-sm px-1.5 py-1 sm:px-2 sm:py-1.5 rounded-[24px] sm:rounded-[28px] transition-[box-shadow,border-color,background-color] focus-within:ring-2 focus-within:ring-indigo-400/30 dark:focus-within:ring-indigo-500/30 border border-slate-200/80 dark:border-white/[0.13] shadow-sm min-h-[40px] sm:min-h-[48px] ${isDragging ? 'ring-2 ring-primary-500 bg-primary-50 dark:bg-primary-900/20' : ''}`}
+        className={`relative flex flex-wrap items-center justify-between gap-y-1 bg-white/80 dark:bg-[#96aaff]/[0.12] backdrop-blur-sm px-1.5 py-1 sm:px-2 sm:py-1.5 rounded-[24px] sm:rounded-[28px] transition-[box-shadow,border-color,background-color] focus-within:ring-2 focus-within:ring-indigo-400/30 dark:focus-within:ring-indigo-500/30 border border-slate-200/80 dark:border-transparent shadow-sm min-h-[40px] sm:min-h-[48px] ${isDragging ? 'ring-2 ring-primary-500 bg-primary-50 dark:bg-primary-900/20' : ''}`}
       >
         {isDragging && (
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm rounded-[24px] sm:rounded-[28px] motion-enabled animate-in fade-in pointer-events-none">

@@ -190,7 +190,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
         ${isResizing ? 'transition-none' : 'transition-all duration-300'}
         ${isOpen ? 'translate-x-0 p-0' : 'invisible -translate-x-full md:visible md:translate-x-0'}
         w-[min(86vw,272px)] ${isCollapsed ? 'md:w-[84px]' : 'md:w-[var(--sidebar-w)]'}`}>
-        <div className="h-full flex flex-col bg-white/60 dark:bg-white/[0.07] backdrop-blur-2xl border-r border-indigo-200/40 dark:border-white/0 md:border md:border-indigo-200/50 md:dark:border-white/[0.12] md:rounded-3xl md:shadow-2xl md:shadow-indigo-500/8 dark:md:shadow-black/40 overflow-hidden">
+        <div className="h-full flex flex-col bg-white/60 dark:bg-[#96aaff]/[0.10] backdrop-blur-2xl border-r border-indigo-200/40 dark:border-white/0 md:border md:border-indigo-200/50 md:dark:border-transparent md:rounded-3xl md:shadow-2xl md:shadow-indigo-500/8 dark:md:shadow-black/40 overflow-hidden">
 
         {/* 헤더 동작 영역 */}
         <div className={`flex items-center pt-4 pb-2 shrink-0 ${isCollapsed ? 'flex-col items-center gap-4 px-0' : 'justify-between pl-4 pr-4'}`}>
