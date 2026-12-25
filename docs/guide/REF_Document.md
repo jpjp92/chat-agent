@@ -14,7 +14,7 @@
 | 항목 | 값 | 위치 |
 |---|---|---|
 | 최대 첨부 개수 | **3** | `MAX_ATTACHMENTS` |
-| 최대 파일 크기 | **100MB** (이미지·문서·영상 공통) | `MAX_FILE_SIZE` / `MAX_VIDEO_SIZE` |
+| 최대 파일 크기 | **50MB** (이미지·문서·영상 공통 — Supabase 무료 요금제의 파일당 상한, 12-25 에 100MB 에서) | `MAX_FILE_SIZE` |
 | HWP 직행/Storage 임계값 | **4MB** (`INLINE_MAX`) | ChatInput `parseViaKordoc` |
 | `accept` 속성 | `image/*, video/*, application/pdf, .docx, .xlsx, .txt, .md, .csv, .hwp, .hwpx, .hwp3, .hwpml, .pptx` | ChatInput |
 

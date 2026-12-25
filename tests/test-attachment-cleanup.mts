@@ -94,5 +94,8 @@ check('글자를 뽑으려고 올린 한글 파일은 읽은 뒤 지운다', par
 const cols = [src('../docs/guide/db/chat-messages-attachment-paths.sql'), src('../docs/guide/db/auth-mvp-schema.sql')];
 check('SQL — 기존 DB 와 새 DB 양쪽에 칸이 있다', /add column if not exists attachment_paths text\[\]/.test(cols[0]) && /attachment_paths\s+text\[\]/.test(cols[1]));
 
+const input = src('../components/ChatInput.tsx');
+check('첨부 상한은 저장소 한도(50MB)와 같고, 네 언어 안내도 같다', /MAX_FILE_SIZE = 50 \* 1024 \* 1024;/.test(input) && /file\.size > MAX_FILE_SIZE/.test(input) && (input.match(/sizeError: "[^"]*\b50M[Bo]\)"/g) ?? []).length === 4);
+
 console.log(fail ? `\n❌ 실패 ${fail}` : '\n✅ 전부 통과');
 process.exit(fail ? 1 : 0);
