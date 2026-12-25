@@ -153,6 +153,10 @@ const BranchDropdown: React.FC<{ list: Branch[]; current: Branch; color: string;
   );
 };
 
+// 극장 색 글자 — 색이 짙어 다크 배경에 묻힌다. 다크에서만 흰색을 섞는다(라이트는 그대로)
+const CHAIN_TEXT = 'text-[var(--chain)] dark:text-[color-mix(in_srgb,var(--chain)_50%,white)]';
+const chainVar = (color: string) => ({ '--chain': color }) as React.CSSProperties;
+
 // ── 회차 칩 ──────────────────────────────────────────────────
 const Chip: React.FC<{ s: Showtime; color: string }> = ({ s, color }) => {
   const seat = s.total ? `${s.left}/${s.total}` : s.left ? `${s.left}석` : '';
@@ -160,7 +164,7 @@ const Chip: React.FC<{ s: Showtime; color: string }> = ({ s, color }) => {
   return (
     <span className={`flex items-baseline gap-1.5 min-w-0 px-2 py-1 rounded-lg text-[10px] bg-slate-100/80 dark:bg-white/[0.07] border ${low ? 'border-red-400/70 dark:border-red-400/60' : 'border-slate-200 dark:border-white/10'}`}>
       <b className="text-[11.5px] font-bold text-slate-900 dark:text-white shrink-0">{s.start}</b>
-      {s.screen && <u className="no-underline text-[8.5px] font-semibold truncate flex-1 min-w-0" style={{ color }} title={s.screenFull || s.screen}>{s.screen}</u>}
+      {s.screen && <u className={`no-underline text-[8.5px] font-semibold truncate flex-1 min-w-0 ${CHAIN_TEXT}`} style={chainVar(color)} title={s.screenFull || s.screen}>{s.screen}</u>}
       {seat && <em className={`not-italic text-[8.5px] shrink-0 ml-auto ${low ? 'text-red-500 dark:text-red-300' : 'text-emerald-600 dark:text-emerald-300'}`}>{seat}</em>}
     </span>
   );
@@ -184,7 +188,7 @@ const MovieCard: React.FC<{ m: MovieEntry; color: string; today: string; tt: Rec
       <div className="flex-1 min-w-0 p-2.5 px-3">
         <header className="flex items-center gap-1.5 mb-1.5 flex-wrap">
           {isLotte
-            ? <span className="text-[9.5px] font-bold px-1.5 py-px rounded-full bg-white dark:bg-transparent border-[1.5px]" style={{ color, borderColor: color }}>{m.chain}</span>
+            ? <span className={`text-[9.5px] font-bold px-1.5 py-px rounded-full bg-white dark:bg-transparent border-[1.5px] border-current ${CHAIN_TEXT}`} style={chainVar(color)}>{m.chain}</span>
             : <span className="text-[9.5px] font-bold text-white px-2 py-0.5 rounded-full" style={{ background: color }}>{m.chain}</span>}
           {m.rating && <span className="text-[9.5px] text-red-500 dark:text-red-300 border border-red-300/50 dark:border-red-500/40 rounded px-1 py-px">{m.rating}</span>}
           <span className="text-[9.5px] text-slate-500 dark:text-slate-400 border border-slate-300/60 dark:border-white/15 rounded px-1 py-px">{m.format}</span>
