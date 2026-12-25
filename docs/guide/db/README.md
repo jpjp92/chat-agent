@@ -26,10 +26,10 @@ Supabase → SQL Editor 에 **전문을 붙여넣고 Run**. 순서를 지킬 것
 | 6 | `node docs/guide/db/sync-mfds-pills.mjs` | 약품 데이터 적재 (~25,000행) | 아래 참조 |
 | 7 | `tts-quota.sql` | `/api/speech` 회원 일일 한도 + 게스트 차단 | 🔴 **코드 배포보다 먼저** — 없으면 `/api/speech` 가 500(fail-closed). 비용이 오디오 길이에 비례해 **호출 수가 아니라 글자 수**로 센다 |
 | 8 | `session-activity.sql` | 메시지 저장 시 세션 `updated_at` 갱신 트리거 + 기존 데이터 1회 보정 | 사이드바 "마지막 대화 순". 여러 번 실행해도 안전 |
-| 9 | `aux-quota.sql` | 보조 라우트(fetch-url·sync-drug-image·showtimes) 게스트 일일 한도 | 🔴 **코드 배포보다 먼저** — 없으면 게스트 요청이 503. RLS 켜고 정책 없음, RPC 만 |
+| 9 | `aux-quota.sql` | 보조 라우트(fetch-url·sync-drug-image·showtimes) 게스트 일일 한도 | 🔴 **코드 배포보다 먼저** — 없으면 게스트 요청이 503. RLS 켜고 정책 없음, RPC 만. **12 를 실행한 뒤에는 다시 실행하지 않는다**(회원 한도가 풀린다) |
 | 10 | `chat-messages-trace-id.sql` | `chat_messages.trace_id`(턴 ID) + 부분 인덱스 | 🔴 **코드 배포보다 먼저** — 없으면 메시지 저장이 실패. 12-19 부터 운영도 dev Supabase 라 한 번(옛 운영 DB 는 보관만). 1~9 를 새로 세웠다면 1 에 이미 들어 있어 건너뛰어도 되고, 다시 실행해도 안전 |
 | 11 | `bio-icons.sql` | 생물학 시각화 아이콘 — 버킷 `bio-icons`(공개 읽기·1MB·SVG/PNG/JSON) + `bio_icons` 메타 테이블(이름·학명·별칭·라이선스·저장 경로) | RLS 켜고 정책 없음(서버만). 라이선스는 CC0·PDM·MIT·CC BY 만 들어가고 CC BY 는 출처 문구 필수. 계획 [PLAN_BIO_DIAGRAM_261129](../../plans/viz/PLAN_BIO_DIAGRAM_261129.md) |
-| 12 | `member-quota.sql` | 회원 등급(`profiles.plan` free·pro·admin) · `plan_limits` · `chat_usage` · 채팅 한도 RPC(차감·되돌리기·남은 횟수) · 보조 라우트 한도를 회원에게도 | 🔴 **코드 배포보다 먼저** + 한도 **값은 저장소 밖 SQL** 로 넣는다(공개 저장소라 숫자를 두지 않음). 값이 없으면 채팅이 막힌다. 계획 [PLAN_MEMBERS_ONLY_261222](../../plans/auth/PLAN_MEMBERS_ONLY_261222.md) |
+| 12 | `member-quota.sql` | 회원 등급(`profiles.plan` free·pro·admin) · `plan_limits` · `chat_usage` · 채팅 한도 RPC(차감·되돌리기·남은 횟수) · 보조 라우트 한도를 회원에게도 | 🔴 **코드 배포보다 먼저** + 한도 **값은 저장소 밖 SQL** 로 넣는다(공개 저장소라 숫자를 두지 않음). 값이 없으면 채팅이 막힌다. 12-25 종류 `title`(제목 생성) 추가 — 기존 DB 는 전체를 다시 실행. 계획 [PLAN_MEMBERS_ONLY_261222](../../plans/auth/PLAN_MEMBERS_ONLY_261222.md) |
 | 13 | `admin-members.sql` | 관리용 뷰 `admin.members`(정식 회원)·`admin.anon_summary`(익명 요약)·`admin.usage_daily`(최근 14일 사용량) | 앱은 안 씀, SQL Editor 전용. 이메일을 조인하므로 **API 에 노출 안 되는 `admin` 스키마**에 두고 권한 회수 — Exposed schemas 에 넣지 말 것 |
 | 14 | `chat-messages-end-state.sql` | `chat_messages.end_state` — 끝까지 오지 않은 답 표시 | 배포와 순서 없음(없으면 표시만 빠짐). 1 에 이미 들어 있다 |
 | 15 | `model-usage.sql` | `model_usage_daily`(모델·용도·키별 하루 합계) + `record_model_usage()` | 🔴 **배포보다 먼저.** 없어도 답은 정상, 집계만 빠진다. 단가·사용자 정보 없음 |

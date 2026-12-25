@@ -78,6 +78,11 @@ const cq = fs.readFileSync('server/chat-quota.ts', 'utf8');
 check('되돌리기는 service_role 클라이언트로', /supabaseAdmin\.rpc\('refund_chat_quota'/.test(cq));
 const aux = fs.readFileSync('server/aux-quota.ts', 'utf8');
 check('보조 라우트 RPC 실패 → 503(허용 아님)', /rpc failed — blocking[\s\S]{0,160}status: 503/.test(aux) && !/allowing/.test(aux));
+const { titleQuotaReached } = await import('../server/aux-quota.js');
+const quiet = console.warn; console.warn = () => {};
+const titles = await Promise.all([{ data: { allowed: false, reason: 'quota' } }, { data: { allowed: true, reason: 'ok' } }, { data: { allowed: false, reason: 'invalid' } }, { error: { code: 'x' } }].map(r => titleQuotaReached({ db: fakeDb(r) } as any)));
+console.warn = quiet;
+check('제목 — 한도 초과만 막고, SQL 전 배포(invalid)·RPC 실패는 지금처럼 만든다', titles.join() === 'true,false,false,false', titles.join());
 const rp = fs.readFileSync('lib/supabase/route.ts', 'utf8');
 check('requireProfile — 게스트는 401 auth_required', /is_guest !== false\) return \{ res: Response\.json\(\{ error: 'Login required', reason: 'auth_required' \}, \{ status: 401 \}\) \}/.test(rp));
 
@@ -137,6 +142,7 @@ check('프로필 사진 — Referer 안 보냄 + 실패하면 이름 첫 글자'
 
 console.log('\n── 6. 공개 저장소에 한도 숫자 없음 ──');
 const sql = fs.readFileSync('docs/guide/db/member-quota.sql', 'utf8');
+check('제목 한도 — 표와 함수 양쪽에 종류가 있다', (sql.match(/'showtimes', 'title'\)/g) || []).length === 3);
 check('member-quota.sql 에 plan_limits insert 값 없음', !/insert into public\.plan_limits[^;]*values\s*\(/i.test(sql.replace(/--[^\n]*/g, '')));
 const limits = fs.readFileSync('lib/limits.ts', 'utf8');
 check('lib/limits.ts 에 하루 횟수 상수 없음', !/LIMIT\s*=\s*\d+/.test(limits));

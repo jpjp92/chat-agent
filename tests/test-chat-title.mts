@@ -1,6 +1,6 @@
 /** 대화 제목 — 보내는 양·모델 순서·키(server/chat-title.ts). 네트워크 없음. 실행: npx tsx tests/test-chat-title.mts */
 import { readFileSync } from 'node:fs';
-import { buildTitlePrompt, titleFrom, FALLBACK_TITLE } from '../server/chat-title';
+import { buildTitlePrompt, titleFrom, titleFromQuestion, FALLBACK_TITLE } from '../server/chat-title';
 
 let fail = 0;
 const check = (name: string, ok: boolean, detail?: unknown) => { console.log(`${ok ? '✅' : '❌'} ${name}${ok ? '' : ` → ${JSON.stringify(detail)}`}`); if (!ok) fail++; };
@@ -22,8 +22,14 @@ check('첫 모델이 되면 한 번만', ok.asked === 'a' && ok.title === '제�
 check('🔴 못 쓰는 모델·빈 답이면 같은 요청을 되풀이하지 않고 다음 모델로', gone.asked === 'a,b' && gone.title === '둘째' && empty.asked === 'a,b', { gone, empty });
 check('둘 다 안 되면 기본 제목', none.asked === 'a,b' && none.title === FALLBACK_TITLE);
 
+const q = (content: unknown) => titleFromQuestion([{ role: 'user', content }, { role: 'model', content: '답' }]);
+check('한도를 넘으면 첫 질문 앞부분(주소·서식 빼고 40자)', q('**타이레놀** 부작용 https://a.com/x 알려줘') === '타이레놀 부작용 알려줘' && q('가'.repeat(60)) === `${'가'.repeat(40)}…` && q('😀'.repeat(41)) === `${'😀'.repeat(40)}…`, q('**타이레놀** 부작용 https://a.com/x 알려줘'));
+check('쓸 글이 없으면 기본 제목', [q('https://a.com'), q(''), q({ a: 1 }), titleFromQuestion([]), titleFromQuestion(null)].every(t => t === FALLBACK_TITLE));
+
 const route = readFileSync(new URL('../app/api/summarize-title/route.ts', import.meta.url), 'utf8');
 check('🔴 회원 확인 뒤에만, 유료 키 하나로(무료 풀 순환 없음)', route.indexOf('requireProfile(req') < route.indexOf('getMemberApiKey()') && !/API_KEYS|getNextApiKey/.test(route));
+
+check('🔴 한도 확인은 모델을 부르기 전에, 넘으면 오류가 아니라 질문으로', /if \(await titleQuotaReached\(auth\)\) return NextResponse\.json\(\{ title: titleFromQuestion\(history\) \}\);\s*\n\s*const ai = geminiClient/.test(route));
 
 console.log(fail ? `\n❌ 실패 ${fail}` : '\n✅ 전부 통과');
 process.exit(fail ? 1 : 0);

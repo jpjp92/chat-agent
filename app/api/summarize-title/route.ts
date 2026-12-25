@@ -2,7 +2,8 @@ import { NextRequest, NextResponse, after } from 'next/server';
 import { geminiClient } from '../../../server/gemini-client';
 import { getMemberApiKey } from '../../../server/config';
 import { SUMMARY_MODELS, roleGenConfig } from '../../../server/models';
-import { buildTitlePrompt, titleFrom, FALLBACK_TITLE } from '../../../server/chat-title';
+import { buildTitlePrompt, titleFrom, titleFromQuestion, FALLBACK_TITLE } from '../../../server/chat-title';
+import { titleQuotaReached } from '../../../server/aux-quota';
 import { saveUsage } from '../../../server/model-usage-store';
 import { createUsageBag, runWithUsage } from '../../../server/model-usage';
 import { requireProfile } from '../../../lib/supabase/route';
@@ -24,6 +25,7 @@ export async function POST(req: NextRequest) {
 
     const apiKey = getMemberApiKey();
     if (!apiKey) return NextResponse.json({ title: FALLBACK_TITLE });
+    if (await titleQuotaReached(auth)) return NextResponse.json({ title: titleFromQuestion(history) });
     const ai = geminiClient(apiKey, 'title');
     const usage = createUsageBag('none');
     after(() => saveUsage(usage));
