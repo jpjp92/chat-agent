@@ -92,6 +92,8 @@ const uuid = '0f8fad5b-d9cb-469f-a165-70867728950e';
 stashAuthReturn({ path: `/c/${uuid}`, draft: '안녕', model: 'gpt-6-luna' });
 restoreAuthReturnPath();
 check('카카오로 `/` 에 돌아오면 보던 대화 주소로 — 토큰이 든 해시는 그대로(버리면 로그인이 사라진다)', replaced === `/c/${uuid}#access_token=t&token_type=bearer`, String(replaced));
+Object.assign(loc, { hash: '#id_token=t&state=s' }); replaced = null; restoreAuthReturnPath();
+check('Google 에서 돌아와도 같다', replaced === `/c/${uuid}#id_token=t&state=s`, String(replaced));
 Object.assign(loc, { search: '?error=access_denied&error_code=x', hash: '' }); replaced = null; restoreAuthReturnPath();
 check('카카오에서 취소하고 돌아와도 보던 주소로', replaced === `/c/${uuid}?error=access_denied&error_code=x`, String(replaced));
 Object.assign(loc, { search: '', hash: '' }); replaced = null; restoreAuthReturnPath();

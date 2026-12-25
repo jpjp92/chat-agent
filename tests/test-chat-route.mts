@@ -116,7 +116,7 @@ check('/c/[id] noindex', /robots: \{ index: false/.test(cPage) && /<AppShell \/>
 check('/ 도 같은 셸', /<AppShell \/>/.test(read('app/page.tsx')));
 
 check('로그아웃 → /', /reloadHome\(\);/.test(fnBody(auth, /const signOut = /)));
-check('로그인(ID 토큰) → 같은 주소(로그인 전 화면에서만 열림 — 보던 대화 주소면 그 대화)', /signInWithIdToken[\s\S]{0,120}reloadWithoutAuthHash\(\)/.test(auth));
+check('Google 로그인 → `/` 로 돌아온 뒤 보던 대화 주소로(카카오와 같은 길, 값 검사는 test-member-quota)', /id_token/.test(read('src/lib/auth-return.ts')) && !/reloadWithoutAuthHash/.test(auth));
 check('게스트 연결(linkIdentity) 없음 — 회원 전용(12-22)', !/\.linkIdentity\(/.test(auth));
 check('복귀 주소 끝 # 제거', /href\.endsWith\('#'\)/.test(auth));
 

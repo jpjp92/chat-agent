@@ -20,7 +20,6 @@ import type { ChatFamily } from './lib/limits';
 import { useChatSessions } from './src/hooks/useChatSessions';
 import { useChatStream } from './src/hooks/useChatStream';
 import { resolveStoredModel, type ChatModelId } from './src/lib/models';
-import { loadGoogleIdentity } from './src/lib/google-id';
 // `?vv=1` 진단 표시 — 켰을 때만 받는다
 const ViewportDebug = lazy(() => import('./components/ViewportDebug'));
 // katex CSS 는 ChatMessage.tsx(지연 로드 청크) 안에서 import 한다 — 초기 CSS 를 키우지 않으려고
@@ -140,8 +139,8 @@ const App: React.FC = () => {
     avatarUrl: '/icon-192-maskable.png' // 로그인 전 — 앱 아이콘(라이트·다크 같음). 외부 아이콘 서비스를 쓰면 방문자 IP 가 그쪽으로 간다
   });
 
-  const { currentUser, isAuthLoading, isSigningOut, updateProfile, signInWithGoogle, signInGoogleIdToken, signInWithKakao, signOut, hydratedUserProfile } = useAuthSession();
-  // 카카오 로그인은 `/` 로 돌아온다 — 보던 대화 주소로 되돌리기. 대화 목록 훅이 처음 주소를 읽기 **전**이어야 해서 여기(아래 useChatSessions 보다 위)
+  const { currentUser, isAuthLoading, isSigningOut, signInFailed, updateProfile, signInWithGoogle, signInWithKakao, signOut, hydratedUserProfile } = useAuthSession();
+  // Google·카카오 로그인은 `/` 로 돌아온다 — 보던 대화 주소로 되돌리기. 대화 목록 훅이 처음 주소를 읽기 **전**이어야 해서 여기(아래 useChatSessions 보다 위)
   useState(() => { restoreAuthReturnPath(); return 0; });
   // null 이면 닫힘. 'send' = 보내기·첨부를 눌러서, 'login' = 계정 메뉴·대화 주소에서.
   const [authModalReason, setAuthModalReason] = useState<'send' | 'login' | null>(null);
@@ -174,16 +173,6 @@ const App: React.FC = () => {
     onError: (message) => showToast(message, 'error'),
   });
 
-  // 로그인 전이면 언젠가 로그인 창을 연다 — GIS 스크립트를 한가할 때 미리 받아 두면 창에서 구글 버튼이 카카오보다 늦게 뜨지 않는다
-  useEffect(() => {
-    if (!signedOut || isAuthLoading) return;
-    const run = () => { loadGoogleIdentity().catch(() => { /* 실패해도 모달에서 다시 시도하고, 안 되면 리다이렉트 버튼 */ }); };
-    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
-    if (w.requestIdleCallback) { const id = w.requestIdleCallback(run, { timeout: 4000 }); return () => w.cancelIdleCallback?.(id); }
-    const t = setTimeout(run, 2000);
-    return () => clearTimeout(t);
-  }, [signedOut, isAuthLoading]);
-
   // 로그인 전에 대화 주소(/c/…)로 들어오면 로그인 창 — 로그인 뒤 같은 주소로 돌아와 그 대화가 열린다.
   // 홈으로 들어와도 탭마다 한 번은 띄운다(회원 전용이라 보낼 때까지 미루면 늦게 알게 된다). 닫으면 다시 띄우지 않고 보낼 때만 —
   // 이 탭에서 로그인한 적이 있으면(로그아웃 직후) 띄우지 않는다.
@@ -196,6 +185,7 @@ const App: React.FC = () => {
       setAuthModalReason('login');
       return;
     }
+    if (signInFailed) { setAuthModalReason('login'); return; }
     if (entryLoginShown()) return;
     // 홈이 그려진 뒤에 띄운다(창이 먼저 번쩍이지 않게)
     const t = setTimeout(() => {
@@ -203,9 +193,9 @@ const App: React.FC = () => {
       setAuthModalReason(prev => prev ?? 'login');
     }, 300);
     return () => clearTimeout(t);
-  }, [isAuthLoading, signedOut]);
+  }, [isAuthLoading, signedOut, signInFailed]);
 
-  /** 로그인 창 — 쓰던 질문·모델·보던 대화 주소를 붙잡아 둔다(카카오는 `/` 로 돌아온다). 질문은 입력칸에 그대로 */
+  /** 로그인 창 — 쓰던 질문·모델·보던 대화 주소를 붙잡아 둔다(로그인하면 `/` 로 돌아온다). 질문은 입력칸에 그대로 */
   const askLogin = (draft?: string) => {
     const path = window.location.pathname;
     stashAuthReturn({ draft, model: selectedModel, path: routeFromPath(path).kind === 'chat' ? path : undefined });
@@ -610,10 +600,9 @@ const App: React.FC = () => {
         isOpen={authModalReason !== null}
         reason={authModalReason ?? 'login'}
         onClose={() => setAuthModalReason(null)}
-        onGoogleRedirect={signInWithGoogle}
-        onCredential={signInGoogleIdToken}
+        failed={signInFailed}
+        onGoogle={() => signInWithGoogle(language)}
         onKakao={signInWithKakao}
-        isDark={isDark}
         language={language}
       />
 

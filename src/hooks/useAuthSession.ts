@@ -2,6 +2,8 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import { getSupabaseClient, getSessionUserId } from '../../lib/supabase/client';
 import { clearSessionsCache } from './useChatSessions';
 import { UserProfile } from '../../types';
+import { GOOGLE_CLIENT_ID, startGoogleSignIn, takeGoogleReturn } from '../lib/google-id';
+import { reportClientError } from '../lib/client-error';
 
 /** auth.users + public.profiles 를 합친 클라이언트 표현. id 는 uuid. */
 export interface SupabaseUser {
@@ -23,12 +25,6 @@ const buildUserProfile = (user: SupabaseUser): UserProfile => ({
 });
 
 /**
- * 리다이렉트 Google 로그인 옵션(GIS 를 못 쓸 때만).
- *
- * prompt=select_account: 없으면 브라우저에 이미 로그인된 Google 계정이 **묻지도 않고**
- * 선택된다. 여러 계정인 사용자는 이게 없으면 원하는 계정을 **아예 못 고른다.**
- */
-/**
  * 새로고침하되 **주소의 인증 해시(#access_token=…)를 버린다.**
  * 카카오(리다이렉트, implicit) 로그인 뒤 주소에 `#access_token…` 이 남는다. 그 상태로 `reload()` 하면
  * 끝난 세션의 토큰을 다시 싣고 열려 detectSessionInUrl 이 그 토큰으로 세션을 되살리거나 새 세션과
@@ -42,10 +38,6 @@ const stripAuthHash = () => {
   if (danglingHash || AUTH_HASH.test(window.location.hash.replace(/^#/, ''))) {
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }
-};
-/** 로그인 뒤 새로고침 — 보던 주소 그대로(대화 주소면 그 대화가 열린다). */
-const reloadWithoutAuthHash = () => {
-  window.location.replace(window.location.pathname + window.location.search);
 };
 /** 로그아웃 뒤 새로고침 — 새 채팅 주소로. 남의 대화 주소에서 "찾을 수 없음"이 뜨지 않게. */
 const reloadHome = () => {
@@ -62,10 +54,23 @@ const KAKAO_OAUTH_OPTIONS = () => ({
   scopes: 'profile_nickname profile_image account_email',
 });
 
-const oauthOptions = (chooseAccount = true) => ({
-  redirectTo: window.location.origin,
-  ...(chooseAccount ? { queryParams: { prompt: 'select_account' } } : {}),
-});
+/**
+ * Google 에서 돌아왔으면 ID 토큰으로 세션을 만든다. 실패했으면 true(취소는 실패가 아니다).
+ * 한 번만 돈다 — 주소와 저장값을 꺼내며 지우므로 개발 모드의 두 번째 effect 가 빈손으로 끝나지 않게 결과를 나눠 쓴다.
+ */
+let googleReturn: Promise<boolean> | null = null;
+const completeGoogleSignIn = (): Promise<boolean> => (googleReturn ??= (async () => {
+  const back = takeGoogleReturn();
+  if (!back) return false;
+  if ('error' in back) {
+    if (back.error === 'cancelled') return false;
+    reportClientError('auth.idToken', new Error('google return rejected'));
+    return true;
+  }
+  const { error } = await getSupabaseClient().auth.signInWithIdToken({ provider: 'google', ...back.credential });
+  if (error) reportClientError('auth.idToken', error);
+  return !!error;
+})());
 
 /**
  * 회원 전용 — 세션이 없으면 로그인 전 상태(currentUser null, 오류 아님). 익명 게스트·계정 연결(linkIdentity)은 없앴다
@@ -80,6 +85,8 @@ export const useAuthSession = () => {
   // 로그아웃은 의도적으로 currentUser 를 null 로 만든다. 그 순간을 "인증 실패"
   // 에러 화면과 구분하지 않으면, 리로드 직전 한 프레임 "연결 실패"가 번쩍인다.
   const [isSigningOut, setIsSigningOut] = useState(false);
+  // Google 에서 돌아왔는데 로그인이 안 됐다 — App 이 로그인 창을 오류 문구와 함께 연다
+  const [signInFailed, setSignInFailed] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -103,6 +110,7 @@ export const useAuthSession = () => {
     };
 
     const initAuth = async () => {
+      const googleFailed = await completeGoogleSignIn();
       // 회원 전용 — 세션이 없으면 로그인 전 상태(오류 아님). 익명 게스트를 만들지 않는다(PLAN_MEMBERS_ONLY_261222).
       const userId = await getSessionUserId();
       // 세션을 URL 에서 읽어 들인 뒤엔 토큰을 주소에 남기지 않는다(새로고침·공유·히스토리에 토큰 노출 방지).
@@ -115,6 +123,7 @@ export const useAuthSession = () => {
       }
       if (!isMounted) return;
       setCurrentUser(profile && !profile.is_guest ? profile : null);
+      setSignInFailed(googleFailed);
       setIsAuthLoading(false);
     };
 
@@ -161,34 +170,26 @@ export const useAuthSession = () => {
     setCurrentUser(data as SupabaseUser);
   }, [currentUser]);
 
-  /** Google 리다이렉트 로그인 — GIS 버튼을 못 쓸 때(클라이언트 ID 없음·스크립트 차단)만. */
-  const signInWithGoogle = useCallback(async () => {
+  /**
+   * Google 로그인 — Google 로 갔다가 `/` 로 돌아온다(src/lib/google-id.ts). 보던 주소·질문은 카카오와 같이 되살린다.
+   * 클라이언트 ID 가 없는 환경만 Supabase 를 거친다.
+   */
+  const signInWithGoogle = useCallback(async (language: string) => {
+    if (GOOGLE_CLIENT_ID) return startGoogleSignIn(language);
     const { error } = await getSupabaseClient().auth.signInWithOAuth({
       provider: 'google',
-      options: oauthOptions(),
+      options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } },
     });
     if (error) throw error;
   }, []);
 
   // ── 카카오 — 리다이렉트 OAuth (DEV_261011 §6) ─────────────────────────────
-  // Google 과 달리 리다이렉트로 둔다: 카카오 동의 화면에는 Supabase 주소가 아니라 **앱 이름**("AXVI Agent")이 뜬다.
+  // Supabase 를 거친다: 카카오 동의 화면에는 Supabase 주소가 아니라 **앱 이름**("AXVI Agent")이 뜬다.
 
   /** 카카오로 로그인(리다이렉트 — `/` 로 돌아온다, 보던 주소·질문은 src/lib/auth-return.ts). */
   const signInWithKakao = useCallback(async () => {
     const { error } = await getSupabaseClient().auth.signInWithOAuth({ provider: 'kakao', options: KAKAO_OAUTH_OPTIONS() });
     if (error) throw error;
-  }, []);
-
-  // ── ID 토큰 경로(GIS) — 리다이렉트 없이 앱 안에서 끝난다(src/lib/google-id.ts) ──────────
-  // 성공하면 **새로고침**한다 —
-  // 리다이렉트 경로는 돌아오며 페이지를 새로 그렸고, 세션·대화 캐시·프로필이 그 전제로 짜여 있다.
-  // 제자리 갱신으로 바꾸면 그 전제가 조용히 깨질 수 있으므로 같은 끝맺음을 유지한다.
-
-  /** ID 토큰으로 로그인 — 로그인 전 화면에서만 열리므로 같은 주소로 새로고침(보던 대화 주소면 그 대화가 열린다). */
-  const signInGoogleIdToken = useCallback(async (cred: { token: string; nonce: string }) => {
-    const { error } = await getSupabaseClient().auth.signInWithIdToken({ provider: 'google', token: cred.token, nonce: cred.nonce });
-    if (error) throw error;
-    reloadWithoutAuthHash();
   }, []);
 
   const signOut = useCallback(async () => {
@@ -213,9 +214,9 @@ export const useAuthSession = () => {
     setCurrentUser,
     isAuthLoading,
     isSigningOut,
+    signInFailed,
     updateProfile,
     signInWithGoogle,
-    signInGoogleIdToken,
     signInWithKakao,
     signOut,
     hydratedUserProfile: useMemo(() => currentUser ? buildUserProfile(currentUser) : null, [currentUser]),

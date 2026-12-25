@@ -40,8 +40,7 @@ const nextConfig: NextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
           {
             key: 'Content-Security-Policy',
-            // accounts.google.com — Google 로그인 버튼(GIS)이 iframe 으로 그려진다(components/GoogleIdButton.tsx).
-            value: "frame-src https://www.youtube.com https://accounts.google.com; object-src 'none'; base-uri 'self'",
+            value: "frame-src https://www.youtube.com; object-src 'none'; base-uri 'self'",
           },
         ],
       },

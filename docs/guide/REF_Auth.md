@@ -15,9 +15,9 @@
 flowchart TB
     Start([첫 방문]) --> Home["로그인 전 홈<br/>세션 없음 · 익명 계정 만들지 않음"]
     Home -->|질문 전송 · 계정 메뉴 '로그인' · 로그인 전 /c/ 주소| Modal["로그인 모달<br/>질문·모델·주소를 sessionStorage 에"]
-    Modal -->|Google 공식 버튼| GIS["GIS ID 토큰 → signInWithIdToken<br/>같은 화면 새로고침"]
+    Modal -->|Google| Google["Google → 우리 주소 /#id_token<br/>signInWithIdToken"]
     Modal -->|카카오 로그인| Kakao["카카오 리다이렉트 → signInWithOAuth<br/>/ 로 돌아옴"]
-    GIS --> Restore["보던 /c/ 주소 · 질문(입력칸) · 모델 되살림<br/>자동 전송 안 함"]
+    Google --> Restore["보던 /c/ 주소 · 질문(입력칸) · 모델 되살림<br/>자동 전송 안 함"]
     Kakao --> Restore
     Restore --> Quota["채팅마다 하루 한도 차감<br/>등급 × 모델 계열"]
 ```
@@ -26,7 +26,7 @@ flowchart TB
 |---|---|
 | 세션 확인 · OAuth 오류 | [lib/supabase/client.ts](../../lib/supabase/client.ts) `getSessionUserId` · `consumeOAuthError` |
 | 로그인·로그아웃 · 옛 익명 세션 정리 | [src/hooks/useAuthSession.ts](../../src/hooks/useAuthSession.ts) |
-| 모달 · Google 버튼 | [components/AuthModal.tsx](../../components/AuthModal.tsx) · [components/GoogleIdButton.tsx](../../components/GoogleIdButton.tsx) · [src/lib/google-id.ts](../../src/lib/google-id.ts) |
+| 모달 · Google 왕복 | [components/AuthModal.tsx](../../components/AuthModal.tsx) · [src/lib/google-id.ts](../../src/lib/google-id.ts) |
 | 로그인 왕복 뒤 복귀 | [src/lib/auth-return.ts](../../src/lib/auth-return.ts) · [App.tsx](../../App.tsx) `askLogin` |
 | 서버 차단 | [lib/supabase/route.ts](../../lib/supabase/route.ts) `requireProfile`(게스트 401 `auth_required`) · [app/api/chat/route.ts](../../app/api/chat/route.ts) |
 | 하루 한도 | [server/chat-quota.ts](../../server/chat-quota.ts) · [server/aux-quota.ts](../../server/aux-quota.ts) · SQL [member-quota.sql](db/member-quota.sql) |
@@ -41,19 +41,19 @@ flowchart TB
 - **하루 한도**: 등급(`profiles.plan` free·pro·admin, 사용자는 못 바꿈) × 사용자가 **고른** 모델 계열(gpt·gemini). 값은 DB `plan_limits` 에만(공개 저장소에 숫자 없음). 🔴 확인 못 하면 막는다(RPC 실패·값 없음 → 503, admin 만 통과). 서버 오류로 답을 못 받은 턴만 되돌린다(service_role). 남은 횟수는 계정 메뉴(`get_chat_quota`).
 - **로그인·로그아웃 뒤엔 새로고침**하되 주소의 `#access_token…` 을 버린다(`location.replace`). 리다이렉트(implicit) 로그인 뒤 토큰이 해시에 남고,
   그대로 `reload()` 하면 끝난 세션 토큰을 다시 싣는다(카카오 → 로그아웃 → Google 실패, 10-11). 세션 확인 직후에도 `stripAuthHash()`.
-- **폴백**: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` 가 없거나 GIS 스크립트가 막히면(6s) 기존 Google 리다이렉트 버튼. 로그인이 깨지지 않는다.
-- **표시 지연**(11-04): GIS 버튼은 모달이 열린 뒤 스크립트·iframe 을 받아야 떠서 카카오(우리 `<button>`)보다 늦었다. 로그인 전에는 앱 유휴 시간에 `loadGoogleIdentity()` 선로딩(`App.tsx`), 버튼 자리는 iframe `load`(최대 1.5s)까지 같은 크기 알약 자리표시자(`GoogleIdButton.tsx`). 🔴 GIS 버튼은 다른 사이트의 iframe 이라 감싼 요소에 `opacity`·`transition`·`transform` 을 걸지 않는다 — 브라우저가 따로 떼어 그리며 커지고 잘린다(12-25). 흐리기는 위에 덮는다. 카카오가 GIS `medium`(32px·14px)에 맞춘다.
+- **폴백**: `NEXT_PUBLIC_GOOGLE_CLIENT_ID` 가 없는 환경만 Supabase 를 거치는 Google 리다이렉트.
+- **Google 버튼은 우리가 그린다**(12-25): GIS 버튼은 iframe 이라 늦게 바뀌며 움직이고, 감싼 요소가 바뀌는 순간 커지고 잘렸다. 돌아온 `#id_token` 은 `state` 가 맞을 때만 받고 바로 주소에서 지운다(`src/lib/google-id.ts`). 🔴 세션을 읽기 **전에** 처리한다.
 - 12-22 전(게스트 → link·충돌 재시도) 흐름은 [DEV_261011 §5·§6](../logs/2026/10/DEV_261011.md).
 
 ## 3. 공급자별
 
 | | Google | 카카오 |
 |---|---|---|
-| 방식 | **GIS ID 토큰**(앱 안) → `signInWithIdToken` | **리다이렉트 OAuth** → `signInWithOAuth` |
-| 왜 | 리다이렉트면 계정 선택 화면에 **"…supabase.co(으)로 이동"** 이 뜬다 | 카카오 동의 화면엔 **앱 이름·아이콘**("AXVI Agent")이 뜬다 — 바꿀 이유 없음 |
+| 방식 | **Google → 우리 주소**(`response_type=id_token`) → `signInWithIdToken` | **리다이렉트 OAuth** → `signInWithOAuth` |
+| 왜 | Supabase 를 거치면 계정 선택 화면에 **"…supabase.co(으)로 이동"** 이 뜬다 | 카카오 동의 화면엔 **앱 이름·아이콘**("AXVI Agent")이 뜬다 — 바꿀 이유 없음 |
 | nonce | Google 에 SHA-256 hex, Supabase 에 원문. Supabase "Skip nonce checks" **끔** | — |
-| scopes | (GIS 기본) | `profile_nickname profile_image account_email` **명시** — 생략 시 사진이 안 왔다(10-11 실측) |
-| 버튼 | 공식 GIS 버튼(`outline` 흰 단색, large pill 40px). 브라우저에 Google 로그인이 있으면 개인화("○○ 계정 사용") | 디자인 가이드 #FEE500 · 검정 말풍선 · "카카오 로그인" · 40px |
+| scopes | `openid email profile` | `profile_nickname profile_image account_email` **명시** — 생략 시 사진이 안 왔다(10-11 실측) |
+| 버튼 | 우리가 그린 흰 버튼(공식 G 로고, 40px) — 다크에서도 흰색 | 디자인 가이드 #FEE500 · 검정 말풍선 · "카카오 로그인" · 40px |
 | 이메일 | 항상 | 비즈 앱 + `account_email` 필수 동의. `email_verified: true` 로 들어온다 |
 
 ## 4. 외부 설정 (현행)
@@ -78,8 +78,8 @@ Authentication → Providers:
 ### 4-2. Google Cloud — 프로젝트 `Gemini-Model-Test`
 
 - OAuth 클라이언트 **`chat-agent-web`**(웹), ID `486413513531-bq3th0te8hpdollo3q674meg6s6gvu5q.apps.googleusercontent.com` — **dev·prod 공용**.
-- 승인된 JavaScript 원본: `http://localhost:3000` · `https://chat-agent-dev.vercel.app` · `https://chat-gem.vercel.app` · `https://axvi.app`(12-20) (GIS 필수. 로컬은 `127.0.0.1` 이 아니라 `localhost`).
-- 승인된 리디렉션 URI: 위 두 Supabase 콜백(리다이렉트 폴백).
+- 승인된 JavaScript 원본: `http://localhost:3000` · `https://chat-agent-dev.vercel.app` · `https://chat-gem.vercel.app` · `https://axvi.app`(12-20) (12-25 뒤로는 안 씀. 로컬은 `127.0.0.1` 이 아니라 `localhost`).
+- 승인된 리디렉션 URI: **`https://axvi.app/` · `http://localhost:3000/`**(12-25, 🔴 로그인에 필수 — 끝 `/` 까지 같아야 한다) · 위 두 Supabase 콜백(폴백). 주소를 새로 붙이면 여기에 한 줄.
 - 브랜딩(앱 이름·로고)·브랜드 인증: 미완 — 팝업에 앱 이름을 띄우려면 필요.
 
 ### 4-3. Kakao Developers — 앱 **AXVI Agent**(ID 1604228, 옛 이름 Chat Agent) 하나로 dev·prod 공용
@@ -104,7 +104,7 @@ Authentication → Providers:
 ### 4-4. 환경 변수 · 헤더
 
 - `NEXT_PUBLIC_GOOGLE_CLIENT_ID` — `.env.local` · Vercel(dev ✅ · prod ⏳). Type **Config**(공개 값 — Secret 으로 두면 `NEXT_PUBLIC_` 경고). 빌드 타임 값이라 등록 후 재배포.
-- CSP `frame-src` 에 `https://accounts.google.com`(GIS 버튼 iframe) — [next.config.ts](../../next.config.ts).
+- CSP `frame-src` 에 Google 주소는 없다(12-25 — 끼워 넣는 화면이 없어짐) — [next.config.ts](../../next.config.ts)
 
 ## 5. 오류 · 진단
 
