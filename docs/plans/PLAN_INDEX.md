@@ -1,6 +1,6 @@
 # 계획서 목록
 
-> 갱신: 2026-12-25 — 주제별 폴더로 나눔. 계획서 110개: 🔵 지금 27 · ⚪ 대기 14 · ✅ 끝 36 · ↪ 이어짐 7 · 📘 참고 26.
+> 갱신: 2026-12-25 — 주제별 폴더로 나눔. 계획서 111개: 🔵 지금 28 · ⚪ 대기 14 · ✅ 끝 36 · ↪ 이어짐 7 · 📘 참고 26.
 > 할 일의 순서는 여기 적지 않는다 — 지금 순서는 [IMPROVEMENT_ORDER §1-0](roadmap/PLAN_IMPROVEMENT_ORDER_261218.md), 사용자 확인은 [docs/tc](../tc/README.md).
 
 | 상태 | 뜻 |
@@ -27,6 +27,7 @@
 | models | [STREAMING_ANSWER_261221](models/PLAN_STREAMING_ANSWER_261221.md) | 첫 글자 지연: GPT 스트리밍 완료 · 2단계(Gemini) 대기 |
 | models | [STOP_RESPONSE_261218](models/PLAN_STOP_RESPONSE_261218.md) | 응답 중지 버튼 — TC STOP |
 | models | [OUTPUT_LANGUAGE_GUARD_261210](models/PLAN_OUTPUT_LANGUAGE_GUARD_261210.md) | 답의 문자 체계 혼입 — 1단계 탐지 완료, 빈도 지켜보기 |
+| search | [WEB_EVIDENCE_261225](search/PLAN_WEB_EVIDENCE_261225.md) | 웹 근거 정확성(SRC-03) — 동향 답 번호 오류 수정방안(§6) 정리, 구현·유료 실측 승인 대기 |
 | search | [PAPER_SYNTH_MODEL_261224](search/PLAN_PAPER_SYNTH_MODEL_261224.md) | 논문 종합을 고른 모델로 + 최신 동향 턴 — TC SYN·TRD·NUM, 후속 §6 |
 | search | [RESEARCH_SEARCH_261215](search/PLAN_RESEARCH_SEARCH_261215.md) | 연구 질문 목적 분류 — TC RS |
 | search | [SOURCE_PREVIEW_261215](search/PLAN_SOURCE_PREVIEW_261215.md) | 출처 미리보기 — 실기기 확인 |
@@ -130,10 +131,11 @@
 | [PROMPT_LAYERING_260923](models/PLAN_PROMPT_LAYERING_260923.md) | 📘 참고 | 프롬프트 층 나누기 설계 |
 | [THINKING_LATENCY_260602](models/PLAN_THINKING_LATENCY_260602.md) | 📘 참고 | 생각 단계와 지연(6월) |
 
-### `search/` — 검색·논문·출처 (11)
+### `search/` — 검색·논문·출처 (12)
 
 | 계획서 | 상태 | 내용 |
 |---|---|---|
+| [WEB_EVIDENCE_261225](search/PLAN_WEB_EVIDENCE_261225.md) | 🔵 지금 | 웹 근거 정확성(SRC-03) — 수정방안 정리, 구현·실측 승인 대기 |
 | [PAPER_SYNTH_MODEL_261224](search/PLAN_PAPER_SYNTH_MODEL_261224.md) | 🔵 지금 | 논문 종합을 고른 모델로 + 최신 동향 턴 — TC SYN·TRD·NUM, 후속 §6 |
 | [RESEARCH_SEARCH_261215](search/PLAN_RESEARCH_SEARCH_261215.md) | 🔵 지금 | 연구 질문 목적 분류 — TC RS |
 | [SOURCE_PREVIEW_261215](search/PLAN_SOURCE_PREVIEW_261215.md) | 🔵 지금 | 출처 미리보기 — 실기기 확인 |
