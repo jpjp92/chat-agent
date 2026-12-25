@@ -4,6 +4,7 @@ import { clearSessionsCache } from './useChatSessions';
 import { UserProfile } from '../../types';
 import { GOOGLE_CLIENT_ID, startGoogleSignIn, takeGoogleReturn } from '../lib/google-id';
 import { reportClientError } from '../lib/client-error';
+import { markSignedOut } from '../lib/auth-return';
 
 /** auth.users + public.profiles 를 합친 클라이언트 표현. id 는 uuid. */
 export interface SupabaseUser {
@@ -204,6 +205,7 @@ export const useAuthSession = () => {
       // 대화 캐시를 반드시 지운다 — 안 지우면 다음 사용자가 이전 유저의 대화 제목을 본다.
       // RLS 는 DB 를 지키지만 localStorage 는 못 지킨다.
       clearSessionsCache();
+      markSignedOut();
       // 네트워크 signOut 이 실패해도 로컬 세션은 지워졌으니 리로드로 마무리한다 — 로그인 전 홈으로.
       reloadHome();
     }

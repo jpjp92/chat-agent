@@ -71,8 +71,14 @@ check('🔴 기본 프로필 그림을 외부에서 받지 않는다(로그인 �
 check('계정 메뉴에 "다른 계정으로 로그인" 없음(로그아웃만)', !/onSwitchAccount|switchAccount/.test(accountMenu) && !/onSwitchAccount/.test(app));
 check('CSP frame-src 에서 accounts.google.com 뺌(끼워 넣는 화면이 없다)', !/frame-src[^"]*https:\/\/accounts\.google\.com/.test(fs.readFileSync('next.config.ts', 'utf8')));
 
-check('홈 첫 진입 로그인 창 — 탭마다 한 번, 로그인한 탭(로그아웃 직후)은 안 띄움, 이미 열린 창은 덮지 않음',
-    /if \(!signedOut\) \{ markEntryLoginShown\(\); return; \}/.test(app) && /if \(entryLoginShown\(\)\) return;/.test(app) && /setAuthModalReason\(prev => prev \?\? 'login'\)/.test(app));
+check('홈 로그인 창 — 들어올 때마다, 로그아웃 직후·쓰던 중 세션 끝은 뺌, 이미 열린 창은 덮지 않음',
+    /if \(!signedOut\) \{ wasSignedIn\.current = true; return; \}/.test(app) && /if \(wasSignedIn\.current \|\| justSignedOut\(\)\) return;/.test(app) && /setAuthModalReason\(prev => prev \?\? 'login'\)/.test(app));
+check('로그아웃은 새로고침 전에 표시를 남긴다', /markSignedOut\(\);[\s\S]{0,160}reloadHome\(\);/.test(hook));
+{
+    const entry = await import('../src/lib/auth-return.js');
+    store.clear(); entry.markSignedOut();
+    check('로그아웃 표시는 한 화면에서만(저장값은 바로 지움)', entry.justSignedOut() && entry.justSignedOut() && store.size === 0);
+}
 check('로그인 창 글은 한 줄(처음·보내기), 4개 언어 — 이름은 로고가, 공급자는 버튼이 말한다', (modal.match(/loginTitle: '/g) ?? []).length === 4 && (modal.match(/sendTitle: '/g) ?? []).length === 4 && !/subtitle/.test(modal));
 check('가로형 로고 — 라이트·다크 각각, 자리 고정(높이를 미리 알린다)', ['light', 'dark'].every(m => modal.includes(`src="/axvi-agent-${m}.webp" alt="AXVI Agent" width={220} height={37}`) && fs.existsSync(`public/axvi-agent-${m}.webp`)));
 console.log('\n── ④ 카카오(리다이렉트 OAuth) ──');
