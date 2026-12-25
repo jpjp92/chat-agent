@@ -72,6 +72,10 @@ export const trackUsage = async <T>(meta: CallMeta, call: () => Promise<T>): Pro
 export async function* trackUsageStream<T>(meta: CallMeta, open: () => Promise<AsyncIterable<T>>): AsyncGenerator<T> {
     const bag = store.getStore();
     let last: T | undefined, failed: { error: unknown } | null = null;
+    // 음성을 멈추면 응답이 먼저 닫힌다 — 저장(saveUsage)이 이 스트림이 적을 때까지 기다리게 한다
+    let settle = () => {};
+    const running = new Promise<void>(resolve => { settle = resolve; });
+    bag?.inflight.add(running);
     try {
         for await (const chunk of await open()) {
             if (bag && (chunk as { usageMetadata?: unknown } | null)?.usageMetadata) last = chunk;
@@ -82,6 +86,8 @@ export async function* trackUsageStream<T>(meta: CallMeta, open: () => Promise<A
         throw error;
     } finally {
         if (bag) quietly(() => (failed ? addError(bag, meta, failed.error) : addResponse(bag, meta, last)));
+        bag?.inflight.delete(running);
+        settle();
     }
 }
 
