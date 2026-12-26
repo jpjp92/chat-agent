@@ -80,11 +80,14 @@ const PAPER_SAMPLES: [string, string, unknown][] = [
     ['topic', '논문 — 일반 주제 검색(표시 없음)', { query: 'sleep memory', source: 'pubmed', total: 120, retracted: [], noAbstract: [],
         papers: [pp('100006', 'Sleep and memory consolidation'), pp('100007', 'Slow-wave sleep and recall')] }],
 ];
-// 물리 도해 — 경사면 재생(PLAN_SIM_IMPROVEMENT B1): 미끄러짐·마찰 없음(가파름, 길이 있음)·정지, 비교용 포물선
+// 물리 도해 — 경사면 재생(PLAN_SIM_IMPROVEMENT B1): 미끄러짐·마찰 없음(가파름, 길이 있음)·정지, 충돌 재생(B2): 합체·튕김·부딪히지 않음, 비교용 포물선
 const PHYSICS_SAMPLES: [string, string, unknown][] = [
     ['incline', '경사면 30° μ0.2', { type: 'inclined_plane', title: '경사면 위 2kg 상자', parameters: { angleDeg: 30, massKg: 2, mu: 0.2 } }],
     ['incline-steep', '마찰 없는 경사면 60° · 10 m', { type: 'inclined_plane', title: '마찰 없는 경사면', parameters: { angleDeg: 60, massKg: 5, lengthM: 10 } }],
     ['incline-still', '경사면 정지 10° μ0.5', { type: 'inclined_plane', title: '미끄러지지 않는 상자', parameters: { angleDeg: 10, massKg: 5, mu: 0.5 } }],
+    ['col-stick', '완전비탄성 2kg 3m/s → 정지 1kg', { type: 'collision', title: '2kg 공과 정지한 1kg 공의 충돌', parameters: { m1: 2, v1: 3, m2: 1, v2: 0, kind: 'perfectly_inelastic' } }],
+    ['col-elastic', '탄성 마주 옴', { type: 'collision', title: '마주 오는 두 공의 탄성 충돌', parameters: { m1: 1, v1: 5, m2: 4, v2: -2, kind: 'elastic' } }],
+    ['col-miss', '부딪히지 않음', { type: 'collision', title: '서로 멀어지는 두 공', parameters: { m1: 1, v1: 1, m2: 1, v2: 3, kind: 'elastic' } }],
     ['projectile', '포물선 45° 20 m/s', { type: 'projectile', title: '포물선 운동', parameters: { launchDeg: 45, speed: 20 } }],
 ];
 const SAMPLES: Record<string, Sample> = {

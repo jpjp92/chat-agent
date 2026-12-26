@@ -4,7 +4,7 @@ import { incline, inclineSlide, SLIDE_DEFAULT_M, type Vec } from '../lib/physics
 import { projectileScene } from '../lib/physics/projectile-scene';
 import { collisionScene } from '../lib/physics/collision-scene';
 import { freeBodyScene } from '../lib/physics/freebody-scene';
-import type { CollisionParams } from '../lib/physics/model';
+import { COLLISION_SPAN_S, type CollisionParams } from '../lib/physics/model';
 import { inclineScene, INCLINE_REST_FRAC } from '../lib/physics/incline-scene';
 import { downloadPhysicsPng } from './physics-export';
 import { playDurationMs } from '../lib/physics/play';
@@ -32,7 +32,7 @@ const I18N = {
         collision: '충돌', before: '충돌 전', after: '충돌 후', still: '정지', m1: '질량 m₁', m2: '질량 m₂', v1: '속도 v₁', v2: '속도 v₂', e: '반발계수 e',
         elastic: '탄성 충돌', inelastic: '비탄성 충돌', perfectly_inelastic: '완전비탄성 충돌', noHit: '서로 멀어져 충돌하지 않음',
         pBefore: '운동량 (전)', pAfter: '운동량 (후)', keLoss: '운동에너지 손실', after1: '충돌 후 v₁′', after2: '충돌 후 v₂′', afterV: '충돌 후 함께 V',
-        colNote: '1차원 · 오른쪽이 + 방향 · 화살표 길이는 속도에 비례', hintCol: '슬라이더로 질량·속도를 바꿔 보세요',
+        motion: '움직임 (t = 0 에 충돌)', colNote: '1차원 · 오른쪽이 + 방향 · 화살표 길이는 속도에 비례 · 움직임: 충돌 1초 전~1초 후, 공 크기와 거리는 실제 비율이 아님', hintCol: '슬라이더로 질량·속도를 바꿔 보세요',
         freeBody: '자유물체도', net: '알짜힘', balanced: '평형 (알짜힘 0)', showNet: '알짜힘 표시', fbNote: '각도: 0° = 오른쪽, 90° = 위',
         fbNoteRel: '크기가 주어지지 않아 화살표 길이는 같게 그림', dir: '방향', solvedN: '다른 힘과 균형으로 계산', liftOff: '다른 힘이 물체를 면에서 떼어 냄 — 수직항력 없음', forceCount: (n: number) => `힘 ${n}개`,
         desc: {
@@ -53,7 +53,7 @@ const I18N = {
         collision: 'Collision', before: 'Before', after: 'After', still: 'at rest', m1: 'Mass m₁', m2: 'Mass m₂', v1: 'Velocity v₁', v2: 'Velocity v₂', e: 'Restitution e',
         elastic: 'Elastic collision', inelastic: 'Inelastic collision', perfectly_inelastic: 'Perfectly inelastic', noHit: 'Moving apart — no collision',
         pBefore: 'Momentum (before)', pAfter: 'Momentum (after)', keLoss: 'KE lost', after1: 'After v₁′', after2: 'After v₂′', afterV: 'After, together V',
-        colNote: '1-D · right is + · arrow length ∝ speed', hintCol: 'Change mass and velocity with the sliders',
+        motion: 'Motion (impact at t = 0)', colNote: '1-D · right is + · arrow length ∝ speed · motion: 1 s before to 1 s after impact, ball size and distance not to scale', hintCol: 'Change mass and velocity with the sliders',
         freeBody: 'Free-body diagram', net: 'Net force', balanced: 'Balanced (net force 0)', showNet: 'Show net force', fbNote: 'Angles: 0° = right, 90° = up',
         fbNoteRel: 'No magnitudes given — arrows drawn equal length', dir: 'direction', solvedN: 'from force balance', liftOff: 'The other forces lift it off the surface — no normal force', forceCount: (n: number) => `${n} forces`,
         desc: {
@@ -74,7 +74,7 @@ const I18N = {
         collision: 'Colisión', before: 'Antes', after: 'Después', still: 'en reposo', m1: 'Masa m₁', m2: 'Masa m₂', v1: 'Velocidad v₁', v2: 'Velocidad v₂', e: 'Restitución e',
         elastic: 'Colisión elástica', inelastic: 'Colisión inelástica', perfectly_inelastic: 'Perfectamente inelástica', noHit: 'Se alejan — no hay colisión',
         pBefore: 'Momento (antes)', pAfter: 'Momento (después)', keLoss: 'Energía cinética perdida', after1: 'Después v₁′', after2: 'Después v₂′', afterV: 'Después, juntos V',
-        colNote: '1-D · derecha es + · longitud de flecha ∝ rapidez', hintCol: 'Cambia la masa y la velocidad con los controles',
+        motion: 'Movimiento (choque en t = 0)', colNote: '1-D · derecha es + · longitud de flecha ∝ rapidez · movimiento: de 1 s antes a 1 s después del choque, tamaño y distancia sin escala', hintCol: 'Cambia la masa y la velocidad con los controles',
         freeBody: 'Diagrama de cuerpo libre', net: 'Fuerza neta', balanced: 'Equilibrio (fuerza neta 0)', showNet: 'Mostrar fuerza neta', fbNote: 'Ángulos: 0° = derecha, 90° = arriba',
         fbNoteRel: 'Sin magnitudes — flechas de igual longitud', dir: 'dirección', solvedN: 'por equilibrio de fuerzas', liftOff: 'Las otras fuerzas lo separan de la superficie — sin fuerza normal', forceCount: (n: number) => `${n} fuerzas`,
         desc: {
@@ -95,7 +95,7 @@ const I18N = {
         collision: 'Collision', before: 'Avant', after: 'Après', still: 'au repos', m1: 'Masse m₁', m2: 'Masse m₂', v1: 'Vitesse v₁', v2: 'Vitesse v₂', e: 'Restitution e',
         elastic: 'Collision élastique', inelastic: 'Collision inélastique', perfectly_inelastic: 'Parfaitement inélastique', noHit: 'Ils s’éloignent — pas de collision',
         pBefore: 'Quantité de mvt (avant)', pAfter: 'Quantité de mvt (après)', keLoss: 'Énergie cinétique perdue', after1: 'Après v₁′', after2: 'Après v₂′', afterV: 'Après, ensemble V',
-        colNote: '1-D · la droite est + · longueur des flèches ∝ vitesse', hintCol: 'Modifiez la masse et la vitesse avec les curseurs',
+        motion: 'Mouvement (choc à t = 0)', colNote: '1-D · la droite est + · longueur des flèches ∝ vitesse · mouvement : de 1 s avant à 1 s après le choc, taille et distance hors échelle', hintCol: 'Modifiez la masse et la vitesse avec les curseurs',
         freeBody: 'Diagramme des forces', net: 'Force résultante', balanced: 'Équilibre (résultante 0)', showNet: 'Afficher la résultante', fbNote: 'Angles : 0° = droite, 90° = haut',
         fbNoteRel: 'Intensités non données — flèches de même longueur', dir: 'direction', solvedN: 'par équilibre des forces', liftOff: 'Les autres forces le soulèvent de la surface — pas de force normale', forceCount: (n: number) => `${n} forces`,
         desc: {
@@ -321,15 +321,18 @@ const ProjectileView: React.FC<{ init: { launchDeg: number; speed: number }; tit
 
 const CollisionView: React.FC<{ init: CollisionParams; title?: string; t: T }> = ({ init, title, t }) => {
     const [m1, setM1] = useState(init.m1), [m2, setM2] = useState(init.m2), [v1, setV1] = useState(init.v1), [v2, setV2] = useState(init.v2);
-    const [e, setE] = useState(init.e ?? 0.5);
+    const [e, setE] = useState(init.e ?? 0.5), [frac, setFrac] = useState(0);
     const narrow = useNarrow();
-    const sc = collisionScene({ m1, v1, m2, v2, kind: init.kind, e }, { narrow, rowBefore: t.before, rowAfter: t.after, still: t.still });
-    const r = sc.model, vb = sc.viewBox;
+    const sc = collisionScene({ m1, v1, m2, v2, kind: init.kind, e }, { narrow, rowBefore: t.before, rowAfter: t.after, rowMotion: t.motion, still: t.still, frac });
+    const r = sc.model, vb = sc.viewBox, lane = sc.lane, S = COLLISION_SPAN_S;
+    const { playing, toggle: togglePlay, seek, reset } = useSimClock(2 * S * 1000, frac, setFrac);
+    // 조건을 바꾸면 재생 중인 운동이 달라지므로 멈추고 처음으로
+    const change = (set: (n: number) => void) => (n: number) => { if (playing) reset(0); set(n); };
     const sv = (v: number) => `${v > 0 ? '+' : ''}${f2(v)} m/s`;
     return (
-        <Card title={title ?? t[init.kind]} t={t} hint={r.collides ? t.hintCol : t.noHit} detail={null}
+        <Card title={title ?? t[init.kind]} t={t} hint={t.hintCol} detail={null}
             sub={`${t[init.kind]}${init.kind === 'inelastic' ? ` · e ${e.toFixed(2)}` : ''}`} note={t.colNote} file={`collision-${init.kind.replace(/_/g, '-')}`}
-            onReset={() => { setM1(init.m1); setM2(init.m2); setV1(init.v1); setV2(init.v2); setE(init.e ?? 0.5); }}
+            onReset={() => { reset(0); setM1(init.m1); setM2(init.m2); setV1(init.v1); setV2(init.v2); setE(init.e ?? 0.5); }}
             formula={[
                 `p = m₁v₁ + m₂v₂ = ${f2(m1)}·${f2(v1)} + ${f2(m2)}·${f2(v2)} = ${f2(r.pBefore)} kg·m/s`,
                 ...(r.collides ? [
@@ -339,7 +342,9 @@ const CollisionView: React.FC<{ init: CollisionParams; title?: string; t: T }> =
                 `KE = ${f2(r.keBefore)} J → ${f2(r.keAfter)} J (−${f2(r.keLoss)} J)`,
             ]}>
             <svg viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role="img" aria-label={`m₁ ${m1} kg ${sv(v1)}, m₂ ${m2} kg ${sv(v2)}`} className="w-full h-auto block mt-2 text-slate-400 dark:text-slate-500">
-                <line x1={vb.x} y1={sc.divider + 20} x2={vb.x + vb.w} y2={sc.divider + 20} stroke="currentColor" strokeDasharray="4 6" strokeOpacity={0.6} />
+                <line x1={lane.x0} y1={lane.y} x2={lane.x1} y2={lane.y} stroke="currentColor" strokeOpacity={0.5} />
+                {lane.hitX !== null && <line x1={lane.hitX} y1={lane.y - 36} x2={lane.hitX} y2={lane.y + 36} stroke="currentColor" strokeDasharray="4 4" />}
+                {lane.balls.map(b => <circle key={b.id} cx={b.c.x} cy={b.c.y} r={b.r} fill={b.color} fillOpacity={r.collides ? 1 : 0.3} stroke="#fff" strokeOpacity={0.7} strokeWidth={2} />)}
                 {sc.balls.map(b => <circle key={b.id} cx={b.c.x} cy={b.c.y} r={b.r} fill={b.color} fillOpacity={0.8} stroke="#fff" strokeOpacity={0.7} strokeWidth={2} />)}
                 {sc.arrows.map(a => {
                     const s = Math.sign(a.to.x - a.from.x), hl = 12;
@@ -349,15 +354,24 @@ const CollisionView: React.FC<{ init: CollisionParams; title?: string; t: T }> =
                     </g>);
                 })}
                 {sc.labels.map(l => (
-                    <text key={l.id} x={l.x} y={l.y} fontSize={l.fontSize} textAnchor="middle" dominantBaseline="middle" fontWeight={l.kind === 'm' ? 400 : 700}
+                    <text key={l.id} x={l.kind === 'row' ? l.rect.x + 3 : l.x} y={l.y} fontSize={l.fontSize} textAnchor={l.kind === 'row' ? 'start' : 'middle'} dominantBaseline="middle" fontWeight={l.kind === 'm' ? 400 : 700}
                         className={l.kind === 'row' ? 'fill-slate-700 dark:fill-slate-200' : l.kind === 'm' ? 'fill-slate-500 dark:fill-slate-400' : 'fill-slate-800 dark:fill-slate-100'}>{l.text}</text>))}
             </svg>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 mt-2">
-                <Slider label={t.m1} value={m1} range={sliderRange(SLIDER.massKg, init.m1)} step={0.5} unit=" kg" onChange={setM1} />
-                <Slider label={t.m2} value={m2} range={sliderRange(SLIDER.massKg, init.m2)} step={0.5} unit=" kg" onChange={setM2} />
-                <Slider label={t.v1} value={v1} range={sliderRange(SLIDER.velocity, init.v1)} step={0.5} unit=" m/s" onChange={setV1} />
-                <Slider label={t.v2} value={v2} range={sliderRange(SLIDER.velocity, init.v2)} step={0.5} unit=" m/s" onChange={setV2} />
-                {init.kind === 'inelastic' && <Slider label={t.e} value={e} range={RANGE.mu} step={0.05} unit="" onChange={setE} />}
+                <Slider label={t.m1} value={m1} range={sliderRange(SLIDER.massKg, init.m1)} step={0.5} unit=" kg" onChange={change(setM1)} />
+                <Slider label={t.m2} value={m2} range={sliderRange(SLIDER.massKg, init.m2)} step={0.5} unit=" kg" onChange={change(setM2)} />
+                <Slider label={t.v1} value={v1} range={sliderRange(SLIDER.velocity, init.v1)} step={0.5} unit=" m/s" onChange={change(setV1)} />
+                <Slider label={t.v2} value={v2} range={sliderRange(SLIDER.velocity, init.v2)} step={0.5} unit=" m/s" onChange={change(setV2)} />
+                {init.kind === 'inelastic' && <Slider label={t.e} value={e} range={RANGE.mu} step={0.05} unit="" onChange={change(setE)} />}
+            </div>
+            {/* 부딪히지 않으면 같은 높이의 한 줄로 바꾼다 — 속도 슬라이더로 경계를 넘을 때 아래 칸이 밀리지 않게 */}
+            <div className="flex items-center gap-2 min-w-0 min-h-9 sm:min-h-11">
+                {r.collides ? <>
+                    <div className="flex-1 min-w-0">
+                        <Slider label={t.time} value={Number(((2 * frac - 1) * S).toFixed(2))} range={[-S, S]} step={0.01} unit=" s" onChange={n => seek((n / S + 1) / 2)} />
+                    </div>
+                    <PlaybackButton playing={playing} onToggle={togglePlay} playLabel={t.play} pauseLabel={t.pause} />
+                </> : <p className="text-[11px] sm:text-[13px] text-slate-600 dark:text-slate-300 break-keep">{t.noHit}</p>}
             </div>
             <Metrics items={[
                 ...(r.merged ? [[t.afterV, sv(r.u1)] as [string, string]] : [[t.after1, sv(r.u1)] as [string, string], [t.after2, sv(r.u2)] as [string, string]]),

@@ -298,7 +298,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-law-plan.mts` | **법령 조회 계획** — `law_qa` 기본 body, 조사 뗀 토큰 조문 매칭(DEV_261018 §11) |
 | `test-ssrf.mts` | **SSRF 판정** — `new URL()` 정규화를 거친 hostname 으로 대괄호 IPv6·IPv4-mapped·NAT64·숫자 IP·메타데이터 주소 차단, 공인 주소 통과, 스킴·자격증명 거부, 로컬 서버로 내부 주소 리다이렉트 Location 거부(DEV_261010) |
 | `test-pdf-sniff.mts` | **PDF 응답 판별** — Content-Type 없이 `Content-Disposition` 파일명·`%PDF-` 본문만으로 PDF 를 가려내는지(KDI `callDownload.do` 형), HTML·다른 첨부는 PDF 로 오인하지 않는지, 대체 스크래퍼가 돌려준 PDF 텍스트 판별(DEV_261014) |
-| `test-physics-diagram.mts` | **물리 도해 계산·배치** — 경사면 힘 방향(내적)·샘플 수치·포물선, 충돌 운동량 보존·에너지 비증가, 자유물체도 알짜힘·평형, 경사면 672·포물선 600·충돌 324·자유물체도 288 장면 라벨 겹침, `parameters`/`forces` 형식 판정(PLAN_PHYSICS_SVG_261103) |
+| `test-physics-diagram.mts` | **물리 도해 계산·배치** — 경사면 힘 방향(내적)·샘플 수치·포물선, 충돌 운동량 보존·에너지 비증가, 자유물체도 알짜힘·평형, 경사면 672·포물선 600·충돌 324·자유물체도 288 장면 라벨 겹침, 충돌 재생 화면 속도 = 계산 속도, `parameters`/`forces` 형식 판정(PLAN_PHYSICS_SVG_261103) |
 | `test-biosim.mts` | **생물 시각화 계산** — Hodgkin–Huxley 정점(+30~45 mV)·과분극·문턱 아래 무발화·TTX·긴 자극 연속 발화·gNa/Vm/gK 정점 순서·0/0 지점 유한, `json:biosim` 형식 판정(모르는 type 거부·범위 자르기·기본값)(PLAN_BIO_DIAGRAM_261129 §6) · 하디-바인베르크(p²·2pq·q²·q2 역산·χ² 알려진 값·erfc·100칸 격자 합)·자연선택(중립 불변·방향성 단조·열성이 우성보다 느림·초우성 p* 수렴·저우성 갈림·w̄ 비감소·적합도 비 불변·정규화)(PLAN_BIOSIM_POPGEN_261213) |
 | `test-pdb-id.mts` | **생물 3D pdbId 형식** — 4자리·wwPDB 확장 ID만(대소문자·공백 정리), 경로·쿼리 섞인 값 거부, 렌더러가 검사한 ID만 RCSB 주소에 넣고 틀린 ID 는 로딩 없이 오류 문구(DEV_261211) |
 | `test-place-map.mts` | **장소 카드 인라인 지도** — 동물병원 인허가 좌표(EPSG:5174 TM) → 위경도가 proj4 결과와 1e-5° 이내, 지도에 찍을 좌표 판정(0·한국 밖 제외), 영화관 좌표표 조회, 카드 4종이 `PlaceMap` 을 쓰고 키 없으면 지도를 안 그리며 SDK 는 화면에 들어올 때만(PLAN_INLINE_MAP_261213) |
