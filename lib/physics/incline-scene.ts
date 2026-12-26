@@ -25,8 +25,9 @@ export const INCLINE_REST_FRAC = 0.65;
 export const inclineScene = (p: InclineParams, opts: { tab: 'forces' | 'components'; narrow: boolean; frac?: number }): InclineScene => {
     const r = incline(p), t = (p.angleDeg * Math.PI) / 180;
     const fs = opts.narrow ? 26 : 15, names = opts.narrow ? SHORT : FULL;
-    // 미끄러지는 장면은 위 끝·아래 끝의 화살표까지 한 배율에 담는다 — 경사와 화살표를 줄이고 세로를 더 써야 상자·글자가 작아지지 않는다
-    const ox = 150, oy = 380, L = r.moves ? Math.min(400, 240 / Math.max(Math.sin(t), 0.2)) : Math.min(520, 300 / Math.max(Math.sin(t), 0.2));
+    // 위 끝·아래 끝의 화살표까지 한 배율에 담는다 — 경사와 화살표를 줄이고 세로를 더 써야 상자·글자가 작아지지 않는다.
+    // 정지 판정도 같은 배율을 쓴다 — 다르면 마찰 슬라이더로 경계를 넘을 때 그대로인 중력 화살표가 길어져 힘이 커진 것처럼 보인다
+    const ox = 150, oy = 380, L = Math.min(400, 240 / Math.max(Math.sin(t), 0.2));
     const S = (q: Vec): Vec => ({ x: ox + q.x, y: oy - q.y });
     const top = S({ x: L * Math.cos(t), y: L * Math.sin(t) });
     const bw = 76, bh = 48;
@@ -40,7 +41,7 @@ export const inclineScene = (p: InclineParams, opts: { tab: 'forces' | 'componen
     const blockRect = { x: c.x - ex, y: c.y - ey, w: ex * 2, h: ey * 2 };
     // 화살표는 상자 가운데서 나가되, 상자 밖으로 보이는 길이만 힘에 비례한다. 가운데부터 비례로 그리면
     // 작은 힘(30°·μ0.2 의 f 3.4 N ≈ 22px)이 상자 반폭(38px) 안에 묻혀 보이지 않았다(11-04 모바일)
-    const k = (r.moves ? 80 : 110) / r.weight;
+    const k = 80 / r.weight;
     const edge = (d: Vec) => {
         const a = Math.abs(d.x * r.upSlope.x + d.y * r.upSlope.y), b = Math.abs(d.x * r.normal.x + d.y * r.normal.y);
         return Math.min(a > 1e-9 ? bw / 2 / a : Infinity, b > 1e-9 ? bh / 2 / b : Infinity);
@@ -80,13 +81,12 @@ export const inclineScene = (p: InclineParams, opts: { tab: 'forces' | 'componen
 
     // viewBox 를 내용에 맞춘다(가로세로 비율 고정) — 완경사에서 위쪽 빈 공간이 도해를 작게 만들었다
     const wedge = [{ x: ox, y: oy }, top, { x: top.x, y: oy }];
-    // 움직이는 장면은 처음부터 끝까지 다 들어오는 한 크기로 — 순간마다 맞추면 재생 중 그림이 커졌다 작아진다
+    // 처음부터 끝까지 다 들어오는 한 크기로 — 순간마다 맞추면 재생 중 그림이 커졌다 작아진다
     const shift = (f: number): Vec => ({ x: (along(f) - rest) * Math.cos(t), y: -(along(f) - rest) * Math.sin(t) });
     const mv = (q: Vec, d: Vec): Vec => ({ x: q.x + d.x, y: q.y + d.y });
     const mvRect = (q: Rect, d: Vec): Rect => ({ ...q, x: q.x + d.x, y: q.y + d.y });
-    const spans = r.moves ? [shift(0), shift(1)] : [{ x: 0, y: 0 }];
+    const spans = [shift(0), shift(1)];
     const content = bounds([...wedge, ...spans.flatMap(d => arrows.map(a => mv(a.to, d)))], [...fixed.slice(1), ...spans.flatMap(d => [blockRect, ...labels.map(l => l.rect)].map(q => mvRect(q, d)))]);
-    // 비율은 정지·미끄러짐이 같다 — 다르면 마찰 슬라이더로 경계를 넘을 때 그림 높이가 바뀌어 잡고 있던 슬라이더가 움직인다
     const viewBox = fitViewBox(content, opts.narrow, undefined, opts.narrow ? 1.3 : 1.55);
     const d = r.moves ? shift(opts.frac ?? INCLINE_REST_FRAC) : { x: 0, y: 0 };
     return {
