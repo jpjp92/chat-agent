@@ -258,6 +258,7 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-19: biology 24,120자(−728) — biosim 조각 압축 4,131 → 3,403자(규칙 14개 핵심어 유지, gpt-6-luna·gemini-3.8 A/B 동일, DEV_261219 §9). 다른 의도 불변.
 // 2026-12-19: arxiv_search 22,458자(+749) — [SPECIFIC PAPERS]: 가리킨 논문은 `titles` 에 원문, `notFound` 는 1문단에서 밝히고 다른 논문으로 대체 금지(PubMed 와 같은 규칙, PLAN_ARXIV_TITLES_261219). 다른 의도 불변.
 // 2026-12-20: physics 28,984자(+336) — free_body 수직항력은 크기를 비워 보내고 렌더러가 다른 힘과 균형으로 푼다(gpt-6-luna 가 30° 당김에서 N 2.54, 실제 9.62 — PLAN_SIM_IMPROVEMENT A8). 다른 의도 불변.
+// 2026-12-26: physics 29,207자(+223) — 경사면 재생 버튼 안내와 문제에 있는 경사 길이 `lengthM`(PLAN_SIM_IMPROVEMENT B1). 다른 의도 불변.
 // 2026-12-24: paper_search +460자 — [CORRECTED PAPERS]: 정정문이 있는 논문도 근거로 쓰되 정정 내용은 짐작하지 않고, 숫자를 인용하면 정정이 있었다고 덧붙인다(DEV_261224 §18). 다른 의도는 불변.
 // 2026-12-24: paper_search +1575자 — 프리프린트·게재본은 한 연구, 가리킨 논문은 초록 전체로 정리·내부 사정 금지, 정정 논문의 숫자는 웹에서 왔어도 정정을 밝힘 · arxiv_search +38자(질문에 적은 제목도 titles 로) (DEV_261224 §24). 다른 의도는 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
@@ -266,7 +267,7 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     medical_qa:      { len: 30337, sha: '49159a601244d026' },
     biology:         { len: 24120, sha: '37142faf38f6a8e9' },
     chemistry:       { len: 26609, sha: '34d82951a4f0cf6d' },
-    physics:         { len: 28984, sha: 'd030f3490e7c7f20' },
+    physics:         { len: 29207, sha: '49e90b56e30eb247' },
     astronomy:       { len: 19942, sha: 'a5cf2c9c756949e1' },
     data_viz:        { len: 23551, sha: '31d5c63ed2f8d59f' },
     math:            { len: 20846, sha: 'f37377ee81836c86' },

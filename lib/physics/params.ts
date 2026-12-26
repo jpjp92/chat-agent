@@ -6,7 +6,7 @@
 import { FORCE_KINDS, fixFrictionDirection, solveNormal, type BodyForce, type CollisionKind, type CollisionParams } from './model';
 
 export type PhysicsData =
-    | { type: 'inclined_plane'; title?: string; parameters: { angleDeg: number; massKg: number; mu?: number } }
+    | { type: 'inclined_plane'; title?: string; parameters: { angleDeg: number; massKg: number; mu?: number; lengthM?: number } }
     | { type: 'projectile'; title?: string; parameters: { launchDeg: number; speed: number } }
     | { type: 'collision'; title?: string; parameters: CollisionParams }
     | { type: 'free_body'; title?: string; parameters: FreeBodyParams };
@@ -15,7 +15,7 @@ export type PhysicsData =
 export interface FreeBodyParams { object: { shape: 'circle' | 'rectangle'; label?: string }; forces: BodyForce[]; normal?: 'solved' | 'lift_off' }
 
 export const RANGE = {
-    angleDeg: [5, 60], massKg: [0.1, 10000], mu: [0, 1], launchDeg: [10, 80], speed: [1, 200], velocity: [-200, 200], forceN: [0, 1e7],
+    angleDeg: [5, 60], massKg: [0.1, 10000], mu: [0, 1], launchDeg: [10, 80], speed: [1, 200], velocity: [-200, 200], forceN: [0, 1e7], lengthM: [0.1, 1000],
 } as const;
 
 const num = (v: unknown, [lo, hi]: readonly [number, number]) =>
@@ -33,7 +33,9 @@ export const normalizePhysics = (data: unknown): PhysicsData | null => {
         // μ 가 없으면 "마찰 없는 경사면" — 0 으로 채우면 마찰 슬라이더가 생겨 문제 조건과 달라진다
         const mu = p.mu === undefined ? undefined : num(p.mu, RANGE.mu);
         if (mu === null) return null;
-        return { type: 'inclined_plane', title, parameters: mu === undefined ? { angleDeg, massKg } : { angleDeg, massKg, mu } };
+        // 재생에만 쓰는 값이라 이상하면 버리고 기본 거리로 — 도해까지 안 보이게 할 이유가 없다
+        const lengthM = num(p.lengthM, RANGE.lengthM);
+        return { type: 'inclined_plane', title, parameters: { angleDeg, massKg, ...(mu === undefined ? {} : { mu }), ...(lengthM === null ? {} : { lengthM }) } };
     }
     if (d.type === 'projectile') {
         const launchDeg = num(p.launchDeg, RANGE.launchDeg), speed = num(p.speed, RANGE.speed);

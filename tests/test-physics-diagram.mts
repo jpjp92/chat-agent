@@ -3,8 +3,8 @@
  * 방향은 LLM 이 아니라 이 코드가 정하므로(PLAN_PHYSICS_SVG_261103) 방향 오류는 여기서만 잡힌다.
  * 라벨 겹침은 5°~60° × 탭 2 × 폭 2 × 마찰 3 전 장면을 본다 — 각도 하나만 보면 37°~48° 같은 구간 회귀를 놓친다.
  */
-import { incline, projectile, collision, freeBody, fixFrictionDirection, solveNormal, FORCE_KINDS, G } from '../lib/physics/model.js';
-import { inclineScene } from '../lib/physics/incline-scene.js';
+import { incline, projectile, collision, freeBody, fixFrictionDirection, solveNormal, inclineSlide, SLIDE_DEFAULT_M, FORCE_KINDS, G } from '../lib/physics/model.js';
+import { inclineScene, INCLINE_REST_FRAC } from '../lib/physics/incline-scene.js';
 import { overlaps, inside, hitsSegment } from '../lib/physics/layout.js';
 import { projectileScene } from '../lib/physics/projectile-scene.js';
 import { collisionScene } from '../lib/physics/collision-scene.js';
@@ -70,6 +70,39 @@ ok(`라벨 겹침·잘림 — ${total}개 장면`, bad === 0, `${bad}개`);
     }
     ok('경사면 화살표 끝이 전부 상자 밖', hidden === 0, `${hidden}개 묻힘`);
 }
+
+// ── 경사면 미끄러짐 재생 — 화면 속도가 계산된 가속도와 정확히 같아야 한다 ──
+{
+    const a = incline({ angleDeg: 30, massKg: 2, mu: 0.2 }).accel, sl = inclineSlide(a, 5)!;
+    ok('미끄러짐: L = ½aT², 끝 속력 = √(2aL)', near(sl.at(sl.T).s, 5, 1e-9) && near(sl.at(sl.T).v, Math.sqrt(2 * a * 5), 1e-9));
+    ok('미끄러짐: 절반 시각엔 1/4 거리·절반 속력, 끝을 넘지 않는다', near(sl.at(sl.T / 2).s, 1.25, 1e-9) && near(sl.at(sl.T / 2).v, sl.at(sl.T).v / 2, 1e-9) && sl.at(sl.T * 3).s === sl.at(sl.T).s);
+    ok('미끄러짐: 마찰 없는 30° 5 m 는 1.43 s · 7.00 m/s', near(inclineSlide(G / 2)!.T, 1.428, 0.001) && near(inclineSlide(G / 2)!.at(9).v, 7.0036, 0.001) && SLIDE_DEFAULT_M === 5);
+    ok('미끄러짐: 정지 판정이면 재생 없음', inclineSlide(incline({ angleDeg: 10, massKg: 5, mu: 0.5 }).accel) === null);
+    let bad = 0, n = 0; const why = new Set<string>();
+    for (const narrow of [false, true]) for (const tab of ['forces', 'components'] as const) for (const mu of [undefined, 0.05]) for (let deg = 5; deg <= 60; deg++) {
+        const p = { angleDeg: deg, massKg: 5, mu }, at = (frac: number) => inclineScene(p, { tab, narrow, frac });
+        const s0 = at(0), s1 = at(1), t = (deg * Math.PI) / 180, moved = (x: typeof s0) => (s0.block.c.x - x.block.c.x) / Math.cos(t);
+        for (const f of [0, 0.25, 0.5, INCLINE_REST_FRAC, 0.9, 1]) {
+            n++;
+            const s = at(f), hit = (c: boolean, m: string) => { if (c) { bad++; why.add(`${m} ${deg}°`); } };
+            hit(JSON.stringify(s.viewBox) !== JSON.stringify(s0.viewBox), '배율 변함');
+            hit(!near(moved(s), f * f * moved(s1), 1e-6), '위치가 ½at² 아님');
+            hit(s.labels.some(l => !inside(l.rect, s.viewBox)) || !inside(s.block.rect, s.viewBox), '잘림');
+            hit(s.labels.some((l, i) => overlaps(l.rect, s.block.rect) || s.labels.slice(i + 1).some(m => overlaps(l.rect, m.rect))), '겹침');
+            hit(s.labels.some((l, i) => !near(l.x - s.block.c.x, s0.labels[i].x - s0.block.c.x, 1e-6) || !near(l.y - s.block.c.y, s0.labels[i].y - s0.block.c.y, 1e-6)), '라벨이 튐');
+        }
+        // 상자 아래 모서리가 빗면 끝을 넘지 않는다(바닥을 뚫지 않음)
+        const c = s1.block.c, foot = { x: c.x + 24 * Math.sin(t) - 38 * Math.cos(t), y: c.y + 24 * Math.cos(t) + 38 * Math.sin(t) };
+        if (!near(foot.x, s1.wedge[0].x, 0.01) || !near(foot.y, s1.floorY, 0.01)) { bad++; why.add(`끝 자리 ${deg}°`); }
+    }
+    ok(`미끄러짐 장면 ${n}개 — 배율 고정·½at²·잘림·겹침·라벨 고정·끝 자리`, bad === 0, [...why].slice(0, 6).join(', '));
+    const ratio = (mu: number, narrow: boolean) => { const v = inclineScene({ angleDeg: 20, massKg: 5, mu }, { tab: 'forces', narrow }).viewBox; return v.w / v.h; };
+    ok('정지 ↔ 미끄러짐에서 그림 비율이 같다(슬라이더가 밀리지 않게)', [false, true].every(n => near(ratio(0.1, n), ratio(0.9, n), 1e-9)));
+    const still = { angleDeg: 10, massKg: 5, mu: 0.5 };
+    ok('정지 판정이면 시각이 달라도 그대로', JSON.stringify(inclineScene(still, { tab: 'forces', narrow: false, frac: 0 })) === JSON.stringify(inclineScene(still, { tab: 'forces', narrow: false, frac: 1 })));
+}
+ok('거리는 문제에 있을 때만, 이상한 값은 버리고 도해는 그린다', (normalizePhysics({ type: 'inclined_plane', parameters: { angleDeg: 30, massKg: 2, lengthM: 10 } })?.parameters as { lengthM?: number }).lengthM === 10
+    && [undefined, '10m', NaN].every(lengthM => { const n = normalizePhysics({ type: 'inclined_plane', parameters: { angleDeg: 30, massKg: 2, lengthM } }); return n !== null && !('lengthM' in n.parameters); }));
 
 // 포물선 — 발사각 10°~80° × 속력 3 × 시각 5 × 폭 2. 시간 슬라이더 위치마다 라벨이 화살표·공·서로를 피해야 한다
 {
