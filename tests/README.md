@@ -133,6 +133,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
   끌어당기는지** 를 대조군(카드 없음)과 나란히 잰다. 카드 7종 × 질의 8. `intent` 만이 아니라
   `needsSearch` 와 카드 후속 플래그를 함께 본다 — 의도는 맞고 근거만 조용히 바뀌는 결함이 있다(§6.22).
   `TIER1=1` 없이 돌리면 429 → 규칙 폴백으로 전부 `general` 이 돼 측정이 무의미해진다
+- `npx tsx tests/manual/audit-paper-cards.mts <표본 저장 경로> [일수=60]`: 저장된 논문 카드의 질문·검색어·제목을 표본 파일로(PAPER-04, 유료 호출 0·읽기만). 관련성 판정은 제목을 읽고 한다. 표본은 저장소 밖이나 `tests/manual/data/` 에만
 - `npx tsx --env-file=.env tests/manual/probe-paper-relevance.mts [--arxiv] [--subject] [질의부분일치]`: 카드에 **주제와
   무관한 논문**이 섞이는 비율을 잰다. 두 지표의 분리력을 비교한다 — 평면 용어 커버리지(실측상 **못 쓴다**:
   무관 75% vs 관련 50%)와 주제어 존재(코퍼스 수록량이 가장 적은 용어). 필터를 넣은 뒤로는 0건이 정상이라
