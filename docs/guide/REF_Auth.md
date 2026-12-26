@@ -1,8 +1,8 @@
 # REF: Auth — 회원 전용 · Google · 카카오
 
-> 12-22 **회원 전용**으로 바꿈(게스트·익명 로그인·계정 연결 제거, 등급별 하루 한도) — [PLAN_MEMBERS_ONLY_261222](../plans/auth/PLAN_MEMBERS_ONLY_261222.md) · [DEV_261222 §5](../logs/2026/12/DEV_261222.md). 배포 전에는 운영이 아직 옛 흐름(익명 게스트 → link)이다.
+> 12-22 **회원 전용**으로 바꿈(게스트·익명 로그인·계정 연결 제거, 등급별 하루 한도) — [PLAN_MEMBERS_ONLY_261222](../plans/auth/PLAN_MEMBERS_ONLY_261222.md) · [DEV_261222 §5](../logs/2026/12/DEV_261222.md). 운영에도 배포됐다.
 
-> 작성일: 2026-10-12 · 관련: [REF_DB](REF_DB.md)(테이블·RLS·트리거) · [DEV_261011 §5·§6](../logs/2026/10/DEV_261011.md) · [PLAN_AUTH_MVP_260709](../plans/auth/PLAN_AUTH_MVP_260709.md)
+> 작성일: 2026-10-12 · 최종 수정: 2026-12-27 · 관련: [REF_DB](REF_DB.md)(테이블·RLS·트리거) · [DEV_261011 §5·§6](../logs/2026/10/DEV_261011.md) · [PLAN_AUTH_MVP_260709](../plans/auth/PLAN_AUTH_MVP_260709.md)
 
 현재 로그인 구조와 **외부 콘솔 설정**(Google Cloud · Supabase · Kakao Developers)을 한곳에 모은다.
 콘솔 설정은 코드에 남지 않으므로 바꾸면 이 문서를 같이 고친다.
@@ -14,7 +14,7 @@
 ```mermaid
 flowchart TB
     Start([첫 방문]) --> Home["로그인 전 홈<br/>세션 없음 · 익명 계정 만들지 않음"]
-    Home -->|질문 전송 · 계정 메뉴 '로그인' · 로그인 전 /c/ 주소| Modal["로그인 모달<br/>질문·모델·주소를 sessionStorage 에"]
+    Home -->|홈에 들어올 때마다 · 질문 전송 · 계정 메뉴 '로그인' · 로그인 전 /c/ 주소| Modal["로그인 모달<br/>질문·모델·주소를 sessionStorage 에"]
     Modal -->|Google| Google["Google → 우리 주소 /#id_token<br/>signInWithIdToken"]
     Modal -->|카카오 로그인| Kakao["카카오 리다이렉트 → signInWithOAuth<br/>/ 로 돌아옴"]
     Google --> Restore["보던 /c/ 주소 · 질문(입력칸) · 모델 되살림<br/>자동 전송 안 함"]
@@ -36,6 +36,8 @@ flowchart TB
 ## 2. 규칙
 
 - **회원 전용.** 세션이 없으면 로그인 전 상태(오류 아님). 브라우저에 남은 **옛 익명 세션은 시작할 때 로컬 로그아웃**하고 대화 목록 캐시를 지운다. 서버는 `is_guest !== false` 를 401 로 막는다.
+- **로그인 창은 홈에 들어올 때마다 뜬다**(12-25). 닫으면 둘러볼 수 있고, 질문을 보내면 다시 뜬다. 로그아웃 직후 한 번은 띄우지 않는다(`axvi.signedOut`).
+- **처음 화면 언어**는 직접 고른 언어 → 브라우저 언어 → 영어 순(`lib/ui-language.ts`). 자동으로 정한 언어는 저장하지 않는다.
 - **계정 연결(linkIdentity) 없음** — 붙일 익명 계정이 없다. "다른 계정으로 로그인" 버튼도 없다(로그아웃 → 로그인).
 - **로그인 왕복에 쓰던 것 보존**: 질문·고른 모델·보던 `/c/<uuid>` 를 `sessionStorage`(`axvi.authReturn`)에. 카카오는 `/` 로 돌아오므로 대화 목록 훅보다 먼저 주소를 되돌린다(`restoreAuthReturnPath`, 대화 주소만 · 로그인 결과를 달고 돌아온 때만 · 토큰이 든 `#` 은 그대로 — 버리면 로그인이 사라진다, 12-25). 질문은 입력칸에만 — 자동 전송 안 함.
 - **하루 한도**: 등급(`profiles.plan` free·pro·admin, 사용자는 못 바꿈) × 사용자가 **고른** 모델 계열(gpt·gemini). 값은 DB `plan_limits` 에만(공개 저장소에 숫자 없음). 🔴 확인 못 하면 막는다(RPC 실패·값 없음 → 503, admin 만 통과). 서버 오류로 답을 못 받은 턴만 되돌린다(service_role). 남은 횟수는 계정 메뉴(`get_chat_quota`).
@@ -60,10 +62,10 @@ flowchart TB
 
 ### 4-1. Supabase — 두 프로젝트
 
-| | dev | prod |
+| | dev(운영도 이것) | 옛 prod(보관) |
 |---|---|---|
 | ref | `ghdpnuwbvlrxmxcazzci` | `gaomgqnpsjtabrvwnpad` |
-| 쓰는 곳 | `.env.local`(localhost) · `chat-agent-dev.vercel.app` · `chat-gem.vercel.app`(12-19 부터, 운영) · **`axvi.app`(12-20 부터, 운영 대표 주소)** | 옛 운영(main 11-01, 로그인 이전 구조) — 12-19 부터 아무 주소도 안 붙음, 보관 |
+| 쓰는 곳 | `.env.local`(localhost) · Preview · **`axvi.app`(운영)** — 옛 주소 `chat-agent-dev`·`chat-gem` 은 12-24 부터 `axvi.app` 으로 308 | 옛 운영(main 11-01, 로그인 이전 구조) — 12-19 부터 아무 주소도 안 붙음, 보관 |
 | 콜백 | `https://ghdpnuwbvlrxmxcazzci.supabase.co/auth/v1/callback` | `https://gaomgqnpsjtabrvwnpad.supabase.co/auth/v1/callback` |
 
 12-19 운영 전환(안 B, [DEV_261219 §11](../logs/2026/12/DEV_261219.md)): 운영도 dev Supabase 를 쓴다 — URL Configuration 의 Redirect URLs = `https://chat-agent-dev.vercel.app` · `https://chat-gem.vercel.app` · `https://axvi.app` · `https://axvi.app/**`(12-20 — 코드는 `redirectTo: window.location.origin` 이라 끝 `/` 없는 주소가 들어온다, 두 형태 다 둠), Site URL = `http://localhost:3000`(로컬 폴백). 12-24 부터 `chat-agent-dev`·`chat-gem`·`www` 는 `axvi.app` 으로 308 — 등록된 옛 주소는 남겨 둬도 된다. 주소를 새로 붙이면 Redirect URLs·카카오 지도 SDK 도메인·Google JavaScript 원본에 한 줄씩.
@@ -71,7 +73,7 @@ flowchart TB
 ⚠️ 두 프로젝트가 **다른 Supabase 계정**에 있다. 콘솔 화면이 같아 착각하기 쉽다 — 항상 Callback URL 의 ref 로 확인한다.
 
 Authentication → Providers:
-- **Anonymous**: 회원 전용 배포·확인 **뒤에** 끈다(먼저 끄면 옛 앱이 익명 로그인에 실패). **Manual linking**: 회원 전용 뒤엔 안 씀(꺼도 됨).
+- **Anonymous**: 앱이 더는 쓰지 않는다 — 꺼도 된다. **Manual linking**: 회원 전용 뒤엔 안 씀(꺼도 됨).
 - **Google**: Client IDs = 아래 웹 클라이언트 · Client Secret(리다이렉트 폴백용) · **Skip nonce checks 끔** · Allow users without email 끔.
 - **Kakao**: REST API Key · Client Secret Code(카카오 로그인 시크릿) · Allow users without an email **끔**. dev ✅ — 12-19 부터 운영도 dev Supabase 라 옛 prod 에는 넣지 않는다.
 
@@ -103,7 +105,7 @@ Authentication → Providers:
 
 ### 4-4. 환경 변수 · 헤더
 
-- `NEXT_PUBLIC_GOOGLE_CLIENT_ID` — `.env.local` · Vercel(dev ✅ · prod ⏳). Type **Config**(공개 값 — Secret 으로 두면 `NEXT_PUBLIC_` 경고). 빌드 타임 값이라 등록 후 재배포.
+- `NEXT_PUBLIC_GOOGLE_CLIENT_ID` — `.env.local` · Vercel `chat-agent`. Type **Config**(공개 값 — Secret 으로 두면 `NEXT_PUBLIC_` 경고). 빌드 타임 값이라 등록 후 재배포.
 - CSP `frame-src` 에 Google 주소는 없다(12-25 — 끼워 넣는 화면이 없어짐) — [next.config.ts](../../next.config.ts)
 
 ## 5. 오류 · 진단
@@ -120,7 +122,8 @@ Authentication → Providers:
 
 ## 6. 남은 것
 
-- [ ] 회원 전용 배포 뒤: Supabase Anonymous 끄기 → 1~2주 뒤 익명 계정 정리(백업·대상 확인 뒤) — TC MEM·QUO([docs/tc](../tc/TC_PENDING.md))
+- [x] ~~폰에서 Google·카카오 로그인, 대화 주소에서 로그인~~ — 12-27 확인([DEV_261227](../logs/2026/12/DEV_261227.md))
+- [ ] Supabase Anonymous 끄기 확인 · 옛 익명 계정 정리(백업 복구 연습 뒤) — 남은 TC MEM·QUO([docs/tc](../tc/TC_PENDING.md))
 - [ ] 같은 이메일의 Google·카카오 자동 연결 여부(카카오 `email_verified: true`) — 갈리면 정책 결정
 - [x] ~~prod: Supabase Kakao 입력 · Vercel `chat-gem` env~~ — 12-19 안 B 로 필요 없음(운영 = dev Supabase) · [x] ~~카카오 대표 도메인~~ `axvi.app`(12-20)
 - [ ] 카카오 연결 해제 웹훅 · Google 브랜드 인증 — 12-20 자체 도메인 `axvi.app` 이 생겨 막혀 있던 B안(Search Console 소유 확인 → 동의 화면 승인된 도메인·브랜딩, [PLAN_AUTH_PROD_ROLLOUT §5-1](../plans/auth/PLAN_AUTH_PROD_ROLLOUT_260719.md))을 시도할 수 있다

@@ -2,7 +2,7 @@
 
 업로드 가능한 모든 파일 타입과 각 처리 경로(멀티모달 네이티브 vs 텍스트 추출) 레퍼런스. 첨부 → 추출/전달 → 모델 입력까지의 흐름과 한도·동작을 한 곳에 정리한다.
 
-> 최종 수정: 2026-10-14
+> 최종 수정: 2026-12-27
 
 > 관련: kordoc HWP 연동 [`../logs/DEV_260621.md`](../logs/2026/06/DEV_260621.md) §6·§7, 검증·설계 [`../logs/DEV_260620.md`](../logs/2026/06/DEV_260620.md) §2, [`../plans/tools/PLAN_KORDOC_INTEGRATION_260620.md`](../plans/tools/PLAN_KORDOC_INTEGRATION_260620.md)
 > 코드: 첨부 처리 [`components/ChatInput.tsx`](../../components/ChatInput.tsx) `processFile`, 서버 파싱 [`app/api/parse-document/route.ts`](../../app/api/parse-document/route.ts), 컨텍스트 주입 [`src/hooks/useChatStream.ts`](../../src/hooks/useChatStream.ts)
@@ -28,13 +28,13 @@
 
 바이너리/`fileData`를 모델 입력으로 전달해 레이아웃·이미지·표를 직접 인식한다. 이미지는 선택한
 Gemini/GPT가 처리한다. PDF는 GPT도 Responses `input_file`로 직접 읽는다(2026-10-11, [DEV_261011](../logs/2026/10/DEV_261011.md)).
-영상·오디오는 OpenAI 어댑터가 받지 않으므로 GPT 선택 시 Gemini 2.5 Flash capability fallback을 사용한다.
+영상·오디오는 OpenAI 어댑터가 받지 않으므로 GPT 선택 시 `ROLE_MODEL`(3.5 Flash-Lite)이 대신 답한다.
 
 | 타입 | 처리 | 비고 |
 |---|---|---|
 | **이미지** (`image/*`) | 클라에서 최대 1920px·JPEG 85% 압축 후 `image_url` | GIF는 애니메이션 보존 위해 원본 유지 |
-| **영상** (`video/*`) | Gemini 네이티브 비디오 파트 | GPT 선택 시 Gemini 2.5 capability fallback. YouTube 원본도 동일 |
-| **PDF** (`application/pdf`) | Gemini 네이티브 멀티모달(`fileData` fileUri/base64) | GPT 선택 시 GPT가 `input_file`로 직접(업로드·링크 `file_url`, 인라인 `file_data`). 링크를 못 받으면(400) 그 턴만 2.5. **kordoc 경유 안 함** |
+| **영상** (`video/*`) | Gemini 네이티브 비디오 파트 | GPT 선택 시 `ROLE_MODEL`(3.5 Flash-Lite)이 대신 답함. YouTube 원본도 동일 |
+| **PDF** (`application/pdf`) | Gemini 네이티브 멀티모달(`fileData` fileUri/base64) | GPT 선택 시 GPT가 `input_file`로 직접(업로드·링크 `file_url`, 인라인 `file_data`). 링크를 못 받으면(400) 그 턴만 `ROLE_MODEL`. **kordoc 경유 안 함** |
 
 > 서버 `supportedMimeTypes`는 `audio/`도 멀티모달로 수용하나 `accept`에 없어 파일 선택기로는 노출 안 됨(백엔드 capable, UI 미노출).
 
@@ -69,7 +69,8 @@ HWP 첨부 → ChatInput.parseViaKordoc(file)
 
 - 라우트: `runtime=nodejs`, `preferredRegion=icn1`, `maxDuration=60`. `next.config.ts`에 `serverExternalPackages:['kordoc','pdfjs-dist']`(webpack이 kordoc 내부 pdfjs worker 정적 import 번들하려다 빌드 실패 → 외부화).
 - **길이 상한(L4)**: 마크다운 100,000자 초과 시 트렁케이트 + 안내(`truncated:true`). NIA 159K자 사례 대응.
-- **인증·보안**: 두 `/api/parse-document` 경로 모두 Bearer 토큰을 요구한다. Storage 경로는 `^{uuid}/\d+_[a-z0-9._-]+\.(hwp|hwpx|hwp3|hwpml)$` 형태만 받고, 첫 세그먼트 소유권은 Storage RLS가 `auth.uid()`와 대조한다. 정리용 `remove()`는 두지 않으며 고아 파일 정리는 별도 백로그다.
+- **인증·보안**: 두 `/api/parse-document` 경로 모두 Bearer 토큰을 요구한다. Storage 경로는 `^{uuid}/\d+_[a-z0-9._-]+\.(hwp|hwpx|hwp3|hwpml)$` 형태만 받고, 첫 세그먼트 소유권은 Storage RLS가 `auth.uid()`와 대조한다. 4MB 초과 HWP 의 임시본은 파싱 뒤 사용자 권한으로 지운다(12-25).
+- **대화를 지우면 첨부도 지운다**(12-25): 올린 파일 경로를 `chat_messages.attachment_paths` 에 모두 적어 두고, 대화 삭제 때 함께 지운다. 다른 대화가 쓰는 파일은 남긴다([server/attachment-files.ts](../../server/attachment-files.ts) · [DEV_261225 §22](../logs/2026/12/DEV_261225.md)).
 
 ---
 

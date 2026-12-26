@@ -292,7 +292,7 @@ Gemini 는 산문을 토큰 단위로 흘리고, 카드는 그 뒤 최종 메시
 ## 산문은 3문단이다 — 분량이 아니라 구조를 준다
 
 `(3-5 sentences)` 처럼 **문장 수만** 주면 모델은 한 덩어리로 쓴다. 읽히지 않는다.
-`INTENT_FOCUS_HINTS` 는 대신 모양을 준다:
+논문 정책([intent-policy-paper.ts](../../server/agent/intent-policy-paper.ts))은 대신 모양을 준다:
 
 | 문단 | 내용 |
 |---|---|

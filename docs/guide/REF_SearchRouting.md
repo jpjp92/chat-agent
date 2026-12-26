@@ -4,7 +4,7 @@
 
 라우터는 기존 호출에서 `research_goal`을 함께 반환한다. `identify`가 `paper_search`, `arxiv_search`, `general`과 결합하면 `general`로 파생하고 검색 필요 신호를 켠다. 최종 웹 검색 여부는 검색 게이트가 결정한다. 그 외 목적은 기존 의도와 검색 판정을 따르며, `paper_search`의 DB 선택은 `paper_source`를 따른다. 누락되거나 잘못된 목적 값은 `none`으로 처리한다. 정상 파생은 `intentFrom=router`로 기록한다. [구현·실측 계획](../plans/search/PLAN_RESEARCH_SEARCH_261215.md)
 
-> 최종 갱신: 2026-09-03
+> 최종 갱신: 2026-12-27
 > 근거 로그: [DEV_260902](../logs/2026/09/DEV_260902.md) · 설계: [PLAN_SEARCH_POLICY_260815](../plans/search/PLAN_SEARCH_POLICY_260815.md)
 
 "검색이 켜지는가"와 "논문 카드로 갈 것인가"는 서로 다른 판정인데 **증상이 같다** — 사용자는
@@ -61,8 +61,22 @@
 | ② 규칙 | `resolvePaperArtifactIntent` — 산출물 어휘 O + 논문 어휘 X → `general` | [intent-rules.ts](../../server/agent/intent-rules.ts) |
 | ③ 종합단계 웹검색 | 논문 카드 + 명시 검색 요청이면 조회 **후** 웹을 붙인다 | OpenAI: `withExplicitSearchFollowup` · Gemini: `shouldAddWebSearchToPaperFollowup` |
 
-⚠️ ③ 은 **조회가 끝난 뒤에만** 붙는다. 1차 호출에 도구를 둘 주면 `forceDomainTool`
-(`allTools.length === 1`)이 풀려 모델이 논문 도구를 아예 안 부를 수 있다.
+⚠️ ③ 은 **조회가 끝난 뒤에만** 붙는다. 1차 호출에 도구를 둘 주면 단일 도구 강제
+(`allTools.length === 1`)가 풀려 모델이 논문 도구를 아예 안 부를 수 있다.
+
+### 1-3-1. 최신 연구 동향 (`research_goal=trend`, 12-24~26)
+
+논문 조회와 웹 확인을 함께 한다. 논문은 최근 24개월로 좁히고, 웹은 답을 쓰기 **전에** 따로 찾아 서버가 번호를 매겨 준다
+([trend-research.ts](../../server/agent/trend-research.ts) · [trend-web-search.ts](../../server/agent/trend-web-search.ts)) — 모델이 번호를 지어 붙이지 않게.
+
+- 웹 확인에도 같은 기준 날짜를 준다(24개월 밖 연구가 섞이지 않게).
+- 카드 뒤에 주제에 맞는 임상시험을 최대 2편 붙인다.
+- 번호는 논문 다음에 웹이 이어진다. 상세: [REF_Paper](REF_Paper.md) · [PLAN_WEB_EVIDENCE](../plans/search/PLAN_WEB_EVIDENCE_261225.md)
+
+### 1-3-2. 검색에 쓰는 모델·문구
+
+- 유료 키가 막혀 무료 키로 내려간 Gemini 검색은 `gemini-2.5-flash-lite` 로 부른다(`searchModelFor`) — 3.x·Helium 은 무료 키 검색이 429 다.
+- "최신" 질문에 붙는 제품 라인업 확인 문구는 **제품을 물을 때만** 붙는다([recency-hint.ts](../../server/agent/recency-hint.ts), 12-26).
 
 ### 1-4. arXiv 검색어는 두 곳에서 정해진다
 
@@ -130,8 +144,8 @@ npm run dev        # 또는 npx vercel dev
 
 | 선택 모델 | 기대 |
 |---|---|
-| GPT-5.4 mini / GPT-5.6 Luna | 🔴 **검색이 붙는다.** *"실시간 검색 없이 학습된 지식으로만"* 이 나오면 회귀 `[H]` |
-| Gemini 3.6 / 3.7 | 검색이 붙는다 — 이미지를 빼는 탈출구가 발동(`[LangGraph] 이미지+검색 가드` 로그) |
+| GPT-6 luna / GPT-5.6 luna | 🔴 **검색이 붙는다.** *"실시간 검색 없이 학습된 지식으로만"* 이 나오면 회귀 `[H]` |
+| Gemini Helium / 3.8 Flash | 검색이 붙는다 — 이미지를 빼는 탈출구가 발동(`[LangGraph] 이미지+검색 가드` 로그) |
 
 대조군도 함께 본다:
 

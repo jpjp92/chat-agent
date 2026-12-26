@@ -1,6 +1,6 @@
 # REF_CICD — GitHub Actions CI/CD 가이드
 
-> 작성일: 2026-05-26 · 최종 확인: 2026-12-21
+> 작성일: 2026-05-26 · 최종 확인: 2026-12-27
 
 ---
 
@@ -44,7 +44,7 @@ CI 에선 `CI=true` 라 통과한 하니스 출력은 접고 실패만 전문을
 | knip | `npm run lint:dead` | 3~14 s · ~300 MB |
 | strict tsc(하니스 포함) | `tsc --noEmit -p tsconfig.strict.json --incremental --tsBuildInfoFile <scratch>` | 처음 ~13 s · 다음 ~5 s · ~850 MB(12-18) |
 | eslint | `NODE_OPTIONS=--max-old-space-size=1024 npm run lint:split`(4분할) | ~26 s · ~734 MB |
-| 하니스 | `CI=true TEST_JOBS=2 npm test` | 76개 ~30 s · ~204 MB |
+| 하니스 | `CI=true TEST_JOBS=2 npm test` | 94개 ~40 s(12-27) · ~204 MB(12-18, 76개 때) |
 
 커밋을 여러 단위로 나눌 때만 worktree 에서 단위별로 쌓는다. 개발 서버(next dev)가 켜져 있으면 가용 메모리가 ~0.9 GB 로 떨어지므로 끄고 돌린다. 절차 전문은 로컬 skill `verify-commit`(git 제외), 측정 경위는 [DEV_261208](../logs/2026/12/DEV_261208.md) §6 · [DEV_261209](../logs/2026/12/DEV_261209.md) · [DEV_261217](../logs/2026/12/DEV_261217.md).
 

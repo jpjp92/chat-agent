@@ -1,6 +1,6 @@
 # REF: Architecture
 
-> 작성일: 2026-06-26 · 최종 수정: 2026-10-14
+> 작성일: 2026-06-26 · 최종 수정: 2026-12-27
 > 관련: [README — How it works](../../README.md#how-it-works)
 
 상세 다이어그램과 런타임 정책을 모아둔 레퍼런스. README는 개요 다이어그램만 유지하고 상세는 여기에 기록한다.
@@ -133,7 +133,7 @@ flowchart TB
 
     subgraph StateGraph ["LangGraph.js StateGraph"]
         State[("AgentState")]
-        Router{{"🧭 Semantic Router\n(16 Intents + needs_search + follow_up)"}}
+        Router{{"🧭 Semantic Router\n(19 Intents + needs_search + follow_up)"}}
         Vision["👁️ Vision Node\n(Pill image → imprint/color/shape)"]
         Generator["📝 Generator Node\n(SDK path or LangChain path)"]
         Tools["🛠️ ToolNode\nMFDS / Pharmacy / Hospital / Vet\nLaw / Movie / Weather / Paper / DDG"]
@@ -152,7 +152,7 @@ flowchart TB
 
 ## Agent Runtime Branches
 
-**Gemini 키 등급 (2026-10-04, [PLAN_GEMINI_PAID_FIRST](../plans/models/PLAN_GEMINI_PAID_FIRST_261004.md)):** 채팅 라우트가 `profiles.is_guest` 로 등급을 정해 스트림 생성을 [`runWithKeyTier`](../../server/key-tier.ts) 로 감싼다. 회원(`paid-first`) + `GEMINI_PAID_FIRST=true` 면 `getNextApiKey()` 가 `API_KEY_TIER1` 을 먼저 주고, 쿨다운이면 무료 로테이션으로 내려간다. 게스트·무인증 라우트는 컨텍스트가 없어 항상 무료. 검색 강등은 **시도마다 그 키로** 판단한다 — 유료 키 + 3.x 는 3.x 로 검색, 무료 키면 `ROLE_MODEL`(3.5 Flash-Lite — 2.5 Flash 종료로 2026-11-24 교체). 이미지·PDF·영상·약/법률 요약의 `ROLE_MODEL` 고정은 유지하되 **게스트도 유료 키부터**(3.5 Flash-Lite 는 무료 키 검색이 429 — PLAN_GEMINI_25_SHUTDOWN §9).
+**Gemini 키 등급 (2026-10-04, [PLAN_GEMINI_PAID_FIRST](../plans/models/PLAN_GEMINI_PAID_FIRST_261004.md)):** 채팅은 회원 전용(12-22)이라 스트림 생성을 항상 [`runWithKeyTier`](../../server/key-tier.ts)`('paid-first')` 로 감싼다. `GEMINI_PAID_FIRST=true` 면 `getNextApiKey()` 가 `API_KEY_TIER1` 을 먼저 주고, 쿨다운이면 무료 로테이션으로 내려간다. 감싸지 않은 라우트는 무료 키다. 검색 모델은 **시도마다 그 키로** 정한다(`searchModelFor`) — 유료 키면 고른 모델, 무료 키면 `gemini-2.5-flash-lite`(무료 키로 검색이 되는 유일한 모델, 12-24). 무료 키로 아예 내려가지 않게 하는 `GEMINI_PAID_ONLY` 스위치가 있으나 꺼 둔다. 이미지·PDF·영상·약/법률 요약의 `ROLE_MODEL` 고정은 유지하되 유료 키부터(`getRoleApiKey`, 3.5 Flash-Lite 는 무료 키 검색이 429 — PLAN_GEMINI_25_SHUTDOWN §9).
 
 **LangSmith 추적 (2026-11-07, [PLAN_LANGSMITH_TRACING](../plans/platform/PLAN_LANGSMITH_TRACING_261107.md)):** `CHAT_TRACING=true` 이면 [`tracing.ts`](../../server/agent/tracing.ts) 의 정리 Client 로 그래프 노드와 SDK 직접 호출(router 1·generator 7·OpenAI `request`)을 llm span 으로 보낸다. 숨김 모드는 입출력을 비우고 모델·검색 여부·토큰·출처 개수만, 원문 모드(`CHAT_TRACING_RAW`)는 별도 프로젝트에 모델 입력까지 보내되 식별자·민감정보는 가린다. 전송은 응답 뒤 `after(flushTraces)`. `LANGSMITH_TRACING` 은 항상 false. 429·네트워크 오류 때는 전송을 잠시 멈추고(`[trace] send:paused`) 응답에는 영향을 주지 않는다.
 
@@ -188,7 +188,7 @@ flowchart TB
 | Path | Intents | Model |
 |------|---------|-------|
 | OpenAI Responses | GPT 선택 시 일반 텍스트, URL 본문, 이미지, 웹 검색, 로컬 도구 **10종**(`local-tool-registry.ts` 의 `tools` 실제 개수 — 같은 문서 §Model Policy 와 맞춰 둔다) | 선택한 GPT 모델 유지 |
-| Gemini SDK | `general`, `medical_qa`, `astronomy`, `biology`, `chemistry`, `physics`, `data_viz` | 선택한 Gemini 모델; capability/search 정책에 따라 `ROLE_MODEL` 사용 |
+| Gemini SDK | `general`, `medical_qa`, `astronomy`, `biology`, `chemistry`, `physics`, `data_viz`, `math` | 선택한 Gemini 모델; capability/search 정책에 따라 `ROLE_MODEL` 사용 |
 | LangChain | `drug_id`, `drug_info`, `pharmacy_search`, `hospital_search`, `vet_search`, `law_search`, `law_qa`, `movie_search`, `paper_search`, `arxiv_search`, `weather` | `gemini-3.5-flash-lite`(`ROLE_MODEL`) (fast-pass: 그 모델의 최저 thinking, 합성: `low`) |
 | Vision (pill pre-process) | `drug_id` + image | `gemini-3.5-flash-lite`(`ROLE_MODEL`), 최저 thinking |
 
@@ -288,11 +288,13 @@ flowchart TB
     SyncAPI["/api/sync-drug-image"]
 
     subgraph Tables ["PostgreSQL Tables"]
-        Users[("users")]
+        Profiles[("profiles<br/>이름·등급")]
         Sessions[("chat_sessions")]
         Messages[("chat_messages")]
         URLCache[("url_cache")]
         TtsUsage[("tts_usage")]
+        Quota[("plan_limits · chat_usage · aux_usage")]
+        ModelUsage[("model_usage_daily")]
     end
 
     subgraph Storage ["Storage Buckets"]
@@ -304,6 +306,9 @@ flowchart TB
     User --> SessionsAPI <--> Sessions & Messages
     User --> UploadAPI -. "signed URL" .-> Imgs & Videos & Docs
     User --> ChatAPI --> Messages & Sessions
+    ChatAPI -->|"하루 한도 차감"| Quota
+    ChatAPI -->|"답이 끝난 뒤 합계"| ModelUsage
+    Profiles -.-> Quota
     SyncAPI --> Imgs
 ```
 
@@ -312,7 +317,7 @@ flowchart TB
 > 함수 타임아웃·메모리 때문에 2026-03-09 에 대체됐고, **2026-08-17 에 라우트를 삭제**했다.
 > `/api/auth` 도 인증 MVP 때 소멸했다(IDOR-1). 경로 규약: `${auth.uid()}/{timestamp}_{name}`.
 
-DB 스키마 상세: [REF_DB.md](REF_DB.md) · 로그인(게스트 → Google·카카오)·콘솔 설정: [REF_Auth.md](REF_Auth.md)
+DB 스키마 상세: [REF_DB.md](REF_DB.md) · 로그인(회원 전용 — Google·카카오)·콘솔 설정: [REF_Auth.md](REF_Auth.md)
 
 ---
 
@@ -385,9 +390,12 @@ base 는 [route.ts](../../app/api/chat/route.ts) 가 `getSystemInstruction(langN
 🔴 **실제 순서는 `base -> 렌더러 -> 의도` 가 아니다.** 턴 규칙이 렌더러·의도보다 **먼저** 들어간다:
 
 ```
-[CURRENT_SYSTEM_TIME]  ->  base  ->  제공 본문/문맥  ->  턴 규칙(영화·날씨·카드·논문·재구성)
+[의도별 답 형식(math 만)]  ->  [CURRENT_SYSTEM_TIME]  ->  base  ->  제공 본문/문맥  ->  턴 규칙(영화·날씨·카드·논문·재구성)
                        ->  렌더러 스펙  ->  의도 정책  ->  [ACTIVE_WEB_SEARCH]
 ```
+
+**맨 앞의 답 형식**(`INTENT_LEADS`, 12-27)은 카드로 시작해야 하는 답의 모양을 준다. 의도 정책(맨 뒤)에 두면 base 의
+"답 먼저·짧게"에 밀려 GPT-6 luna 가 카드를 뺐고, 같은 글을 앞으로 옮기자 나왔다([PLAN_MATHPLOT §9-13](../plans/viz/PLAN_MATHPLOT_261213.md)).
 
 2026-09-23 이전 이 문서는 턴 규칙을 아예 빠뜨리고 순서를 `base -> 렌더러 -> 의도` 로 적었다.
 설계 의도(정적 먼저)와 실제가 반대였고, 그 사실이 [계층화 계획 §5](../plans/models/PLAN_PROMPT_LAYERING_260923.md) 에서 드러났다.
@@ -422,8 +430,8 @@ base 는 [route.ts](../../app/api/chat/route.ts) 가 `getSystemInstruction(langN
 | 응답 형태(길이·서식·코드·언어) | [prompt-response.ts](../../server/agent/prompt-response.ts) |
 | **조건부**(영상 턴만) | [prompt-video.ts](../../server/agent/prompt-video.ts) — 판정은 [video-turn.ts](../../server/agent/video-turn.ts) `hasVideoPart()` + `isYoutubeRequest` |
 | **조건부**(본문 턴만, **줄 단위**) | `prompt-integrity.ts` 의 `buildSourceAdherence(lbl, { sourceTurn, videoTurn })` — 전역과 조건부가 한 줄씩 교차해 블록이 아니라 **줄**로 갈렸다. 판정은 `!!state.webContent`(조립이 `[PROVIDED_SOURCE_TEXT]` 를 붙이는 바로 그 조건) |
-| 턴 규칙 | `card-followup.ts` · `movie-followup.ts` · `weather-followup.ts` · `reformat-rules.ts` |
-| 렌더러 스펙 · 의도 정책 | [prompt.ts](../../server/agent/prompt.ts) (`INTENT_RENDERERS` · `INTENT_POLICIES`), 논문 2종은 [intent-policy-paper.ts](../../server/agent/intent-policy-paper.ts) |
+| 턴 규칙 | `card-followup.ts` · `movie-followup.ts` · `weather-followup.ts` · `reformat-rules.ts` · `cut-off-rules.ts`(끊긴 답 이어 쓰기) · `grounded-history-rules.ts`(직전 답이 검색으로 확인된 것임을 알림) |
+| 렌더러 스펙 · 의도 정책 | [prompt.ts](../../server/agent/prompt.ts) (`INTENT_RENDERERS` · `INTENT_POLICIES` · 맨 앞 `INTENT_LEADS`), 논문 2종은 [intent-policy-paper.ts](../../server/agent/intent-policy-paper.ts) |
 | **순서 선언** | base 는 `getSystemInstruction`, 조립은 `assemblePrompt`, **맨 끝 검색 블록은 호출부**(`withSearchProviderInstruction`, 경로마다 다름) — 위 🔴 참조 |
 
 🔴 **조건부 조각은 자리를 옮기지 않는다.** 영상 지시는 `getSystemInstruction` 의 **같은 슬롯**에서
@@ -437,7 +445,7 @@ base 는 [route.ts](../../app/api/chat/route.ts) 가 `getSystemInstruction(langN
 그렇지 않아, 게이트로 쓰면 카드 후속의 "표로 정리해줘"에서 날조 금지 규칙이 사라진다.
 
 조립 결과는 `tests/test-prompt-assembly.mts` 가 **의도 19개 × 턴 8종 × base 4조합 × 언어 4개**
-골든으로 고정한다(2026-12-13 현재 검사 153개, 의도 19개에 `math` 포함). 턴 골든에 `urlSummary`·`youtubeVideo` 가 있는 이유는
+골든으로 고정한다(2026-12-27 현재 검사 154개, 의도 19개에 `math` 포함). 턴 골든에 `urlSummary`·`youtubeVideo` 가 있는 이유는
 그전까지 **모든 턴 골든이 `webContent: ''`** 여서 본문 조항이 실린 프롬프트를 sha 로 보는 검사가
 하나도 없었기 때문이다 — 줄 하나를 옮긴 돌연변이가 그 구멍으로 전부 통과했다(DEV_260925 §11-3).
 
@@ -524,7 +532,7 @@ Gemini SDK·OpenAI·LangChain 세 경로가 모두 지나는 유일한 지점이
 
 | 용도 | 모델 |
 |------|------|
-| 기본 채팅 | `gemini-3.6-flash` |
+| 기본 채팅 | `gpt-6-luna`(12-23~) |
 | 선택 가능 모델 | **현행(화면, 12-23)** — Gemini Helium / 3.8 Flash, **GPT-6 luna(기본)** / GPT-5.6 luna 4종. 3.6 은 12-23 목록에서 내림(저장된 3.6 → Helium, [PLAN_GEMINI_HELIUM_261223](../plans/models/PLAN_GEMINI_HELIUM_261223.md)). (3.7 은 2027-01-28 퇴역 예정이라 2026-10-18 부터 요청을 3.8 로 바꿔 보낸다 — `resolveChatModel`). **숨김(2026-11-13)** — Gemini 3.5 / 2.5 Flash, GPT-5.4 mini. `src/lib/models.ts` 옵션의 `hiddenFallback` 이 있으면 목록에서 빠지고, 로컬에 저장된 선택값은 그 대체 모델로 옮긴다(3.5·2.5·3.6 → Helium, 5.4 mini → 5.6 luna — 12-23). 되살리려면 그 줄만 지운다. ⚠️ **서버 허용 목록에서는 빼지 않는다** — 2.5 는 라우터·capability 강등이 내부에서 쓰고, 옛 클라이언트가 보내는 값도 받아야 한다 |
 | `gpt-6-luna` 주의 | 🔴 caps 가 **모델 카드 기재값이고 실호출로 재지 않았다**. `chatReasoningEffort: 'none'` 은 취향이 아니다 — 카드가 *"function calling only with reasoning_effort set to none"* 이라 못 박았고, 올리면 **도구 호출이 조용히 사라진다**. 실측 하니스는 `tests/manual/live-openai-chat-models.mts` |
 | GPT 일반 텍스트·URL 본문·이미지·웹 검색 | 선택한 GPT 유지. GPT 쿼터/API 오류를 Gemini 답변으로 숨겨 전환하지 않음 |
@@ -534,7 +542,7 @@ Gemini SDK·OpenAI·LangChain 세 경로가 모두 지나는 유일한 지점이
 | 외부 API 도구 인텐트 (LangChain) | `gemini-3.5-flash-lite`(`ROLE_MODEL`) (약·약국·병원·동물병원·법령·영화·논문·날씨; fast-pass = 최저 thinking, 합성 = `low`). 히스토리의 공개 URL 이미지는 `fileData` 로 넘긴다 — LangChain 변환기가 https `image_url` 을 거부(DEV_261208 §4) |
 | 알약 Vision 전처리 | `gemini-3.5-flash-lite`(`ROLE_MODEL`), 최저 thinking |
 | TTS | `gemini-3.8-flash-lite-tts` (1순위) → `gemini-3.8-flash-tts` (폴백, 2026-10-20 OpenAI `gpt-4o-mini-tts` 에서 교체 — 2027-01-06 제거). 500자 분할 + PCM 스트리밍, 회원 전용·일일 20,000자 — **[REF_TTS](REF_TTS.md)** |
-| 세션 제목 생성 | `SUMMARY_MODELS` — `gemini-2.5-flash-lite` (primary) / `gemini-3.5-flash-lite`(`ROLE_MODEL`) (fallback) |
+| 세션 제목 생성 | `SUMMARY_MODELS` — `gemini-2.5-flash-lite` → `gemini-3.5-flash-lite`(`ROLE_MODEL`), 유료 키 하나로 모델마다 한 번. 둘 다 실패하거나 하루 한도(`title`)를 넘으면 질문 앞부분이 제목([server/chat-title.ts](../../server/chat-title.ts)) |
 | 초기 라우터 (현재) | `gemini-3.5-flash-lite`(`ROLE_MODEL`), 최저 thinking(`roleGenConfig`, 2026-11-24 2.5 Flash 종료 대응). GPT 선택 시에도 Gemini 키를 먼저 요구하는 충돌은 미해결 |
 
 **정책 원칙:** 일반 입력은 선택 모델을 유지하고, 공급자 간 자동 전환은 unsupported modality에만 허용한다. 쿼터·결제·인증·일시 장애는 다른 공급자로 넘기지 않으며 사용자에게 정제된 안내만 보여준다. ⚖️ **예외 — TTS**: 읽을 내용이 같고 목소리만 바뀌므로 Lite 실패 시 다른 모델(3.8 Flash)로 폴백한다(첫 바이트 전 실패만, [REF_TTS §1](REF_TTS.md#1-모델-정책)). 채팅에 같은 논리를 적용하지 않는다 — 다른 모델의 답을 선택 모델의 답처럼 보이게 된다. ⚖️ **GPT 로컬 도구 호출은 구현됐다**(`server/agent/local-tool-registry.ts`, 의도 10종의 strict function calling). 남은 것은 Gemini 선행 router 의존성이고 [PLAN_MULTI_PROVIDER_ROUTING_260823](../plans/models/PLAN_MULTI_PROVIDER_ROUTING_260823.md)에 추적한다.
@@ -579,7 +587,7 @@ flowchart LR
 ```
 
 - **입력은 마크다운 원문**이고 서버가 `toSpeakableText` 로 정리한다 — 시각화 카드(`json:weather` 코드 펜스 등)는 본문이 JSON 이라, 그대로 보내면 **철자로 읽는다**(2026-10-03 실사용 결함).
-- 채팅과 달리 **인증 필수·게스트 차단·회원 일일 글자 한도**가 있다(유료 키). `chat` 의 게스트 메시지 한도와는 별개 카운터다.
+- 회원 전용이고 하루 한도를 **글자 수**로 센다(유료 키). 채팅의 하루 한도(턴 수)와는 별개다.
 - 오류는 `TtsError(kind)` 5종 → 4개 언어 토스트. 공급자 원문은 서버 로그에만.
 
 ## Security Boundaries
@@ -589,7 +597,7 @@ flowchart LR
 | 서버가 대신 가져오는 URL(`fetch-url`, `proxy-image`) | SSRF — IP 리터럴 바이트 판정(대괄호 IPv6·IPv4-mapped·NAT64 포함), DNS 응답 전부 검사, 리다이렉트 hop 마다 재검사. 남은 구멍: 검사↔연결 사이 DNS 재바인딩 | [server/ssrf.ts](../../server/ssrf.ts) · [DEV_261010](../logs/2026/10/DEV_261010.md) |
 | 이미지 프록시 `proxy-image` | 약 이미지 호스트 허용 목록(리다이렉트 **최종** 호스트도 검사, `server/drug-image-hosts.ts`), 상류 Content-Type 을 버리고 **바이트 시그니처로 판별**(JPEG·PNG·GIF·WebP 만, SVG·HTML 422), 10MB 상한(413), 본문 읽기까지 10초 | [proxy-image](../../app/api/proxy-image/route.ts) · [lib/image-bytes.ts](../../lib/image-bytes.ts) |
 | API 응답 캐시 | `/api/*` 전부 `Cache-Control: private, no-store`(`next.config.ts` headers — `proxy-image`·`map-key` 제외), 채팅 SSE·음성도 같음 | [next.config.ts](../../next.config.ts) |
-| 지도 키 | 카카오 JS 키는 서버 env `KAKAO_JS_API_KEY` → `/api/map-key` 가 로그인(게스트 포함) 확인 뒤 내려줌. 브라우저 SDK 주소엔 보이는 값이라 실제 방어는 콘솔의 JS SDK 도메인 제한 | [map-key](../../app/api/map-key/route.ts) |
+| 지도 키 | 카카오 JS 키는 서버 env `KAKAO_JS_API_KEY` → `/api/map-key` 가 로그인 확인 뒤 내려줌. 브라우저 SDK 주소엔 보이는 값이라 실제 방어는 콘솔의 JS SDK 도메인 제한 | [map-key](../../app/api/map-key/route.ts) |
 | 모델이 낸 수식(`json:mathplot`) | eval·new Function 없는 파서, 허용 이름만·길이·깊이·노드 상한, 좌표 ±1e6·눈금 100개 상한(브라우저 멈춤 방지) | [REF_Math](REF_Math.md) |
 | 업로드 | 서명 URL + Bearer 필수, `${uid}/` prefix, `storage.objects` RLS | [REF_DB](REF_DB.md) |
 | 모델·도구 오류 | 클라에는 현지화 안내 문구만. 채팅 라우트 로그는 원문 대신 코드·고정 표지·길이·`traceId`(11-13) — 그 밖 서버 로그는 아직 원문 일부가 남는다(TODO) | [chat-error-policy.ts](../../server/chat-error-policy.ts) |
@@ -615,6 +623,12 @@ flowchart LR
 - URL fetch 실패: 지역화된 접근 제한 안내로 short-circuit; 대체 검색 결과 요약 금지
 - 툴 소스 URL: `[WEB_SOURCE_URLS]` 파싱 → 소스 칩으로 emit
 - 출처 표시(`components/SourceBar.tsx`, 2026-10-19): 1~2개는 칩, **3개 이상은 접힌 바 하나**(favicon 3개 + "출처 N개") → 누르면 전체 목록 시트(모바일 하단 · 데스크톱 가운데). 번호는 원래 `citationNumber` 를 쓰고 새로 매기지 않는다. 출처는 스트림이 끝난 뒤에만 붙어 숫자가 중간에 바뀌지 않는다
+- 번호 칩(12-24~26): 웹은 보라, 논문은 청록. 붙어 있는 출처는 묶음 칩 하나로 합치고, 범위 표기 `[2–4]` 도 번호마다 칩으로 푼다([lib/marker-group.ts](../../lib/marker-group.ts))
+- Gemini 웹 출처는 경유 주소로 와서 약 30일이면 끊긴다 → 답이 끝난 뒤 실제 주소·페이지 제목을 채워 저장한다([source-page-meta.ts](../../server/source-page-meta.ts), 12-24)
+- 답 복사는 본문 + 번호별 출처 목록이다. 카드 데이터와 경유 주소는 빼고, 카드뿐인 답은 글로 바꾼다([lib/copy-text.ts](../../lib/copy-text.ts))
+- 중간에 끊긴 답(길이 한도·안전 정책·연결 끊김·■)은 화면에 표시하고 `end_state` 로 저장한다. 다음 턴에 "이어서"를 받으면 끊긴 자리부터 잇는다([cut-off.ts](../../server/agent/cut-off.ts))
+- 최신 연구 동향 답은 웹을 먼저 찾아 서버가 번호를 매긴다 — [REF_SearchRouting §1-3-1](REF_SearchRouting.md)
+- 모델 호출은 용도·모델별로 세어 응답 뒤 `model_usage_daily` 에 더한다([model-usage.ts](../../server/model-usage.ts)) — 실패해도 답에는 영향이 없다
 - 출처 미리보기 안정화(2026-12-16): `SourcePreviewSheet`는 진입/드래그 transform 분리·60px 스와이프·퇴장 완료 후 닫기. `useSourceDialog`로 미니/전체 목록의 실제 채팅 main 스크롤 잠금·자동 스크롤 억제·포커스 가두기·최초 트리거 복원을 공유한다. 폭 768px 미만 하단, 큰 터치 환경 중앙. PC는 비모달 dialog·아래 방향키 진입·ESC 복원·외부 클릭/resize 닫기. `getValidSources`로 개수와 URL 허용 기준을 통일하고 기존 인용 번호를 보존한다. 저장 대화의 `grounding_sources=null`은 세션 매핑에서 미정의로 정규화하며, 출처 필터도 배열이 아닌 입력을 빈 목록으로 처리한다.
 - 모바일 입력창은 `ChatInput`에서 높이를 페인트 전에 조정하고, 한 줄 높이로 충분하면 재측정을 건너뛴다. 모바일 글자 크기는 16px이며 폼 전환 효과는 그림자·테두리·배경색에만 적용한다.
 - Fast-pass 렌더러: `json:pharmacy` / `json:hospital` / `json:vet` / `json:law` / `json:movie` / `json:weather` 블록을 추가 LLM 합성 없이 직접 스트림
