@@ -8,10 +8,20 @@ import { MARKER_GROUP, markerNumbers } from './marker-group';
  */
 type PaperLike = { title?: unknown; url?: unknown; summary?: unknown; journal?: unknown; year?: unknown };
 
+/**
+ * 논문 연도 글자. arXiv 논문의 연도는 처음 올린 해라 학술지 이름 옆에 숫자만 두면 게재 연도로 읽힌다 —
+ * 무슨 연도인지 함께 적는다. PubMed 는 게재 연도라 숫자 그대로.
+ */
+export const paperYearLabel = (year: unknown, url: unknown, language: string): string => {
+    if (typeof year !== 'string' || !year) return '';
+    if (typeof url !== 'string' || !/^https?:\/\/arxiv\.org\//.test(url)) return year;
+    return language === 'ko' ? `${year}년 arXiv 공개` : `arXiv ${year}`;
+};
+
 /** 논문 목록 → 번호 붙은 출처. 순서가 곧 번호라 주소가 없는 논문은 자리만 비운다. */
-export const paperCitations = (papers: unknown): GroundingSource[] =>
+export const paperCitations = (papers: unknown, language: string): GroundingSource[] =>
     (Array.isArray(papers) ? papers as PaperLike[] : []).flatMap((p, i) => typeof p?.url === 'string' && /^https?:\/\//.test(p.url)
-        ? [{ title: decodeHtmlEntities(String(p.title ?? '')), uri: p.url, citationNumber: i + 1, isPaper: true, siteName: [p.journal, p.year].filter(v => typeof v === 'string' && v).map(v => decodeHtmlEntities(v as string)).join(' · ') || undefined, ...(typeof p.summary === 'string' && p.summary ? { snippet: decodeHtmlEntities(p.summary) } : {}) }]
+        ? [{ title: decodeHtmlEntities(String(p.title ?? '')), uri: p.url, citationNumber: i + 1, isPaper: true, siteName: [p.journal, paperYearLabel(p.year, p.url, language)].filter(v => typeof v === 'string' && v).map(v => decodeHtmlEntities(v as string)).join(' · ') || undefined, ...(typeof p.summary === 'string' && p.summary ? { snippet: decodeHtmlEntities(p.summary) } : {}) }]
         : []);
 
 /** 답 안의 논문 카드 원문(JSON) — 카드가 다 왔을 때만. 문자열이라 메모 키로 쓴다. */

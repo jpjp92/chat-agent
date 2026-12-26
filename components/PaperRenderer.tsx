@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { decodeHtmlEntities } from '../lib/html-entities';
+import { paperYearLabel } from '../lib/paper-markers';
 import { PaperNumber } from './chat-message/PaperNumber';
 
 type EvidenceLevel = 'meta-analysis' | 'rct' | 'review';
@@ -358,7 +359,7 @@ export const PaperRenderer: React.FC<PaperRendererProps> = ({ data, language = '
                                 )}
                                 {paper.year && (
                                     <span className="ml-auto shrink-0 text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
-                                        {paper.year}
+                                        {paperYearLabel(paper.year, paper.url, language)}
                                     </span>
                                 )}
                             </div>

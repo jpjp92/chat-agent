@@ -130,15 +130,15 @@ eq('카드 고정에도 같은 규칙', pinCardToProse('가 [1](https://arxiv.or
 
 // ── 화면: 논문 번호도 웹 출처와 같은 칩
 {
-    const cites = paperCitations([{ title: 'TGF-&#x3b2;', url: 'https://p/1', summary: '요약' }, { title: 'b' }, { title: 'c', url: 'https://p/3' }]);
+    const cites = paperCitations([{ title: 'TGF-&#x3b2;', url: 'https://p/1', summary: '요약' }, { title: 'b' }, { title: 'c', url: 'https://p/3' }], 'ko');
     eq('순서 = 번호, 주소 없는 논문은 자리만 비움', cites.map(c => [c.citationNumber, c.title, c.snippet ?? null]), [[1, 'TGF-β', '요약'], [3, 'c', null]]);
     eq('맨 번호 → 링크, 묶음은 나눈다', linkPaperMarkers('가 [1]. 나 [1, 3].', cites), '가 [1](https://p/1). 나 [1](https://p/1)[3](https://p/3).');
-    const three = paperCitations([1, 2, 3].map(n => ({ title: `${n}`, url: `https://p/${n}` })));
+    const three = paperCitations([1, 2, 3].map(n => ({ title: `${n}`, url: `https://p/${n}` })), 'ko');
     eq('범위 번호 → 번호마다 칩, 없는 번호·통계 구간·코드는 그대로', ['가[1–3].', '[1, 2-3]', '[2–4]', '95% CI [1–3]', '`a[1-3]`'].map(t => linkPaperMarkers(t, three)),
         ['가[1](https://p/1)[2](https://p/2)[3](https://p/3).', '[1](https://p/1)[2](https://p/2)[3](https://p/3)', '[2–4]', '95% CI [1–3]', '`a[1-3]`']);
     eq('이미 링크·없는 번호·코드·수식은 그대로', ['[1](https://w)', '[2]', '[1, 9]', '`a[1]`', '```\nx[1]\n```', '$$a[1]$$', '[1]: 각주'].map(t => linkPaperMarkers(t, cites)), ['[1](https://w)', '[2]', '[1, 9]', '`a[1]`', '```\nx[1]\n```', '$$a[1]$$', '[1]: 각주']);
     eq('논문 출처는 웹과 구분된다(칩 색·아이콘·미리보기 이름)', cites.every(c => c.isPaper), true);
-    eq('카드가 없으면 손대지 않는다', linkPaperMarkers('배열 [1]', paperCitations(undefined)), '배열 [1]');
+    eq('카드가 없으면 손대지 않는다', linkPaperMarkers('배열 [1]', paperCitations(undefined, 'ko')), '배열 [1]');
     eq('카드 원문은 다 온 뒤에만', [paperCardJson('글\n```json:paper\n{"a":1}\n```'), paperCardJson('글\n```json:paper\n{"a"')], ['{"a":1}', '']);
 }
 
