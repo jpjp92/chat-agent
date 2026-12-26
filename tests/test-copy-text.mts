@@ -15,6 +15,7 @@ eq('논문·웹 출처 — 카드 JSON 없이 번호순 목록',
     '결과 [1][3][4].\n\n또 [5], 다시 [3].\n\n출처\n[1] 논문 A — Nature · 2026 — https://pubmed.ncbi.nlm.nih.gov/1/\n[3] 기사 — https://a.com/1\n[4] b.com\n[5] GPT 글 — https://c.com/z');
 eq('출처 없는 답은 원문 그대로(표·굵게·수식)', answerCopyText('**굵게** $$[1]$$\n\n| a |\n|---|\n| b |', [], paperCitations(papers), 'ko'), '**굵게** $$[1]$$\n\n| a |\n|---|\n| b |');
 eq('코드 안은 건드리지 않는다', answerCopyText('`a[1]` 과\n```js\nx[1](https://a.com)\n```', [], paperCitations(papers), 'ko'), '`a[1]` 과\n```js\nx[1](https://a.com)\n```');
+eq('범위 번호의 논문도 출처 목록에', answerCopyText('결과 [1–2]', [], paperCitations(papers), 'ko'), '결과 [1–2]\n\n출처\n[1] 논문 A — Nature · 2026 — https://pubmed.ncbi.nlm.nih.gov/1/\n[2] 논문 B — https://pubmed.ncbi.nlm.nih.gov/2/');
 eq('카드에 없는 번호는 글자 그대로', answerCopyText('값 [7]', [], paperCitations(papers), 'ko'), '값 [7]');
 eq('일반 링크는 두고, 경유 주소 링크는 글자만', answerCopyText(`[문서](https://a.com) [기사](${R}q)`, [], [], 'ko'), '[문서](https://a.com) 기사');
 eq('덜 온 카드도 빼고', answerCopyText('글\n\n```json:chart\n{"a":', [], [], 'ko'), '글');

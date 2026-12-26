@@ -31,6 +31,8 @@ eq('arXiv 기간 조건', withArxivRecency('all:a AND all:b', 24, new Date('2026
 const refs = [{ title: 'a', uri: 'https://a.org/x' }, { title: 'b', uri: 'https://b.org/y' }];
 eq('웹 번호 → 링크, 논문 번호는 맨 마커, 섞이면 나눈다', linkWebMarkers('가 [2]. 나 [6]. 다 [1, 7].', 5, refs), '가 [2]. 나 [6](https://a.org/x). 다 [1] [7](https://b.org/y).');
 eq('범위 밖 번호는 뒤에서 지워진다', dropMarkersOutsideRange(linkWebMarkers('가 [6] 나 [9].', 5, refs), 5), '가 [6](https://a.org/x) 나.');
+eq('범위 번호도 번호마다 링크, 논문과 걸치면 나눈다', linkWebMarkers('가 [6–7]. 나 [4-6]. 다 [1, 6~7].', 5, refs), '가 [6](https://a.org/x) [7](https://b.org/y). 나 [4, 5] [6](https://a.org/x). 다 [1] [6](https://a.org/x) [7](https://b.org/y).');
+eq('🔴 통계 구간·목록을 벗어난 범위·거꾸로 된 범위는 글자 그대로', ['95% CI [6–7]', '신뢰구간: [6-7]', '값 [6–20]', '값 [7–6]'].map(t => linkWebMarkers(t, 5, refs)), ['95% CI [6–7]', '신뢰구간: [6-7]', '값 [6–20]', '값 [7–6]']);
 eq('웹 출처가 없으면 그대로', linkWebMarkers('가 [6]', 5, []), '가 [6]');
 const block = buildTrendWebBlock({ text: '- x [1]\n- y [2]', refs }, 5);
 eq('웹 결과의 번호를 논문 뒤로 민다', [block.data.includes('- x [6]'), block.data.includes('- y [7]'), block.rules.includes('[6] to [7] are the web sources')], [true, true, true]);
@@ -63,6 +65,14 @@ eq('카드 고정에도 같은 규칙', pinCardToProse('가 [1](https://arxiv.or
     d.handle({ event: 'on_chain_end', name: 'LangGraph', data: { output: { messages: [] } } });
     d.handle({ event: 'on_chain_end', name: 'LangGraph', data: { output: { messages: [] } } });
     eq('조각에 걸친 웹 번호 → 링크', d.state.fullAiResponse, '논문 [1], 웹 [2](https://a.org/x) 이다. 끝 [2](https://a.org/x)');
+    {
+        const r = createStreamDispatch(() => {});
+        r.handle({ event: 'on_chain_end', name: 'router', data: { output: { intent: 'paper_search' } } });
+        r.handle({ event: 'on_tool_end', name: 'search_papers', data: { output: { content: card } } });
+        r.trackingEvent({ webRefs: refs.map((x, i) => ({ ...x, citationNumber: i + 2 })) });
+        for (const t of ['웹 [2', '–', '3', '] 끝']) r.handle({ event: 'on_chat_model_stream', metadata: { langgraph_node: 'generator' }, data: { chunk: { content: t } } });
+        eq('조각에 걸친 범위 번호 → 링크', r.state.fullAiResponse, '웹 [2](https://a.org/x) [3](https://b.org/y) 끝');
+    }
     eq('출처는 본문보다 먼저, 안 쓴 것은 끝에 빠짐', [sent.findIndex(x => x.sources) < sent.findIndex(x => x.text), sent.filter(x => x.sources).at(-1).sources.map((s: any) => s.uri)], [true, ['https://a.org/x']]);
     eq('내부 이벤트는 클라이언트로 안 나간다', sent.some(x => x.webRefs), false);
     eq('논문 목록을 본문보다 먼저 보낸다(번호가 처음부터 칩)', [sent.findIndex(x => x.paperRefs) < sent.findIndex(x => x.text), sent.find(x => x.paperRefs)?.paperRefs], [true, [{ title: '', url: 'https://arxiv.org/abs/1111.1' }]]);
@@ -80,6 +90,9 @@ eq('카드 고정에도 같은 규칙', pinCardToProse('가 [1](https://arxiv.or
     const cites = paperCitations([{ title: 'TGF-&#x3b2;', url: 'https://p/1', summary: '요약' }, { title: 'b' }, { title: 'c', url: 'https://p/3' }]);
     eq('순서 = 번호, 주소 없는 논문은 자리만 비움', cites.map(c => [c.citationNumber, c.title, c.snippet ?? null]), [[1, 'TGF-β', '요약'], [3, 'c', null]]);
     eq('맨 번호 → 링크, 묶음은 나눈다', linkPaperMarkers('가 [1]. 나 [1, 3].', cites), '가 [1](https://p/1). 나 [1](https://p/1)[3](https://p/3).');
+    const three = paperCitations([1, 2, 3].map(n => ({ title: `${n}`, url: `https://p/${n}` })));
+    eq('범위 번호 → 번호마다 칩, 없는 번호·통계 구간·코드는 그대로', ['가[1–3].', '[1, 2-3]', '[2–4]', '95% CI [1–3]', '`a[1-3]`'].map(t => linkPaperMarkers(t, three)),
+        ['가[1](https://p/1)[2](https://p/2)[3](https://p/3).', '[1](https://p/1)[2](https://p/2)[3](https://p/3)', '[2–4]', '95% CI [1–3]', '`a[1-3]`']);
     eq('이미 링크·없는 번호·코드·수식은 그대로', ['[1](https://w)', '[2]', '[1, 9]', '`a[1]`', '```\nx[1]\n```', '$$a[1]$$', '[1]: 각주'].map(t => linkPaperMarkers(t, cites)), ['[1](https://w)', '[2]', '[1, 9]', '`a[1]`', '```\nx[1]\n```', '$$a[1]$$', '[1]: 각주']);
     eq('논문 출처는 웹과 구분된다(칩 색·아이콘·미리보기 이름)', cites.every(c => c.isPaper), true);
     eq('카드가 없으면 손대지 않는다', linkPaperMarkers('배열 [1]', paperCitations(undefined)), '배열 [1]');

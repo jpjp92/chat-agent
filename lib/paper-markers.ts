@@ -1,5 +1,6 @@
 import type { GroundingSource } from '../types';
 import { decodeHtmlEntities } from './html-entities';
+import { MARKER_GROUP, markerNumbers } from './marker-group';
 
 /**
  * 본문의 논문 번호 `[n]`(= 카드의 n번째 논문)을 웹 출처와 같은 인용 칩으로 — 한 답에 `[1]` 글자와 칩이 섞여 보였다.
@@ -18,14 +19,14 @@ export const paperCardJson = (content: string): string => content.match(/```json
 
 // 코드·수식 안의 대괄호는 인용이 아니다
 const SKIP = /(```[\s\S]*?(?:```|$)|`[^`\n]*`|\$\$[\s\S]*?(?:\$\$|$))/;
-const MARKER = /\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?![(:])/g;
+const MARKER = new RegExp(`${MARKER_GROUP}(?![(:])`, 'g');
 
-/** `[2]`·`[1, 3]` → 번호마다 링크. 목록에 없는 번호가 섞이면 그 묶음은 글자 그대로 둔다. */
+/** `[2]`·`[1, 3]`·`[2–4]` → 번호마다 링크. 목록에 없는 번호가 섞이면 그 묶음은 글자 그대로 둔다. */
 export const linkPaperMarkers = (text: string, cites: readonly GroundingSource[]): string => {
     if (!cites.length) return text;
     const uri = new Map(cites.map(c => [c.citationNumber, c.uri]));
-    return text.split(SKIP).map((seg, i) => i % 2 ? seg : seg.replace(MARKER, (whole, group: string) => {
-        const nums = group.split(/\s*,\s*/).map(Number);
-        return nums.every(n => uri.has(n)) ? nums.map(n => `[${n}](${uri.get(n)})`).join('') : whole;
+    return text.split(SKIP).map((seg, i) => i % 2 ? seg : seg.replace(MARKER, (whole, group: string, at: number) => {
+        const nums = markerNumbers(group, seg.slice(Math.max(0, at - 20), at));
+        return nums?.every(n => uri.has(n)) ? nums.map(n => `[${n}](${uri.get(n)})`).join('') : whole;
     })).join('');
 };

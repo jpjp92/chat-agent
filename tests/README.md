@@ -244,7 +244,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-source-page-meta.mts` | Gemini 출처의 실제 주소·제목 — 제목 고르기(og·엔티티·euc-kr·차단 화면 제외), 같은 주소 한 번·동시 6개·시간 상한, `uri` 유지, 실패해도 조용히, 앱은 `done` 에서 끝나고 제목은 뒤늦게(옛 탭 호환) (DEV_261224 §16) |
 | `test-cut-off.mts` | 중간에 끊긴 답 — GPT·Gemini 종료 표시, `[turn]`, 저장(`end_state` 열이 없어도 답은 저장), 화면 배선 (DEV_261224 §20) |
 | `test-chat-title.mts` | 대화 제목 — 보내는 양 제한, 모델마다 한 번, 유료 키 하나, 하루 한도를 넘으면 질문 앞부분 (DEV_261224 §23 · DEV_261225 §21) |
-| `test-copy-text.mts` | 답 복사 글 — 카드 JSON·경유 주소 제거, 번호별 출처 목록, 코드·수식·일반 링크 유지, 카드뿐인 답은 글로 (DEV_261224 §17) |
+| `test-copy-text.mts` | 답 복사 글 — 카드 JSON·경유 주소 제거, 번호별 출처 목록, 코드·수식·일반 링크 유지, 카드뿐인 답은 글로, 범위 번호의 논문도 목록에 (DEV_261224 §17 · DEV_261226 §4) |
 | `test-source-meta.mts` | 출처 미리보기 메타 — 유효 출처 필터의 번호·순서 보존/원본 불변/빈 입력/DB null 호환, `http(s)` 전용 URL 검증, Gemini 리다이렉트 도메인 보정, 제목·도메인 중복 숨김, 발췌문 HTML/공백/길이 정제 |
 | `test-research-routing.mts` | 연구 질문 목적 분류·파생 — `parseResearchGoal` 폴백, `identify→general+needs_search` 단일 매핑, `paper_source` 3분기, `resolveIntentFrom` 정상 파생 vs 가드 구분 |
 | `test-security-downloads.mts` | 응답 본문 상한·스트림 취소·본문 지연 중 abort·로그의 URL 인증정보 제외 |
@@ -256,7 +256,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-sidebar-width.mts` | 사이드바 폭 — 범위(220~440) 안 정수·저장값이 숫자가 아니면 기본값·범위 밖은 범위 안으로 |
 | `test-retry-reasons.mts` | 재시도·폴백 **실패 주입**(가짜 fetch) — 라우터 429·503·멈춤·무효 키: 키 바꿔 1회 → 규칙 분류, 제한 시간에 끊김, 사유 열거값만 · LangChain 503·429·타임아웃·끊김·INTERNAL 사유 · 400 은 재시도 없음 · OpenAI 429·5xx·끊김 재시도(최대 2회)와 끝내 실패 시 로그 코드·화면 분류, 할당량·400·401·타임아웃은 재시도 없음 · 떠돌이 rejection 0건 · 논문 종합 = 고른 모델, 실패하면 역할 모델(12-24) |
 | `test-brand-assets.mts` | manifest 아이콘 파일·크기, 공유 이미지 1200×630·용량, 기준 주소 `axvi.app`, 대화 주소 noindex(12-24) |
-| `test-trend-research.mts` | 최신 연구 동향 턴 — 어느 턴에 붙는가, 기간은 코드가 넣고 최신성 단어 제거, 논문·웹 번호 겹침 없음(Gemini 스트림·GPT), 웹 확인 실패 문안, 안 쓴 출처 제거, 본문 논문 번호 → 칩 링크(코드·수식·없는 번호 제외), GPT 동향도 정정된 논문의 초록 제외, GPT 웹 확인 목록의 번호 매기기·만료 링크 제외·미리보기 링크(12-24~26) |
+| `test-trend-research.mts` | 최신 연구 동향 턴 — 어느 턴에 붙는가, 기간은 코드가 넣고 최신성 단어 제거, 논문·웹 번호 겹침 없음(Gemini 스트림·GPT), 웹 확인 실패 문안, 안 쓴 출처 제거, 본문 논문 번호 → 칩 링크(코드·수식·없는 번호 제외), GPT 동향도 정정된 논문의 초록 제외, GPT 웹 확인 목록의 번호 매기기·만료 링크 제외·미리보기 링크, 범위 번호 `[2–4]` 펼치기·통계 구간 제외(12-24~26) |
 | `test-paper-card.mts` | 논문 카드 — 근거 등급 판정(추정 금지)·초록 결론 추출과 꼬리 보일러플레이트 제거·철회 판정(정반대 값 구분)·검색어 붕괴 방어·인용할 수 없는 논문의 분리·**멀티턴 후속 판정**(재조회 vs 카드 대화)·**카드 범위 밖 인용 마커 제거**(스트림 배선 포함)·프롬프트 계약·배선. **소스를 정규식으로** 본다 · 제목 검색(PubMed 단어별 `[ti]`·arXiv `ti:` 구절→단어 AND)·주제 결과 안전망·arXiv `titles` 두 경로·정책 `[SPECIFIC PAPERS]`(DEV_261219 §5·§7, 실측 `manual/probe-arxiv-titles.mts`) |
 | `test-stream-dispatch.mts` | **SSE 이벤트 루프** — 가짜 이벤트를 넣고 나온 프레임을 본다. 카드 8종이 각자 나가는가, **else-if 체인에서 앞 분기가 뒤를 삼키지 않는가**, law_qa 억제, sports 게이트, generator 밖 토큰 차단, 청크 경계 인용, 출처 중복 제거. 모델도 네트워크도 없다 | §9 는 **빈 카드 선전송 금지** — 카드를 먼저 보내면 `fullAiResponse` 가 채워져 생성기의 산문이 통째로 폐기된다(§6.30). §10 은 **오늘 날짜 사후 검증**([today-guard.ts](../server/agent/today-guard.ts), DEV_260928 §14) — 오검출 방어 6건이 핵심이다(정상 답변에 정정이 달라붙으면 안 된다). 🔴 날짜를 리터럴로 쓰지 않고 오늘에서 **상대**로 만든다 — 고정 날짜는 그날 하루만 맞고 이후엔 조용히 초록으로 남는다
 | `test-stop-response.mts` | **응답 중지(■)** — 턴 중지 신호(`server/turn-abort.ts`)가 감싼 요청 안에서만 호출 신호에 합쳐지는가, 중지 뒤 OpenAI 요청이 바로 끊기고 **다시 보내지 않는가**(끊긴 연결이 `fetch failed` 모양이어도 — 가드를 빼면 요청 4회로 실패), 서버·화면 배선(route·generator·langchain·요청 함수·훅·입력창·말풍선). 가짜 fetch, 네트워크 없음 | 실측은 `manual/probe-stop-response.mts`(회원 키, < $0.01) · PLAN_STOP_RESPONSE_261218 |
