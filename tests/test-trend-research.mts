@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { buildTrendInstruction, buildTrendWebBlock, citedFindings, isTrendTurn, stripRecencyWords, trendSince, withRecencyArg, TREND_MONTHS } from '../server/agent/trend-research';
 import { linkWebMarkers, dropMarkersOutsideRange, pinCardToProse, repairPaperMarkerLinks, shiftWebCitations } from '../server/agent/card-tool-output';
 import { createStreamDispatch } from '../server/agent/stream-dispatch';
+import { paperTool, pickTrials } from '../server/agent/paper-tool';
 import { withArxivRecency } from '../server/agent/arxiv-tool';
 import { markerNumbers } from '../lib/marker-group';
 import { linkPaperMarkers, paperCardJson, paperCitations } from '../lib/paper-markers';
@@ -29,6 +30,35 @@ for (const [q, want] of [['obesity pharmacotherapy recent advances clinical tria
 eq('arXiv 기간 조건', withArxivRecency('all:a AND all:b', 24, new Date('2026-12-24T00:00:00Z')), '(all:a AND all:b) AND submittedDate:[202412240000 TO 202612242359]');
 
 eq('웹 확인의 시작 날짜 = 24개월 전(윤일은 그 달 마지막 날로)', ['2026-12-26', '2026-01-31', '2028-02-29'].map(trendSince), ['2024-12-26', '2024-01-31', '2026-02-28']);
+
+// ── 카드에 임상시험 섞기
+{
+    const t = (...titles: string[]) => titles.map((title, i) => ({ pmid: `t${i}`, title }));
+    const titles = (xs: { title: string }[]) => xs.map(x => x.title);
+    eq('제목에 검색어가 많이 든 시험부터 2편', titles(pickTrials(t('Deep ultrasound for depression', 'Deep brain stimulation for depression', 'Deep Brain Stimulation in Depression: 2-year'), ['deep', 'brain', 'stimulation', 'depression'], 'deep')), ['Deep brain stimulation for depression', 'Deep Brain Stimulation in Depression: 2-year']);
+    eq('🔴 제목에 주제어가 없으면 넣지 않는다', pickTrials(t('Nivolumab plus ipilimumab for carcinoma', 'Cardiac scar repair'), ['car', 'cell', 'therapy'], 'therapy').length, 0);
+    eq('주제어는 낱말 앞에서만 맞는다', titles(pickTrials(t('Scar repair', 'CAR T-cell therapy'), ['car', 'cell'], 'car')), ['CAR T-cell therapy']);
+    eq('검색어가 하나면 그것이 주제어, 여럿인데 못 정하면 안 고른다', [pickTrials(t('Organoid biobank'), ['organoids'], null).length, pickTrials(t('Organoid biobank'), ['organoids', 'research'], null).length], [1, 0]);
+    // 도구 전체 — 일반 요청엔 임상 검색이 없고, 임상 검색이 실패해도 카드는 나온다
+    const real = globalThis.fetch; const terms: string[] = []; let trialFails = false;
+    globalThis.fetch = (async (u: string) => {
+        const q = new URL(u).searchParams; const term = q.get('term') ?? '';
+        if (u.includes('esearch')) {
+            terms.push(term); const trial = term.includes('clinical trial[pt]');
+            if (trial && trialFails) return new Response('', { status: 500 });
+            return new Response(JSON.stringify({ esearchresult: { count: '9', idlist: trial ? ['8', '9'] : ['1', '2'] } }));
+        }
+        const list = q.get('id')!.split(',');
+        if (u.includes('esummary')) return new Response(JSON.stringify({ result: Object.fromEntries(list.map(i => [i, { title: i === '9' ? 'Unrelated drug' : `Organoid study ${i}`, pubdate: '2026', pubtype: [] }])) }));
+        return new Response(`<PubmedArticleSet>${list.map(i => `<PubmedArticle><MedlineCitation><PMID>${i}</PMID><Article><Abstract><AbstractText>Organoid result ${i}.</AbstractText></Abstract></Article></MedlineCitation></PubmedArticle>`).join('')}</PubmedArticleSet>`);
+    }) as typeof fetch;
+    const run = async (recent_months?: number, limit = 5) => { terms.length = 0; const out = String(await paperTool.invoke({ query: 'organoid', limit, recent_months })); return [JSON.parse(out.match(/json:paper\n([\s\S]*?)\n```/)![1]).papers.map((x: any) => x.pmid).join(), terms.some(x => x.includes('clinical trial'))]; };
+    eq('동향 턴: 주제에 맞는 시험만 뒤에 붙는다', await run(24), ['1,2,8', true]);
+    eq('🔴 카드가 다 차 있어도 관련도순 논문을 밀어내지 않는다', await run(24, 2), ['1,2,8', true]);
+    eq('🔴 일반 논문 요청은 그대로', await run(), ['1,2', false]);
+    trialFails = true; eq('🔴 임상 검색이 실패해도 카드는 나온다', await run(24), ['1,2', true]);
+    globalThis.fetch = real;
+}
 
 // ── 번호: 논문 5편 뒤 웹은 6부터
 const refs = [{ title: 'a', uri: 'https://a.org/x' }, { title: 'b', uri: 'https://b.org/y' }];
