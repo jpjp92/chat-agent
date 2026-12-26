@@ -23,8 +23,8 @@ export const bounds = (pts: Vec[], rects: Rect[]): Rect => {
 };
 // 가로세로 비율 고정 — 폭이 정해진 카드 안에서 도해 높이가 답마다 들쭉날쭉하지 않게.
 // maxAspect 를 주면 그 비율까지는 납작해지는 것을 허용한다 — 낮은 발사각 포물선은 고정 비율이면 위아래가 절반 넘게 비었다
-export const fitViewBox = (content: Rect, narrow: boolean, maxAspect?: number): Rect => {
-    const aspect = narrow ? 620 / 380 : 760 / 440, pad = narrow ? 20 : 30;
+export const fitViewBox = (content: Rect, narrow: boolean, maxAspect?: number, baseAspect = narrow ? 620 / 380 : 760 / 440): Rect => {
+    const aspect = baseAspect, pad = narrow ? 20 : 30;
     let w = content.w + pad * 2, h = content.h + pad * 2;
     if (w / h < aspect) w = h * aspect;
     else if (w / h > (maxAspect ?? aspect)) h = w / (maxAspect ?? aspect);

@@ -6,7 +6,7 @@ import { CRYSTAL_SAMPLES, CRYSTAL_STORED_BLOCKS } from '../../../lib/crystal/sam
 import { Role, type Language, type Message } from '../../../types';
 
 // 표본 — 대표 입력(lib/crystal/samples)은 JSON 으로 직렬화, 저장 블록은 모델이 낸 원문 그대로. 사용자 대화 아님
-type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio' | 'pharmacy' | 'hospital' | 'vet' | 'movie' | 'mathplot' | 'biosim' | 'paper'; block: string };
+type Sample = { note: string; kind: 'crystal' | 'smiles' | 'bio' | 'pharmacy' | 'hospital' | 'vet' | 'movie' | 'mathplot' | 'biosim' | 'paper' | 'diagram'; block: string };
 // 수학 그래프(PLAN_MATHPLOT_261213) — 슬라이더·π 눈금·점근선·계단 끊김·못 읽는 식 안내
 const MATH_SAMPLES: [string, string, unknown][] = [
     ['abs', '수학 절대값 변환(슬라이더)', { title: '절대값 함수의 평행이동', expressions: [{ expr: '|x|', label: 'y = |x|' }, { expr: 'a|x - h| + k', label: 'y = a|x − h| + k' }],
@@ -73,7 +73,15 @@ const PAPER_SAMPLES: [string, string, unknown][] = [
     ['topic', '논문 — 일반 주제 검색(표시 없음)', { query: 'sleep memory', source: 'pubmed', total: 120, retracted: [], noAbstract: [],
         papers: [pp('100006', 'Sleep and memory consolidation'), pp('100007', 'Slow-wave sleep and recall')] }],
 ];
+// 물리 도해 — 경사면 재생(PLAN_SIM_IMPROVEMENT B1): 미끄러짐·마찰 없음(가파름, 길이 있음)·정지, 비교용 포물선
+const PHYSICS_SAMPLES: [string, string, unknown][] = [
+    ['incline', '경사면 30° μ0.2', { type: 'inclined_plane', title: '경사면 위 2kg 상자', parameters: { angleDeg: 30, massKg: 2, mu: 0.2 } }],
+    ['incline-steep', '마찰 없는 경사면 60° · 10 m', { type: 'inclined_plane', title: '마찰 없는 경사면', parameters: { angleDeg: 60, massKg: 5, lengthM: 10 } }],
+    ['incline-still', '경사면 정지 10° μ0.5', { type: 'inclined_plane', title: '미끄러지지 않는 상자', parameters: { angleDeg: 10, massKg: 5, mu: 0.5 } }],
+    ['projectile', '포물선 45° 20 m/s', { type: 'projectile', title: '포물선 운동', parameters: { launchDeg: 45, speed: 20 } }],
+];
 const SAMPLES: Record<string, Sample> = {
+    ...Object.fromEntries(PHYSICS_SAMPLES.map(([k, note, data]) => [`physics-${k}`, { note: `물리 ${note}`, kind: 'diagram' as const, block: JSON.stringify(data, null, 2) }])),
     ...Object.fromEntries(Object.entries(CRYSTAL_SAMPLES).map(([k, v]) => [k, { note: `결정 ${v.title} — 대표 입력`, kind: 'crystal', block: JSON.stringify(v, null, 2) }])),
     ...Object.fromEntries(Object.entries(CRYSTAL_STORED_BLOCKS).map(([k, v]) => [`stored-${k}`, { note: `결정 ${k} — 저장 블록 원문`, kind: 'crystal', block: v }])),
     ...Object.fromEntries(MOLECULES.map(([k, name, smiles]) => [`mol-${k}`, { note: `분자 ${name}`, kind: 'smiles', block: JSON.stringify({ smiles, text: name }, null, 2) }])),

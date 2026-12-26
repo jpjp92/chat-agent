@@ -9,6 +9,10 @@ import { generateOpenAIChat } from '../server/openai/chat';
 import { createStreamDispatch } from '../server/agent/stream-dispatch';
 import { buildTurnLog } from '../server/agent/turn-log';
 import { withOptionalColumns } from '../server/chat-message-save';
+import { deriveLastTurnCutOff } from '../server/agent/history';
+import { assemblePrompt } from '../server/agent/prompt-assembly';
+import { buildCutOffRules } from '../server/agent/cut-off-rules';
+import { buildReformatRules } from '../server/agent/reformat-rules';
 
 let fail = 0;
 const check = (name: string, ok: boolean, detail?: unknown) => { console.log(`${ok ? '✅' : '❌'} ${name}${ok ? '' : ` → ${JSON.stringify(detail)}`}`); if (!ok) fail++; };
@@ -68,6 +72,23 @@ const chat = read('../components/ChatMessage.tsx');
 check('안내는 네 언어', (chat.match(/cutOff: '/g) ?? []).length === 4 && chat.includes('{t.cutOff}'));
 const gen = read('../server/agent/nodes/generator.ts');
 check('Gemini 호출은 모두 종료 사유를 남긴다', (gen.match(/await traceGemini\(/g) ?? []).length === 1 && !/sendEvent\(\{ cutOff/.test(gen));
+
+// "이어서" — 멈춘 답이라는 사실이 모델까지 간다(DEV_261226 §31)
+const user = { role: 'user', content: '질문' };
+check('■ 로 멈춘 답·다시 연 끊긴 답', deriveLastTurnCutOff([user, { role: 'model', content: '반쪽', isStopped: true }]) && deriveLastTurnCutOff([user, { role: 'model', content: '반쪽', isCutOff: true }]));
+check('끝난 답·그 앞의 멈춘 답·글 없이 멈춘 답은 아니다', !deriveLastTurnCutOff([]) && !deriveLastTurnCutOff([user, { role: 'model', content: '끝' }])
+    && !deriveLastTurnCutOff([{ role: 'model', content: '반쪽', isStopped: true }, user, { role: 'model', content: '끝' }]) && !deriveLastTurnCutOff([user, { role: 'model', content: '', isStopped: true }]));
+const assembled = (lastTurnCutOff: boolean) => assemblePrompt({
+    base: '', langName: 'Korean', latestUserText: '이어서', now: new Date('2026-12-26T14:20:00Z'), tz: 'Asia/Seoul', currentDateStr: '', cardEntity: null as never, hospitalStatus: null,
+    state: {
+        intent: 'general', messages: [new HumanMessage('이어서')], webContent: '', contextInfo: '', needsSearch: false, cardFollowup: '', cardContexts: {}, paperFollowup: false, reformatTurn: true,
+        movieFollowup: false, movieSearchTurn: false, movieContext: '', weatherFollowup: false, lastTurnSearched: false, lastTurnSourceLabels: [], lastTurnCutOff,
+    },
+});
+check('🔴 재구성 규칙 뒤에 이어 쓰기 규칙이 붙는다', assembled(true).indexOf(buildCutOffRules()) > assembled(true).indexOf(buildReformatRules()) && assembled(true).includes(buildReformatRules()));
+check('끝난 답 뒤엔 붙지 않는다', !assembled(false).includes(buildCutOffRules()));
+check('요청 처리에서 값을 넘긴다', /lastTurnCutOff: deriveLastTurnCutOff\(history\)/.test(route));
+check('앱이 표시를 히스토리에 실어 보낸다', /return \{\s*\.\.\.msg,/.test(read('../services/geminiService.ts')));
 
 console.log(fail ? `\n❌ 실패 ${fail}` : '\n✅ 전부 통과');
 process.exit(fail ? 1 : 0);

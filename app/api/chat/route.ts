@@ -13,7 +13,7 @@ import { runWithKeyTier } from '../../../server/key-tier';
 import { saveUsage } from '../../../server/model-usage-store';
 import { createUsageBag, runWithUsage } from '../../../server/model-usage';
 import { HumanMessage } from '@langchain/core/messages';
-import { buildHistoryMessages, deriveLastTurnSearched, deriveLastTurnSourceLabels } from '../../../server/agent/history';
+import { buildHistoryMessages, deriveLastTurnSearched, deriveLastTurnSourceLabels, deriveLastTurnCutOff } from '../../../server/agent/history';
 import { classifyChatError, type ChatErrorType } from '../../../server/chat-error-policy';
 import { sanitizeActiveCards, sanitizeCardContexts } from '../../../server/agent/card-tool-output';
 import { createStreamDispatch, type DispatchState } from '../../../server/agent/stream-dispatch';
@@ -220,6 +220,7 @@ export async function POST(req: NextRequest) {
         // 직전 턴 실제 검색 여부 — 정규식 근사 대신 history의 grounding 출처를 본다(Step 6).
         lastTurnSearched: deriveLastTurnSearched(history),
         lastTurnSourceLabels: deriveLastTurnSourceLabels(history),
+        lastTurnCutOff: deriveLastTurnCutOff(history),
       };
 
       try {

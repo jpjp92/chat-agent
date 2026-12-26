@@ -43,6 +43,19 @@ export const incline = ({ angleDeg, massKg, mu = 0 }: InclineParams): InclineRes
     };
 };
 
+/** 문제에 거리가 없을 때 재생이 쓰는 미끄러지는 거리(m) — 카드가 이 값을 밝힌다 */
+export const SLIDE_DEFAULT_M = 5;
+/** 경사 위에서 가만히 놓은 물체 — s = ½at². 정지 마찰이 버티면 null(움직이지 않는다) */
+export const inclineSlide = (accel: number, lengthM = SLIDE_DEFAULT_M) => {
+    if (accel <= 0) return null;
+    const T = Math.sqrt((2 * lengthM) / accel);
+    const at = (time: number) => {
+        const t = Math.max(0, Math.min(T, time));
+        return { t, s: 0.5 * accel * t * t, v: accel * t };
+    };
+    return { T, at };
+};
+
 export interface ProjectileParams { launchDeg: number; speed: number }
 export const projectile = ({ launchDeg, speed }: ProjectileParams) => {
     const t = rad(launchDeg), vx = speed * Math.cos(t), vy = speed * Math.sin(t);

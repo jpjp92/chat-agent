@@ -2,6 +2,7 @@
 
 - 작성일: 2026-12-18 KST
 - 상태: 구현 완료·커밋 대기 — 실측·배선 [DEV_261218 §9](../../logs/2026/12/DEV_261218.md), 사용자 TC STOP-1~7
+- 12-26: 운영에서는 ■ 가 서버에 닿지 않아(Vercel `supportsCancellation` 꺼짐) §2 「서버」 가 동작하지 않는다 — 다 쓴 답이 저장된다. 켜지 않기로 했다([DEV_261226 §30·§31](../../logs/2026/12/DEV_261226.md))
 - 계기: 사용자 요청 — 응답을 기다리는 동안 전송 버튼을 ■(중지)로. 입력칸은 지금처럼 잠금 유지
 - 관련: [PLAN_IMPROVEMENT_ORDER_261218](../roadmap/PLAN_IMPROVEMENT_ORDER_261218.md) 1-2 · TC [PLAN_IMPROVEMENT_TC_261218](../roadmap/PLAN_IMPROVEMENT_TC_261218.md) §1-2
 

@@ -33,6 +33,10 @@ interface ClientHistoryMessage {
     attachment?: any;
     attachments?: any[];
     groundingSources?: any[];
+    /** ■ 로 멈춘 답 */
+    isStopped?: boolean;
+    /** 끊긴 답 — 다시 연 대화에선 ■ 로 멈춘 답도 이쪽(end_state) */
+    isCutOff?: boolean;
 }
 
 /**
@@ -68,6 +72,12 @@ export const deriveLastTurnSourceLabels = (history: ClientHistoryMessage[], max 
         .map((s: any) => String(s?.title ?? '').trim())
         .filter(Boolean);
     return [...new Set(labels)].slice(0, max);
+};
+
+/** 직전 봇 답변이 끝까지 쓰이지 않았는지 — 글만 보고는 모델이 알 수 없어 따로 알린다(cut-off-rules.ts) */
+export const deriveLastTurnCutOff = (history: ClientHistoryMessage[]): boolean => {
+    const lastBotMsg = (history || []).findLast((m: any) => m?.role === 'assistant' || m?.role === 'model');
+    return !!lastBotMsg?.content?.trim() && (lastBotMsg.isStopped === true || lastBotMsg.isCutOff === true);
 };
 
 export const buildHistoryMessages = (

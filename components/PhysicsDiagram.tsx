@@ -1,11 +1,11 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
-import { incline, type Vec } from '../lib/physics/model';
+import { incline, inclineSlide, SLIDE_DEFAULT_M, type Vec } from '../lib/physics/model';
 import { projectileScene } from '../lib/physics/projectile-scene';
 import { collisionScene } from '../lib/physics/collision-scene';
 import { freeBodyScene } from '../lib/physics/freebody-scene';
 import type { CollisionParams } from '../lib/physics/model';
-import { inclineScene } from '../lib/physics/incline-scene';
+import { inclineScene, INCLINE_REST_FRAC } from '../lib/physics/incline-scene';
 import { downloadPhysicsPng } from './physics-export';
 import { playDurationMs } from '../lib/physics/play';
 import { useSimClock } from './sim/useSimClock';
@@ -28,7 +28,7 @@ const I18N = {
         forces: '작용하는 힘', components: '중력 성분 분해', noFriction: '마찰 없는 경사면', scale: '화살표 길이는 힘의 크기에 비례',
         angle: '경사각 θ', mass: '질량 m', mu: '마찰계수 μ', launch: '발사각 θ', speed: '초기속력 v₀', time: '시간 t', play: '재생', pause: '일시정지',
         weight: '중력 mg', normalF: '수직항력 N', parallel: '경사 성분 mg sinθ', accel: '가속도 a', T: '비행 시간 T', H: '최고 높이 H', R: '사거리 R', v: '현재 속력 |v|',
-        slides: '미끄러짐', stays: '정지(정지 마찰로 평형)', ideal: 'g = 9.81 m/s² · 공기저항 무시', muNote: ' · 정지·운동 마찰계수 같다고 가정', projNote: 'g = 9.81 m/s² · 공기저항 무시 · 발사·착지 높이 0 m · 가로·세로 같은 축척',
+        slides: '미끄러짐', stays: '정지(정지 마찰로 평형)', noSlide: '마찰이 버텨 미끄러지지 않습니다', slideNote: (m: number) => `정지 상태에서 경사를 따라 ${+m.toFixed(2)} m 이동`, slideT: (m: number) => `${+m.toFixed(2)} m 이동 시간`, vNow: '현재 속력 v', ideal: 'g = 9.81 m/s² · 공기저항 무시', muNote: ' · 정지·운동 마찰계수 같다고 가정', projNote: 'g = 9.81 m/s² · 공기저항 무시 · 발사·착지 높이 0 m · 가로·세로 같은 축척',
         collision: '충돌', before: '충돌 전', after: '충돌 후', still: '정지', m1: '질량 m₁', m2: '질량 m₂', v1: '속도 v₁', v2: '속도 v₂', e: '반발계수 e',
         elastic: '탄성 충돌', inelastic: '비탄성 충돌', perfectly_inelastic: '완전비탄성 충돌', noHit: '서로 멀어져 충돌하지 않음',
         pBefore: '운동량 (전)', pAfter: '운동량 (후)', keLoss: '운동에너지 손실', after1: '충돌 후 v₁′', after2: '충돌 후 v₂′', afterV: '충돌 후 함께 V',
@@ -49,7 +49,7 @@ const I18N = {
         forces: 'Forces', components: 'Gravity components', noFriction: 'Frictionless incline', scale: 'Arrow length is proportional to force',
         angle: 'Angle θ', mass: 'Mass m', mu: 'Friction μ', launch: 'Launch θ', speed: 'Speed v₀', time: 'Time t', play: 'Play', pause: 'Pause',
         weight: 'Gravity mg', normalF: 'Normal N', parallel: 'Along slope mg sinθ', accel: 'Accel. a', T: 'Flight time T', H: 'Max height H', R: 'Range R', v: 'Speed |v|',
-        slides: 'slides', stays: 'stays (static friction balances)', ideal: 'g = 9.81 m/s² · no air resistance', muNote: ' · static = kinetic friction', projNote: 'g = 9.81 m/s² · no air resistance · launch and landing at 0 m · equal axis scale',
+        slides: 'slides', stays: 'stays (static friction balances)', noSlide: 'Friction holds the block — it does not slide', slideNote: (m: number) => `starts at rest and slides ${+m.toFixed(2)} m along the slope`, slideT: (m: number) => `Time for ${+m.toFixed(2)} m`, vNow: 'Speed now v', ideal: 'g = 9.81 m/s² · no air resistance', muNote: ' · static = kinetic friction', projNote: 'g = 9.81 m/s² · no air resistance · launch and landing at 0 m · equal axis scale',
         collision: 'Collision', before: 'Before', after: 'After', still: 'at rest', m1: 'Mass m₁', m2: 'Mass m₂', v1: 'Velocity v₁', v2: 'Velocity v₂', e: 'Restitution e',
         elastic: 'Elastic collision', inelastic: 'Inelastic collision', perfectly_inelastic: 'Perfectly inelastic', noHit: 'Moving apart — no collision',
         pBefore: 'Momentum (before)', pAfter: 'Momentum (after)', keLoss: 'KE lost', after1: 'After v₁′', after2: 'After v₂′', afterV: 'After, together V',
@@ -70,7 +70,7 @@ const I18N = {
         forces: 'Fuerzas', components: 'Componentes del peso', noFriction: 'Plano sin fricción', scale: 'La longitud de la flecha es proporcional a la fuerza',
         angle: 'Ángulo θ', mass: 'Masa m', mu: 'Fricción μ', launch: 'Ángulo θ', speed: 'Rapidez v₀', time: 'Tiempo t', play: 'Reproducir', pause: 'Pausa',
         weight: 'Peso mg', normalF: 'Normal N', parallel: 'Componente mg sinθ', accel: 'Aceleración a', T: 'Tiempo de vuelo T', H: 'Altura máx. H', R: 'Alcance R', v: 'Rapidez |v|',
-        slides: 'se desliza', stays: 'en reposo (la fricción estática equilibra)', ideal: 'g = 9.81 m/s² · sin resistencia del aire', muNote: ' · fricción estática = cinética', projNote: 'g = 9.81 m/s² · sin resistencia del aire · lanzamiento y caída a 0 m · misma escala en ambos ejes',
+        slides: 'se desliza', stays: 'en reposo (la fricción estática equilibra)', noSlide: 'La fricción lo sostiene: no se desliza', slideNote: (m: number) => `parte del reposo y recorre ${+m.toFixed(2)} m por el plano`, slideT: (m: number) => `Tiempo en ${+m.toFixed(2)} m`, vNow: 'Rapidez actual v', ideal: 'g = 9.81 m/s² · sin resistencia del aire', muNote: ' · fricción estática = cinética', projNote: 'g = 9.81 m/s² · sin resistencia del aire · lanzamiento y caída a 0 m · misma escala en ambos ejes',
         collision: 'Colisión', before: 'Antes', after: 'Después', still: 'en reposo', m1: 'Masa m₁', m2: 'Masa m₂', v1: 'Velocidad v₁', v2: 'Velocidad v₂', e: 'Restitución e',
         elastic: 'Colisión elástica', inelastic: 'Colisión inelástica', perfectly_inelastic: 'Perfectamente inelástica', noHit: 'Se alejan — no hay colisión',
         pBefore: 'Momento (antes)', pAfter: 'Momento (después)', keLoss: 'Energía cinética perdida', after1: 'Después v₁′', after2: 'Después v₂′', afterV: 'Después, juntos V',
@@ -91,7 +91,7 @@ const I18N = {
         forces: 'Forces', components: 'Composantes du poids', noFriction: 'Plan sans frottement', scale: 'La longueur des flèches est proportionnelle à la force',
         angle: 'Angle θ', mass: 'Masse m', mu: 'Frottement μ', launch: 'Angle θ', speed: 'Vitesse v₀', time: 'Temps t', play: 'Lecture', pause: 'Pause',
         weight: 'Poids mg', normalF: 'Réaction N', parallel: 'Composante mg sinθ', accel: 'Accélération a', T: 'Durée du vol T', H: 'Hauteur max. H', R: 'Portée R', v: 'Vitesse |v|',
-        slides: 'glisse', stays: 'immobile (le frottement statique équilibre)', ideal: 'g = 9.81 m/s² · sans frottement de l’air', muNote: ' · frottement statique = dynamique', projNote: 'g = 9.81 m/s² · sans frottement de l’air · départ et arrivée à 0 m · même échelle sur les deux axes',
+        slides: 'glisse', stays: 'immobile (le frottement statique équilibre)', noSlide: 'Le frottement le retient : il ne glisse pas', slideNote: (m: number) => `part du repos et glisse de ${+m.toFixed(2)} m le long du plan`, slideT: (m: number) => `Durée pour ${+m.toFixed(2)} m`, vNow: 'Vitesse actuelle v', ideal: 'g = 9.81 m/s² · sans frottement de l’air', muNote: ' · frottement statique = dynamique', projNote: 'g = 9.81 m/s² · sans frottement de l’air · départ et arrivée à 0 m · même échelle sur les deux axes',
         collision: 'Collision', before: 'Avant', after: 'Après', still: 'au repos', m1: 'Masse m₁', m2: 'Masse m₂', v1: 'Vitesse v₁', v2: 'Vitesse v₂', e: 'Restitution e',
         elastic: 'Collision élastique', inelastic: 'Collision inélastique', perfectly_inelastic: 'Parfaitement inélastique', noHit: 'Ils s’éloignent — pas de collision',
         pBefore: 'Quantité de mvt (avant)', pAfter: 'Quantité de mvt (après)', keLoss: 'Énergie cinétique perdue', after1: 'Après v₁′', after2: 'Après v₂′', afterV: 'Après, ensemble V',
@@ -206,26 +206,31 @@ const Card: React.FC<{ title: string; sub: string; t: T; hint?: string; children
     );
 };
 
-const InclineView: React.FC<{ init: { angleDeg: number; massKg: number; mu?: number }; title?: string; t: T }> = ({ init, title, t }) => {
-    const [angle, setAngle] = useState(init.angleDeg), [mass, setMass] = useState(init.massKg), [mu, setMu] = useState(init.mu ?? 0);
+const InclineView: React.FC<{ init: { angleDeg: number; massKg: number; mu?: number; lengthM?: number }; title?: string; t: T }> = ({ init, title, t }) => {
+    const [angle, setAngle] = useState(init.angleDeg), [mass, setMass] = useState(init.massKg), [mu, setMu] = useState(init.mu ?? 0), [frac, setFrac] = useState(INCLINE_REST_FRAC);
     const [tab, setTab] = useState<'forces' | 'components'>('forces');
     const [sel, setSel] = useState<string | null>(null);
     const narrow = useNarrow();
     const hasMu = init.mu !== undefined;
     const r = incline({ angleDeg: angle, massKg: mass, mu });
-    const sc = inclineScene({ angleDeg: angle, massKg: mass, mu }, { tab, narrow });
+    const sc = inclineScene({ angleDeg: angle, massKg: mass, mu }, { tab, narrow, frac });
+    const lengthM = init.lengthM ?? SLIDE_DEFAULT_M, slide = inclineSlide(r.accel, lengthM), T = slide?.T ?? 0, now = slide?.at(T * frac);
+    const { playing, toggle: togglePlay, seek, reset } = useSimClock(playDurationMs(T), frac, setFrac);
+    // 조건을 바꾸면 재생 중인 운동이 달라지므로 멈추고 처음으로
+    const change = (set: (n: number) => void) => (n: number) => { if (playing) reset(0); set(n); };
     const vb = sc.viewBox, [o, top, foot] = sc.wedge, rad = (angle * Math.PI) / 180;
     return (
         <Card title={title ?? t.incline} t={t} sub={`${angle}° · ${+mass.toFixed(2)} kg · ${hasMu ? `μ ${mu.toFixed(2)}` : t.noFriction}`}
             detail={sel ? `${LABEL[sel]} — ${t.desc[sel]}` : null}
-            onReset={() => { setAngle(init.angleDeg); setMass(init.massKg); setMu(init.mu ?? 0); setSel(null); }}
-            note={`${t.ideal}${hasMu ? t.muNote : ''}`} file={`inclined-plane-${angle}deg-${+mass.toFixed(2)}kg`}
+            onReset={() => { reset(INCLINE_REST_FRAC); setAngle(init.angleDeg); setMass(init.massKg); setMu(init.mu ?? 0); setSel(null); }}
+            note={`${t.ideal}${hasMu ? t.muNote : ''}${slide ? ` · ${t.slideNote(lengthM)}` : ''}`} file={`inclined-plane-${angle}deg-${+mass.toFixed(2)}kg`}
             formula={[
                 `mg = ${f2(mass)} × 9.81 = ${f2(r.weight)} N`,
                 `N = mg cosθ = ${f2(r.normalForce)} N`,
                 `mg sinθ = ${f2(r.parallel)} N`,
                 ...(hasMu ? [`μN = ${f2(mu * r.normalForce)} N → ${r.moves ? t.slides : t.stays}`] : []),
                 `a = ${hasMu ? '(mg sinθ − f) / m' : 'g sinθ'} = ${f2(r.accel)} m/s²`,
+                ...(slide && now ? [`T = √(2L / a) = ${f2(T)} s (L = ${+lengthM.toFixed(2)} m)`, `s(t) = ½at² = ${f2(now.s)} m`, `v(t) = at = ${f2(now.v)} m/s`] : []),
             ]}>
             <div className="grid grid-cols-2 gap-1.5 mt-3" role="tablist">
                 {(['forces', 'components'] as const).map(id => (
@@ -246,11 +251,21 @@ const InclineView: React.FC<{ init: { angleDeg: number; massKg: number; mu?: num
             </svg>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 text-center">{t.scale}{narrow && tab === 'components' ? ' · mg∥ = mg sinθ, mg⊥ = mg cosθ' : ''}</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 mt-2">
-                <Slider label={t.angle} value={angle} range={RANGE.angleDeg} step={1} unit="°" onChange={setAngle} />
-                <Slider label={t.mass} value={mass} range={sliderRange(SLIDER.massKg, init.massKg)} step={init.massKg > 100 ? 1 : 0.5} unit=" kg" onChange={setMass} />
-                {hasMu && <Slider label={t.mu} value={mu} range={RANGE.mu} step={0.05} unit="" onChange={setMu} />}
+                <Slider label={t.angle} value={angle} range={RANGE.angleDeg} step={1} unit="°" onChange={change(setAngle)} />
+                <Slider label={t.mass} value={mass} range={sliderRange(SLIDER.massKg, init.massKg)} step={init.massKg > 100 ? 1 : 0.5} unit=" kg" onChange={change(setMass)} />
+                {hasMu && <Slider label={t.mu} value={mu} range={RANGE.mu} step={0.05} unit="" onChange={change(setMu)} />}
             </div>
-            <Metrics items={[[t.weight, `${f2(r.weight)} N`], [t.normalF, `${f2(r.normalForce)} N`], [t.parallel, `${f2(r.parallel)} N`], [t.accel, `${f2(r.accel)} m/s²`]]} />
+            {/* 정지 판정이면 같은 높이의 한 줄로 바꾼다 — 마찰 슬라이더로 경계를 넘을 때 아래 칸이 밀리지 않게 */}
+            <div className="flex items-center gap-2 min-w-0 min-h-9 sm:min-h-11">
+                {slide ? <>
+                    <div className="flex-1 min-w-0">
+                        <Slider label={t.time} value={Number((T * frac).toFixed(2))} range={[0, Number(T.toFixed(2))]} step={0.01} unit=" s" onChange={n => seek(Math.min(1, n / T))} />
+                    </div>
+                    <PlaybackButton playing={playing} onToggle={togglePlay} playLabel={t.play} pauseLabel={t.pause} />
+                </> : <p className="text-[11px] sm:text-[13px] text-slate-600 dark:text-slate-300 break-keep">{t.noSlide}</p>}
+            </div>
+            <Metrics items={[[t.weight, `${f2(r.weight)} N`], [t.normalF, `${f2(r.normalForce)} N`], [t.parallel, `${f2(r.parallel)} N`], [t.accel, `${f2(r.accel)} m/s²`],
+                ...(slide && now ? [[t.slideT(lengthM), `${f2(T)} s`], [t.vNow, `${f2(now.v)} m/s`]] as [string, string][] : [])]} />
         </Card>
     );
 };
