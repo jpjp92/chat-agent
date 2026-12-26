@@ -23,7 +23,7 @@
 |---:|:---:|---|
 | 400 `HARD_CONSTRAINT` | off만 | **Gemini 턴에서만.** 이미지와 grounding 을 한 요청에 못 담는다 |
 | 300 `USER_EXPLICIT` | on만 | 사용자가 검색·출처를 명시 요청 |
-| 200 `CONTEXT_GROUNDED` | off | URL 본문·첨부문서·영상 자막이 이미 근거 |
+| 200 `CONTEXT_GROUNDED` | off | URL 본문·첨부문서·영상 자막이 이미 근거. **앞선 메시지에만** URL 이 있으면 라우터가 검색 필요로 보지 않은 가공형 후속("표로 정리해줘")일 때만(12-26) |
 | 100 `CLASSIFIER` | on/off | 룰·라우터 LLM·멀티턴 가드·`medical_qa` 강제 |
 | 0 `DEFAULT` | on | 검색 누락 방어 |
 

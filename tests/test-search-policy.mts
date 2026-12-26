@@ -381,6 +381,21 @@ const GATE_CASES: GateCase[] = [
         want: true,
         ctx: { messages: [human('https://example.com/a 요약'), ai('...'), human('오늘 환율 얼마야?')], latestUserText: '오늘 환율 얼마야?' },
     },
+    ...['A 모델이랑 비교한다면?', '위에 대화한 두 모델들과 비교하라고'].map((q): GateCase => ({
+        name: `history URL + 라우터 검색 필요 → on (URL 에 없는 대상과의 비교): ${q}`,
+        want: true,
+        ctx: { llmNeedsSearch: true, lastTurnSearched: true, messages: [human('https://example.com/a'), ai('...'), human(q)], latestUserText: q },
+    })),
+    {
+        name: 'history URL + 라우터 검색 불필요 → off (URL 내용 요약)',
+        want: false,
+        ctx: { needsSearch: false, llmNeedsSearch: false, messages: [human('https://example.com/a'), ai('...'), human('방금 내용 요약해줘')], latestUserText: '방금 내용 요약해줘' },
+    },
+    {
+        name: '현재 메시지의 URL 은 라우터 판정과 무관하게 off',
+        want: false,
+        ctx: { llmNeedsSearch: true, messages: [human('https://example.com/a 비교해줘')], latestUserText: 'https://example.com/a 비교해줘' },
+    },
     {
         name: 'renderer intent → off (구조화 출력 보존)',
         want: false,

@@ -119,10 +119,12 @@ export const decideGoogleSearch = (ctx: {
     // 모든 후속 질문의 검색이 영구히 꺼진다. 새 질문이 URL과 무관해도 검색이 막혀 →
     // 모델이 grounding 툴 없이 [tool_code] print(google_search(...)) 환각을 본문으로 토출한다.
     //  - 현재 메시지 자체에 URL이 있으면(요약 대상) off 신호.
-    //  - history에만 URL이 있으면, 현재 메시지가 가공형 follow-up이고 새 검색요구가 아닐 때만 off.
+    //  - history에만 URL이 있으면, 라우터가 검색 필요로 보지 않았고 현재 메시지가 가공형 follow-up이며 새 검색요구가 아닐 때만 off.
     if (currentMsgHasNonYtUrl) {
         signals.push({ tier: TIER.CONTEXT_GROUNDED, verdict: 'off', source: 'url-content', reason: '현재 메시지에 URL — 해당 URL 기반 답변' });
-    } else if (historyHasUrl) {
+    } else if (historyHasUrl && llmNeedsSearch !== true) {
+        // 라우터가 문맥을 보고 검색 필요로 판정했으면 끼어들지 않는다(followup-guard 와 같은 원칙) —
+        // "비교" 한 단어로 URL 에 없는 대상과의 비교까지 막아 답이 사용자에게 되물었다 → DEV_261226 §23
         const isNewSearchQuery = classifySearchNeed(latestUserText) === 'on';
         const isUrlFollowup = isFollowupReference(latestUserText);
         if (isUrlFollowup && !isNewSearchQuery) {
