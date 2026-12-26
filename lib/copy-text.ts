@@ -3,6 +3,7 @@ import { GROUNDING_REDIRECT, GROUNDING_REDIRECT_PATTERN } from './grounding-redi
 import { resolveSourceDisplay } from './source-meta';
 import { splitMessageParts, type MessagePart } from './message-parts';
 import { blockFenceRegex, INCOMPLETE_BLOCK_RE } from './chat-blocks';
+import { MARKER_GROUP, markerNumbers } from './marker-group';
 import { COND_LABEL, type WeatherConditionCode } from './weather-labels';
 
 /**
@@ -13,7 +14,7 @@ const SOURCES_LABEL: Record<Language, string> = { ko: '출처', en: 'Sources', e
 // 코드·수식 안의 대괄호는 인용이 아니다
 const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]*`|\$\$[\s\S]*?(?:\$\$|$))/;
 const CITE_LINK = /\[(\d{1,3})\]\((https?:\/\/[^)\s]+)\)/g;
-const PAPER_MARK = /\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?![(:])/g;
+const PAPER_MARK = new RegExp(`${MARKER_GROUP}(?![(:])`, 'g');
 const REDIRECT_LINK = new RegExp(String.raw`\[([^[\]\n]{1,300})\]\(https?://${GROUNDING_REDIRECT_PATTERN}[^)\s]+\)`, 'g');
 
 const refLine = (n: number, source: GroundingSource): string => {
@@ -52,7 +53,7 @@ export const answerCopyText = (content: string, webSources: readonly GroundingSo
     const text = prose.split(CODE).map((seg, i) => {
         if (i % 2) return seg;
         for (const m of seg.matchAll(PAPER_MARK)) {
-            const cites = m[1].split(',').map(n => paperCites.find(p => p.citationNumber === Number(n)));
+            const cites = (markerNumbers(m[1], seg.slice(Math.max(0, m.index - 20), m.index)) ?? []).map(n => paperCites.find(p => p.citationNumber === n));
             // 카드에 없는 번호가 섞인 묶음은 화면에서도 인용이 아니다(linkPaperMarkers)
             if (cites.every(Boolean)) for (const c of cites) add(c!.citationNumber!, c!);
         }

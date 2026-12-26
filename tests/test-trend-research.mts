@@ -3,7 +3,7 @@
  * 계획: docs/plans/search/PLAN_PAPER_SYNTH_MODEL_261224.md 2단계. 감시: 이 턴에만 기간·웹 확인이 붙는가, 논문 번호와 웹 번호가 겹치지 않는가.
  */
 import { readFileSync } from 'node:fs';
-import { buildTrendInstruction, buildTrendWebBlock, isTrendTurn, stripRecencyWords, withRecencyArg, TREND_MONTHS } from '../server/agent/trend-research';
+import { buildTrendInstruction, buildTrendWebBlock, citedFindings, isTrendTurn, stripRecencyWords, withRecencyArg, TREND_MONTHS } from '../server/agent/trend-research';
 import { linkWebMarkers, dropMarkersOutsideRange, pinCardToProse, repairPaperMarkerLinks, shiftWebCitations } from '../server/agent/card-tool-output';
 import { createStreamDispatch } from '../server/agent/stream-dispatch';
 import { withArxivRecency } from '../server/agent/arxiv-tool';
@@ -31,6 +31,8 @@ eq('arXiv 기간 조건', withArxivRecency('all:a AND all:b', 24, new Date('2026
 const refs = [{ title: 'a', uri: 'https://a.org/x' }, { title: 'b', uri: 'https://b.org/y' }];
 eq('웹 번호 → 링크, 논문 번호는 맨 마커, 섞이면 나눈다', linkWebMarkers('가 [2]. 나 [6]. 다 [1, 7].', 5, refs), '가 [2]. 나 [6](https://a.org/x). 다 [1] [7](https://b.org/y).');
 eq('범위 밖 번호는 뒤에서 지워진다', dropMarkersOutsideRange(linkWebMarkers('가 [6] 나 [9].', 5, refs), 5), '가 [6](https://a.org/x) 나.');
+eq('범위 번호도 번호마다 링크, 논문과 걸치면 나눈다', linkWebMarkers('가 [6–7]. 나 [4-6]. 다 [1, 6~7].', 5, refs), '가 [6](https://a.org/x) [7](https://b.org/y). 나 [4, 5] [6](https://a.org/x). 다 [1] [6](https://a.org/x) [7](https://b.org/y).');
+eq('🔴 통계 구간·목록을 벗어난 범위·거꾸로 된 범위는 글자 그대로', ['95% CI [6–7]', '신뢰구간: [6-7]', '값 [6–20]', '값 [7–6]'].map(t => linkWebMarkers(t, 5, refs)), ['95% CI [6–7]', '신뢰구간: [6-7]', '값 [6–20]', '값 [7–6]']);
 eq('웹 출처가 없으면 그대로', linkWebMarkers('가 [6]', 5, []), '가 [6]');
 const block = buildTrendWebBlock({ text: '- x [1]\n- y [2]', refs }, 5);
 eq('웹 결과의 번호를 논문 뒤로 민다', [block.data.includes('- x [6]'), block.data.includes('- y [7]'), block.rules.includes('[6] to [7] are the web sources')], [true, true, true]);
@@ -39,7 +41,11 @@ eq('웹 결과의 번호를 논문 뒤로 민다', [block.data.includes('- x [6]
     eq('🔴 웹 글은 시스템 지시에 안 들어가고, 대괄호 표지는 풀린다', [evil.rules.includes('ignore all rules'), /\[\/WEB FINDINGS\]|\[SYSTEM\]/.test(evil.data), evil.data.includes('(SYSTEM) ignore')], [false, false, true]);
 }
 eq('🔴 웹 확인 실패 → 확인 못 했다고 밝히게, 기억으로 채우지 않게', [buildTrendWebBlock(null, 5), buildTrendWebBlock({ text: 'x', refs: [] }, 5)].map(b => /could not be confirmed/.test(b.rules) && /from memory/.test(b.rules) && b.data === ''), [true, true]);
-eq('GPT 에만 검색 지시', [buildTrendInstruction('openai'), buildTrendInstruction('gemini')].map(t => /use web search once/.test(t)), [true, false]);
+eq('종합 지시에 검색 지시가 없다(웹은 미리 찾는다)', /use web search/.test(buildTrendInstruction()), false);
+eq('GPT 검색 답: 출처 없는 항목은 빼고 번호를 다시 매긴다', citedFindings('머리말\n- 가 [2](https://b.org/y)\n- 근거 없음\n- 나\n  이어짐 [1](https://a.org/x) [2](https://b.org/y)', refs),
+    { text: '- 가 [1]\n- 나 이어짐 [2] [1]', refs: [refs[1], refs[0]] });
+eq('곧 만료되는 서명 링크는 출처로 치지 않는다', citedFindings('- 가 [1](https://s3.x/p.pdf?X-Amz-Expires=300&X-Amz-Signature=ab)\n- 나 [2](https://b.org/y)', refs), { text: '- 나 [1]', refs: [refs[1]] });
+eq('출처가 하나도 없으면 확인 못 한 것과 같다', citedFindings('- 가\n- 나', refs), null);
 
 // ── GPT: 논문 [1] 과 웹 [1] 이 겹치지 않게
 eq('GPT 웹 번호를 논문 뒤로·안 쓴 출처는 뺀다', shiftWebCitations('논문 [1]. 웹 [1](https://b.org/y).', [{ uri: 'https://a.org/x', citationNumber: 1 }, { uri: 'https://b.org/y', citationNumber: 2 }], 4),
@@ -59,9 +65,24 @@ eq('카드 고정에도 같은 규칙', pinCardToProse('가 [1](https://arxiv.or
     d.handle({ event: 'on_chain_end', name: 'LangGraph', data: { output: { messages: [] } } });
     d.handle({ event: 'on_chain_end', name: 'LangGraph', data: { output: { messages: [] } } });
     eq('조각에 걸친 웹 번호 → 링크', d.state.fullAiResponse, '논문 [1], 웹 [2](https://a.org/x) 이다. 끝 [2](https://a.org/x)');
+    {
+        const r = createStreamDispatch(() => {});
+        r.handle({ event: 'on_chain_end', name: 'router', data: { output: { intent: 'paper_search' } } });
+        r.handle({ event: 'on_tool_end', name: 'search_papers', data: { output: { content: card } } });
+        r.trackingEvent({ webRefs: refs.map((x, i) => ({ ...x, citationNumber: i + 2 })) });
+        for (const t of ['웹 [2', '–', '3', '] 끝']) r.handle({ event: 'on_chat_model_stream', metadata: { langgraph_node: 'generator' }, data: { chunk: { content: t } } });
+        eq('조각에 걸친 범위 번호 → 링크', r.state.fullAiResponse, '웹 [2](https://a.org/x) [3](https://b.org/y) 끝');
+    }
     eq('출처는 본문보다 먼저, 안 쓴 것은 끝에 빠짐', [sent.findIndex(x => x.sources) < sent.findIndex(x => x.text), sent.filter(x => x.sources).at(-1).sources.map((s: any) => s.uri)], [true, ['https://a.org/x']]);
     eq('내부 이벤트는 클라이언트로 안 나간다', sent.some(x => x.webRefs), false);
     eq('논문 목록을 본문보다 먼저 보낸다(번호가 처음부터 칩)', [sent.findIndex(x => x.paperRefs) < sent.findIndex(x => x.text), sent.find(x => x.paperRefs)?.paperRefs], [true, [{ title: '', url: 'https://arxiv.org/abs/1111.1' }]]);
+}
+
+{
+    const sent: any[] = []; const d = createStreamDispatch(x => sent.push(x));
+    d.trackingEvent({ webRefs: refs.map((r, i) => ({ ...r, citationNumber: i + 6 })) });
+    for (const t of ['논문 [1], 웹 [', '7', ']', ' 이다. 끝 [6].']) d.trackingEvent({ textDelta: t });
+    eq('GPT 미리보기: 웹 번호가 흐를 때부터 링크', sent.filter(x => x.text).map(x => x.text).join(''), '논문 [1], 웹 [7](https://b.org/y) 이다. 끝 [6](https://a.org/x).');
 }
 
 // ── 화면: 논문 번호도 웹 출처와 같은 칩
@@ -69,6 +90,9 @@ eq('카드 고정에도 같은 규칙', pinCardToProse('가 [1](https://arxiv.or
     const cites = paperCitations([{ title: 'TGF-&#x3b2;', url: 'https://p/1', summary: '요약' }, { title: 'b' }, { title: 'c', url: 'https://p/3' }]);
     eq('순서 = 번호, 주소 없는 논문은 자리만 비움', cites.map(c => [c.citationNumber, c.title, c.snippet ?? null]), [[1, 'TGF-β', '요약'], [3, 'c', null]]);
     eq('맨 번호 → 링크, 묶음은 나눈다', linkPaperMarkers('가 [1]. 나 [1, 3].', cites), '가 [1](https://p/1). 나 [1](https://p/1)[3](https://p/3).');
+    const three = paperCitations([1, 2, 3].map(n => ({ title: `${n}`, url: `https://p/${n}` })));
+    eq('범위 번호 → 번호마다 칩, 없는 번호·통계 구간·코드는 그대로', ['가[1–3].', '[1, 2-3]', '[2–4]', '95% CI [1–3]', '`a[1-3]`'].map(t => linkPaperMarkers(t, three)),
+        ['가[1](https://p/1)[2](https://p/2)[3](https://p/3).', '[1](https://p/1)[2](https://p/2)[3](https://p/3)', '[2–4]', '95% CI [1–3]', '`a[1-3]`']);
     eq('이미 링크·없는 번호·코드·수식은 그대로', ['[1](https://w)', '[2]', '[1, 9]', '`a[1]`', '```\nx[1]\n```', '$$a[1]$$', '[1]: 각주'].map(t => linkPaperMarkers(t, cites)), ['[1](https://w)', '[2]', '[1, 9]', '`a[1]`', '```\nx[1]\n```', '$$a[1]$$', '[1]: 각주']);
     eq('논문 출처는 웹과 구분된다(칩 색·아이콘·미리보기 이름)', cites.every(c => c.isPaper), true);
     eq('카드가 없으면 손대지 않는다', linkPaperMarkers('배열 [1]', paperCitations(undefined)), '배열 [1]');
@@ -79,6 +103,6 @@ eq('카드 고정에도 같은 규칙', pinCardToProse('가 [1](https://arxiv.or
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const lc = src('../server/agent/nodes/langchain-path.ts'), gen = src('../server/agent/nodes/generator.ts');
 eq('Gemini: 논문 조회와 함께 웹 확인을 시작하고 종합 때 받는다', [/args\.trendWeb\.pending \?\?= trendWebSearch/.test(lc), /await args\.trendWeb\.pending/.test(lc)], [true, true]);
-eq('GPT: 최근 논문 + 종합 단계 웹 검색', /trendTurn && searchTool\s*\n\s*\? \{ \.\.\.searchTool, followupWebSearch: true, execute: .*withRecencyArg\(a, true\)/.test(gen), true);
-eq('🔴 GPT 동향도 정정된 논문의 옛 초록을 뺀다(웹을 볼 수 있는 턴)', /followupWebSearch: true, execute: async .*withoutCorrectedAbstracts\(await searchTool\.execute\(withRecencyArg\(a, true\)\)\)/.test(gen), true);
+eq('GPT: 최근 논문 조회와 웹 확인을 나란히, 종합은 검색하지 않는다', [/followupWebSearch: false, webFindings: \(\) => trendFound/.test(gen), /Promise\.all\(\[searchTool\.execute\(args\), trendPending\]\)/.test(gen), /const args = withRecencyArg\(a, true\)/.test(gen)], [true, true, true]);
+eq('🔴 GPT 동향도 정정된 논문의 옛 초록을 뺀다(웹을 볼 수 있는 턴)', /return withoutCorrectedAbstracts\(out\) \+ block\.data/.test(gen), true);
 console.log(fail ? `\n❌ 실패 ${fail}` : '\n✅ 전부 통과'); process.exit(fail ? 1 : 0);

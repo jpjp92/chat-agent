@@ -1,3 +1,5 @@
+import { MARKER_GROUP, markerNumbers } from '../../lib/marker-group';
+
 export type FastPassCardType = 'pharmacy' | 'hospital' | 'vet' | 'law' | 'movie' | 'weather' | 'paper';
 
 const INTERNAL_DIRECTIVE_PATTERN = /\[(?:지시사항|SYSTEM|INSTRUCTION|TOOL[_ ]?INSTRUCTION)\]/i;
@@ -203,16 +205,20 @@ export const repairPaperMarkerLinks = (prose: string, paperUrls: string[], webUr
     });
 };
 
+const WEB_MARKER = new RegExp(`${MARKER_GROUP}(?!\\()`, 'g');
+
 /**
  * 카드 논문 뒤에 이어 붙인 웹 출처 번호(`[6]`, 논문 5편)를 실제 링크 `[6](url)` 로 — 최신 동향 턴(trend-research.ts).
- * `[2, 6]` 처럼 섞이면 논문은 맨 마커, 웹은 링크로 나눈다. 범위 밖 번호는 그대로 두어 `dropMarkersOutsideRange` 가 지운다.
+ * `[2, 6]`·`[4–7]` 처럼 섞이면 논문은 맨 마커, 웹은 링크로 나눈다. 범위 밖 번호는 그대로 두어 `dropMarkersOutsideRange` 가 지운다.
  */
 export const linkWebMarkers = (prose: string, paperCount: number, refs: readonly { uri: string }[]): string => {
     if (!prose || !refs.length) return prose;
-    return prose.replace(/\[(\d+(?:\s*,\s*\d+)*)\](?!\()/g, (whole, group: string) => {
-        const nums = group.split(/\s*,\s*/).map(Number);
+    return prose.replace(WEB_MARKER, (whole, group: string, at: number) => {
+        const nums = markerNumbers(group, prose.slice(Math.max(0, at - 20), at));
         const isWeb = (n: number) => n > paperCount && n <= paperCount + refs.length;
-        if (!nums.some(isWeb)) return whole;
+        if (!nums?.some(isWeb)) return whole;
+        // 끝이 목록을 벗어난 범위는 인용인지 알 수 없다(`[10–20]` 같은 값) — 글자 그대로
+        if (/[-–—~]/.test(group) && nums.some(n => n < 1 || n > paperCount + refs.length)) return whole;
         const papers = nums.filter(n => !isWeb(n));
         return [...(papers.length ? [`[${papers.join(', ')}]`] : []), ...nums.filter(isWeb).map(n => `[${n}](${refs[n - paperCount - 1].uri})`)].join(' ');
     });

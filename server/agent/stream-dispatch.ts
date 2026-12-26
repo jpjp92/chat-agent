@@ -105,7 +105,7 @@ export function createStreamDispatch(
     // 지우면 안 되는데, 청크 경계에서는 아직 알 수 없다(`]?` 로 열린 `[1` 과 닫힌 `[1]` 을 함께 잡는다).
     // 링크형 `[1](https://…` 이 청크 경계에서 쪼개지는 경우도 닫는 `)` 가 올 때까지 붙잡는다 —
     // URL 이 절반만 온 상태에서는 `repairPaperMarkerLinks` 가 대상을 판정할 수 없다.
-    const incompletecitation = /\s?\[\d*(?:,\s*\d*)*\](?:\([^)\s]*)?$|\s?\[\d*(?:,\s*\d*)*$/;
+    const incompletecitation = /\s?\[\d*(?:\s*[-–—~,]\s*\d*)*\](?:\([^)\s]*)?$|\s?\[\d*(?:\s*[-–—~,]\s*\d*)*$/;
     // 가짜 번호 제거 — `(?!\()` 로 실제 링크 `[1](url)` 는 보존한다(gemini-citations.ts 와 동일 규칙).
     //
     // 논문 의도에서는 **끈다.** 이 턴의 `[1]`·`[2]` 는 **도구가 돌려준 논문 목록의 순번**이고 프롬프트가
@@ -325,7 +325,9 @@ export function createStreamDispatch(
             if (data.textDelta && !st.fullAiResponse) {
                 st.previewRaw += data.textDelta;
                 // 출처 링크를 뺀 화면 글이 앞서 보낸 것에 이어질 때만 그 차이를 보낸다(덜 온 링크는 보류)
-                const shown = previewWithoutSourceLinks(st.previewRaw);
+                // 미리 찾은 웹 근거의 번호는 흐를 때부터 링크로 — 끝의 완성본과 같은 모양이라 번호가 뒤늦게 바뀌지 않는다
+                const settled = previewWithoutSourceLinks(st.previewRaw);
+                const shown = st.webRefs.length ? linkWebMarkers(settled, st.webRefs[0].citationNumber - 1, st.webRefs) : settled;
                 if (shown.length > st.previewText.length && shown.startsWith(st.previewText)) {
                     sendEvent({ text: shown.slice(st.previewText.length) });
                     st.previewText = shown;

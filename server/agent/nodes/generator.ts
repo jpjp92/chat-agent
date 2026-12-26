@@ -17,7 +17,8 @@ import { fetchHospitalOpenStatus } from "../hospital-hours";
 import { resolveAreaCodesFromAddress } from "../hospital-tool";
 import { withQuestionArg, withoutCorrectedAbstracts } from "../paper-title";
 import { runLangChainPath } from "./langchain-path";
-import { buildTrendInstruction, isTrendTurn, withRecencyArg, type TrendWeb } from "../trend-research";
+import { buildTrendInstruction, buildTrendWebBlock, isTrendTurn, withRecencyArg, type TrendWeb } from "../trend-research";
+import { trendWebSearch } from "../trend-web-search";
 import { applyGeminiCitations } from "../gemini-citations";
 import { generateOpenAIChat } from "../../openai/chat";
 import { hasOpenAIUnsupportedMedia, hasOpenAIPdf, isOpenAIFileFetchError } from "../../openai/media";
@@ -239,10 +240,26 @@ export const createGeneratorNode = (
             if (useWebSearch) await emitStatus('searching');
             // 논문 카드 + 명시 검색 요청이면 종합 단계에 웹 검색을 붙인다(판정은 레지스트리에).
             const searchTool = withExplicitSearchFollowup(localFunctionTool, latestUserText);
-            // 최신 동향은 최근 논문만, 종합 단계에 웹 검색을 늘 붙인다(강제는 못 한다 — chat.ts 의 followup 주석).
-            // 웹을 볼 수 있으니 정정된 논문의 초록은 여기서도 뺀다. Gemini 동향은 종합 때 웹을 다시 볼 수 없어 초록을 남긴다
+            // 최신 동향은 최근 논문만 + 웹은 조회와 나란히 먼저 찾아 번호를 붙여 준다(trend-web-search.ts). 종합은 검색하지 않는다.
+            // 첫 질문이면 주제가 질문에 다 있으므로 바로 시작하고, 이어진 질문·첨부는 모델이 만든 검색어를 기다린다.
+            const startTrendWeb = (topic: string) => trendWebSearch({ topic, question: latestUserText, model: resolvedModel, today: new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(now) });
+            let trendPending = trendTurn && searchTool && state.messages.length === 1 && !hasMultimodalContent && !hasUrlContent
+                ? startTrendWeb(latestUserText) : undefined;
+            let trendFound = { rules: '', paperCount: 0, refs: [] as TrendWeb['refs'] };
             const functionTool = trendTurn && searchTool
-                ? { ...searchTool, followupWebSearch: true, execute: async (a: Record<string, unknown>) => withoutCorrectedAbstracts(await searchTool.execute(withRecencyArg(a, true))) }
+                ? { ...searchTool, followupWebSearch: false, webFindings: () => trendFound, execute: async (a: Record<string, unknown>) => {
+                    const args = withRecencyArg(a, true);
+                    trendPending ??= startTrendWeb(String(args.query ?? latestUserText));
+                    await emitStatus('searching');
+                    const [out, web] = await Promise.all([searchTool.execute(args), trendPending]);
+                    let paperCount = 0;
+                    try { paperCount = JSON.parse(out.match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1] ?? '{}')?.papers?.length ?? 0; } catch { /* 카드 없음 — 웹 번호는 1부터 */ }
+                    const block = buildTrendWebBlock(web, paperCount);
+                    trendFound = { rules: block.rules, paperCount, refs: web?.refs ?? [] };
+                    turnMeta({ search: trendFound.refs.length > 0, searchBy: 'router-llm' });
+                    if (trendFound.refs.length && sendEvent) sendEvent({ webRefs: trendFound.refs.map((r, i) => ({ ...r, citationNumber: paperCount + i + 1 })) });
+                    return withoutCorrectedAbstracts(out) + block.data;
+                } }
                 : searchTool?.name === 'search_papers'
                     ? { ...searchTool, execute: async (a: Record<string, unknown>) => {
                         const out = await searchTool.execute(withQuestionArg(a, latestUserText));
@@ -268,7 +285,7 @@ export const createGeneratorNode = (
                 result = await generateOpenAIChat({
                     model: resolvedModel,
                     messages: openaiMessages,
-                    instructions: trendTurn ? finalInstruction + buildTrendInstruction('openai') : finalInstruction,
+                    instructions: trendTurn ? finalInstruction + buildTrendInstruction() : finalInstruction,
                     useWebSearch,
                     maxOutputTokens: effectiveMaxTokens,
                     functionTool,
@@ -856,7 +873,7 @@ export const createGeneratorNode = (
         else turnMeta({ model: resolvedModel });
         const out = await runLangChainPath({
             state,
-            finalInstruction: trendTurn ? finalInstruction + buildTrendInstruction('gemini') : finalInstruction,
+            finalInstruction: trendTurn ? finalInstruction + buildTrendInstruction() : finalInstruction,
             resolvedModel,
             apiKey: geminiApiKey,
             systemInstructionBase,

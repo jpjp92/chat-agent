@@ -27,17 +27,34 @@ export const withRecencyArg = (args: Record<string, unknown>, trend: boolean): R
 };
 
 /** 두 공급자 공통 지시 — 이 턴에만 붙는다. */
-export const buildTrendInstruction = (provider: 'gemini' | 'openai'): string => `
+export const buildTrendInstruction = (): string => `
 
 [LATEST RESEARCH REQUEST — THIS TURN]
 The user wants what is NEW in this field, not a general introduction.
 - \`query\` holds the TOPIC only. Never add "latest", "recent", "current", "trends", "advances", or a year: the system already limits the lookup to the last ${TREND_MONTHS} months, and the database would match those words literally.
 - Paragraph 1: where the field is moving NOW. Paragraph 2: name concrete recent studies, trials, or approvals with their year. A list of application areas with no dated finding does not answer the question.
-- If the card carries \`olderCount\`, that many papers at the end are older than ${TREND_MONTHS} months: do not present them as recent.${provider === 'openai' ? `
-- After the paper lookup, use web search once before writing — look for developments of the last ${TREND_MONTHS} months (journals, trial registries, regulators, universities) and use them in paragraph 2.` : ''}`;
+- If the card carries \`olderCount\`, that many papers at the end are older than ${TREND_MONTHS} months: do not present them as recent.`;
 
 export type WebRef = { title: string; uri: string };
 export type TrendWeb = { text: string; refs: WebRef[] };
+
+/**
+ * GPT 검색 답(`[n](url)`)에서 **출처가 붙은 항목만** 남기고 번호를 1부터 다시 매긴다 — 출처 없는 항목은 종합이 옮겨도 근거를 댈 수 없다.
+ * 하나도 없으면 null(확인 못 함과 같다).
+ */
+// 서명된 임시 주소는 몇 분 뒤 열리지 않는다(12-26 실측: S3 5분짜리) — 출처로 치지 않는다
+const TEMPORARY_LINK = /[?&](?:X-Amz-Signature|X-Goog-Signature|Signature|Expires)=/i;
+export const citedFindings = (raw: string, sources: readonly { title: string; uri: string }[]): TrendWeb | null => {
+    const refs: WebRef[] = [];
+    const text = raw.replace(/ ?\[\d+\]\((https?:\/\/[^)\s]+)\)/g, (whole, uri: string) => TEMPORARY_LINK.test(uri) ? '' : whole);
+    const items = text.split(/\n(?=\s*(?:[-*•]|\d+[.)])\s)/).map(item => item.replace(/\s+/g, ' ').trim()).filter(item => /\[\d+\]\(https?:\/\//.test(item));
+    const lines = items.map(item => item.replace(/\[\d+\]\((https?:\/\/[^)\s]+)\)/g, (_, uri: string) => {
+        let at = refs.findIndex(r => r.uri === uri);
+        if (at < 0) at = refs.push({ title: sources.find(s => s.uri === uri)?.title ?? uri, uri }) - 1;
+        return `[${at + 1}]`;
+    }));
+    return refs.length ? { text: lines.join('\n'), refs } : null;
+};
 
 /**
  * 웹 확인 결과를 종합 지시로. 번호는 카드 논문 **뒤에** 이어 붙인다(논문 5편이면 웹은 6부터) —

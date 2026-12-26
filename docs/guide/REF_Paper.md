@@ -228,7 +228,7 @@ self-attention` 으로 조회해 원 논문 없는 카드를 냈다. **논문 �
 `Expression of Concern` 도 철회가 아니다. 둘 중 하나라도 철회로 잡으면 정상 문헌을 깎는다.
 
 **정정된 논문**(efetch `ErratumIn`)은 빼지 않는다 — 번호를 그대로 받고 카드에 노란 `Erratum` 배지(`correctionNotice`, 누르면 정정문)가 붙는다.
-**프리프린트와 게재본**(`UpdateIn`·`UpdateOf`)은 `preprint`·`publishedAs`·`preprintUrl` 로 잇고, 가리킨 논문에는 `abstract`(초록 전체)가 더해진다 — 웹 검색이 있는 턴엔 정정된 논문만 뺀다(DEV_261224 §24, GPT 최신 동향 턴도 12-25 부터. Gemini 동향은 종합 때 웹을 다시 볼 수 없어 남긴다).
+**프리프린트와 게재본**(`UpdateIn`·`UpdateOf`)은 `preprint`·`publishedAs`·`preprintUrl` 로 잇고, 가리킨 논문에는 `abstract`(초록 전체)가 더해진다 — 웹 검색이 있는 턴엔 정정된 논문만 뺀다(DEV_261224 §24, GPT 최신 동향 턴도 12-25 부터 — 12-26 부터 웹은 조회와 나란히 먼저 찾아 번호를 붙여 준다. Gemini 동향은 남긴다).
 반대로 **정정문 자신**(`Published Erratum`)은 원래 논문과 제목이 같고 초록이 없어 결과에서 뺀다(DEV_261224 §18).
 
 목록에서 빠지는 만큼 근거가 얇아지므로 `retmax` 를 `limit + 3` 으로 받고 필터 뒤에 자른다.
