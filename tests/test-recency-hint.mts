@@ -2,6 +2,7 @@
  * 최신 제품 질문 기준 시점 힌트 — `npx tsx tests/test-recency-hint.mts`
  * 계획: docs/plans/search/PLAN_WEB_SEARCH_QUALITY_261122.md §3 W2 · 구현: server/agent/recency-hint.ts
  */
+import { readFileSync } from 'node:fs';
 import { isLatestProductRequest, buildRecencyHint, appendHintToSdkContents, appendHintToMessages } from '../server/agent/recency-hint.js';
 
 let pass = 0, fail = 0;
@@ -34,7 +35,9 @@ for (const t of OFF) check(`off ${t}`, !isLatestProductRequest(t));
 
 // ── 문구 — 사용자 시간대 기준 연·월 ──
 const NOV = new Date('2026-11-22T03:00:00Z');
-check('ko 문구', buildRecencyHint(NOV, 'Asia/Seoul', 'Korean') === '(기준: 2026년 11월 현재 출시·판매 중인 최신 라인업)', buildRecencyHint(NOV, 'Asia/Seoul', 'Korean'));
+check('ko 문구', buildRecencyHint(NOV, 'Asia/Seoul', 'Korean') === '(기준: 2026년 11월. 제품을 묻는 것이면 현재 출시·판매 중인 최신 라인업)', buildRecencyHint(NOV, 'Asia/Seoul', 'Korean'));
+check('🔴 연구·동향 턴에는 제품 문구가 없다(4개 언어)', ['Korean', 'English', 'Spanish', 'French'].every(l => { const h = buildRecencyHint(NOV, 'Asia/Seoul', l, true); return /2026/.test(h) && !/판매|sale|venta|vente/.test(h); }) && buildRecencyHint(NOV, 'Asia/Seoul', 'Korean', true) === '(기준: 2026년 11월)');
+check('두 경로 모두 라우터의 연구 판정을 넘긴다', (readFileSync(new URL('../server/agent/nodes/generator.ts', import.meta.url), 'utf8').match(/buildRecencyHint\(now, tz, langName, \(state\.researchGoal \?\? 'none'\) !== 'none'\)/g) ?? []).length === 2);
 check('en 문구', buildRecencyHint(NOV, 'Asia/Seoul', 'English').startsWith('(As of 2026-11'));
 check('es·fr 문구', buildRecencyHint(NOV, 'Asia/Seoul', 'Spanish').includes('11/2026') && buildRecencyHint(NOV, 'Asia/Seoul', 'French').includes('11/2026'));
 // UTC 로는 아직 11-30 이지만 서울은 12-01 — 달이 사용자 시간대를 따른다
@@ -61,7 +64,6 @@ check('LC: 앞 메시지 그대로 · 원본 불변', out[0] === msgs[0] && out[
 check('LC: 문자열 content 도 처리', appendHintToMessages([mk('human', '최신 폰')], 'H', c => mk('human', c))[0].content === '최신 폰\n\nH');
 
 // ── 배선 — 두 공급자 경로가 검색 턴에만 붙인다 ──
-const { readFileSync } = await import('node:fs');
 const gen = readFileSync(new URL('../server/agent/nodes/generator.ts', import.meta.url), 'utf8');
 check('배선: Gemini 경로 — useGoogleSearch && isLatestProductRequest', /useGoogleSearch && isLatestProductRequest\(latestUserText\)/.test(gen));
 check('배선: Gemini 호출이 모두 힌트 반영 contents 를 쓴다', !/contents: sdkContents/.test(gen) && (gen.match(/contents: modelContents/g) ?? []).length >= 1);

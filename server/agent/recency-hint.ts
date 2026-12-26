@@ -21,16 +21,20 @@ export const isLatestProductRequest = (text: string): boolean =>
 
 type Lang = 'Korean' | 'English' | 'Spanish' | 'French';
 
-/** 사용자 언어로 된 기준 시점 한 줄. 연·월은 사용자 시간대 기준. */
-export const buildRecencyHint = (now: Date, tz: string, lang: Lang | string): string => {
+/**
+ * 사용자 언어로 된 기준 시점 한 줄. 연·월은 사용자 시간대 기준.
+ * 판정은 "최신" 이라는 말만 보므로 라인업 문구는 제품을 물을 때만이라고 조건을 단다. `research`(라우터가 연구·동향으로 본 턴)면
+ * 연·월만 — "오가노이드 최신동향" 이 판매 제품 목록으로 답해졌다(12-26 운영).
+ */
+export const buildRecencyHint = (now: Date, tz: string, lang: Lang | string, research = false): string => {
     const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric' }).formatToParts(now);
     const y = parts.find(p => p.type === 'year')?.value ?? String(now.getUTCFullYear());
     const m = parts.find(p => p.type === 'month')?.value ?? String(now.getUTCMonth() + 1);
     switch (lang) {
-        case 'English': return `(As of ${y}-${m.padStart(2, '0')}: the latest lineup currently released and on sale)`;
-        case 'Spanish': return `(Referencia: ${m}/${y}, la gama más reciente ya lanzada y a la venta)`;
-        case 'French': return `(Référence : ${m}/${y}, la gamme la plus récente déjà sortie et en vente)`;
-        default: return `(기준: ${y}년 ${m}월 현재 출시·판매 중인 최신 라인업)`;
+        case 'English': return `(As of ${y}-${m.padStart(2, '0')}${research ? '' : '; if this asks about a product, the latest lineup currently released and on sale'})`;
+        case 'Spanish': return `(Referencia: ${m}/${y}${research ? '' : '; si se pregunta por un producto, la gama más reciente ya lanzada y a la venta'})`;
+        case 'French': return `(Référence : ${m}/${y}${research ? '' : ' ; si la question porte sur un produit, la gamme la plus récente déjà sortie et en vente'})`;
+        default: return `(기준: ${y}년 ${m}월${research ? '' : '. 제품을 묻는 것이면 현재 출시·판매 중인 최신 라인업'})`;
     }
 };
 

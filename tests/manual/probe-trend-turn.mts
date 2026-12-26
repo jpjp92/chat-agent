@@ -22,6 +22,9 @@ const CASES = [
     { id: 'ipsc', q: 'ipsc 최신 연구 트렌드 조사해줘' }, { id: 'trial', q: '2026년 iPSC 임상시험 연구 조사해줘' },
     { id: 'glp1', q: '비만 치료제 최근 연구 동향 알려줘 논문 기준으로' }, { id: 'rl', q: '최근 강화학습 연구 동향 정리해줘' },
     { id: 'organoid', q: '최근 오가노이드 연구 알려줘' }, { id: 'arxiv', q: '트랜스포머 어텐션 관련 최신 arXiv 논문 찾아줘' }, { id: 'classic', q: 'iPSC 관련 대표적인 논문 찾아줘' },
+    // 일반 웹 답 — "최신" 이 든 동향·소식·제품 질문(recency-hint.ts)
+    { id: 'orgweb', q: '오가노이드 최신동향 조사해서 정리해줘' }, { id: 'chip', q: '반도체 최신동향 정리해줘' }, { id: 'airule', q: '최신 AI 규제 소식 알려줘' },
+    { id: 'iphone', q: '최신 아이폰 모델 알려줘' }, { id: 'fold', q: '갤럭시 Z 폴드 최신 모델 가격 알려줘' }, { id: 'macbook', q: '최신 맥북 프로 칩 성능 비교해줘' },
 ].filter(c => (process.env.CASES ?? 'ipsc,trial,glp1,arxiv,classic').split(',').includes(c.id));
 const { getSystemInstruction } = await import('../../server/agent/prompt.js');
 const { compileAgentGraph } = await import('../../server/agent/graph.js');
@@ -42,12 +45,12 @@ globalThis.fetch = async (...a: Parameters<typeof fetch>) => {
 const say = console.log; console.log = (...a) => { if (String(a[0]).startsWith('[trend-web]')) say('   ', ...a); };
 const thisYear = new Date().getFullYear();
 for (const c of CASES) {
-    const t0 = Date.now(); let ttft = 0, err = ''; raw = [];
+    const t0 = Date.now(); let ttft = 0, err = '', goal = ''; raw = [];
     const mark = (d: any) => { if (!ttft && (d?.text || d?.replaceText)) ttft = Date.now() - t0; };
     const d = createStreamDispatch(mark, { timeZone: 'Asia/Seoul', lang: 'ko' });
     try {
         const graph = compileAgentGraph(getSystemInstruction('Korean'), false, d.trackingEvent, 'Korean');
-        for await (const e of await graph.streamEvents({ messages: [new HumanMessage({ content: [{ type: 'text', text: c.q }] })], webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '', model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: {}, cardContexts: {}, lastTurnSearched: false, lastTurnSourceLabels: [] } as any, { version: 'v2' }) as any) d.handle(e);
+        for await (const e of await graph.streamEvents({ messages: [new HumanMessage({ content: [{ type: 'text', text: c.q }] })], webContent: '', attachments: [], contextInfo: '', pillData: null, sessionId: '', model, timeZone: 'Asia/Seoul', nextNode: 'router', movieContext: '', activeCards: {}, cardContexts: {}, lastTurnSearched: false, lastTurnSourceLabels: [] } as any, { version: 'v2' }) as any) { if (e.event === 'on_chain_end' && e.name === 'router') goal = e.data?.output?.researchGoal ?? ''; d.handle(e); }
     } catch (e: any) { err = String(e?.status ?? '') + String(e?.message ?? e).slice(0, 160); }
     const st: any = d.state; const text: string = st.fullAiResponse;
     let card: any = {}; try { card = JSON.parse(text.match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1] ?? '{}'); } catch { /* 카드 깨짐 → 빈 카드로 보인다 */ }
@@ -55,5 +58,5 @@ for (const c of CASES) {
     const links = [...prose.matchAll(/\[(\d+)\]\((https?:[^)\s]+)\)/g)]; const bare = [...prose.matchAll(/\[(\d+(?:, ?\d+)*)\](?!\()/g)].flatMap(m => m[1].split(',').map(Number));
     const orphan = bare.filter(n => n > years.length).length + links.filter(l => !st.allSources.some((s: any) => s.uri === l[2])).length;
     writeFileSync(join(outDir, `${c.id}-${model}${process.env.RUN ? `-${process.env.RUN}` : ''}.md`), `${prose}\n\n---\n${JSON.stringify({ query: card.query, total: card.total, recentMonths: card.recentMonths, olderCount: card.olderCount, papers: (card.papers ?? []).map((p: any) => `${p.pmid ?? p.arxivId ?? ''} ${p.year} ${p.title}`), sources: st.allSources, raw }, null, 1)}`);
-    say(`${c.id.padEnd(8)}${model.padEnd(15)} ${st.detectedIntent} used=${st.turn.model} 첫글자 ${ttft} 전체 ${Date.now() - t0}ms | "${card.query}" ${card.total}건 연도 ${years.join(',')} 최근 ${years.filter(y => Number(y) >= thisYear - 2).length}/${years.length}${card.olderCount ? ` 이전 ${card.olderCount}` : ''} | 웹 ${st.allSources.length} · 논문번호 ${bare.length} 웹링크 ${links.length} 짝없음 ${orphan} | ${prose.length}자${err ? ` ERR ${err}` : ''}`);
+    say(`${c.id.padEnd(8)}${model.padEnd(15)} ${st.detectedIntent}/${goal} used=${st.turn.model} 첫글자 ${ttft} 전체 ${Date.now() - t0}ms | "${card.query}" ${card.total}건 연도 ${years.join(',')} 최근 ${years.filter(y => Number(y) >= thisYear - 2).length}/${years.length}${card.olderCount ? ` 이전 ${card.olderCount}` : ''} | 웹 ${st.allSources.length} · 논문번호 ${bare.length} 웹링크 ${links.length} 짝없음 ${orphan} | ${prose.length}자${err ? ` ERR ${err}` : ''}`);
 }
