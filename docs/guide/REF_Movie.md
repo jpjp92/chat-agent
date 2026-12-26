@@ -2,7 +2,7 @@
 
 Reference prompts for testing the `json:movie` renderer and the multiplex showtimes pipeline (CGV · 롯데시네마 · 메가박스).
 
-> 최종 수정: 2026-08-23
+> 최종 수정: 2026-12-27
 
 > 기술 상세(스파이크·엔드포인트 발견·캐시·CGV 콜드 최적화): [`../logs/DEV_260610.md`](../logs/2026/06/DEV_260610.md), [`../logs/DEV_260611.md`](../logs/2026/06/DEV_260611.md) §6
 > CGV 상영표는 HMAC 서명 **직접 호출**이 기본(10-24~), 막히면 browserless 폴백 — `BROWSERLESS_KEY` 는 폴백용으로 유지. 롯데·메가박스는 direct JSON.
@@ -68,7 +68,7 @@ Reference prompts for testing the `json:movie` renderer and the multiplex showti
 }
 ```
 
-> `screen`은 정제된 상영관명(CGV `cleanCgvScreen`: `4관[SCREENX] (리클라이너,Laser)` → `4관 SCREENX`), `screenFull`은 원본(데스크톱 호버 `title`). `left/total`=잔여/총석. `date`가 오늘과 다르면 카드에 `내일` 배지. `cached`=`fresh`(120s 내)/`stale`(30분 내, 백그라운드 갱신)/`false`. `nocache=1`로 강제 신선.
+> `screen`은 정제된 상영관명(CGV `cleanCgvScreen`: `4관[SCREENX] (리클라이너,Laser)` → `4관 SCREENX`, 메가박스 `megaScreenName`: `9층 르 리클라이너 2관[Laser]` → `2관 르 리클라이너` — 폰에서 뒤가 잘려도 관 번호가 보이게, 12-25), `screenFull`은 원본(데스크톱 호버 `title`). `left/total`=잔여/총석. `date`가 오늘과 다르면 카드에 `내일` 배지. `cached`=`fresh`(120s 내)/`stale`(30분 내, 백그라운드 갱신)/`false`. `nocache=1`로 강제 신선.
 
 ---
 

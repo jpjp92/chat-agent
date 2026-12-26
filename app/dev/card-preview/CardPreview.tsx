@@ -15,6 +15,13 @@ const MATH_SAMPLES: [string, string, unknown][] = [
     ['wave', '수학 진폭·주기(슬라이더)', { title: 'y = A sin(Bx + φ)', expressions: [{ expr: 'A*sin(B*x + p)', label: 'y = A sin(Bx + φ)' }],
         params: [{ name: 'A', value: 1, min: 0.5, max: 3, step: 0.5 }, { name: 'B', value: 1, min: 0.5, max: 4, step: 0.5 }, { name: 'p', value: 0, min: -3.14, max: 3.14, step: 0.1 }], view: { yMin: -3.5, yMax: 3.5 } }],
     ['rational', '수학 유리함수·계단', { title: '불연속 함수', expressions: [{ expr: '1/x', label: 'y = 1/x' }, { expr: 'floor(x)', label: 'y = ⌊x⌋' }] }],
+    // 구간 넓이(§9) — 부호가 바뀌는 함수·π 구간·한쪽 꼬리 확률·±1σ·발산
+    ['area', '수학 정적분(축 아래 포함)', { title: '정적분과 넓이', expressions: [{ expr: 'x^2 - 1', label: 'y = x² − 1' }], area: { from: 0, to: 2 }, view: { xMin: -1, xMax: 3 } }],
+    ['area-sin', '수학 sin 한 주기', { title: 'sin x 의 한 주기', expressions: [{ expr: 'sin(x)', label: 'y = sin x' }], area: { from: 0, to: '2pi' } }],
+    ['area-iq', '수학 정규분포 꼬리 확률', { title: 'IQ 130 이상일 확률', expressions: [{ expr: 'normpdf(x, mu, sigma)', label: 'N(μ, σ²)' }],
+        params: [{ name: 'mu', value: 100, min: 80, max: 120, step: 1 }, { name: 'sigma', value: 15, min: 10, max: 20, step: 1 }], area: { from: 130, to: 'inf' }, view: { xMin: 40, xMax: 160 } }],
+    ['area-sd', '수학 표준정규 ±1σ', { title: '평균에서 ±1σ', expressions: [{ expr: 'normpdf(x)', label: 'N(0, 1)' }], area: { from: -1, to: 1 } }],
+    ['area-div', '수학 발산하는 구간', { title: '0 을 지나는 1/x', expressions: [{ expr: '1/x', label: 'y = 1/x' }], area: { from: -1, to: 2 }, view: { xMin: -3, xMax: 3 } }],
     ['poly', '수학 다항식 + 못 읽는 식', { title: '다항함수', expressions: [{ expr: 'x^3 - 3x', label: 'y = x³ − 3x' }, { expr: 'x^2/4', label: 'y = x²/4' }, { expr: 'gamma(x)', label: 'y = Γ(x)' }], view: { xMin: -3, xMax: 3 } }],
 ];
 // 생물 시뮬레이션(PLAN_BIOSIM_POPGEN_261213) — HH 회귀 + 하디-바인베르크(p·q2·관찰 χ²) + 자연선택(방향성·초우성·저우성)

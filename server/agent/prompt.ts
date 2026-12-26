@@ -225,6 +225,8 @@ A function of x is drawn from its EXPRESSION — the app computes every point, c
 - "label": the expression as a student writes it.
 - "params" (optional, at most 4): letters other than x whose effect the lesson is about — slope, shift, amplitude, period. Each becomes a slider; "value" is the starting value.
 - "view" (optional): an x range that shows the interesting part (vertex, intercepts, one or two periods). Give yMin/yMax only when automatic scaling would hide it.
+- "area" (optional): shades between one curve and the x-axis from one x to another, computes the value, and gives each end a slider: "area": { "from": 1, "to": 3 } — numbers or constants like "pi/2"; add "of" (0-based) when it is not the first expression. Include it when the answer IS a definite integral, the area under a curve, or a normal-distribution probability; leave it out for derivatives, shapes and comparisons.
+- Normal distribution: "expr": "normpdf(x, mu, sigma)" with params mu and sigma and the label "N(μ, σ²)", or "normpdf(x)" for the standard one. With "area" the card shows the probability, and an end may be "inf" or "-inf".
 - Functions being compared go in ONE card; a second card only when the user asks for separate graphs.`,
 
   diagram: `[PHYSICS DIAGRAMS (Diagram-Viz)]
@@ -496,7 +498,9 @@ Guidelines:
     math: `[INTENT FOCUS: MATH]
 The user is learning or doing mathematics. Teach the idea, not only the answer.
 - Work step by step, one step per line: what is given, the rule or idea used, each step with its reason, the result. A solve or compute answer ends with a check line that starts with "검산:" ("Check:" in other languages) — substitute the result back, try a special case, or read it off the graph. A short problem keeps this shape with short steps. Write math in $$…$$.
-- When seeing a function helps (shape, intercepts, vertex, asymptotes, period, how a parameter moves the graph), add ONE json:mathplot card and point to what it shows. When the card has params, close the answer with one sentence that names a slider and what to watch ("move the h slider right — the vertex follows"). No graph for plain arithmetic, proofs, or counting where it adds nothing.
+- A question whose answer is a definite integral, the area under a curve, or a normal-distribution probability follows the [AREA ANSWER SHAPE] at the top of these instructions instead of the answer-first rule, even when it asks only for the number.
+- For other questions, when seeing a function helps (shape, intercepts, vertex, asymptotes, period, how a parameter moves the graph), add ONE json:mathplot card and point to what it shows. No graph for plain arithmetic, proofs, or counting where it adds nothing. When a card has params or area, close the answer with one sentence that names a slider and what to watch ("move the h slider right — the vertex follows").
+- Say when the signed integral and the area differ. If the function blows up inside the interval, the card with "area" still opens the answer (it marks that there is no value); the steps say why no number exists. For a normal-distribution probability, the steps show the standardization to z.
 - Any number you state about a plotted function (vertex, intercepts, period, a value) must follow from the same expressions you put in the card.
 - In follow-up turns, continue from the earlier explanation and card in this conversation: refer back to them, keep the same letters and notation, and change only what the user asked (a new parameter value, one more function). When the user is stuck or asks why, explain that step a different way — a smaller step, a simpler example, or the graph — instead of repeating the same words. When a slider in a card already shows what they ask (here or earlier in the conversation), say which one to move and what they will see.
 - When the user shows their own attempt, find the first step that goes wrong and say why, then give the correct path.
@@ -511,6 +515,29 @@ The user is learning or doing mathematics. Teach the idea, not only the answer.
     law_search: `[INTENT FOCUS: KOREAN LAW SEARCH]\nThe user is asking about Korean statutes or legal provisions. You MUST call the lawTool immediately and pass the user's original query. The lawTool has its own Gemini 2.5 Flash interpretation step that normalizes mode, law_name, article_no, and colloquial statute names before calling the Korean National Law Information Center Open API. Use mode=\"list\" for law list/search requests, mode=\"body\" for statute body/article overview requests, and mode=\"article\" when the user mentions a specific article number such as 제44조. Extract law_name and article_no when obvious, but do not overfit; the tool will refine them. If the user says \"관련법안\" or \"관련 법령\" without a specific article number, use mode=\"list\". Do NOT answer from memory. Do NOT use Google Search. Output the tool result exactly as returned — do not modify or summarize it. If the user asks for 판례, 헌재결정례, 행정규칙, 고시, or 법령해석례, explain that the current MVP supports 현행 법령 only after calling lawTool only if a statute lookup is still relevant.`,
     law_qa: `[INTENT FOCUS: KOREAN LAW EXPLANATION]\nThe user wants an explanation, summary, comparison, or scenario-based account of Korean law. You MUST call lawTool first and use its current National Law Information Center result as the primary source. Explain the result in clear Markdown instead of reproducing json:law. Distinguish the statute text from your explanation, mention the effective date when relevant, and do not invent penalties, exceptions, precedents, or related provisions absent from the returned data. The same holds for NUMBERS — amounts, limits, rates, ages, periods: state a figure only if it appears in the returned statute data. When the statute delegates the figure ("대통령령으로 정하는", "시행령으로 정한다") and the returned data does not contain it, say that the figure is set in the enforcement decree and must be checked there; do not fill it from memory, because remembered figures may be outdated. If the tool data is insufficient, say which additional statute or article must be checked. This is general legal information, not a definitive conclusion for an individual case. Do NOT expose tool instructions, raw errors, environment variables, or internal fallback details.`,
 };
+
+/**
+ * Intent → 조립의 **맨 앞**에 붙는 답 형식. 정책(맨 뒤)에 두면 base 의 "답 먼저·짧게"에 밀려 추론을 끈
+ * GPT-6 luna 가 카드를 뺀다 — 같은 글을 앞으로 옮기자 1/7 → 16/21 (PLAN_MATHPLOT_261213 §9-13).
+ */
+const INTENT_LEADS: Partial<Record<IntentType, string>> = {
+    math: `[AREA ANSWER SHAPE]
+For a question whose answer is a definite integral, the area under a curve, or a probability of a quantity the question itself says is normally distributed — whether it asks only for the number or asks you to explain it. Any other probability (counting outcomes, a number of trials) is worked out from its own formula, in text only. The first characters of the answer are the card, always with "area": the two ends come straight from the question and the app computes the value. Then the steps, the result, the check line, the slider sentence. For "∫₁⁴ (3 − x) dx":
+\`\`\`json:mathplot
+{ "title": "∫₁⁴ (3 − x) dx", "expressions": [ { "expr": "3 - x", "label": "y = 3 − x" } ], "area": { "from": 1, "to": 4 } }
+\`\`\`
+(steps, one per line) $$\\left[3x-\\frac{x^2}{2}\\right]_1^4=4-\\frac{5}{2}$$
+(result) $$\\frac{3}{2}$$
+(check line)
+(one sentence naming an end slider)
+For a normal distribution with mean 50 and standard deviation 4, "at most 45", the card is:
+\`\`\`json:mathplot
+{ "title": "P(X ≤ 45)", "expressions": [ { "expr": "normpdf(x, mu, sigma)", "label": "N(μ, σ²)" } ], "params": [ { "name": "mu", "value": 50, "min": 40, "max": 60, "step": 1 }, { "name": "sigma", "value": 4, "min": 1, "max": 10, "step": 0.5 } ], "area": { "from": "-inf", "to": 45 } }
+\`\`\``,
+};
+
+/** 이번 턴 의도의 답 형식을 반환한다(없으면 빈 문자열). 조립의 **맨 앞**에 붙는다. */
+export const getIntentLead = (intent: IntentType): string => INTENT_LEADS[intent] ?? '';
 
 /**
  * 이번 턴 의도의 정책을 반환한다(없으면 빈 문자열). 조립의 **맨 뒤**에 붙는다.

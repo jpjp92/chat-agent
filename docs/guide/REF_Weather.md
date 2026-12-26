@@ -2,7 +2,7 @@
 
 `weather` intent와 `weatherTool`(KMA + OpenWeather 하이브리드) 레퍼런스. 특정 지역의 현재 날씨·기온·강수·단기예보를 실시간 조회해 **결정론적 카드**로 렌더한다.
 
-> 최종 수정: 2026-08-23
+> 최종 수정: 2026-12-27
 
 > 기술 상세(검토·검증·강수 파싱·라우터 실험): [`../logs/2026/07/DEV_260705.md`](../logs/2026/07/DEV_260705.md) · 구현: [`../logs/2026/07/DEV_260706.md`](../logs/2026/07/DEV_260706.md)
 > 설계/계획: [`../plans/tools/PLAN_WEATHER_TOOL_260706.md`](../plans/tools/PLAN_WEATHER_TOOL_260706.md)
@@ -96,7 +96,7 @@ weather in Madrid
 
 ## Tips
 
-- **KMA vs OWM 예보일**: KMA 단기는 실제 +3일, OWM은 5일 → 렌더러가 가변 처리(`forecastNote` "KMA +N일").
+- **KMA vs OWM 예보일**: KMA 단기는 실제 +3일, OWM은 5일 → 렌더러가 가변 처리(`forecastDays` — 실제 받은 날 수).
 - **결측 필드**: KMA는 `feelsLike`=기온 동일·`pressure`/`visibility`/`windGust`=null → 카드 조건부 렌더.
 - **소스 불일치**: KMA(관측)와 OWM(모델)이 국지 강수에서 갈릴 수 있음. KMA primary 유지.
 - **라우터 폴백**: LLM 실패(무료티어 503/timeout) 시 `classifyIntentByRules`의 weather 규칙이 결정론 분류(grounding 표로 새는 것 방지).

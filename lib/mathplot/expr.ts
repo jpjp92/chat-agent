@@ -31,9 +31,11 @@ const FN2: Record<string, (a: number, b: number) => number> = {
     // log(b, x) 는 밑 b — 교과서의 log_b x
     logb: (b, x) => Math.log(x) / Math.log(b),
 };
+/** 정규분포 확률밀도 normpdf(x[, 평균, 표준편차]) — 모델이 긴 지수식을 직접 쓰다 틀리지 않게(§9) */
+const normpdf = (x: number, mu = 0, sigma = 1) => (sigma > 0 ? Math.exp(-((x - mu) ** 2) / (2 * sigma * sigma)) / (sigma * Math.sqrt(2 * Math.PI)) : NaN);
 const CONST: Record<string, number> = { pi: Math.PI, e: Math.E };
 
-export const isFunctionName = (s: string) => s in FN1 || s in FN2;
+export const isFunctionName = (s: string) => s in FN1 || s in FN2 || s === 'normpdf';
 
 type Tok = { t: 'num'; v: number } | { t: 'id'; v: string } | { t: 'op'; v: string };
 
@@ -161,8 +163,8 @@ export function parseExpr(src: string, vars: readonly string[]): Node {
                     p++;
                     // log(밑, 진수) → logb
                     const fn = lower === 'log' && args.length === 2 ? 'logb' : lower;
-                    const want = fn in FN2 ? 2 : 1;
-                    if (args.length !== want) throw new MathExprError(`${name} 인자 수가 맞지 않음`);
+                    const fits = fn === 'normpdf' ? args.length === 1 || args.length === 3 : args.length === (fn in FN2 ? 2 : 1);
+                    if (!fits) throw new MathExprError(`${name} 인자 수가 맞지 않음`);
                     return node({ k: 'call', fn, args });
                 }
                 // `sin x`, `sin^2 x` 같은 괄호 없는 표기 — 바로 뒤 인자 하나만 받는다(`sin 2x` 는 뜻이 갈려 받지 않음)
@@ -211,6 +213,7 @@ export function evaluate(n: Node, scope: Record<string, number>): number {
         }
         case 'call': {
             const v = n.args.map((x) => evaluate(x, scope));
+            if (n.fn === 'normpdf') return normpdf(v[0], v[1], v[2]);
             return n.fn in FN2 ? FN2[n.fn](v[0], v[1]) : FN1[n.fn](v[0]);
         }
     }
