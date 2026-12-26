@@ -28,9 +28,10 @@ LLM 은 **식·매개변수·보기 범위만** 낸다. 점 좌표는 앱이 계
 | 파서 | `lib/mathplot/expr.ts` | 재귀 하강, **eval·new Function 없음**. 허용 함수·상수(`pi`·`e`)·변수만, 200자·깊이 32·노드 200 상한. 표기: `^`·`**`·`²³`, 암묵적 곱(`2x`·`2(x+1)`·`x(x+1)`), `|…|`, `π`·`√`, `sin x`·`sin^2 x`, `log(b, x)`. 음수의 홀수 분모 거듭제곱(`x^(1/3)`·`x^(2/3)`)은 실수값 |
 | 정리 | `lib/mathplot/params.ts` `normalizeMathPlot` | 식 6·매개변수 4, `y =`·`f(x) =` 떼기, 못 읽는 식은 그 식만 이유와 함께, 매개변수 범위 보정, 삼각함수면 −2π~2π·π 눈금. view 폭 1e-3~1e6, **끝 좌표 ±1e6**(넘는 y 범위는 버리고 자동) |
 | 표본 | `lib/mathplot/sample.ts` | 화면 폭 기준 점 ≤600, 값이 튀는 구간은 이분 탐색 12회로 끊김 판정(tan 점근선·1/x·floor 계단은 끊고 가파른 연속은 잇기). 자동 y 범위 2~98% 백분위 + 원점, ±1e6 안. 눈금 1·2·5×10ⁿ / π/2, **개수로 도는 루프·100개 상한**(아주 큰 좌표에서 멈추지 않게) |
+| 구간 넓이(12-27) | `lib/mathplot/area.ts` | 선택 필드 `area: { of?, from, to }` — 곡선과 x축 사이를 칠하고 **정적분(부호 있음)·넓이** 를 보인다. 곡선이 `normpdf(x[, mu, sigma])` 하나면 **구간 확률**(이때만 끝에 `"inf"`·`"-inf"`). 적응형 가우스-크론로드 15점, 오차 1e-7·계산 6,000번 상한 — 발산·정의 안 됨은 숫자 없이 안내. 끝은 숫자나 식(`"pi/2"`·`"mu + sigma"`), 이상하면 칠만 빼고 그래프 유지. 축 아래는 주황, 양 끝 슬라이더는 접지 않음 |
 | 카드 | `components/MathPlotRenderer.tsx` | SVG 축·격자·원점 O, 6색, 범례 눌러 숨김, 매개변수 슬라이더는 "그래프 설정" 접기(기본 닫힘)·초기화, y 범위는 처음 값 고정(슬라이더로 평행이동이 보이게), 못 읽는 식 안내, 4개 언어. 폭 640(폰 <640px 은 420) |
 | 연결 | `lib/chat-blocks.ts` · `components/chat-message/CardPart.tsx` | 블록 목록 `BLOCK_TYPES.mathplot`(고정 폭), 렌더 표 `CARD_VIEWS.mathplot`(정규화 실패 시 안내) |
-| 하니스 | `tests/test-mathplot.mts` | 값·표기·거부·한도·정리·끊김·y 범위·눈금·큰 좌표 종료·배선(86건) |
+| 하니스 | `tests/test-mathplot.mts` | 값·표기·거부·한도·정리·끊김·y 범위·눈금·큰 좌표 종료·배선·구간 넓이(145건) |
 | 실측 | `tests/manual/probe-mathplot.mts` | 4모델 — 의도·카드 통과·풀이 단계·검산·슬라이더 언급·회귀, `MATH_CASES`·`MATH_SHOW` |
 
 ## 수식 표시 보정 (`utils/mathNormalize.ts`)

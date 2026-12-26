@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { BLOCK_TYPES, FIXED_CARD_RE } from '../lib/chat-blocks';
 import { EXPR_LIMITS, MathExprError, evaluate, parseExpr } from '../lib/mathplot/expr';
 import { normalizeMathPlot, stripLhs } from '../lib/mathplot/params';
+import { areaSegments, areaValue, boundSlider, fmtBound, fmtPercent, fmtProb, fmtValue, integrate, normalYRange, probLabel, withAxis } from '../lib/mathplot/area';
 import { autoYRange, niceTicks, piLabel, piTicks, sampleCurve } from '../lib/mathplot/sample';
 
 let pass = 0, fail = 0;
@@ -92,6 +93,51 @@ check('프롬프트: 조각은 좌표를 쓰지 말라고(식만)', /Never list 
 // 블록 배선은 lib/chat-blocks.ts 목록 하나(PLAN_CHATMESSAGE_REFACTOR_261217 1단계)
 check('배선: mathplot 이 블록 목록(고정 폭)에 있고 렌더에서 정규화', BLOCK_TYPES.mathplot.fixedWidth && FIXED_CARD_RE.test('```json:mathplot\n') && /normalizeMathPlot\(data\)/.test(cm));
 check('검색 게이트: math 는 렌더러 의도(검색 끔)', /'data_viz', 'math'\]/.test(read('server/agent/nodes/search-gate.ts')));
+
+// 7. 구간 넓이(§9) — 값은 참값·표준정규분포표와, 발산은 숫자를 내지 않는지
+{
+    const PI = Math.PI, I = (e: string, a: number, b: number) => integrate(x => evaluate(parseExpr(e, ['x']), { x }), a, b);
+    for (const [e, a, b, want] of [
+        ['x^2', 0, 2, 8 / 3], ['x^3', -1, 1, 0], ['sin(x)', 0, 2 * PI, 0], ['|sin(x)|', 0, 2 * PI, 4], ['|x-0.3|', 0, 1, 0.29], ['floor(x)', 0, 3.5, 4.5], ['sqrt(x)', 0, 1, 2 / 3],
+        ['exp(x)', 0, 5, Math.exp(5) - 1], ['1/x', 1, Math.E, 1], ['sin(50x)', 0, PI, 0], ['ln(x)', 0, 1, -1], ['1/sqrt(x)', 0, 1, 2], ['x*1000000', 0, 1000, 5e11],
+        ['x^2', 2, 0, -8 / 3], ['sin(x)/x', -1, 7, 2.4006797], ['x', 1, 1, 0],
+        ['1/x', -1, 1, null], ['1/x', -1, 2, null], ['1/x', 0, 1, null], ['1/(x-0.3)^2', 0, 1, null], ['tan(x)', 0, 2, null], ['tan(x)', 0, 3, null], ['1/(x-1.37)', 0, 3, null], ['sqrt(x)', -1, 1, null],
+    ] as [string, number, number, number | null][]) { const v = I(e, a, b); check(`적분 ${e} [${fmtBound(a, false)}, ${fmtBound(b, false)}] = ${want ?? '정할 수 없음'}`, want === null ? v === null : v !== null && close(v, want, 1e-5), v); }
+    const P = (e: string, from: number, to: number) => areaValue(parseExpr(e, ['x']), {}, { from, to, prob: true })?.area ?? NaN, inf = Infinity;
+    for (const [e, a, b, want] of [
+        ['normpdf(x)', -1, 1, 0.6826894921], ['normpdf(x)', -2, 2, 0.9544997361], ['normpdf(x)', -1.96, 1.96, 0.9500042097], ['normpdf(x)', 1, inf, 0.1586552539], ['normpdf(x)', -inf, -3, 0.001349898], ['normpdf(x)', -inf, inf, 1],
+        ['normpdf(x, 100, 15)', 130, inf, 0.0227501319], ['normpdf(x, 0, 0.01)', -1000, 1000, 1], ['normpdf(x)', 1, -1, 0.6826894921], ['normpdf(x)', 50, 60, 0],
+    ] as [string, number, number, number][]) check(`확률 ${e} ${probLabel(a, b)}`, Math.abs(P(e, a, b) - want) < 1e-7, P(e, a, b));
+    check('확률: σ 0 이면 값 없음', areaValue(parseExpr('normpdf(x, 0, 0)', ['x']), {}, { from: 0, to: 1, prob: true }) === null);
+    const sq = areaValue(parseExpr('x^2-1', ['x']), {}, { from: 0, to: 2, prob: false })!, back = areaValue(parseExpr('x^2-1', ['x']), {}, { from: 2, to: 0, prob: false })!;
+    check('정적분과 넓이 — 축 아래가 있으면 다르고, 끝을 바꾸면 정적분만 부호가 바뀐다', close(sq.signed, 2 / 3, 1e-6) && close(sq.area, 2, 1e-6) && close(back.signed, -2 / 3, 1e-6) && close(back.area, 2, 1e-6), [sq, back]);
+    check('sin 한 주기 — 정적분은 정확히 0', areaValue(parseExpr('sin(x)', ['x']), {}, { from: 0, to: 2 * PI, prob: false })!.signed === 0);
+    check('normpdf 인자는 1개 또는 3개', rejects('normpdf(x, 1)') && rejects('normpdf(x, 1, 2, 3)') && rejects('normpdf x') && close(val('normpdf(x)', 0), 0.3989422804));
+
+    const N = (o: object) => normalizeMathPlot({ expressions: ['x^2'], ...o })!;
+    const iq = normalizeMathPlot({ expressions: ['normpdf(x, mu, sigma)'], params: [{ name: 'mu', value: 100, min: 80, max: 120 }, { name: 'sigma', value: 15, min: 10, max: 20 }], area: { from: 'mu + 2sigma' } })!;
+    check('정리: 확률은 식으로 쓴 끝·안 적은 끝(∞)·범위 없으면 ±4σ', iq.area!.prob && iq.area!.from === 130 && iq.area!.to === inf && iq.view.xMin === 40 && iq.view.xMax === 160, iq);
+    check('정리: "-inf"·"pi/2"', normalizeMathPlot({ expressions: ['normpdf(x)'], area: { from: '-inf', to: 1 } })!.area!.from === -inf && close(normalizeMathPlot({ expressions: ['sin(x)'], area: { from: 0, to: 'pi/2' } })!.area!.to, PI / 2));
+    check('정리: 2*normpdf 는 확률이 아니다', normalizeMathPlot({ expressions: ['2*normpdf(x)'], area: { from: 0, to: 1 } })!.area!.prob === false);
+    for (const [name, area] of [['일반 함수의 무한 구간', { from: 0, to: 'inf' }], ['못 읽는 끝', { from: 'foo', to: 1 }], ['없는 곡선', { of: 3, from: 0, to: 1 }], ['소수 번호', { of: 0.5, from: 0, to: 1 }], ['같은 끝', { from: 1, to: 1 }], ['빈 끝', { from: 0 }], ['너무 큰 끝', { from: 0, to: 1e9 }], ['글자', 'x']] as [string, unknown][])
+        check(`정리: ${name} — 칠만 빼고 그래프 유지`, N({ area }).area === undefined && N({ area }).curves.length === 1, N({ area }).area);
+    check('정리: area 가 없거나 버려지면 결과가 예전과 같다', JSON.stringify(N({})) === JSON.stringify(N({ area: { from: 0 } })) && !('area' in N({})));
+    const far = N({ area: { from: 0, to: 9 }, view: { xMin: -2, xMax: 2, yMin: 1, yMax: 5 } }).view;
+    check('정리: 구간이 화면 밖이면 넓히고 y 범위에 0 을 넣는다', far.xMin === -2 && far.xMax > 9 && far.yMin === 0 && far.yMax === 5, far);
+    const near = N({ area: { from: 0, to: 2 } }).view;
+    check('정리: 범위가 없으면 구간에 맞춘다', near.xMin === -1 && near.xMax === 3, near);
+
+    check('세로 범위: 축이 안 보이면 넓히고, 보이면 그대로', withAxis([2, 5])[0] < 0 && withAxis([2, 5])[1] === 5 && withAxis([-5, -2])[1] > 0 && withAxis([-1, 3]).join() === '-1,3');
+    const node = iq.curves[0].node!, [, peak] = normalYRange(node, { mu: 100, sigma: 15 });
+    check('세로 범위: σ 를 최소로 줄여도 봉우리가 화면 안', evaluate(node, { mu: 100, sigma: 10, x: 100 }) < peak && normalYRange(parseExpr('normpdf(x)', ['x']), {})[1] < 0.5, peak);
+    const S = (e: string, a: number, b: number) => areaSegments(parseExpr(e, ['x']), {}, { from: a, to: b }, -3, 3, 400, 10);
+    check('칠: 화면·구간 밖으로 안 나감', S('x^2', 0, 9)[0][0].x === 0 && S('x^2', 0, 9)[0].at(-1)!.x === 3 && S('x', 5, 9).length === 0);
+    check('칠: 계단은 조각마다', S('floor(x)', 0, 2.999).length === 3, S('floor(x)', 0, 2.999).length);
+    const sl = boundSlider(40, 160, false), sp = boundSlider(-2 * PI, 2 * PI, true), so = boundSlider(-1.37, 3.1, false);
+    check('끝 슬라이더: 1·2·5 간격, π/12 간격, 어중간한 화면 끝은 안쪽 눈금으로', sl.min === 40 && sl.max === 160 && sl.step === 2 && close(sp.step, PI / 12) && close(sp.min, -2 * PI) && so.min === -1.35 && so.max === 3.1, [sl, sp, so]);
+    check('표기: π 분수·∞·값·확률', [fmtBound(2 * PI / 3, true), fmtBound(-PI, true), fmtBound(0, true), fmtBound(-inf, false), fmtValue(-2 / 3), fmtProb(0.0227501), fmtPercent(0.0227501), fmtProb(1e-9), fmtProb(1)].join(' ') === '2π/3 −π 0 −∞ −0.6667 0.0228 2.28% < 0.0001 1.0000');
+    check('표기: 확률 이름', [probLabel(130, inf), probLabel(-inf, 70), probLabel(1, -1)].join(' | ') === 'P(X ≥ 130) | P(X ≤ 70) | P(−1 ≤ X ≤ 1)');
+}
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);
