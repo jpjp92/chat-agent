@@ -53,6 +53,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 - **Gemini 4 Hydrogen·Helium 프로브**(PLAN_GEMINI_4_HYDROGEN_261113, 유료 키): `probe-hydrogen-ab.mts [결과.json]` — 한국어 10문항 × 구성(3.8 `low`·Hydrogen `low`·`medium`·지시문 무사고·Helium `minimal`·`low`(12-22)), `EXTRA=1` 환각 2문항 추가, 첫 글자·전체 시간·토큰·지금/1월 이후 비용, 답 본문은 파일로(`ONLY=키,키` 로 구성 선택) · `probe-hydrogen-thinking-off.mts [diag]` — thinking 끄기 설정 변형, `diag` 는 빈 응답의 종료 사유. 스모크는 `probe-gemini-38.mts gemini-4-hydrogen`
 - **Gemini Helium 앱 경로 프로브**(PLAN_GEMINI_HELIUM_261223, 유료 키): `TIER1=1 probe-helium-app-path.mts [outDir]` — 실제 그래프로 일반·검색 10문항(T1) × 3.6·3.8·Helium, 실제 쓰인 모델·의도·검색·출처·첫 글자·생각 토큰(fetch 를 감싸 usageMetadata)·1월 이후 턴당 비용. T2(약·날씨·논문)는 도구 의도가 역할 모델로 가서 모델 비교엔 안 쓴다. `ONLY`·`MODELS`·`CASES`
 - **논문 종합 모델 비교**(PLAN_PAPER_SYNTH_MODEL_261224, 유료 키): `TIER1=1 probe-paper-synth.mts <outDir>` — 라우터·도구 인자·PubMed/arXiv 응답을 문항별로 고정하고 종합 단계만 모델을 바꾼다(`gemini-3.5-flash-lite` = 바꾸기 전). 종합 시간·토큰·산문 길이·`search_web` 호출. `MODELS`·`CASES`·`RUNS`. 5문항 × 3모델 × 2회 ≈ $0.2
+- **GPT 긴 정리 답 "먼저 찾기"**(PLAN_WEB_EVIDENCE §15~§17, 유료 키): `TIER1=1 probe-search-first.mts <outDir> [반복]` — 실제 그래프의 GPT 검색 요청만 가로채 찾기 → 쓰기 두 단계로. 시간·출처 수, 목록과 답 저장
 - **최신 연구 동향**(같은 계획 2단계, 유료 키): `TIER1=1 probe-router-trend.mts [반복]` — 기준 커밋과 라우터 판정 A/B(라우터만, 5초) · `TIER1=1 probe-trend-turn.mts <outDir> <모델>` — 종단: 카드 최근 연도 비율·웹 출처·짝 없는 번호·첫 글자. 모델마다 프로세스를 나눠 동시에(arXiv 문항은 429 가 나니 하나씩)
 - **키 tier 프로브**(PLAN_GEMINI_PAID_FIRST_261004 §4-0): `probe-gemini-key-tier.mts` — `API_KEY_TIER1` vs 무료 풀을 router·generate·grounding 3축으로 교대 측정(TTFB·전체 중앙/p90·실패 종류). `--dry` 는 호출 0회로 계획만, `PROBE_OUT=파일` 로 원자료 저장. 기본 3라운드 = 72회(유료 36)
 - **차트 x축 픽셀 검사**(PLAN_CHART_AXIS_261105): `check-chart-axis-pixels.py` — 운영 `components/chart-axis.ts` 를 esbuild 로 번들해 실제 ApexCharts 와 헤드리스 Chrome 에 띄우고 점의 화면 x 간격(AX-01 8배·AX-04 불규칙 연도)·모바일 가로 스크롤(12개월 없음·30개 있음)·라벨 겹침·y-x 라벨 간격·라벨 잘림·선이 최솟값 아래로 안 꺼짐·눈금 간격을 잰다. 네트워크·키 없음(python playwright 필요)
@@ -132,6 +133,9 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
   끌어당기는지** 를 대조군(카드 없음)과 나란히 잰다. 카드 7종 × 질의 8. `intent` 만이 아니라
   `needsSearch` 와 카드 후속 플래그를 함께 본다 — 의도는 맞고 근거만 조용히 바뀌는 결함이 있다(§6.22).
   `TIER1=1` 없이 돌리면 429 → 규칙 폴백으로 전부 `general` 이 돼 측정이 무의미해진다
+- `npx tsx tests/manual/probe-arxiv-latency.mts <결과 json 경로>`: arXiv 조회 32번의 응답 시간·성공률·캐시 적중(유료 호출 0, 간격 3.1초, 3~5분)
+- `npx tsx tests/manual/probe-openalex.mts <결과 json 경로>`: OpenAlex 로 arXiv 논문 찾기 — 시간·제목 일치·지어낸 제목·처음 올린 때(LLM 호출 0, 검색 36번, `ONLY_NEW=1` 이면 10번)
+- `npx tsx tests/manual/audit-paper-cards.mts <표본 저장 경로> [일수=60]`: 저장된 논문 카드의 질문·검색어·제목을 표본 파일로(PAPER-04, 유료 호출 0·읽기만). 관련성 판정은 제목을 읽고 한다. 표본은 저장소 밖이나 `tests/manual/data/` 에만
 - `npx tsx --env-file=.env tests/manual/probe-paper-relevance.mts [--arxiv] [--subject] [질의부분일치]`: 카드에 **주제와
   무관한 논문**이 섞이는 비율을 잰다. 두 지표의 분리력을 비교한다 — 평면 용어 커버리지(실측상 **못 쓴다**:
   무관 75% vs 관련 50%)와 주제어 존재(코퍼스 수록량이 가장 적은 용어). 필터를 넣은 뒤로는 0건이 정상이라

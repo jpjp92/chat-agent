@@ -135,7 +135,7 @@
 
 | 계획서 | 상태 | 내용 |
 |---|---|---|
-| [WEB_EVIDENCE_261225](search/PLAN_WEB_EVIDENCE_261225.md) | 🔵 지금 | 웹 근거 정확성(SRC-03) — 방안 마·나 배포, 6문항 실측 통과. 만료되는 링크는 지켜보기 |
+| [WEB_EVIDENCE_261225](search/PLAN_WEB_EVIDENCE_261225.md) | 🔵 지금 | 웹 근거 정확성(SRC-03) — 방안 마·나 배포, 6문항 실측 통과. GPT 긴 정리 답 "먼저 찾기"는 시간 기준 미달로 닫음(§17) |
 | [PAPER_SYNTH_MODEL_261224](search/PLAN_PAPER_SYNTH_MODEL_261224.md) | 🔵 지금 | 논문 종합을 고른 모델로 + 최신 동향 턴 — TC SYN·TRD·NUM, 후속 §6 |
 | [RESEARCH_SEARCH_261215](search/PLAN_RESEARCH_SEARCH_261215.md) | 🔵 지금 | 연구 질문 목적 분류 — TC RS |
 | [SOURCE_PREVIEW_261215](search/PLAN_SOURCE_PREVIEW_261215.md) | 🔵 지금 | 출처 미리보기 — 실기기 확인 |
