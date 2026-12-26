@@ -46,9 +46,9 @@ const ChatMessage: React.FC<ChatMessageFullProps> = ({ message, language = 'ko',
   // 논문 번호 칩 — 카드가 오기 전엔 먼저 받은 목록으로, 온 뒤(저장된 대화 포함)엔 카드로
   const paperJson = isUser ? '' : paperCardJson(message.content || '');
   const paperCites = useMemo(() => {
-    if (!paperJson) return paperCitations(message.paperRefs);
-    try { return paperCitations(JSON.parse(paperJson)?.papers); } catch { return paperCitations(message.paperRefs); }
-  }, [paperJson, message.paperRefs]);
+    if (!paperJson) return paperCitations(message.paperRefs, language);
+    try { return paperCitations(JSON.parse(paperJson)?.papers, language); } catch { return paperCitations(message.paperRefs, language); }
+  }, [paperJson, message.paperRefs, language]);
   const { isPlaying, isGenerating, isCopied, handlePlayVoice, handleCopy, contextMenu, closeContextMenu, userInteractionProps } =
     useMessageActions(message.content, language, isUser, () => answerCopyText(message.content || '', validSources, paperCites, language));
   const MarkdownComponents = useMarkdownComponents(language, sp, paperCites);

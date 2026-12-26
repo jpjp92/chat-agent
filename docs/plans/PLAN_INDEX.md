@@ -28,7 +28,7 @@
 | models | [STOP_RESPONSE_261218](models/PLAN_STOP_RESPONSE_261218.md) | 응답 중지 버튼 — TC STOP |
 | models | [OUTPUT_LANGUAGE_GUARD_261210](models/PLAN_OUTPUT_LANGUAGE_GUARD_261210.md) | 답의 문자 체계 혼입 — 1단계 탐지 완료, 빈도 지켜보기 |
 | search | [WEB_EVIDENCE_261225](search/PLAN_WEB_EVIDENCE_261225.md) | 웹 근거 정확성(SRC-03) — 찾은 내용에 번호를 먼저 매기는 방식 배포(§8~§12), 나머지 6문항 실측 기준 통과(§13) |
-| search | [PAPER_SYNTH_MODEL_261224](search/PLAN_PAPER_SYNTH_MODEL_261224.md) | 논문 종합을 고른 모델로 + 최신 동향 턴 — TC SYN·TRD·NUM, 후속 §6 · arXiv 를 OpenAlex 로 먼저 찾기 구현(§10), 배포·TC PAP 대기 |
+| search | [PAPER_SYNTH_MODEL_261224](search/PLAN_PAPER_SYNTH_MODEL_261224.md) | 논문 종합을 고른 모델로 + 최신 동향 턴 — TC SYN·TRD·NUM, 후속 §6 · arXiv 를 OpenAlex 로 먼저 찾기 구현(§10), PAP-1~3 ✅ |
 | search | [RESEARCH_SEARCH_261215](search/PLAN_RESEARCH_SEARCH_261215.md) | 연구 질문 목적 분류 — TC RS |
 | search | [SOURCE_PREVIEW_261215](search/PLAN_SOURCE_PREVIEW_261215.md) | 출처 미리보기 — 실기기 확인 |
 | tools | [PILL_IDENTIFY_261128](tools/PLAN_PILL_IDENTIFY_261128.md) | 약 사진 식별 — 남은 일은 [REF_PillIdentify §5](../guide/REF_PillIdentify.md) |
@@ -136,7 +136,7 @@
 | 계획서 | 상태 | 내용 |
 |---|---|---|
 | [WEB_EVIDENCE_261225](search/PLAN_WEB_EVIDENCE_261225.md) | 🔵 지금 | 웹 근거 정확성(SRC-03) — 방안 마·나 배포, 6문항 실측 통과. GPT 긴 정리 답 "먼저 찾기"는 시간 기준 미달로 닫음(§17) |
-| [PAPER_SYNTH_MODEL_261224](search/PLAN_PAPER_SYNTH_MODEL_261224.md) | 🔵 지금 | 논문 종합을 고른 모델로 + 최신 동향 턴 — TC SYN·TRD·NUM, 후속 §6 · arXiv 를 OpenAlex 로 먼저 찾기 구현(§10), 배포·TC PAP 대기 |
+| [PAPER_SYNTH_MODEL_261224](search/PLAN_PAPER_SYNTH_MODEL_261224.md) | 🔵 지금 | 논문 종합을 고른 모델로 + 최신 동향 턴 — TC SYN·TRD·NUM, 후속 §6 · arXiv 를 OpenAlex 로 먼저 찾기 구현(§10), PAP-1~3 ✅ |
 | [RESEARCH_SEARCH_261215](search/PLAN_RESEARCH_SEARCH_261215.md) | 🔵 지금 | 연구 질문 목적 분류 — TC RS |
 | [SOURCE_PREVIEW_261215](search/PLAN_SOURCE_PREVIEW_261215.md) | 🔵 지금 | 출처 미리보기 — 실기기 확인 |
 | [EVIDENCE_RECALL_261217](search/PLAN_EVIDENCE_RECALL_261217.md) | ⚪ 대기 | 멀티턴 근거 복원 — 측정 결과 문제 0건, 보류 |
