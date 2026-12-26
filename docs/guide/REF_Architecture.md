@@ -54,7 +54,7 @@ flowchart TB
         Gemini[["Google Gemini"]]
         OpenAI[["OpenAI"]]
         Supabase[("Supabase")]
-        APIs[["Public APIs (MFDS / HIRA / Law / Vet / KMA + OpenWeather / PubMed + CrossRef / arXiv)"]]
+        APIs[["Public APIs (MFDS / HIRA / Law / Vet / KMA + OpenWeather / PubMed + CrossRef / OpenAlex + arXiv)"]]
         Multiplex[["CGV / Lotte / Megabox"]]
     end
 

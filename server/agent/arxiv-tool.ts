@@ -2,10 +2,13 @@ import { decodeHtmlEntities } from '../../lib/html-entities';
 import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
+import { type ArxivPaper, type ArxivResult, leadSentences, searchOpenAlex } from "./openalex";
 import { PAPER_TITLES_DESCRIPTION, RECENT_MONTHS_DESCRIPTION, promoteTopicMatches, titleMatches, wantedTitles } from "./paper-title";
 
 /**
- * arXiv API 논문 조회 → `json:paper` 카드(`source: 'arxiv'`).
+ * arXiv 논문 조회 → `json:paper` 카드(`source: 'arxiv'`).
+ *
+ * OpenAlex(`openalex.ts`)로 먼저 찾고, 실패하거나 못 찾은 것만 아래의 arXiv API 로 찾는다 — arXiv 쪽은 429·시간 초과가 잦다.
  *
  * PubMed 가 못 덮는 비의생명 분야(강화학습·로봇제어·통화정책·반도체·내진설계 등)를 맡는다 → DEV_260830 §6.5
  *
@@ -24,6 +27,8 @@ const ARXIV_API = 'https://export.arxiv.org/api/query';
 const MIN_GAP_MS = 3_000;
 /** 검색 API 응답이 PubMed 보다 느리다(2~6초). per-call 값은 이 도구 전용이다. */
 const CALL_TIMEOUT_MS = 15_000;
+/** OpenAlex 가 "없다"고 답한 것을 arXiv 에 되묻는 시간 전체 — 색인이 늦은 새 논문을 건지는 덤이라 오래 기다리지 않는다. */
+const CONFIRM_MS = 6_000;
 const MAX_RESULTS = 8;
 
 let lastCallAt = 0;
@@ -104,7 +109,7 @@ export const arxivTitleQueries = (title: string): string[] => {
     return [`ti:"${clean}"`, ...(and && words.length > 1 ? [and] : [])];
 };
 
-async function fetchArxiv(searchQuery: string, limit: number): Promise<string> {
+async function fetchArxiv(searchQuery: string, limit: number, deadline = Infinity): Promise<string> {
     const params = new URLSearchParams({
         search_query: searchQuery,
         start: '0',
@@ -114,11 +119,12 @@ async function fetchArxiv(searchQuery: string, limit: number): Promise<string> {
     });
 
     const wait = Math.max(0, lastCallAt + MIN_GAP_MS - Date.now());
+    if (Date.now() + wait >= deadline) throw new Error('arXiv 확인 시간 초과');
     if (wait) await new Promise(r => setTimeout(r, wait));
     lastCallAt = Date.now();
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), CALL_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), Math.min(CALL_TIMEOUT_MS, deadline - Date.now()));
     try {
         const res = await fetch(`${ARXIV_API}?${params}`, { signal: controller.signal });
         if (!res.ok) throw new Error(`arXiv HTTP ${res.status}`);
@@ -137,27 +143,13 @@ const tag = (xml: string, name: string): string => {
     return m ? unescapeXml(m[1].replace(/\s+/g, ' ').trim()) : '';
 };
 
-interface ArxivPaper {
-    arxivId: string;
-    title: string;
-    authors: string[];
-    year: string;
-    category: string;
-    journal: string;
-    doi: string | null;
-    /** 저널 게재 판본이 확인되는가 — 배지가 "게재됨"/"프리프린트"를 가르는 유일한 근거다. */
-    published: boolean;
-    url: string;
-    summary: string;
-}
-
 /**
  * Atom 응답 → 카드 데이터.
  *
  * 초록은 PubMed 와 달리 구조화돼 있지 않다(결론 라벨이 없다). 앞 2문장이 arXiv 초록에서는
  * 사실상 주제문이라 그대로 쓴다 — 뒤 2문장을 쓰는 PubMed 규칙을 그대로 옮기면 실험 세부만 남는다.
  */
-export function parseArxivFeed(xml: string): { total: number; papers: ArxivPaper[] } {
+export function parseArxivFeed(xml: string): ArxivResult {
     const totalMatch = xml.match(/<opensearch:totalResults[^>]*>(\d+)<\/opensearch:totalResults>/);
     const total = totalMatch ? Number(totalMatch[1]) : 0;
 
@@ -170,7 +162,6 @@ export function parseArxivFeed(xml: string): { total: number; papers: ArxivPaper
         if (!arxivId) continue;
 
         const abstract = tag(entry, 'summary');
-        const sentences = abstract.split(/(?<=\.)\s+/);
         const journal = tag(entry, 'arxiv:journal_ref');
         const doi = tag(entry, 'arxiv:doi') || null;
 
@@ -185,7 +176,7 @@ export function parseArxivFeed(xml: string): { total: number; papers: ArxivPaper
             doi,
             published: !!(journal || doi),
             url: `https://arxiv.org/abs/${arxivId}`,
-            summary: sentences.slice(0, 2).join(' ').slice(0, 400),
+            summary: leadSentences(abstract),
         });
     }
     return { total, papers };
@@ -211,18 +202,33 @@ export const ARXIV_QUERY_DESCRIPTION =
     "다만 'graph neural network'·'convolutional neural network' 처럼 그 자체가 하나의 개념이면 통째로 넣는다.";
 
 /** 사용자가 가리킨 논문을 제목으로 찾는다 — 주제어 검색은 이름이 비슷한 다른 논문을 원본처럼 앞에 둔다(DEV_261219 §7). */
-async function findArxivByTitles(titles: string[]): Promise<{ found: ArxivPaper[]; notFound: string[] }> {
+async function findArxivByTitles(titles: string[], deadline?: number): Promise<{ found: ArxivPaper[]; notFound: string[] }> {
     const found: ArxivPaper[] = [], notFound: string[] = [];
     for (const t of titles) {
         let hit: ArxivPaper | undefined;
         for (const q of arxivTitleQueries(t)) {
-            hit = parseArxivFeed(await fetchArxiv(q, 5)).papers.find(p => titleMatches(t, p.title));
+            hit = parseArxivFeed(await fetchArxiv(q, 5, deadline)).papers.find(p => titleMatches(t, p.title));
             if (hit) break;
         }
         if (hit && !found.some(p => p.arxivId === hit!.arxivId)) found.push(hit);
         else if (!hit) notFound.push(t);
     }
     return { found, notFound };
+}
+
+/** 주제 조회(arXiv API). 0건이면 0건이다 — OR 로 넓히지 않는다. arXiv 에 없는 분야는 AND 0건이 정답이고,
+ * OR 로 넓히면 단어 하나만 걸린 논문(무의미어면 수만 건)이 근거로 올라온다. 빈손으로 실패하는 편이 낫다. */
+async function findArxivByTopic(term: string, limit: number, recentMonths?: number, deadline?: number): Promise<ArxivResult & { olderOnly: boolean }> {
+    // 계획을 앞에서부터 시도하고 **결과가 나오는 첫 항목**을 쓴다. 마지막 항목까지 0건이면 그 0건이 답이다.
+    const base = buildArxivQueryPlan(term);
+    // 최신 동향이면 기간을 건 조회가 먼저, 0건일 때만 기간 없는 조회로 내려간다
+    const plan = recentMonths ? [...base.map(q => withArxivRecency(q, recentMonths)), ...base] : base;
+    let result: ArxivResult = { total: 0, papers: [] };
+    for (const searchQuery of plan) {
+        result = parseArxivFeed(await fetchArxiv(searchQuery, limit, deadline));
+        if (result.papers.length > 0) return { ...result, olderOnly: !!recentMonths && base.includes(searchQuery) };
+    }
+    return { ...result, olderOnly: false };
 }
 
 export const arxivTool = tool(
@@ -232,24 +238,23 @@ export const arxivTool = tool(
         if (!term && !wanted.length) return buildCardToolOutput('paper', { query: '', source: 'arxiv', total: 0, papers: [] });
 
         try {
+            const max = Math.min(limit ?? 5, MAX_RESULTS);
+            const first = await searchOpenAlex({ query: term, titles: wanted, limit: max, recentMonths: recent_months }).catch((e: unknown) => {
+                console.warn('[arxivTool] OpenAlex 실패 → arXiv:', e instanceof Error ? e.message : String(e));
+                return null;
+            });
+            // OpenAlex 가 답했으면 arXiv 는 확인일 뿐이다 — 그때의 실패는 "조회 실패"가 아니라 "못 찾음"이다
+            const deadline = first ? Date.now() + CONFIRM_MS : undefined;
+            const confirm = async <T>(lookup: Promise<T>, none: T): Promise<T> => first ? lookup.catch(() => none) : lookup;
+            const named = { found: first?.found ?? [], notFound: first?.notFound ?? wanted };
             // 제목 먼저(가리킨 논문이 앞 번호), 그다음 주제 — arXiv 간격(3 s) 때문에 순차다
-            const named = wanted.length ? await findArxivByTitles(wanted) : { found: [] as ArxivPaper[], notFound: [] as string[] };
-            // 0건이면 0건이다 — OR 로 넓히지 않는다. arXiv 에 없는 분야는 AND 0건이 정답이고,
-            // OR 로 넓히면 단어 하나만 걸린 논문(무의미어면 수만 건)이 근거로 올라온다. 빈손으로 실패하는 편이 낫다.
-            // 계획을 앞에서부터 시도하고 **결과가 나오는 첫 항목**을 쓴다. 마지막 항목까지 0건이면 그 0건이 답이다.
-            const base = term ? buildArxivQueryPlan(term) : [];
-            // 최신 동향이면 기간을 건 조회가 먼저, 0건일 때만 기간 없는 조회로 내려간다
-            const plan = recent_months ? [...base.map(q => withArxivRecency(q, recent_months)), ...base] : base;
-            let olderOnly = false;
-            let result = { total: 0, papers: [] as ArxivPaper[] };
-            for (const searchQuery of plan) {
-                result = parseArxivFeed(await fetchArxiv(searchQuery, limit ?? 5));
-                if (result.papers.length > 0) {
-                    olderOnly = !!recent_months && base.includes(searchQuery);
-                    if (searchQuery !== plan[plan.length - 1]) console.log(`[arxivTool] 구절 조회 적중: ${searchQuery} (${result.total}건)`);
-                    break;
-                }
+            if (named.notFound.length) {
+                const more = await confirm(findArxivByTitles(named.notFound, deadline), { found: [], notFound: named.notFound });
+                named.found = [...named.found, ...more.found.filter(p => !named.found.some(f => f.arxivId === p.arxivId))];
+                named.notFound = more.notFound;
             }
+            let result = first?.topic ?? { total: 0, papers: [] as ArxivPaper[], olderOnly: false };
+            if (term && !result.papers.length) result = await confirm(findArxivByTopic(term, max, recent_months, deadline), result);
             // 제목 검색이 놓쳤어도 주제 검색에 같은 논문이 있으면 요청 논문으로 올린다
             const promoted = promoteTopicMatches(named.notFound, result.papers);
             const requested = [...named.found, ...promoted.found].map(p => ({ ...p, requested: true }));
@@ -258,7 +263,7 @@ export const arxivTool = tool(
             return buildCardToolOutput('paper', {
                 query: term || wanted.join(' | '), source: 'arxiv', total: result.total + named.found.length, papers,
                 ...(wanted.length ? { notFound: promoted.notFound } : {}),
-                ...(recent_months ? { recentMonths: recent_months, olderCount: olderOnly ? result.papers.length : 0 } : {}),
+                ...(recent_months ? { recentMonths: recent_months, olderCount: result.olderOnly ? result.papers.length : 0 } : {}),
             });
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);

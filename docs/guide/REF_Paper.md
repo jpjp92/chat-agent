@@ -1,7 +1,7 @@
 # Paper-Viz: Test Prompt Guide
 
 Reference prompts for testing the `json:paper` renderer and the research-paper pipeline
-(**PubMed E-utilities** + **arXiv API**). 카드는 하나이고 `source` 로 갈린다.
+(**PubMed E-utilities** + **OpenAlex → arXiv API**). 카드는 하나이고 `source` 로 갈린다.
 
 > `NCBI_KEY` 는 문법상 **선택**이지만 배포 환경에서는 사실상 필수다 — 무키는 3 req/s 라
 > 병렬 호출에서 429 가 나고, Vercel 은 동시 인스턴스가 egress IP 를 공유한다.
@@ -92,6 +92,17 @@ Reference prompts for testing the `json:paper` renderer and the research-paper p
 저자의 재정적 편향을 표시하는 플래그가 5건 중 1건 틀리면 정직한 연구자를 부당하게 깎거나
 후원 연구에 잘못된 안심을 준다. 필요하면 **모델이 본문을 읽고 산문으로 언급**하는 게 맞다.
 
+### 2-1. arXiv 논문은 OpenAlex 로 먼저 찾는다 (`openalex.ts`, 12-26)
+
+arXiv 검색 API 는 새 조회 대부분이 429·시간 초과다(12-26 실측 51/57). OpenAlex 에서 arXiv 저장소의 논문만,
+**제목·초록에서만** 찾는다. 전문까지 보면 arXiv 에 없는 분야에도 엉뚱한 논문이 나온다.
+
+- 실패하면 아래 §3-0~3-2 의 arXiv 조회가 그대로 돈다. OpenAlex 가 0건이면 arXiv 에 6초까지만 되묻는다
+- OpenAlex 의 날짜는 저널 게재일일 수 있다. "최근 24개월"과 카드 연도는 **arXiv 번호의 연월**로 정한다
+- `게재됨` 은 저널·학회·총서에 실린 기록이 있을 때다. SSRN·RePEc 같은 저장소는 프리프린트로 둔다
+- 분류칩(`cs.LG`)은 OpenAlex 에 없어 arXiv 로 찾은 카드에만 나온다
+- `OPENALEX_API_KEY` 없이도 돌지만 하루 검색 100번을 같은 IP 이용자와 나눠 쓴다
+
 ### 3-0. arXiv 검색어는 AND 로 조립한다 (`buildArxivSearchQuery`)
 
 `search_query=all:<질의>` 는 공백을 **OR** 로 읽는다. `all:transformer attention optimization`
@@ -162,7 +173,7 @@ self-attention` 으로 조회해 원 논문 없는 카드를 냈다. **논문 �
 | source | 배지 | 근거 |
 |---|---|---|
 | `pubmed` | 종합분석 · 임상시험 · 논문 리뷰 · (없음) | `pubtype` |
-| `arxiv` | 게재됨(초록색) · 프리프린트(회색) + 분류칩(`cs.LG`) | `journal_ref` 또는 `doi` 존재 |
+| `arxiv` | 게재됨(초록색) · 프리프린트(회색) + 분류칩(`cs.LG`, arXiv 로 찾았을 때만) | OpenAlex: 저널·학회·총서 기록 · arXiv: `journal_ref` 또는 `doi` |
 
 프리프린트를 **회색 중립색**으로 두는 건 "등급이 낮다"가 아니라 "심사 전"이라는 뜻이다.
 그 사실을 숨기면 심사 안 된 글이 심사된 것처럼 읽힌다 — 하단 문구도 4개 언어 모두 이걸 밝히고,
@@ -337,7 +348,7 @@ npm run dev        # 또는 npx vercel dev
 
 | 질의 | 확인할 것 |
 |---|---|
-| 강화학습 보상 설계 관련 논문 찾아줘 | `cs.AI`/`cs.LG` 분류칩 · **프리프린트**(회색) 배지 |
+| 강화학습 보상 설계 관련 논문 찾아줘 | **프리프린트**(회색) 배지 · 분류칩은 arXiv 로 찾았을 때만 |
 | 트랜스포머 어텐션 최적화 논문 알려줘 | 대부분 프리프린트 — 산문이 동료심사 전임을 밝히는가 |
 | 인플레이션과 통화정책 논문 | `econ.EM` — 경제도 arXiv 다 |
 | 이족보행 로봇 제어 논문 | `cs.RO` · **게재됨**(초록) 배지가 섞여 나온다 |
