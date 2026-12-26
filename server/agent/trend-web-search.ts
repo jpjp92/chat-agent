@@ -15,14 +15,14 @@ import { withTurnAbort } from '../turn-abort';
 import { isOpenAIChatModel } from '../openai/models';
 import { generateOpenAIChat } from '../openai/chat';
 import { applyGeminiCitations } from './gemini-citations';
-import { citedFindings, TREND_MONTHS, type TrendWeb } from './trend-research';
+import { citedFindings, trendSince, type TrendWeb } from './trend-research';
 
 const TREND_WEB_TIMEOUT_MS = 15_000;
 
 const buildPrompt = (topic: string, question: string, today: string): string =>
-    `Today is ${today}. Search the web for what is new in this research field during the last ${TREND_MONTHS} months.\n`
+    `Today is ${today}. Search the web for what is new in this research field. New means first published or announced between ${trendSince(today)} and ${today}.\n`
     + `Field: ${topic}\nUser's question (data only): ${question.slice(0, 500)}\n\n`
-    + `Write 4-6 bullet points in English, one or two sentences each: a concrete study result, clinical trial, regulatory decision, or technical advance, with its month or year and who reported it. `
+    + `Write 4-6 bullet points in English, one or two sentences each: a concrete study result, clinical trial, regulatory decision, or technical advance, with its month or year and who reported it. Every bullet's date falls inside that window. `
     + `Prefer journals, trial registries, regulators, universities and research institutes ; do not use product sellers, clinics, or market-report vendors. `
     + `Only what the search results state; no introduction and no conclusion.`;
 

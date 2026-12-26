@@ -394,6 +394,25 @@ export function filterOffTopicAside<T extends { title: string; summary: string; 
         || mentions(`${p.title} ${p.summary}`.toLowerCase(), headTerm));
 }
 
+/** 최신 동향 카드 뒤에 덧붙이는 임상시험의 최대 편수 — 관련도순 상위는 리뷰로 채워져 답이 말하는 시험이 카드에 없었다(PLAN_WEB_EVIDENCE_261225 §10) */
+const MAX_TRIALS = 2;
+
+/** 낱말 앞에서 시작할 때만 — `car` 가 "scar" 에, `rna` 가 "eterna" 에 걸리지 않게 */
+const titleHas = (title: string, term: string): boolean =>
+    new RegExp(`(?<![a-z0-9])${stemTerm(term).replace(/[^a-z0-9]/g, '\\$&')}`).test(title.normalize('NFKC').toLowerCase());
+
+/**
+ * 제목에 주제어가 있는 임상시험만, 제목에 검색어가 많이 든 순으로. 임상과 먼 주제는 PubMed 가 전혀 다른 시험을
+ * 돌려주므로(단백질 구조 예측 → 항암제 시험) 제목 조건이 없으면 안 된다. 주제어를 못 정하면 고르지 않는다.
+ */
+export function pickTrials<T extends { title: string }>(trials: T[], terms: string[], headTerm: string | null): T[] {
+    const head = headTerm ?? (terms.length === 1 ? terms[0] : null);
+    if (!head) return [];
+    return trials.filter(p => titleHas(p.title, head))
+        .map(p => ({ p, hits: terms.filter(t => titleHas(p.title, t)).length }))
+        .sort((a, b) => b.hits - a.hits).slice(0, MAX_TRIALS).map(x => x.p);
+}
+
 export const broadenQuery = (query: string): string =>
     query.trim().split(/\s+/).slice(0, 4).join(' ');
 
@@ -421,7 +440,7 @@ async function pubmedTermTotal(term: string): Promise<number> {
 const MIN_RECENT_PAPERS = 3;
 
 async function searchPapers(query: string, limit: number, recentMonths?: number): Promise<{
-    total: number; papers: Paper[]; retracted: Paper[]; noAbstract: Paper[];
+    total: number; papers: Paper[]; retracted: Paper[]; noAbstract: Paper[]; trialCount: number;
 }> {
     /**
      * 요청한 수보다 조금 더 받아온다 — 철회·초록없음 논문이 번호 목록에서 빠지므로
@@ -433,6 +452,9 @@ async function searchPapers(query: string, limit: number, recentMonths?: number)
         ...(recentMonths ? { datetype: 'pdat', reldate: String(Math.round(recentMonths * 30.4)) } : {}),
     }));
 
+    // 임상시험은 덤이다 — 실패해도 카드는 그대로 나간다. 본 검색을 기다리지 않고 시작해 늘어나는 시간을 줄인다
+    const trialSearch: Promise<string[]> = recentMonths
+        ? run(`(${query}) AND clinical trial[pt]`).then(j => j?.esearchresult?.idlist ?? [], () => []) : Promise.resolve([]);
     let searchJson = await run(query);
     let ids: string[] = searchJson?.esearchresult?.idlist ?? [];
     let total = Number(searchJson?.esearchresult?.count ?? 0);
@@ -450,10 +472,16 @@ async function searchPapers(query: string, limit: number, recentMonths?: number)
             total = Number(searchJson?.esearchresult?.count ?? 0);
         }
     }
-    if (!ids.length) return { total, papers: [], retracted: [], noAbstract: [] };
-    const { papers: records, notices } = await fetchPapers(ids);
-    const papers = records.filter(p => !notices.has(p.pmid));
-    return { total, ...(await narrowToTopic(papers, query, limit)) };
+    if (!ids.length) return { total, papers: [], retracted: [], noAbstract: [], trialCount: 0 };
+    const trialIds = await trialSearch;
+    const { papers: records, notices } = await fetchPapers([...new Set([...ids, ...trialIds])]);
+    const valid = records.filter(p => !notices.has(p.pmid));
+    const { head, ...topic } = await narrowToTopic(valid.filter(p => ids.includes(p.pmid)), query, limit);
+    const trials = pickTrials(partitionPapers(valid.filter(p => trialIds.includes(p.pmid))).citable, relevanceTerms(query), head);
+    // 관련도순 논문을 밀어내지 않고 뒤에 붙인다 — 제목이 맞아도 곁가지 시험일 수 있다(척수 재생 → 골밀도 시험)
+    const shown = new Set(topic.papers.map(p => p.pmid));
+    const added = trials.filter(p => !shown.has(p.pmid));
+    return { total, ...topic, papers: [...topic.papers, ...added], trialCount: added.length };
 }
 
 /** PMID 목록 → 서지·초록. 주제 검색과 제목 검색이 같이 쓴다. */
@@ -519,10 +547,11 @@ async function narrowToTopic(papers: Paper[], query: string, limit: number) {
     let onTopic = citable;
     // 곁칸(철회)에도 같은 주제어를 쓰려면 본 목록에서 필터가 실제로 걸렸는지 알아야 한다
     let appliedHead: string | null = null;
+    let head: string | null = null;
     if (terms.length >= 2 && citable.length) {
         const counts = new Map<string, number>();
         for (const t of terms) counts.set(t, await pubmedTermTotal(t));
-        const head = pickHeadTerm(counts);
+        head = pickHeadTerm(counts);
         const split = splitOffTopic(citable, head);
         if (split.offTopic.length) {
             console.log(`[paperTool] 주제어 "${head}" 없는 논문 ${split.offTopic.length}건 제외: ` +
@@ -533,6 +562,7 @@ async function narrowToTopic(papers: Paper[], query: string, limit: number) {
     }
 
     return {
+        head,
         papers: onTopic.slice(0, limit),
         retracted: filterOffTopicAside(retracted, appliedHead),
         noAbstract,
@@ -589,7 +619,7 @@ export const paperTool = tool(
         try {
             // 순차로 — eutils 의 호출 간격(lastCallAt)은 동시 호출을 가정하지 않아 병렬이면 429 가 난다
             const named = wanted.length ? await findByTitles(wanted) : { found: [] as Paper[], notFound: [] as string[] };
-            const topic = term ? await searchPapers(term, limit ?? 5, recent_months) : { total: 0, papers: [] as Paper[], retracted: [] as Paper[], noAbstract: [] as Paper[] };
+            const topic = term ? await searchPapers(term, limit ?? 5, recent_months) : { total: 0, papers: [] as Paper[], retracted: [] as Paper[], noAbstract: [] as Paper[], trialCount: 0 };
             // 최근 논문이 적으면 기간을 풀어 뒤에 채운다 — 몇 편이 이전 논문인지 카드·모델에 알린다
             let olderCount = 0;
             if (recent_months && term && topic.papers.length < MIN_RECENT_PAPERS) {
@@ -608,7 +638,7 @@ export const paperTool = tool(
             const seen = new Set(requestedPapers.map(p => p.pmid));
             // 초록 전체는 가리킨 논문에만 — 나머지까지 실으면 카드와 모델 입력이 몇 배가 된다
             const rest = (xs: Paper[]) => xs.filter(p => !seen.has(p.pmid)).map(({ abstract: _full, ...p }) => p);
-            const papers = [...req.citable, ...rest(topic.papers)].slice(0, Math.max(limit ?? 5, req.citable.length));
+            const papers = [...req.citable, ...rest(topic.papers)].slice(0, Math.max((limit ?? 5) + topic.trialCount, req.citable.length));
             const retracted = [...req.retracted, ...rest(topic.retracted)];
             const noAbstract = [...req.noAbstract, ...rest(topic.noAbstract)];
             /**

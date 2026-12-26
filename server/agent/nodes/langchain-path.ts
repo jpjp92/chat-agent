@@ -16,7 +16,7 @@ import { withQuestionArg } from '../paper-title';
 import { paperTool } from "../paper-tool";
 import { arxivTool } from "../arxiv-tool";
 import { cardHasResults, linkWebMarkers, pinCardToProse } from "../card-tool-output";
-import { buildTrendWebBlock, isTrendTurn, withRecencyArg, type TrendWeb, type WebRef } from "../trend-research";
+import { buildTrendWebBlock, cardPaperTitles, isTrendTurn, withRecencyArg, type TrendWeb, type WebRef } from "../trend-research";
 import { trendWebSearch } from "../trend-web-search";
 import { emitStatus } from "../status-event";
 import { SystemMessage, AIMessage, ToolMessage } from "@langchain/core/messages";
@@ -100,9 +100,9 @@ export const runLangChainPath = async (args: {
     if (trend && args.trendWeb?.pending) {
         await emitStatus('searching');
         const web = await args.trendWeb.pending;
-        const card = [...state.messages].reverse().map((m: any) => String(m.content ?? '').match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1]).find(Boolean);
-        try { trendPaperCount = JSON.parse(card ?? '{}')?.papers?.length ?? 0; } catch { /* 카드 없음 — 웹 번호는 1부터 */ }
-        const block = buildTrendWebBlock(web, trendPaperCount);
+        const titles = cardPaperTitles([...state.messages].reverse().map((m: any) => String(m.content ?? '')).find(t => t.includes('```json:paper')) ?? '');
+        trendPaperCount = titles.length;
+        const block = buildTrendWebBlock(web, titles);
         finalInstruction += block.rules;
         webData = block.data;
         webRefs = web?.refs ?? [];

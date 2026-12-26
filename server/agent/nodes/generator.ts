@@ -17,7 +17,7 @@ import { fetchHospitalOpenStatus } from "../hospital-hours";
 import { resolveAreaCodesFromAddress } from "../hospital-tool";
 import { withQuestionArg, withoutCorrectedAbstracts } from "../paper-title";
 import { runLangChainPath } from "./langchain-path";
-import { buildTrendInstruction, buildTrendWebBlock, isTrendTurn, withRecencyArg, type TrendWeb } from "../trend-research";
+import { buildTrendInstruction, buildTrendWebBlock, cardPaperTitles, isTrendTurn, withRecencyArg, type TrendWeb } from "../trend-research";
 import { trendWebSearch } from "../trend-web-search";
 import { applyGeminiCitations } from "../gemini-citations";
 import { generateOpenAIChat } from "../../openai/chat";
@@ -252,9 +252,8 @@ export const createGeneratorNode = (
                     trendPending ??= startTrendWeb(String(args.query ?? latestUserText));
                     await emitStatus('searching');
                     const [out, web] = await Promise.all([searchTool.execute(args), trendPending]);
-                    let paperCount = 0;
-                    try { paperCount = JSON.parse(out.match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1] ?? '{}')?.papers?.length ?? 0; } catch { /* 카드 없음 — 웹 번호는 1부터 */ }
-                    const block = buildTrendWebBlock(web, paperCount);
+                    const titles = cardPaperTitles(out); const paperCount = titles.length;
+                    const block = buildTrendWebBlock(web, titles);
                     trendFound = { rules: block.rules, paperCount, refs: web?.refs ?? [] };
                     turnMeta({ search: trendFound.refs.length > 0, searchBy: 'router-llm' });
                     if (trendFound.refs.length && sendEvent) sendEvent({ webRefs: trendFound.refs.map((r, i) => ({ ...r, citationNumber: paperCount + i + 1 })) });
