@@ -207,6 +207,11 @@ export const GraphState = Annotation.Root({
     lastTurnSourceLabels: Annotation<string[]>({
         reducer: (x, y) => y ?? x,
         default: () => [],
+    }),
+    // 직전 답이 중간에 멈췄는지(■·끊김) — 이어 쓰기 규칙(cut-off-rules.ts)을 붙인다
+    lastTurnCutOff: Annotation<boolean>({
+        reducer: (x, y) => y ?? x,
+        default: () => false,
     })
 });
 

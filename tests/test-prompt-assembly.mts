@@ -58,7 +58,7 @@ const emptyState = (intent: IntentType): AssemblyState => ({
     webContent: '', contextInfo: '', needsSearch: false,
     cardFollowup: '', cardContexts: {}, paperFollowup: false, reformatTurn: false,
     movieFollowup: false, movieSearchTurn: false, movieContext: '', weatherFollowup: false,
-    lastTurnSearched: false, lastTurnSourceLabels: [],
+    lastTurnSearched: false, lastTurnSourceLabels: [], lastTurnCutOff: false,
 });
 
 /**

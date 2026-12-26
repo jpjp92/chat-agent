@@ -9,6 +9,7 @@ import {
 import { buildDateLadderBlock, buildWeatherFollowupRules } from "./weather-followup";
 import { buildMovieFollowupRules, buildMovieSearchRules } from "./movie-followup";
 import { buildGroundedHistoryRules } from "./grounded-history-rules";
+import { buildCutOffRules } from "./cut-off-rules";
 import { buildReformatRules } from "./reformat-rules";
 import type { fetchHospitalOpenStatus } from "./hospital-hours";
 
@@ -34,7 +35,7 @@ import type { fetchHospitalOpenStatus } from "./hospital-hours";
 export type AssemblyState = Pick<AgentStateType,
     | 'intent' | 'messages' | 'webContent' | 'contextInfo' | 'needsSearch'
     | 'cardFollowup' | 'cardContexts' | 'paperFollowup' | 'reformatTurn'
-    | 'movieFollowup' | 'movieSearchTurn' | 'movieContext' | 'weatherFollowup' | 'lastTurnSearched' | 'lastTurnSourceLabels'>;
+    | 'movieFollowup' | 'movieSearchTurn' | 'movieContext' | 'weatherFollowup' | 'lastTurnSearched' | 'lastTurnSourceLabels' | 'lastTurnCutOff'>;
 
 type AssemblePromptInput = {
     /** `getSystemInstruction(langName)` 의 결과. 이 함수는 base 를 만들지 않는다. */
@@ -188,6 +189,11 @@ export const assemblePrompt = (input: AssemblePromptInput): string => {
     // 후속 턴에서 모델이 학습 시점 이후 사실을 환각으로 보고 번복하지 않게 한다 → DEV_261013
     if (state.lastTurnSearched === true) {
         finalInstruction += `\n\n${buildGroundedHistoryRules(state.lastTurnSourceLabels ?? [])}`;
+    }
+
+    // 재구성·근거 규칙 뒤에 둔다 — "이어서"에는 이 규칙이 앞의 둘보다 우선이다
+    if (state.lastTurnCutOff) {
+        finalInstruction += `\n\n${buildCutOffRules()}`;
     }
 
     // 이번 턴 의도에 필요한 렌더러 스펙만 주입한다(base 에는 없다 — prompt.ts INTENT_RENDERERS).
