@@ -7,6 +7,7 @@ import { buildTrendInstruction, buildTrendWebBlock, citedFindings, isTrendTurn, 
 import { linkWebMarkers, dropMarkersOutsideRange, pinCardToProse, repairPaperMarkerLinks, shiftWebCitations } from '../server/agent/card-tool-output';
 import { createStreamDispatch } from '../server/agent/stream-dispatch';
 import { withArxivRecency } from '../server/agent/arxiv-tool';
+import { markerNumbers } from '../lib/marker-group';
 import { linkPaperMarkers, paperCardJson, paperCitations } from '../lib/paper-markers';
 
 let fail = 0;
@@ -33,6 +34,13 @@ eq('웹 번호 → 링크, 논문 번호는 맨 마커, 섞이면 나눈다', li
 eq('범위 밖 번호는 뒤에서 지워진다', dropMarkersOutsideRange(linkWebMarkers('가 [6] 나 [9].', 5, refs), 5), '가 [6](https://a.org/x) 나.');
 eq('범위 번호도 번호마다 링크, 논문과 걸치면 나눈다', linkWebMarkers('가 [6–7]. 나 [4-6]. 다 [1, 6~7].', 5, refs), '가 [6](https://a.org/x) [7](https://b.org/y). 나 [4, 5] [6](https://a.org/x). 다 [1] [6](https://a.org/x) [7](https://b.org/y).');
 eq('🔴 통계 구간·목록을 벗어난 범위·거꾸로 된 범위는 글자 그대로', ['95% CI [6–7]', '신뢰구간: [6-7]', '값 [6–20]', '값 [7–6]'].map(t => linkWebMarkers(t, 5, refs)), ['95% CI [6–7]', '신뢰구간: [6-7]', '값 [6–20]', '값 [7–6]']);
+eq('🔴 아주 큰 범위에서 멈추지 않는다', [linkWebMarkers('[9007199254740992-9007199254740994]', 5, refs), markerNumbers('9007199254740992-9007199254740994')], ['[9007199254740992-9007199254740994]', null]);
+{
+    const r = createStreamDispatch(() => {}); const evil = '[1' + ' - '.repeat(5000) + 'x'; const t0 = performance.now();
+    r.handle({ event: 'on_chat_model_stream', metadata: { langgraph_node: 'generator' }, data: { chunk: { content: evil } } });
+    linkWebMarkers(evil, 5, refs); linkWebMarkers('[1' + ', 1 - 2'.repeat(5000) + 'x', 5, refs); linkWebMarkers('[1' + ' '.repeat(5000) + 'x', 5, refs);
+    eq('🔴 닫히지 않는 긴 묶음도 바로 끝난다', performance.now() - t0 < 500, true);
+}
 eq('웹 출처가 없으면 그대로', linkWebMarkers('가 [6]', 5, []), '가 [6]');
 const block = buildTrendWebBlock({ text: '- x [1]\n- y [2]', refs }, 5);
 eq('웹 결과의 번호를 논문 뒤로 민다', [block.data.includes('- x [6]'), block.data.includes('- y [7]'), block.rules.includes('[6] to [7] are the web sources')], [true, true, true]);
