@@ -66,6 +66,9 @@
 
 ### 1-4. arXiv 검색어는 두 곳에서 정해진다
 
+> 12-26 부터 OpenAlex 를 먼저 부르고, 실패하거나 0건일 때만 아래 `buildArxivQueryPlan` 을 쓴다
+> ([REF_Paper §2-1](REF_Paper.md)). 도구 설명 쪽 규칙은 두 경로에 똑같이 걸린다.
+
 카드가 무관한 논문으로 채워지면 라우팅이 아니라 **검색어**를 먼저 본다.
 
 | 어디 | 무엇 | 왜 거기인가 |
@@ -184,7 +187,7 @@ npm run dev        # 또는 npx vercel dev
 | graph neural network 논문 | 그래프 **이론** 논문이 오면 회귀 — 복합 개념이 쪼개진 것이다 `[H]` |
 | 교량 내진보강 논문 | 0건이 정답(arXiv 가 토목을 거의 안 싣는다). 빈 카드 대신 산문이 나오는가 |
 | 가장 유명한 트랜스포머 논문은? | ⚠️ 카드가 원 논문을 못 집을 수 있다 — arXiv 관련도 정렬의 한계. 웹 grounding 으로 답하면 정상 |
-| `a survey on medical image segmentation methods` (도구에 직접) | 구절 폴백의 **비용 케이스**. ~3초 추가되며 거의 전부 arXiv 간격 대기다 |
+| `a survey on medical image segmentation methods` (도구에 직접) | 구절 폴백의 **비용 케이스**. ~3초 추가되며 거의 전부 arXiv 간격 대기다. OpenAlex 가 답하면 이 경로를 타지 않는다(12-26) |
 
 ⚠️ **한국어 질의로는 폴백을 못 잰다.** 모델이 영어로 옮기면서 기능어가 떨어져 불용어가 사라진다
 (`의료 영상 분할을 위한 딥러닝 논문` → `deep learning medical image segmentation`, 계획 1개).
