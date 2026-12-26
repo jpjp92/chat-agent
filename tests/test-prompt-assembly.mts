@@ -24,7 +24,7 @@
 import { createHash } from 'node:crypto';
 import { HumanMessage } from '@langchain/core/messages';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly.js';
-import { getSystemInstruction, getRendererSections, getIntentPolicy } from '../server/agent/prompt.js';
+import { getSystemInstruction, getRendererSections, getIntentPolicy, getIntentLead } from '../server/agent/prompt.js';
 import { hasVideoPart } from '../server/agent/video-turn.js';
 
 /**
@@ -187,6 +187,8 @@ check('시각 블록이 맨 앞이다', plain.startsWith('[CURRENT_SYSTEM_TIME')
 check('base 가 시각 블록 바로 뒤에 온다', plain.indexOf(getSystemInstruction('Korean', FULL).slice(0, 60)) > 0);
 check('의도 정책이 마지막에 온다',
     plain.lastIndexOf(getIntentPolicy('general')) + getIntentPolicy('general').length === plain.length);
+check('수학은 답 형식이 맨 앞, 다른 의도에는 없다', build(emptyState('math')).startsWith('[AREA ANSWER SHAPE]')
+    && ALL_INTENTS.every(i => i === 'math' || !getIntentLead(i)));
 check('순수하다 — 같은 입력이면 같은 출력', build(emptyState('general')) === plain);
 
 // ── 9단계 A/B 손잡이 `timeBlockAt` (PLAN §10-11) ─────────────────────────────
@@ -261,6 +263,7 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-26: physics 29,207자(+223) — 경사면 재생 버튼 안내와 문제에 있는 경사 길이 `lengthM`(PLAN_SIM_IMPROVEMENT B1). 다른 의도 불변.
 // 2026-12-24: paper_search +460자 — [CORRECTED PAPERS]: 정정문이 있는 논문도 근거로 쓰되 정정 내용은 짐작하지 않고, 숫자를 인용하면 정정이 있었다고 덧붙인다(DEV_261224 §18). 다른 의도는 불변.
 // 2026-12-24: paper_search +1575자 — 프리프린트·게재본은 한 연구, 가리킨 논문은 초록 전체로 정리·내부 사정 금지, 정정 논문의 숫자는 웹에서 왔어도 정정을 밝힘 · arxiv_search +38자(질문에 적은 제목도 titles 로) (DEV_261224 §24). 다른 의도는 불변.
+// 2026-12-27: math 23,339자(+2,493) — 구간 넓이(`area`·`normpdf`)와 [AREA ANSWER SHAPE] 를 맨 앞에. 뒤에 두면 GPT-6 luna 가 카드를 뺀다(PLAN_MATHPLOT_261213 §9-13). 다른 의도는 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 24272, sha: '312d8120de653e72' },
     drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
@@ -270,7 +273,7 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     physics:         { len: 29207, sha: '49e90b56e30eb247' },
     astronomy:       { len: 19942, sha: 'a5cf2c9c756949e1' },
     data_viz:        { len: 23551, sha: '31d5c63ed2f8d59f' },
-    math:            { len: 20846, sha: 'f37377ee81836c86' },
+    math:            { len: 23339, sha: 'bd8becc0b45848a4' },
     pharmacy_search: { len: 18162, sha: '7dc3110cc4327a20' },
     hospital_search: { len: 17856, sha: '36f601fec232b256' },
     vet_search:      { len: 17867, sha: 'c598184bd14f06c3' },

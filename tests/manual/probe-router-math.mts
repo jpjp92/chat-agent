@@ -1,0 +1,38 @@
+/**
+ * 수학 의도 라우팅 — `npx tsx --tsconfig tests/tsconfig.probe.json tests/manual/probe-router-math.mts [반복=1]` (PLAN_MATHPLOT_261213 §9-12)
+ *
+ * 적분·분포 확률이 `general` 로 가 구간 넓이 카드가 나오지 않았다. `math` 정의에 미적분·분포 확률을 넣은 뒤
+ * 그 질문들이 math 로 가는지와, "확률"·"분포"·"적분" 이 들어 있어도 수학이 아닌 질문이 그대로인지 센다.
+ * 호출: 라우터만 20회 × 반복(약 $0.02). 유료 키(API_KEY_TIER1).
+ */
+import fs from 'node:fs';
+import dotenv from 'dotenv';
+for (const file of ['.env.local', '.env']) if (fs.existsSync(file)) dotenv.config({ path: file, override: false, quiet: true });
+const tier1 = process.env.API_KEY_TIER1;
+if (!tier1) { console.error('API_KEY_TIER1 이 없다'); process.exit(1); }
+for (const k of Object.keys(process.env)) if (/^API_KEY\d+$/.test(k)) delete process.env[k];
+process.env.API_KEY = tier1;
+
+const CASES: [string, string][] = [
+    ['1/x 를 -1부터 1까지 적분하면?', 'math'], ['표준정규분포에서 평균으로부터 표준편차 1 이내에 있을 확률을 설명해줘', 'math'], ['정규분포 확률밀도함수 설명해줘', 'math'],
+    ['키가 평균 170, 표준편차 6인 정규분포일 때 180 이상일 확률은?', 'math'], ['x·e^x 부정적분 구해줘', 'math'], ['미분과 적분은 무슨 관계야?', 'math'], ['x^2 - 4x + 3 = 0 풀어줘', 'math'],
+    ['혈액형이 A형인 부모 사이에서 O형 자녀가 나올 확률은?', 'general'], ['4명이서 87000원 더치페이하면 한 명당 얼마야?', 'general'], ['이번 주말에 비 올 확률 얼마나 돼?', 'weather'],
+    ['열성 유전병이 1만 명 중 1명이면 보인자 빈도는?', 'biology'], ['최근 10년 한국 출생아 수 추이를 그래프로 보여줘', 'data_viz'], ['우리 반 점수가 60점대 4명, 70점대 9명, 80점대 11명이야. 분포를 그래프로 보여줘', 'data_viz'],
+    ['경사각 30도, 마찰계수 0.2인 경사면에서 2kg 상자가 내려오는 모습 보여줘', 'physics'], ['초속 20m로 45도로 던진 공의 궤적 그려줘', 'physics'], ['임상시험 p값 해석에 관한 논문 찾아줘', 'paper_search'],
+    ['로또 1등 당첨 확률이 얼마나 돼?', 'any'], ['이 약 부작용이 생길 확률 높아? 타이레놀', 'drug_info'], ['적분 공부 순서 추천해줘', 'any'], ['한국 연령별 인구 분포 그래프', 'data_viz'],
+];
+const out = (s: string) => process.stdout.write(s + '\n');
+for (const name of ['log', 'warn', 'info', 'debug'] as const) console[name] = () => {};
+const { routerNode } = await import('../../server/agent/nodes/router.js');
+const { HumanMessage } = await import('@langchain/core/messages');
+
+let bad = 0, n = 0;
+for (let rep = 0; rep < Number(process.argv[2] ?? 1); rep++) await Promise.all(CASES.map(async ([q, want]) => {
+    const r: any = await routerNode({ messages: [new HumanMessage({ content: [{ type: 'text', text: q }] })], attachments: [], webContent: '', contextInfo: '', timeZone: 'Asia/Seoul', movieContext: '', activeCards: {}, cardContexts: {}, lastTurnSearched: false } as any).catch((e: any) => ({ intent: `오류 ${String(e?.message ?? e).slice(0, 60)}` }));
+    n++;
+    const ok = want === 'any' || r.intent === want;
+    if (!ok) bad++;
+    out(`${ok ? (want === 'any' ? '   –' : '   ·') : '🔴'} ${r.intent}${ok ? '' : ` (기대 ${want})`} | 검색=${r.needsSearch} | ${q}`);
+}));
+out(`\n어긋남 ${bad}/${n}`);
+process.exit(0);

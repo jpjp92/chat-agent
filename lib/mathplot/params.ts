@@ -112,8 +112,8 @@ function viewForArea(view: MathView, given: boolean, area: MathArea, node: Node,
 export function normalizeMathPlot(raw: unknown): MathPlotData | null {
     if (!raw || typeof raw !== 'object') return null;
     const o = raw as Record<string, unknown>;
-    const params = normParams(o.params);
-    const vars = ['x', ...params.map((p) => p.name)];
+    const declared = normParams(o.params);
+    const vars = ['x', ...declared.map((p) => p.name)];
     const list = Array.isArray(o.expressions) ? o.expressions : Array.isArray(o.functions) ? o.functions : [];
     const curves: MathCurve[] = [];
     for (const item of list.slice(0, MAX_CURVES)) {
@@ -123,17 +123,21 @@ export function normalizeMathPlot(raw: unknown): MathPlotData | null {
         const label = typeof it?.label === 'string' && it.label.trim() ? it.label.trim().slice(0, 40) : `y = ${expr}`;
         try {
             const node = parseExpr(expr, vars);
-            if (!usedVars(node).has('x') && !params.length && !/\d/.test(expr)) throw new MathExprError('x 가 없는 식');
+            if (!usedVars(node).has('x') && !declared.length && !/\d/.test(expr)) throw new MathExprError('x 가 없는 식');
             curves.push({ label, expr, node });
         } catch (e) {
             curves.push({ label, expr, error: e instanceof MathExprError ? e.message : '읽을 수 없는 식' });
         }
     }
     if (!curves.some((c) => c.node)) return null;
+    // 식에 숫자를 직접 쓰고 매개변수를 따로 달면 움직여도 아무 일이 없는 슬라이더가 된다 — 쓰인 것만 남긴다
+    const used = new Set(curves.flatMap((c) => c.node ? [...usedVars(c.node)] : []));
+    const params = declared.filter((p) => used.has(p.name));
     const trig = curves.some((c) => c.node && /\b(sin|cos|tan|sec|csc|cot)\b/.test(c.expr));
     const title = typeof o.title === 'string' && o.title.trim() ? o.title.trim().slice(0, 60) : undefined;
     const rawView = o.view ?? o.viewport, view = normView(rawView, trig);
-    const init = Object.fromEntries(params.map((p) => [p.name, p.value]));
+    // 구간 끝은 안 쓰인 매개변수로도 적을 수 있다("mu + sigma")
+    const init = Object.fromEntries(declared.map((p) => [p.name, p.value]));
     const area = normArea(o.area, curves, init);
     if (!area) return { title, curves, params, view, piTicks: trig };
     const v = rawView as Record<string, unknown> | undefined, given = num(v?.xMin) !== undefined && num(v?.xMax) !== undefined;

@@ -31,7 +31,7 @@ LLM 은 **식·매개변수·보기 범위만** 낸다. 점 좌표는 앱이 계
 | 구간 넓이(12-27) | `lib/mathplot/area.ts` | 선택 필드 `area: { of?, from, to }` — 곡선과 x축 사이를 칠하고 **정적분(부호 있음)·넓이** 를 보인다. 곡선이 `normpdf(x[, mu, sigma])` 하나면 **구간 확률**(이때만 끝에 `"inf"`·`"-inf"`). 적응형 가우스-크론로드 15점, 오차 1e-7·계산 6,000번 상한 — 발산·정의 안 됨은 숫자 없이 안내. 끝은 숫자나 식(`"pi/2"`·`"mu + sigma"`), 이상하면 칠만 빼고 그래프 유지. 축 아래는 주황, 양 끝 슬라이더는 접지 않음 |
 | 카드 | `components/MathPlotRenderer.tsx` | SVG 축·격자·원점 O, 6색, 범례 눌러 숨김, 매개변수 슬라이더는 "그래프 설정" 접기(기본 닫힘)·초기화, y 범위는 처음 값 고정(슬라이더로 평행이동이 보이게), 못 읽는 식 안내, 4개 언어. 폭 640(폰 <640px 은 420) |
 | 연결 | `lib/chat-blocks.ts` · `components/chat-message/CardPart.tsx` | 블록 목록 `BLOCK_TYPES.mathplot`(고정 폭), 렌더 표 `CARD_VIEWS.mathplot`(정규화 실패 시 안내) |
-| 하니스 | `tests/test-mathplot.mts` | 값·표기·거부·한도·정리·끊김·y 범위·눈금·큰 좌표 종료·배선·구간 넓이(145건) |
+| 하니스 | `tests/test-mathplot.mts` | 값·표기·거부·한도·정리·끊김·y 범위·눈금·큰 좌표 종료·배선·구간 넓이(146건) |
 | 실측 | `tests/manual/probe-mathplot.mts` | 4모델 — 의도·카드 통과·풀이 단계·검산·슬라이더 언급·회귀, `MATH_CASES`·`MATH_SHOW` |
 
 ## 수식 표시 보정 (`utils/mathNormalize.ts`)

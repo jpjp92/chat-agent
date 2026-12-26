@@ -44,6 +44,8 @@ const ok = normalizeMathPlot({ title: '절대값', expressions: [{ expr: 'abs(x)
     params: [{ name: 'a', value: 1, min: -3, max: 3, step: 0.5 }, { name: 'h', value: 9, min: -5, max: 5 }, { name: 'x', value: 1 }, { name: 'sin', value: 1 }, { name: 'k', value: 0 }] });
 check('정리: 식 3개 중 못 읽는 1개는 이유와 함께 남김', !!ok && ok.curves.length === 3 && !!ok.curves[2].error && !ok.curves[0].error && !ok.curves[1].error, ok?.curves.map(c => c.error));
 check('정리: 매개변수 — x·함수 이름 거부, 범위 밖 값은 자름', !!ok && ok.params.map(p => p.name).join() === 'a,h,k' && ok.params[1].value === 5, ok?.params);
+const dead = normalizeMathPlot({ expressions: ['normpdf(x, 100, 15)'], params: [{ name: 'mu', value: 100, min: 80, max: 120 }, { name: 'sigma', value: 15, min: 5, max: 25 }], area: { from: 'mu + 2sigma' } });
+check('정리: 식에 안 쓰인 매개변수는 슬라이더를 만들지 않고, 구간 끝 식에는 쓴다', dead?.params.length === 0 && dead.area?.from === 130, dead);
 check('정리: 범위 없으면 −10~10', !!ok && ok.view.xMin === -10 && ok.view.xMax === 10 && ok.view.yMin === undefined);
 const trig = normalizeMathPlot({ expressions: ['sin(x)', 'cos(x)'] });
 check('정리: 삼각함수면 −2π~2π·π 눈금', !!trig && close(trig.view.xMin, -2 * Math.PI) && trig.piTicks);

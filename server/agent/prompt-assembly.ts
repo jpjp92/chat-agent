@@ -1,5 +1,5 @@
 import type { AgentStateType } from "./state";
-import { getIntentPolicy, getRendererSections } from "./prompt";
+import { getIntentLead, getIntentPolicy, getRendererSections } from "./prompt";
 import { type LangName } from "./lang";
 import { cardHasResults } from "./card-tool-output";
 import {
@@ -225,5 +225,7 @@ export const assemblePrompt = (input: AssemblePromptInput): string => {
             + ` If the newest material you found is from an earlier date, give it but say which date it is from.`;
     }
 
-    return finalInstruction;
+    // 답 형식은 맨 앞 — 뒤에 두면 base 의 "답 먼저·짧게"에 밀린다(prompt.ts INTENT_LEADS)
+    const intentLead = getIntentLead(state.intent);
+    return intentLead ? `${intentLead}\n\n${finalInstruction}` : finalInstruction;
 };
