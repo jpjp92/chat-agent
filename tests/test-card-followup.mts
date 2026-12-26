@@ -469,7 +469,7 @@ console.log('\n§G 빈 카드 턴에 무엇을 말할지 준다 — fast-pass �
     check('🔴 OpenAI 경로도 빈 카드면 fast-pass 하지 않는다',
         /resultMode === 'fast-pass' && hasResults/.test(oaiSrc), true);
     check('🔴 OpenAI 경로의 followup 요청에 빈 카드 규칙이 실린다',
-        /extraInstructions: emptyCardTurn \? buildEmptyCardRules\(\)/.test(oaiSrc), true);
+        /extraInstructions: \[emptyCardTurn \? buildEmptyCardRules\(\) : '', [^\n]*webFindings\?\.\(\)\.rules[^\n]*\.join\(/.test(oaiSrc), true);
     check('extraInstructions 가 실제로 instructions 에 합쳐진다',
         /requestState\.extraInstructions[\s\S]{0,120}options\.instructions/.test(oaiSrc), true);
 
