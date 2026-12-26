@@ -21,6 +21,8 @@ export type LocalFunctionTool = {
     cardType?: FastPassCardType;
     followupWebSearch?: boolean;
     execute: (argumentsValue: Record<string, unknown>) => Promise<string>;
+    /** 조회와 함께 미리 찾은 웹 근거 — execute 뒤에 읽는다. 종합에 규칙을 얹고, 본문의 웹 번호를 링크로 바꾼다(최신 동향) */
+    webFindings?: () => { rules: string; paperCount: number; refs: { title: string; uri: string }[] };
 };
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: 'null' }] });

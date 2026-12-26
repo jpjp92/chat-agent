@@ -4,7 +4,7 @@ import { withSearchProviderInstruction } from '../agent/search-provider';
 import { repairOpenAIText } from './text-repair';
 import { repairDrugCardUrls } from '../agent/drug-card-urls';
 import type { LocalFunctionTool } from '../agent/local-tool-registry';
-import { assertSafeFastPassOutput, cardHasResults, pinCardToProse, shiftWebCitations } from '../agent/card-tool-output';
+import { assertSafeFastPassOutput, cardHasResults, linkWebMarkers, pinCardToProse, shiftWebCitations } from '../agent/card-tool-output';
 import { buildEmptyCardRules } from '../agent/card-followup';
 import { toOpenAIFilePart } from './media';
 import { llmSpan } from '../agent/tracing';
@@ -536,7 +536,7 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
                 json = await request(buildOpenAIChatRequest(options, {
                     input,
                     functionPhase: 'followup',
-                    extraInstructions: emptyCardTurn ? buildEmptyCardRules() : undefined,
+                    extraInstructions: [emptyCardTurn ? buildEmptyCardRules() : '', options.functionTool.webFindings?.().rules ?? ''].filter(Boolean).join('\n\n') || undefined,
                     followupWebSearch: options.functionTool.followupWebSearch,
                 }), 'followup', !!options.onTextDelta);
             }
@@ -556,10 +556,16 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
         // 합성 모드라도 카드가 있는 intent 는 카드를 도구 출력으로 고정한다(모델 재작성 금지).
         // 약 카드는 모델이 쓰므로 URL 만 도구 값으로 되돌린다(긴 퍼센트 인코딩을 베끼다 깨뜨린다 → drug-card-urls.ts).
         if (pinnedCardOutput) normalized.text = repairDrugCardUrls(normalized.text, pinnedCardOutput);
+        const found = pinnedCardOutput ? options.functionTool?.webFindings?.() : undefined;
+        if (found) {
+            // 번호는 서버가 이미 논문 뒤로 매겼다 — 카드 범위 밖 번호를 지우는 pinCardToProse 보다 먼저 링크로
+            normalized.text = linkWebMarkers(normalized.text, found.paperCount, found.refs);
+            normalized.sources = found.refs.map((r, i) => ({ ...r, citationNumber: found.paperCount + i + 1, cited: true })).filter(r => normalized.text.includes(`](${r.uri})`));
+        }
         if (pinnedCardOutput && options.functionTool?.cardType) {
             const isPaper = options.functionTool.cardType === 'paper';
             normalized.text = pinCardToProse(normalized.text, pinnedCardOutput, options.functionTool.cardType, isPaper ? normalized.sources.map(s => s.uri) : []);
-            if (isPaper && normalized.sources.length) {
+            if (isPaper && !found && normalized.sources.length) {
                 let papers = 0;
                 try { papers = JSON.parse(pinnedCardOutput.match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1] ?? '{}')?.papers?.length ?? 0; } catch { /* 카드를 못 읽으면 1부터 */ }
                 Object.assign(normalized, shiftWebCitations(normalized.text, normalized.sources, papers));

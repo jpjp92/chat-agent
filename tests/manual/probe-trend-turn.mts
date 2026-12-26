@@ -27,22 +27,22 @@ const { getSystemInstruction } = await import('../../server/agent/prompt.js');
 const { compileAgentGraph } = await import('../../server/agent/graph.js');
 const { createStreamDispatch } = await import('../../server/agent/stream-dispatch.js');
 const { HumanMessage } = await import('@langchain/core/messages');
-// GPT 원 응답 — 번호가 틀렸을 때 모델이 쓴 것인지 우리가 바꾼 것인지 가른다(종합 단계의 글·인용 표시만)
-let raw: any = null; const realFetch = globalThis.fetch;
+// GPT 원 응답 — 번호가 틀렸을 때 모델이 쓴 것인지 우리가 바꾼 것인지 가른다(글이 있는 응답만: 웹 확인 → 종합 순)
+let raw: any[] = []; const realFetch = globalThis.fetch;
 globalThis.fetch = async (...a: Parameters<typeof fetch>) => {
     const res = await realFetch(...a);
     if (!String((a[0] as any)?.url ?? a[0]).includes('api.openai.com')) return res;
     void res.clone().text().then(t => {
         const done = t.startsWith('{') ? JSON.parse(t) : t.split('\n').filter(l => /^data: .*"type":"response\.(completed|incomplete)"/.test(l)).map(l => JSON.parse(l.slice(6)).response).at(-1);
         const parts = (done?.output ?? []).filter((o: any) => o.type === 'message').flatMap((o: any) => o.content ?? []);
-        if (parts.length) raw = { text: parts.map((x: any) => x.text), annotations: parts.flatMap((x: any) => x.annotations ?? []), searched: done.output.filter((o: any) => o.type === 'web_search_call').map((o: any) => ({ q: o.action?.query ?? o.action?.queries, sources: o.action?.sources?.map((s: any) => s.url) })), usage: done.usage };
+        if (parts.length) raw.push({ text: parts.map((x: any) => x.text), annotations: parts.flatMap((x: any) => x.annotations ?? []), searched: done.output.filter((o: any) => o.type === 'web_search_call').map((o: any) => ({ q: o.action?.query ?? o.action?.queries, sources: o.action?.sources?.map((s: any) => s.url) })), usage: done.usage });
     }).catch(() => { /* 기록만 — 실패해도 답은 그대로 */ });
     return res;
 };
 const say = console.log; console.log = (...a) => { if (String(a[0]).startsWith('[trend-web]')) say('   ', ...a); };
 const thisYear = new Date().getFullYear();
 for (const c of CASES) {
-    const t0 = Date.now(); let ttft = 0, err = ''; raw = null;
+    const t0 = Date.now(); let ttft = 0, err = ''; raw = [];
     const mark = (d: any) => { if (!ttft && (d?.text || d?.replaceText)) ttft = Date.now() - t0; };
     const d = createStreamDispatch(mark, { timeZone: 'Asia/Seoul', lang: 'ko' });
     try {

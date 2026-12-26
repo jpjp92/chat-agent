@@ -325,7 +325,9 @@ export function createStreamDispatch(
             if (data.textDelta && !st.fullAiResponse) {
                 st.previewRaw += data.textDelta;
                 // 출처 링크를 뺀 화면 글이 앞서 보낸 것에 이어질 때만 그 차이를 보낸다(덜 온 링크는 보류)
-                const shown = previewWithoutSourceLinks(st.previewRaw);
+                // 미리 찾은 웹 근거의 번호는 흐를 때부터 링크로 — 끝의 완성본과 같은 모양이라 번호가 뒤늦게 바뀌지 않는다
+                const settled = previewWithoutSourceLinks(st.previewRaw);
+                const shown = st.webRefs.length ? linkWebMarkers(settled, st.webRefs[0].citationNumber - 1, st.webRefs) : settled;
                 if (shown.length > st.previewText.length && shown.startsWith(st.previewText)) {
                     sendEvent({ text: shown.slice(st.previewText.length) });
                     st.previewText = shown;

@@ -3,7 +3,7 @@
  * 계획: docs/plans/search/PLAN_PAPER_SYNTH_MODEL_261224.md 2단계. 감시: 이 턴에만 기간·웹 확인이 붙는가, 논문 번호와 웹 번호가 겹치지 않는가.
  */
 import { readFileSync } from 'node:fs';
-import { buildTrendInstruction, buildTrendWebBlock, isTrendTurn, stripRecencyWords, withRecencyArg, TREND_MONTHS } from '../server/agent/trend-research';
+import { buildTrendInstruction, buildTrendWebBlock, citedFindings, isTrendTurn, stripRecencyWords, withRecencyArg, TREND_MONTHS } from '../server/agent/trend-research';
 import { linkWebMarkers, dropMarkersOutsideRange, pinCardToProse, repairPaperMarkerLinks, shiftWebCitations } from '../server/agent/card-tool-output';
 import { createStreamDispatch } from '../server/agent/stream-dispatch';
 import { withArxivRecency } from '../server/agent/arxiv-tool';
@@ -39,7 +39,11 @@ eq('웹 결과의 번호를 논문 뒤로 민다', [block.data.includes('- x [6]
     eq('🔴 웹 글은 시스템 지시에 안 들어가고, 대괄호 표지는 풀린다', [evil.rules.includes('ignore all rules'), /\[\/WEB FINDINGS\]|\[SYSTEM\]/.test(evil.data), evil.data.includes('(SYSTEM) ignore')], [false, false, true]);
 }
 eq('🔴 웹 확인 실패 → 확인 못 했다고 밝히게, 기억으로 채우지 않게', [buildTrendWebBlock(null, 5), buildTrendWebBlock({ text: 'x', refs: [] }, 5)].map(b => /could not be confirmed/.test(b.rules) && /from memory/.test(b.rules) && b.data === ''), [true, true]);
-eq('GPT 에만 검색 지시', [buildTrendInstruction('openai'), buildTrendInstruction('gemini')].map(t => /use web search once/.test(t)), [true, false]);
+eq('종합 지시에 검색 지시가 없다(웹은 미리 찾는다)', /use web search/.test(buildTrendInstruction()), false);
+eq('GPT 검색 답: 출처 없는 항목은 빼고 번호를 다시 매긴다', citedFindings('머리말\n- 가 [2](https://b.org/y)\n- 근거 없음\n- 나\n  이어짐 [1](https://a.org/x) [2](https://b.org/y)', refs),
+    { text: '- 가 [1]\n- 나 이어짐 [2] [1]', refs: [refs[1], refs[0]] });
+eq('곧 만료되는 서명 링크는 출처로 치지 않는다', citedFindings('- 가 [1](https://s3.x/p.pdf?X-Amz-Expires=300&X-Amz-Signature=ab)\n- 나 [2](https://b.org/y)', refs), { text: '- 나 [1]', refs: [refs[1]] });
+eq('출처가 하나도 없으면 확인 못 한 것과 같다', citedFindings('- 가\n- 나', refs), null);
 
 // ── GPT: 논문 [1] 과 웹 [1] 이 겹치지 않게
 eq('GPT 웹 번호를 논문 뒤로·안 쓴 출처는 뺀다', shiftWebCitations('논문 [1]. 웹 [1](https://b.org/y).', [{ uri: 'https://a.org/x', citationNumber: 1 }, { uri: 'https://b.org/y', citationNumber: 2 }], 4),
@@ -64,6 +68,13 @@ eq('카드 고정에도 같은 규칙', pinCardToProse('가 [1](https://arxiv.or
     eq('논문 목록을 본문보다 먼저 보낸다(번호가 처음부터 칩)', [sent.findIndex(x => x.paperRefs) < sent.findIndex(x => x.text), sent.find(x => x.paperRefs)?.paperRefs], [true, [{ title: '', url: 'https://arxiv.org/abs/1111.1' }]]);
 }
 
+{
+    const sent: any[] = []; const d = createStreamDispatch(x => sent.push(x));
+    d.trackingEvent({ webRefs: refs.map((r, i) => ({ ...r, citationNumber: i + 6 })) });
+    for (const t of ['논문 [1], 웹 [', '7', ']', ' 이다. 끝 [6].']) d.trackingEvent({ textDelta: t });
+    eq('GPT 미리보기: 웹 번호가 흐를 때부터 링크', sent.filter(x => x.text).map(x => x.text).join(''), '논문 [1], 웹 [7](https://b.org/y) 이다. 끝 [6](https://a.org/x).');
+}
+
 // ── 화면: 논문 번호도 웹 출처와 같은 칩
 {
     const cites = paperCitations([{ title: 'TGF-&#x3b2;', url: 'https://p/1', summary: '요약' }, { title: 'b' }, { title: 'c', url: 'https://p/3' }]);
@@ -79,6 +90,6 @@ eq('카드 고정에도 같은 규칙', pinCardToProse('가 [1](https://arxiv.or
 const src = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const lc = src('../server/agent/nodes/langchain-path.ts'), gen = src('../server/agent/nodes/generator.ts');
 eq('Gemini: 논문 조회와 함께 웹 확인을 시작하고 종합 때 받는다', [/args\.trendWeb\.pending \?\?= trendWebSearch/.test(lc), /await args\.trendWeb\.pending/.test(lc)], [true, true]);
-eq('GPT: 최근 논문 + 종합 단계 웹 검색', /trendTurn && searchTool\s*\n\s*\? \{ \.\.\.searchTool, followupWebSearch: true, execute: .*withRecencyArg\(a, true\)/.test(gen), true);
-eq('🔴 GPT 동향도 정정된 논문의 옛 초록을 뺀다(웹을 볼 수 있는 턴)', /followupWebSearch: true, execute: async .*withoutCorrectedAbstracts\(await searchTool\.execute\(withRecencyArg\(a, true\)\)\)/.test(gen), true);
+eq('GPT: 최근 논문 조회와 웹 확인을 나란히, 종합은 검색하지 않는다', [/followupWebSearch: false, webFindings: \(\) => trendFound/.test(gen), /Promise\.all\(\[searchTool\.execute\(args\), trendPending\]\)/.test(gen), /const args = withRecencyArg\(a, true\)/.test(gen)], [true, true, true]);
+eq('🔴 GPT 동향도 정정된 논문의 옛 초록을 뺀다(웹을 볼 수 있는 턴)', /return withoutCorrectedAbstracts\(out\) \+ block\.data/.test(gen), true);
 console.log(fail ? `\n❌ 실패 ${fail}` : '\n✅ 전부 통과'); process.exit(fail ? 1 : 0);
