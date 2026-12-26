@@ -25,6 +25,9 @@ const CASES = [
     // 일반 웹 답 — "최신" 이 든 동향·소식·제품 질문(recency-hint.ts)
     { id: 'orgweb', q: '오가노이드 최신동향 조사해서 정리해줘' }, { id: 'chip', q: '반도체 최신동향 정리해줘' }, { id: 'airule', q: '최신 AI 규제 소식 알려줘' },
     { id: 'iphone', q: '최신 아이폰 모델 알려줘' }, { id: 'fold', q: '갤럭시 Z 폴드 최신 모델 가격 알려줘' }, { id: 'macbook', q: '최신 맥북 프로 칩 성능 비교해줘' },
+    // 날짜·숫자가 든 웹 답(PLAN_WEB_EVIDENCE §3) — 정답은 부르기 전에 1차 출처에서 적어 둔다
+    { id: 'jp', q: '일본에서 승인된 iPSC 치료제와 승인 날짜 알려줘' }, { id: 'rmat', q: 'XS411 RMAT 지정은 언제 받았어?' }, { id: 'wage', q: '2027년 최저임금 얼마야? 언제 결정됐어?' },
+    { id: 'rate', q: '한국은행 기준금리 최근에 언제 얼마로 바뀌었어?' }, { id: 'fda', q: '올해 FDA 가 승인한 알츠하이머 치료제 알려줘' }, { id: 'news', q: '오늘 주요 뉴스 3개 출처와 함께 알려줘' },
 ].filter(c => (process.env.CASES ?? 'ipsc,trial,glp1,arxiv,classic').split(',').includes(c.id));
 const { getSystemInstruction } = await import('../../server/agent/prompt.js');
 const { compileAgentGraph } = await import('../../server/agent/graph.js');
