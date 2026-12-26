@@ -134,6 +134,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
   `needsSearch` 와 카드 후속 플래그를 함께 본다 — 의도는 맞고 근거만 조용히 바뀌는 결함이 있다(§6.22).
   `TIER1=1` 없이 돌리면 429 → 규칙 폴백으로 전부 `general` 이 돼 측정이 무의미해진다
 - `npx tsx tests/manual/probe-arxiv-latency.mts <결과 json 경로>`: arXiv 조회 32번의 응답 시간·성공률·캐시 적중(유료 호출 0, 간격 3.1초, 3~5분)
+- `npx tsx tests/manual/probe-openalex.mts <결과 json 경로>`: OpenAlex 로 arXiv 논문 찾기 — 시간·제목 일치·지어낸 제목·처음 올린 때(LLM 호출 0, 검색 36번, `ONLY_NEW=1` 이면 10번)
 - `npx tsx tests/manual/audit-paper-cards.mts <표본 저장 경로> [일수=60]`: 저장된 논문 카드의 질문·검색어·제목을 표본 파일로(PAPER-04, 유료 호출 0·읽기만). 관련성 판정은 제목을 읽고 한다. 표본은 저장소 밖이나 `tests/manual/data/` 에만
 - `npx tsx --env-file=.env tests/manual/probe-paper-relevance.mts [--arxiv] [--subject] [질의부분일치]`: 카드에 **주제와
   무관한 논문**이 섞이는 비율을 잰다. 두 지표의 분리력을 비교한다 — 평면 용어 커버리지(실측상 **못 쓴다**:
