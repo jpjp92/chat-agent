@@ -8,6 +8,13 @@ import { PINNED_CARD_INTENT_SET } from './card-tool-output';
 
 export const TREND_MONTHS = 24;
 
+/** 최신으로 칠 첫 날(`YYYY-MM-DD`) — "최근 24개월" 이라고만 하면 모델이 기간을 잘못 세어 더 오래된 연구를 가져왔다(12-26 실측). */
+export const trendSince = (today: string): string => {
+    const [y, m, d] = today.split('-').map(Number);
+    const lastDay = new Date(Date.UTC(y, m - TREND_MONTHS, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m - 1 - TREND_MONTHS, Math.min(d, lastDay))).toISOString().slice(0, 10);
+};
+
 export const isTrendTurn = (state: { intent?: string; researchGoal?: string }): boolean =>
     state.researchGoal === 'trend' && PINNED_CARD_INTENT_SET.has(state.intent ?? '');
 

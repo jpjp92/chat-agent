@@ -3,7 +3,7 @@
  * 계획: docs/plans/search/PLAN_PAPER_SYNTH_MODEL_261224.md 2단계. 감시: 이 턴에만 기간·웹 확인이 붙는가, 논문 번호와 웹 번호가 겹치지 않는가.
  */
 import { readFileSync } from 'node:fs';
-import { buildTrendInstruction, buildTrendWebBlock, citedFindings, isTrendTurn, stripRecencyWords, withRecencyArg, TREND_MONTHS } from '../server/agent/trend-research';
+import { buildTrendInstruction, buildTrendWebBlock, citedFindings, isTrendTurn, stripRecencyWords, trendSince, withRecencyArg, TREND_MONTHS } from '../server/agent/trend-research';
 import { linkWebMarkers, dropMarkersOutsideRange, pinCardToProse, repairPaperMarkerLinks, shiftWebCitations } from '../server/agent/card-tool-output';
 import { createStreamDispatch } from '../server/agent/stream-dispatch';
 import { withArxivRecency } from '../server/agent/arxiv-tool';
@@ -27,6 +27,8 @@ for (const [q, want] of [['obesity pharmacotherapy recent advances clinical tria
     ['latest trends in gut microbiome', 'gut microbiome'], ['CRISPR base editing', 'CRISPR base editing'], ['advanced glycation end products', 'advanced glycation end products'], ['latest trends', 'latest trends']])
     eq(`검색어 "${q}"`, stripRecencyWords(q), want);
 eq('arXiv 기간 조건', withArxivRecency('all:a AND all:b', 24, new Date('2026-12-24T00:00:00Z')), '(all:a AND all:b) AND submittedDate:[202412240000 TO 202612242359]');
+
+eq('웹 확인의 시작 날짜 = 24개월 전(윤일은 그 달 마지막 날로)', ['2026-12-26', '2026-01-31', '2028-02-29'].map(trendSince), ['2024-12-26', '2024-01-31', '2026-02-28']);
 
 // ── 번호: 논문 5편 뒤 웹은 6부터
 const refs = [{ title: 'a', uri: 'https://a.org/x' }, { title: 'b', uri: 'https://b.org/y' }];
