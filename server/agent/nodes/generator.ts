@@ -274,7 +274,7 @@ export const createGeneratorNode = (
             });
             const effectiveMaxTokens = useWebSearch && resolvedMaxTokens < 8192 ? 8192 : resolvedMaxTokens;
             // Gemini 경로와 같은 기준 시점 한 줄 — 모델 입력 복제본에만 붙고 state·기록은 그대로다
-            const openaiRecencyHint = useWebSearch && isLatestProductRequest(latestUserText) ? buildRecencyHint(now, tz, langName) : null;
+            const openaiRecencyHint = useWebSearch && isLatestProductRequest(latestUserText) ? buildRecencyHint(now, tz, langName, (state.researchGoal ?? 'none') !== 'none') : null;
             const openaiMessages = openaiRecencyHint
                 ? appendHintToMessages(state.messages, openaiRecencyHint, content => new HumanMessage({ content }))
                 : state.messages;
@@ -410,7 +410,7 @@ export const createGeneratorNode = (
                         useGoogleSearch ? 'google' : 'none',
                     );
                     // 최신 제품 질문의 검색 턴 — 기준 연·월을 사용자 메시지 쪽에 둬야 검색어가 기억 속 버전으로 새지 않는다(recency-hint.ts)
-                    const recencyHint = useGoogleSearch && isLatestProductRequest(latestUserText) ? buildRecencyHint(now, tz, langName) : null;
+                    const recencyHint = useGoogleSearch && isLatestProductRequest(latestUserText) ? buildRecencyHint(now, tz, langName, (state.researchGoal ?? 'none') !== 'none') : null;
                     const modelContents = recencyHint ? appendHintToSdkContents(sdkContents, recencyHint) : sdkContents;
                     if (recencyHint) console.log('[LangGraph] recency hint → latest user message');
 
