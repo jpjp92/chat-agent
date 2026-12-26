@@ -98,6 +98,10 @@ ok(`라벨 겹침·잘림 — ${total}개 장면`, bad === 0, `${bad}개`);
     ok(`미끄러짐 장면 ${n}개 — 배율 고정·½at²·잘림·겹침·라벨 고정·끝 자리`, bad === 0, [...why].slice(0, 6).join(', '));
     const ratio = (mu: number, narrow: boolean) => { const v = inclineScene({ angleDeg: 20, massKg: 5, mu }, { tab: 'forces', narrow }).viewBox; return v.w / v.h; };
     ok('정지 ↔ 미끄러짐에서 그림 비율이 같다(슬라이더가 밀리지 않게)', [false, true].every(n => near(ratio(0.1, n), ratio(0.9, n), 1e-9)));
+    // 같은 중력인데 정지로 넘어갈 때 화살표가 1.6배 길어져 힘이 커진 것처럼 보였다(12-27 아이폰)
+    const mgLen = (deg: number, mu: number, narrow: boolean) => { const v = inclineScene({ angleDeg: deg, massKg: 2, mu }, { tab: 'forces', narrow }), g = v.arrows.find(x => x.id === 'weight')!; return Math.hypot(g.to.x - g.from.x, g.to.y - g.from.y) / v.viewBox.w; };
+    const jumps = [10, 20, 30, 40].flatMap(deg => [false, true].map(n => { const c = Math.tan((deg * Math.PI) / 180); return mgLen(deg, c + 0.01, n) / mgLen(deg, c - 0.01, n); }));
+    ok('정지 ↔ 미끄러짐에서 중력 화살표의 화면 길이가 같다(2% 안)', jumps.every(j => Math.abs(j - 1) < 0.02), jumps.map(j => j.toFixed(3)).join(' '));
     const still = { angleDeg: 10, massKg: 5, mu: 0.5 };
     ok('정지 판정이면 시각이 달라도 그대로', JSON.stringify(inclineScene(still, { tab: 'forces', narrow: false, frac: 0 })) === JSON.stringify(inclineScene(still, { tab: 'forces', narrow: false, frac: 1 })));
 }
