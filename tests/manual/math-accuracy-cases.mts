@@ -47,4 +47,16 @@ export const ACCURACY_CASES: { id: string; q: string; answer: string }[] = [
     { id: 'ACC-PRF3', q: '학생 40명 중 수학을 좋아하는 학생이 25명, 영어를 좋아하는 학생이 22명, 둘 다 좋아하지 않는 학생이 5명이야. 수학만 좋아하는 학생은 몇 명이야?', answer: `${range(0, 22).filter(b => 25 + 22 - b + 5 === 40).map(b => 25 - b)}명(둘 다 12)` },
 ];
 
-if (process.argv[1]?.endsWith('math-accuracy-cases.mts')) for (const c of ACCURACY_CASES) console.log(`${c.id} | ${c.q} | ${c.answer}`);
+/** 분수를 정확히 더한다 — 소수로는 분모가 맞는지 볼 수 없다 */
+const addFrac = (v: [number, number][]) => { const [n, d] = v.reduce(([a, b], [c, e]) => { const p = a * e + c * b, q = b * e, g = gcd(p, q); return [p / g, q / g]; }, [0, 1]); return `${n}/${d}=${f(n / d)}`; };
+const days = (1 - 3 / 14) / (1 / 14 + 1 / 21), minutes = Math.round(days * 1440);
+
+/** 분수 정리·단위 환산(§9 다음 제안) — 지시문이나 추론을 고칠 때 보지 않은 새 문항. ACC-SEQ3·ORD-6 과 함께 쓴다 */
+export const FRACTION_CASES: { id: string; q: string; answer: string }[] = [
+    { id: 'FRC-1', q: 'k가 1부터 12까지일 때 1/(k(k+3)) 의 합을 기약분수로 구해줘', answer: addFrac(range(1, 12).map(k => [1, k * (k + 3)])) },
+    { id: 'FRC-2', q: '첫째항이 5이고 공비가 3/4인 등비수열의 첫째항부터 제6항까지의 합을 구해줘', answer: addFrac(range(0, 5).map(i => [5 * 3 ** i, 4 ** i])) },
+    { id: 'FRC-3', q: '5/6 − 3/14 + 7/15 − 2/21 을 기약분수로 계산해줘', answer: addFrac([[5, 6], [-3, 14], [7, 15], [-2, 21]]) },
+    { id: 'FRC-4', q: '어떤 일을 A는 14일, B는 21일 만에 끝낸다. A가 혼자 3일 일한 뒤 둘이 쉬지 않고 함께 하면 며칠 몇 시간 몇 분이 더 걸려? 하루는 24시간으로 계산해', answer: `${f(days)}일 = ${Math.floor(minutes / 1440)}일 ${Math.floor(minutes % 1440 / 60)}시간 ${minutes % 60}분` },
+];
+
+if (process.argv[1]?.endsWith('math-accuracy-cases.mts')) for (const c of [...ACCURACY_CASES, ...FRACTION_CASES]) console.log(`${c.id} | ${c.q} | ${c.answer}`);
