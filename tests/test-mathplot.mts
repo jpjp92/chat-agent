@@ -9,6 +9,7 @@ import { BLOCK_TYPES, FIXED_CARD_RE } from '../lib/chat-blocks';
 import { EXPR_LIMITS, MathExprError, evaluate, parseExpr } from '../lib/mathplot/expr';
 import { normalizeMathPlot, stripLhs } from '../lib/mathplot/params';
 import { areaSegments, areaValue, boundSlider, fmtBound, fmtPercent, fmtProb, fmtValue, integrate, normalYRange, probLabel, withAxis } from '../lib/mathplot/area';
+import { findExtrema, findRoots, fmtCoord, fmtPoint, horizontalAsymptotes, keyPoints, pointCount, verticalAsymptotes } from '../lib/mathplot/points';
 import { autoYRange, niceTicks, piLabel, piTicks, sampleCurve } from '../lib/mathplot/sample';
 
 let pass = 0, fail = 0;
@@ -139,6 +140,61 @@ check('검색 게이트: math 는 렌더러 의도(검색 끔)', /'data_viz', 'm
     check('끝 슬라이더: 1·2·5 간격, π/12 간격, 어중간한 화면 끝은 안쪽 눈금으로', sl.min === 40 && sl.max === 160 && sl.step === 2 && close(sp.step, PI / 12) && close(sp.min, -2 * PI) && so.min === -1.35 && so.max === 3.1, [sl, sp, so]);
     check('표기: π 분수·∞·값·확률', [fmtBound(2 * PI / 3, true), fmtBound(-PI, true), fmtBound(0, true), fmtBound(-inf, false), fmtValue(-2 / 3), fmtProb(0.0227501), fmtPercent(0.0227501), fmtProb(1e-9), fmtProb(1)].join(' ') === '2π/3 −π 0 −∞ −0.6667 0.0228 2.28% < 0.0001 1.0000');
     check('표기: 확률 이름', [probLabel(130, inf), probLabel(-inf, 70), probLabel(1, -1)].join(' | ') === 'P(X ≥ 130) | P(X ≤ 70) | P(−1 ≤ X ≤ 1)');
+}
+
+// 특징점(§10) — 꼭짓점·극값·절편·교점·점근선. 없는 점을 찍지 않는 것이 빠뜨리지 않는 것보다 먼저다
+{
+    const PI = Math.PI, F = (e: string, p: Record<string, number> = {}) => { const n = parseExpr(e, ['x', ...Object.keys(p)]); return (x: number) => evaluate(n, { ...p, x }); };
+    const range = (f: (x: number) => number, a: number, b: number) => { const [lo, hi] = autoYRange(Array.from({ length: 241 }, (_, i) => f(a + ((b - a) * i) / 240))); return hi - lo; };
+    const near = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= 1e-6);
+    const every = (a: number, b: number, s: number, o = 0) => { const r: number[] = []; for (let i = Math.ceil((a - o) / s); i * s + o <= b; i++) r.push(i * s + o); return r; };
+    const R2 = Math.SQRT2, R3 = Math.sqrt(3);
+    for (const [e, a, b, roots, ext, p] of [
+        ['x^2', -10, 10, [0], [0]], ['x^2-2', -5, 5, [-R2, R2], [0]], ['a*(x-h)^2+k', -6, 6, [1, 3], [2], { a: 1, h: 2, k: -1 }], ['a*x^2+b*x+c', -10, 10, [], [-0.5], { a: 1, b: 1, c: 1 }],
+        ['(x-1)^2', -3, 5, [1], [1]], ['(x-1/3)^2', -1, 1, [1 / 3], [1 / 3]], ['abs(x)', -5, 5, [0], [0]], ['abs(x-2)-3', -6, 8, [-1, 5], [2]], ['-abs(x)', -5, 5, [0], [0]], ['(x-pi)^2', -1, 7, [PI], [PI]],
+        ['x^3-3x', -3, 3, [-R3, 0, R3], [-1, 1]], ['x^3', -3, 3, [0], []], ['x^4-2x^2', -2, 2, [-R2, 0, R2], [-1, 0, 1]], ['x^10', -2, 2, [0], [0]], ['x^4+1', -3, 3, [], [0]], ['(x-1)(x-1.01)', -10, 10, [1, 1.01], [1.005]],
+        ['sin(x)', -6.5, 6.5, every(-6.5, 6.5, PI), every(-6.5, 6.5, PI, PI / 2)], ['cos(x)', -6.3, 6.3, every(-6.3, 6.3, PI, PI / 2), every(-6.3, 6.3, PI)], ['tan(x)', -6.3, 6.3, every(-6.3, 6.3, PI), []],
+        ['sin(x)', -2 * PI, 2 * PI, every(-2 * PI, 2 * PI + 1e-9, PI), every(-6.5, 6.5, PI, PI / 2)], ['x^2-4', -2, 2, [-2, 2], [0]],
+        ['sin(x)+1', -6.5, 6.5, [-PI / 2, 3 * PI / 2], every(-6.5, 6.5, PI, PI / 2)], ['1/sin(x)', -6, 6, [], every(-6, 6, PI, PI / 2)],
+        ['1/x', -5, 5, [], []], ['1/x^2', -5, 5, [], []], ['1/(x-1)+2', -5, 7, [0.5], []], ['(x^2-1)/(x-1)', -3, 3, [-1], []], ['x+1/x', -5, 5, [], [-1, 1]],
+        ['floor(x)', -3, 3, [], []], ['max(x,0)', -5, 5, [], []], ['sqrt(x)', -2, 6, [0], []], ['sqrt(4-x^2)', -3, 3, [-2, 2], [0]], ['sqrt(x^2-2)', -4, 4, [-R2, R2], []],
+        ['ln(x)', -1, 6, [1], []], ['x*ln(x)', -1, 4, [1], [1 / Math.E]], ['exp(x)', -5, 3, [], []], ['exp(-x^2)', -4, 4, [], [0]], ['normpdf(x,100,15)', 40, 160, [], [100]],
+        ['3', -5, 5, [], []], ['0*x', -5, 5, [], []], ['1000x^2-1', -1, 1, [-Math.sqrt(0.001), Math.sqrt(0.001)], [0]], ['0.001x^2', -5, 5, [0], [0]],
+        ['sin(1/x)', 0.05, 1, every(1, 20, PI).filter((v) => v > 0).map((v) => 1 / v).reverse(), every(1, 20, PI, PI / 2).map((v) => 1 / v).reverse()],
+    ] as [string, number, number, number[], number[], Record<string, number>?][]) {
+        const f = F(e, p), s = range(f, a, b), pi = /sin|cos|tan/.test(e), r = findRoots(f, a, b, s, pi), x = findExtrema(f, a, b, s, pi).map((q) => q.x);
+        check(`특징점 ${e} [${a}, ${b}]`, near(r, roots) && near(x, ext), { r: r.slice(0, 8), roots, x: x.slice(0, 8), ext });
+    }
+    for (const [e, g, a, b, want] of [
+        ['x^2', 'abs(x)', -2, 2, [-1, 0, 1]], ['sin(x)', 'cos(x)', -6.5, 6.5, every(-6.5, 6.5, PI, PI / 4)], ['x^2', '2x-1', -3, 4, [1]], ['exp(x)', 'x+1', -3, 3, [0]], ['x^2', 'x*x', -3, 3, []],
+        ['1/x', 'x', -4, 4, [-1, 1]], ['tan(x)', 'x', -4, 4, [0]], ['ln(x)', 'x-1', -1, 5, [1]], ['abs(x)', 'x', -3, 3, []], ['x^2', 'x^2+1', -3, 3, []],
+    ] as [string, string, number, number, number[]][]) { const f = F(e), h = F(g), r = findRoots((x) => f(x) - h(x), a, b, Math.max(range(f, a, b), range(h, a, b)), /sin|tan/.test(e)); check(`교점 ${e} · ${g}`, near(r, want), r); }
+    for (const [e, a, b, vert, hor] of [
+        ['1/(x-1)+2', -5, 7, [1], [2]], ['1/x', -5, 5, [0], [0]], ['1/x^2', -5, 5, [0], [0]], ['tan(x)', -6.3, 6.3, every(-6.3, 6.3, PI, PI / 2), []], ['ln(x)', -1, 6, [0], []], ['1/(x^2-2)', -4, 4, [-R2, R2], [0]],
+        ['exp(x)', -5, 3, [], [0]], ['atan(x)', -9, 9, [], [-PI / 2, PI / 2]], ['(2x^2+1)/(x^2-3)', -6, 6, [-R3, R3], [2]], ['sin(x)', -6, 6, [], []], ['x^2', -5, 5, [], []], ['sqrt(x)', -2, 6, [], []],
+        ['floor(x)', -3, 3, [], []], ['x*ln(x)', -1, 4, [], []], ['(x^2-1)/(x-1)', -3, 3, [], []], ['max(x,0)', -5, 5, [], []], ['3', -5, 5, [], []], ['x^3', -3, 3, [], []], ['sqrt(x^2+1)-x', -4, 4, [], [0]],
+    ] as [string, number, number, number[], number[]][]) { const f = F(e), v = verticalAsymptotes(f, a, b, /tan/.test(e)), h = horizontalAsymptotes(f, a, b); check(`점근선 ${e}`, near(v, vert) && near(h, hor), { v, h }); }
+
+    const KP = (list: string[], scope: Record<string, number>, view = { xMin: -6, xMax: 6, yMin: -6, yMax: 6 }, hidden: number[] = []) =>
+        keyPoints(list.map((e, i) => ({ node: parseExpr(e, ['x', ...Object.keys(scope)]), hidden: hidden.includes(i) })), scope, view, false);
+    // 슬라이더 조합 — 이차함수·절댓값은 답을 아니까 전부 대조
+    let bad = 0, n = 0;
+    for (const abs of [false, true]) for (const a of [-3, -0.5, 0, 0.5, 1, 2.5]) for (const h of [-5, -1, 0, 2, 5]) for (const k of [-5, -1, 0, 3]) {
+        n++;
+        const r = KP([abs ? 'a*abs(x-h)+k' : 'a*(x-h)^2+k'], { a, h, k }), q = a ? -k / a : -1, d = abs ? q : Math.sqrt(q);
+        const want = !a ? [] : q === 0 ? [h] : q > 0 ? [h - d, h + d].filter((x) => x >= -6 && x <= 6) : [];
+        const okV = a ? r.extrema.length === 1 && r.extrema[0].kind === 'vertex' && near([r.extrema[0].x, r.extrema[0].y], [h, k]) : r.extrema.length === 0;
+        if (!okV || !near(r.xInt.map((x) => x.x), want) || r.vAsym.length || r.hAsym.length) bad++;
+    }
+    check(`매개변수 조합 ${n}개 — 꼭짓점·x절편이 공식과 같다`, bad === 0, bad);
+    check('이름: 이차·절댓값만 꼭짓점', KP(['x^2'], {}).extrema[0].kind === 'vertex' && KP(['cos(x)'], {}).extrema.every((e) => e.kind !== 'vertex') && KP(['x^3-3x'], {}).extrema.map((e) => e.kind).join() === 'max,min' && KP(['exp(-x^2)'], {}).extrema[0].kind === 'max');
+    const two = KP(['x^2', 'abs(x)', 'x^2'], {});
+    check('교점: 세 곡선이 겹쳐도 한 번씩, 숨긴 곡선은 뺀다', two.cross.map((p) => p.x).join() === '-1,0,1' && KP(['x^2', 'abs(x)'], {}, undefined, [1]).cross.length === 0 && pointCount(KP(['x^2'], {}, undefined, [0])) === 0, two.cross);
+    check('정규분포는 y = 0 점근선을 적지 않는다', KP(['normpdf(x)'], {}).hAsym.length === 0);
+    check('한 종류 12개까지', KP(['sin(20x)'], {}).xInt.length === 12);
+    check('표기: ≈·π·음수', [fmtCoord(R2), fmtCoord(-3), fmtCoord(-PI / 2, true), fmtCoord(0.5), fmtCoord(1e-15), fmtPoint({ x: 2, y: -1 }), fmtPoint({ x: PI / 4, y: R2 / 2 }, true)].join(' ') === '≈1.414 −3 −π/2 0.5 0 (2, −1) ≈(π/4, 0.7071)');
+    const t0 = performance.now(); for (let i = 0; i < 20; i++) KP(['x^2-2', 'abs(x)-1', 'x^3/4'], {}); const ms = (performance.now() - t0) / 20;
+    check('곡선 3개 한 번에 60ms 안', ms < 60, ms); console.log(`   (곡선 3개 ${ms.toFixed(1)} ms)`);
 }
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);

@@ -37,7 +37,7 @@
 | viz | [SIM_IMPROVEMENT_261220](viz/PLAN_SIM_IMPROVEMENT_261220.md) | 기존 시뮬레이터 개선 A1~A8 · B1 경사면·B2 충돌 재생 — TC SIM |
 | viz | [PHYSICS_SIM_261205](viz/PLAN_PHYSICS_SIM_261205.md) | 포물선·경사면·충돌 재생 — 확인 끝 |
 | viz | [BIOSIM_POPGEN_261213](viz/PLAN_BIOSIM_POPGEN_261213.md) | 하디-바인베르크·자연선택 — TC HW·SEL |
-| viz | [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·확인 끝(§9) · Phase 2 설계(§10), 다음 2a 구현 |
+| viz | [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·확인 끝(§9) · 2a 특징점·점근선 구현(§10-10), 다음 지시문·실측 |
 | viz | [CRYSTAL_VIZ_261211](viz/PLAN_CRYSTAL_VIZ_261211.md) | 결정 구조 1단계 — 폰 화면 확인 |
 | viz | [POLYMER_REPEAT_UNIT_261212](viz/PLAN_POLYMER_REPEAT_UNIT_261212.md) | 고분자 반복 단위 — 화면 확인 |
 | viz | [CARD_PREVIEW_SHOTS_261211](viz/PLAN_CARD_PREVIEW_SHOTS_261211.md) | 카드 미리보기·촬영 1단계 |
@@ -168,7 +168,7 @@
 | [SIM_IMPROVEMENT_261220](viz/PLAN_SIM_IMPROVEMENT_261220.md) | 🔵 지금 | 기존 시뮬레이터 개선 A1~A8 · B1 경사면·B2 충돌 재생 — TC SIM |
 | [PHYSICS_SIM_261205](viz/PLAN_PHYSICS_SIM_261205.md) | 🔵 지금 | 포물선·경사면·충돌 재생 — 확인 끝 |
 | [BIOSIM_POPGEN_261213](viz/PLAN_BIOSIM_POPGEN_261213.md) | 🔵 지금 | 하디-바인베르크·자연선택 — TC HW·SEL |
-| [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 🔵 지금 | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·확인 끝(§9) · Phase 2 설계(§10), 다음 2a 구현 |
+| [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 🔵 지금 | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·확인 끝(§9) · 2a 특징점·점근선 구현(§10-10), 다음 지시문·실측 |
 | [CRYSTAL_VIZ_261211](viz/PLAN_CRYSTAL_VIZ_261211.md) | 🔵 지금 | 결정 구조 1단계 — 폰 화면 확인 |
 | [POLYMER_REPEAT_UNIT_261212](viz/PLAN_POLYMER_REPEAT_UNIT_261212.md) | 🔵 지금 | 고분자 반복 단위 — 화면 확인 |
 | [CARD_PREVIEW_SHOTS_261211](viz/PLAN_CARD_PREVIEW_SHOTS_261211.md) | 🔵 지금 | 카드 미리보기·촬영 1단계 |
