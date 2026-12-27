@@ -5,7 +5,7 @@ AI 시안 5개 중 4개가 경사면 벡터 방향을 틀렸고(DEV_261103), can
 
 | 구성 | 위치 |
 |------|------|
-| 물리 계산 | `lib/physics/model.ts` — `incline` · `projectile` · `collision` · `freeBody` |
+| 물리 계산 | `lib/physics/model.ts` — `incline` · `projectile` · `collision`·`collisionMotion` · `freeBody` |
 | 재생 시각(포물선·경사면) | `lib/physics/play.ts` — `playFrac`(경과 → 비행 비율, 착지에서 1)·`playDurationMs`(1초 = 1초, 상한 `PLAY_MAX_MS` 4 s 배속) |
 | 화면 배치(라벨 후보 탐색·viewBox) | `lib/physics/*-scene.ts`, 공용 `layout.ts` |
 | 형식 판정·범위 | `lib/physics/params.ts` — `normalizePhysics` |
@@ -13,7 +13,7 @@ AI 시안 5개 중 4개가 경사면 벡터 방향을 틀렸고(DEV_261103), can
 | PNG 저장 | `components/physics-export.ts` — 카드 SVG 복제 + 계산된 색을 속성으로 옮김 + 제목·조건 줄, 2배 래스터. 파일명 `physics-inclined-plane-30deg-2kg.png` 식 |
 | 분기 | 블록 목록 `lib/chat-blocks.ts`·추출 `lib/message-parts.ts`, 렌더 표 `components/chat-message/CardPart.tsx` — 판정 통과는 SVG, 실패(옛 형식)는 `LegacyDiagramNotice` 안내 |
 | 프롬프트 | `server/agent/prompt.ts` `diagram` 조각 — physics 의도일 때만 실린다 |
-| 하니스 | `tests/test-physics-diagram.mts` — 방향 내적·수치 검산·라벨 겹침(경사면 672·포물선 600·충돌 324·자유물체도 288 장면)·재생 시각 6건 |
+| 하니스 | `tests/test-physics-diagram.mts` — 방향 내적·수치 검산·라벨 겹침(경사면 672·포물선 600·충돌 324·자유물체도 288 장면)·재생 시각 6건·충돌 재생 2,268 장면 |
 | 계획·경위 | [PLAN_PHYSICS_SVG_261103](../plans/viz/PLAN_PHYSICS_SVG_261103.md) · [DEV_261103](../logs/2026/11/DEV_261103.md) · 시간 진행 [PLAN_PHYSICS_SIM_261205](../plans/viz/PLAN_PHYSICS_SIM_261205.md) · [DEV_261206](../logs/2026/12/DEV_261206.md) §3·§4 |
 
 canvas 렌더러(`DiagramRenderer.tsx`)는 11-04 제거. 옛 형식(`forces` 최상위 · `before/after` · `launchAngle`) 블록은 "같은 질문을 다시 하면 새 도해로" 안내 카드로 보인다(운영 잔량 11건).
@@ -62,7 +62,7 @@ canvas 렌더러(`DiagramRenderer.tsx`)는 11-04 제거. 옛 형식(`forces` 최
 | (12-20) 재생 규칙은 공통 훅 | `components/sim/useSimClock.ts`(`lib/simclock.ts` `clockAt`)·`PlaybackButton` — 경사면·충돌 재생이 같은 걸 쓴다 |
 | 동작 줄이기(`prefers-reduced-motion`) | ▶ 가 착지 순간으로 바로 |
 
-  버튼 이름이 재생/일시정지로 바뀌므로 `aria-pressed` 는 두지 않는다(겹쳐 읽힘). 넓은 화면은 발사각·속력 2칸 + 시간·재생 한 줄, 폰은 1칸. 재생은 포물선·경사면만 — 프롬프트도 "only projectile and inclined_plane have play" 로 없는 기능 안내를 막는다.
+  버튼 이름이 재생/일시정지로 바뀌므로 `aria-pressed` 는 두지 않는다(겹쳐 읽힘). 넓은 화면은 발사각·속력 2칸 + 시간·재생 한 줄, 폰은 1칸. 재생은 포물선·경사면·충돌 — 자유물체도에는 없다.
 
 ### collision — 1차원 충돌
 
@@ -71,7 +71,8 @@ canvas 렌더러(`DiagramRenderer.tsx`)는 11-04 제거. 옛 형식(`forces` 최
 ```
 
 - 1 이 왼쪽, + 가 오른쪽(왼쪽으로 가면 음수). `kind`: `elastic` | `inelastic` | `perfectly_inelastic`. `e`(반발계수 0~1)는 `inelastic` 이고 문제에 있을 때만.
-- 충돌 후 속도는 운동량 보존 + 반발계수로 렌더러가 계산. 서로 다가가지 않으면 "충돌하지 않음".
+- 충돌 후 속도는 운동량 보존 + 반발계수로 렌더러가 계산. 서로 다가가지 않으면 "충돌하지 않음"(▶ 없음, 카드 높이는 그대로).
+- 재생: "움직임" 줄이 충돌 1초 전~1초 후를 실제 시간으로 보인다(t = 0 에 충돌). 거리는 문제에 없으므로 시간을 고정했다. 재생 내내 px/m 하나라 화면 속도가 계산된 속도에 비례하고, 완전비탄성은 두 공이 맞닿은 채 함께 간다. 공 크기는 거리 축척과 무관하다.
 
 ### free_body — 자유물체도
 

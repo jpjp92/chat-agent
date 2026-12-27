@@ -34,8 +34,8 @@
 | tools | [PILL_IDENTIFY_261128](tools/PLAN_PILL_IDENTIFY_261128.md) | 약 사진 식별 — 남은 일은 [REF_PillIdentify §5](../guide/REF_PillIdentify.md) |
 | tools | [INLINE_MAP_261213](tools/PLAN_INLINE_MAP_261213.md) | 장소 카드 지도 — TC MAP |
 | tools | [PLACE_FALLBACK_261213](tools/PLAN_PLACE_FALLBACK_261213.md) | 병원·약국 장애 대체 — TC FB |
-| viz | [SIM_IMPROVEMENT_261220](viz/PLAN_SIM_IMPROVEMENT_261220.md) | 기존 시뮬레이터 개선 A1~A8 · B1 경사면 재생 — TC SIM, 다음 B2(충돌) |
-| viz | [PHYSICS_SIM_261205](viz/PLAN_PHYSICS_SIM_261205.md) | 포물선 재생 — 폰 확인, 2단계 충돌 대기 |
+| viz | [SIM_IMPROVEMENT_261220](viz/PLAN_SIM_IMPROVEMENT_261220.md) | 기존 시뮬레이터 개선 A1~A8 · B1 경사면·B2 충돌 재생 — TC SIM |
+| viz | [PHYSICS_SIM_261205](viz/PLAN_PHYSICS_SIM_261205.md) | 포물선 재생 — 폰 확인 대기(경사면·충돌 재생도 구현) |
 | viz | [BIOSIM_POPGEN_261213](viz/PLAN_BIOSIM_POPGEN_261213.md) | 하디-바인베르크·자연선택 — TC HW·SEL |
 | viz | [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·실측 끝(§9-13), TC·Phase 2 대기 |
 | viz | [CRYSTAL_VIZ_261211](viz/PLAN_CRYSTAL_VIZ_261211.md) | 결정 구조 1단계 — 폰 화면 확인 |
@@ -165,8 +165,8 @@
 
 | 계획서 | 상태 | 내용 |
 |---|---|---|
-| [SIM_IMPROVEMENT_261220](viz/PLAN_SIM_IMPROVEMENT_261220.md) | 🔵 지금 | 기존 시뮬레이터 개선 A1~A8 · B1 경사면 재생 — TC SIM, 다음 B2(충돌) |
-| [PHYSICS_SIM_261205](viz/PLAN_PHYSICS_SIM_261205.md) | 🔵 지금 | 포물선 재생 — 폰 확인, 2단계 충돌 대기 |
+| [SIM_IMPROVEMENT_261220](viz/PLAN_SIM_IMPROVEMENT_261220.md) | 🔵 지금 | 기존 시뮬레이터 개선 A1~A8 · B1 경사면·B2 충돌 재생 — TC SIM |
+| [PHYSICS_SIM_261205](viz/PLAN_PHYSICS_SIM_261205.md) | 🔵 지금 | 포물선 재생 — 폰 확인 대기(경사면·충돌 재생도 구현) |
 | [BIOSIM_POPGEN_261213](viz/PLAN_BIOSIM_POPGEN_261213.md) | 🔵 지금 | 하디-바인베르크·자연선택 — TC HW·SEL |
 | [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 🔵 지금 | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·실측 끝(§9-13), TC·Phase 2 대기 |
 | [CRYSTAL_VIZ_261211](viz/PLAN_CRYSTAL_VIZ_261211.md) | 🔵 지금 | 결정 구조 1단계 — 폰 화면 확인 |

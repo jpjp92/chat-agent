@@ -3,7 +3,7 @@
  * 방향은 LLM 이 아니라 이 코드가 정하므로(PLAN_PHYSICS_SVG_261103) 방향 오류는 여기서만 잡힌다.
  * 라벨 겹침은 5°~60° × 탭 2 × 폭 2 × 마찰 3 전 장면을 본다 — 각도 하나만 보면 37°~48° 같은 구간 회귀를 놓친다.
  */
-import { incline, projectile, collision, freeBody, fixFrictionDirection, solveNormal, inclineSlide, SLIDE_DEFAULT_M, FORCE_KINDS, G } from '../lib/physics/model.js';
+import { incline, projectile, collision, collisionMotion, COLLISION_SPAN_S, freeBody, fixFrictionDirection, solveNormal, inclineSlide, SLIDE_DEFAULT_M, FORCE_KINDS, G } from '../lib/physics/model.js';
 import { inclineScene, INCLINE_REST_FRAC } from '../lib/physics/incline-scene.js';
 import { overlaps, inside, hitsSegment } from '../lib/physics/layout.js';
 import { projectileScene } from '../lib/physics/projectile-scene.js';
@@ -154,7 +154,7 @@ ok('거리는 문제에 있을 때만, 이상한 값은 버리고 도해는 그�
     for (const narrow of [false, true]) for (const kind of ['elastic', 'inelastic', 'perfectly_inelastic'] as const)
         for (const m1 of [0.5, 2, 20]) for (const m2 of [0.5, 2, 20]) for (const [v1, v2] of [[3, 0], [5, -5], [20, -1], [-1, -6], [1, 3], [0.05, 0]]) {
             lt++;
-            const sc = collisionScene({ m1, v1, m2, v2, kind, e: 0.5 }, { narrow, rowBefore: '충돌 전', rowAfter: '충돌 후', still: '정지' });
+            const sc = collisionScene({ m1, v1, m2, v2, kind, e: 0.5 }, { narrow, rowBefore: '충돌 전', rowAfter: '충돌 후', rowMotion: '움직임 (t = 0 에 충돌)', still: '정지' });
             const why: string[] = [];
             sc.labels.forEach((l, i) => {
                 if (!inside(l.rect, sc.viewBox)) why.push(`${l.text} 잘림`);
@@ -169,6 +169,33 @@ ok('거리는 문제에 있을 때만, 이상한 값은 버리고 도해는 그�
         }
     fails.forEach(f => console.log('🔴', f));
     ok(`충돌 라벨 겹침·잘림 — ${lt}개 장면`, lb === 0, `${lb}개`);
+
+    // 재생 — 화면에서 잰 속도가 계산된 속도와 같은 배율인지, 두 공이 겹치거나 줄 밖으로 나가지 않는지
+    let mt = 0;
+    const mf: string[] = [];
+    for (const narrow of [false, true]) for (const kind of ['elastic', 'inelastic', 'perfectly_inelastic'] as const)
+        for (const m1 of [0.5, 2, 20]) for (const m2 of [0.5, 2, 20]) for (const [v1, v2] of [[3, 0], [5, -5], [20, -1], [-1, -6], [20, 19], [0.05, 0]]) {
+            const p = { m1, v1, m2, v2, kind, e: 0.5 }, r = collision(p);
+            const S = (frac: number) => collisionScene(p, { narrow, rowBefore: '충돌 전', rowAfter: '충돌 후', rowMotion: '움직임 (t = 0 에 충돌)', still: '정지', frac });
+            const why = new Set<string>(), base = S(0), k = base.lane.pxPerM!;
+            for (const f of [0, 0.2, 0.4, 0.5, 0.6, 0.8, 1]) {
+                mt++;
+                const sc = S(f), [a, b] = sc.lane.balls, gap = b.c.x - b.r - (a.c.x + a.r);
+                if (gap < -1e-6) why.add('겹침');
+                if ((f === 0.5 || (r.merged && f > 0.5)) && Math.abs(gap) > 1e-6) why.add('맞닿지 않음');
+                if (a.c.x - a.r < sc.lane.x0 - 1e-6 || b.c.x + b.r > sc.lane.x1 + 1e-6) why.add('줄 밖');
+                if (JSON.stringify(sc.viewBox) !== JSON.stringify(base.viewBox) || sc.lane.pxPerM !== k || sc.lane.hitX !== base.lane.hitX) why.add('배율 바뀜');
+                sc.labels.forEach(l => sc.lane.balls.forEach(q => { if (overlaps(l.rect, { x: q.c.x - q.r, y: q.c.y - q.r, w: q.r * 2, h: q.r * 2 })) why.add(`${l.text}↔${q.id}`); }));
+            }
+            const v = (i: 0 | 1, f0: number, f1: number) => (S(f1).lane.balls[i].c.x - S(f0).lane.balls[i].c.x) / k / ((f1 - f0) * 2 * COLLISION_SPAN_S);
+            [[v(0, 0.1, 0.4), v1], [v(1, 0.1, 0.4), v2], [v(0, 0.6, 0.9), r.u1], [v(1, 0.6, 0.9), r.u2]].forEach(([got, want], i) => { if (!near(got, want, 1e-6)) why.add(`속도${i} ${got} ≠ ${want}`); });
+            if (why.size) mf.push(`${narrow ? '모바일' : 'PC'} ${kind} m ${m1}/${m2} v ${v1}/${v2}: ${[...why].join(', ')}`);
+        }
+    mf.slice(0, 12).forEach(f => console.log('🔴', f));
+    ok(`충돌 재생 — 화면 속도 = 계산 속도, t=0 에 맞닿음, 겹침·이탈·배율 변화 없음(${mt}개 장면)`, mf.length === 0, `${mf.length}개`);
+    const opt = { narrow: false, rowBefore: '충돌 전', rowAfter: '충돌 후', rowMotion: '움직임', still: '정지' };
+    const hit = collisionScene({ m1: 1, v1: 3, m2: 1, v2: 1, kind: 'elastic' }, opt), noHit = collisionScene({ m1: 1, v1: 1, m2: 1, v2: 3, kind: 'elastic' }, opt);
+    ok('부딪히지 않으면 재생 없음, 카드 크기는 그대로', collisionMotion({ m1: 1, v1: 1, m2: 1, v2: 1, kind: 'elastic' }) === null && noHit.lane.now === null && JSON.stringify(hit.viewBox) === JSON.stringify(noHit.viewBox));
 }
 
 // 자유물체도 — 알짜힘, 평형 판정, 라벨 배치

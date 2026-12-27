@@ -85,6 +85,20 @@ export const collision = ({ m1, v1, m2, v2, kind, e: eIn }: CollisionParams) => 
     return { e, collides, merged: collides && e === 0, u1, u2, pBefore: P, pAfter: m1 * u1 + m2 * u2, keBefore, keAfter, keLoss: keBefore - keAfter };
 };
 
+/** 재생이 보여 주는 구간 — 충돌 전·후 각각 이 시간(초). 문제에는 두 물체 사이 거리가 없어서, 거리를 지어내지 않고 시간을 정한다 */
+export const COLLISION_SPAN_S = 1;
+/** 부딪힌 순간(t = 0)의 자리에서 각 물체가 옮겨 간 거리(m)와 그 순간 속도. 부딪히지 않으면 null */
+export const collisionMotion = (p: CollisionParams) => {
+    const r = collision(p);
+    if (!r.collides) return null;
+    const at = (time: number) => {
+        const t = Math.max(-COLLISION_SPAN_S, Math.min(COLLISION_SPAN_S, time));
+        const [w1, w2] = t < 0 ? [p.v1, p.v2] : [r.u1, r.u2];
+        return { t, s1: w1 * t, s2: w2 * t, w1, w2 };
+    };
+    return { at };
+};
+
 export const FORCE_KINDS = ['gravity', 'normal', 'friction', 'tension', 'buoyancy', 'drag', 'applied', 'spring', 'other'] as const;
 export type ForceKind = typeof FORCE_KINDS[number];
 export interface BodyForce { kind: ForceKind; angleDeg: number; magnitudeN?: number; label?: string }
