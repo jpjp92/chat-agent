@@ -288,6 +288,7 @@ export const createGeneratorNode = (
                     useWebSearch,
                     maxOutputTokens: effectiveMaxTokens,
                     functionTool,
+                    mathAnswer: state.intent === 'math',
                     onRetry: noteRetry,
                     // 글 조각을 바로 흘린다 — 디스패치가 미리보기로 보내고, 끝에 완성본(인용·카드 정리)과 다르면 바꿔 끼운다
                     onTextDelta: sendEvent ? (delta: string) => sendEvent({ textDelta: delta }) : undefined,

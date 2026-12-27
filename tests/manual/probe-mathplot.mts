@@ -8,7 +8,7 @@
  * AR- 사례는 구간 넓이(§9-7) — `area` 가 있고 구간이 맞는지, 넣지 말아야 할 때 없는지. MATH_DUMP=<파일> 이면 답 원문을 모은다(값 대조용, 저장소 밖에).
  * ORD- 사례는 답의 순서 — 첫머리와 정답을 함께 찍는다(PLAN_MATH_ANSWER_ORDER_261227 §6).
  * MATH_ARM=order|low 는 앱을 고치지 않고 두 방법을 비교한다(§9 다음 제안) — order 는 수학 앞머리에 답의 순서 문구, low 는 추론만 low.
- *   이때 의도는 math 로 고정하고(라우터 호출 0) OpenAI 요청마다 첫 글자·전체 시간과 토큰을 찍는다. MATH_DRY=1 이면 첫 요청의 설정만 찍고 끝낸다(무료).
+ *   app 은 요청을 바꾸지 않고 앱 그대로(라우터 포함) 시간만 잰다. order·low 는 의도를 math 로 고정하고(라우터 호출 0) OpenAI 요청마다 첫 글자·전체 시간과 토큰을 찍는다. MATH_DRY=1 이면 첫 요청의 설정만 찍고 끝낸다(무료).
  * MATH_SHOW=1 이면 기대에 못 미친 턴의 답 앞부분을 찍는다. MATH_CASES=MP-02,MT-01 처럼 사례 id 앞부분으로 고른다.
  */
 import fs from 'node:fs';
@@ -63,6 +63,11 @@ const CASES: { id: string; turns: string[]; expect: Expect; answer?: string }[] 
     { id: 'ORD-6 등비수열', turns: ['첫째항이 3이고 공비가 2/3인 등비수열의 첫째항부터 제8항까지의 합을 구해줘'], expect: { intent: 'math' }, answer: '6305/729=8.649' },
     { id: 'ORD-7 반복 시행', turns: ['주사위를 6번 던질 때 1의 눈이 정확히 2번 나올 확률은?'], expect: { intent: 'math' }, answer: '3125/15552=0.2009' },
     { id: 'ORD-8 두 점 거리', turns: ['두 점 (−3, 7), (5, −4) 사이의 거리를 구해줘'], expect: { intent: 'math' }, answer: '√185=13.601' },
+    // 추론 low 적용 뒤 회귀(PLAN_MATH_ANSWER_ORDER §6) — 첫 문장이 여전히 답인지, 정적분은 카드가 맨 앞인지
+    { id: 'RO-1 개념', turns: ['미분이 뭐야? 쉽게 설명해줘'], expect: { intent: 'math', noArea: true }, answer: '첫 문장이 뜻' },
+    { id: 'RO-2 계수', turns: ['y=a(x-h)^2+k 에서 a, h, k 가 바뀌면 그래프가 어떻게 변해?'], expect: { intent: 'math', card: true, slider: true }, answer: '첫 문장이 변화, 슬라이더 카드' },
+    { id: 'RO-3 정적분', turns: ['∫₀² (x² − 1) dx 구해줘'], expect: { intent: 'math', card: true, area: [0, 2] }, answer: '카드가 맨 앞 · 2/3' },
+    { id: 'RO-4 풀이 확인', turns: ['x² − 6x + 8 = 0 을 (x − 2)(x + 4) = 0 으로 풀어서 x = 2, −4 라고 했는데 맞아?'], expect: { intent: 'math' }, answer: '첫 문장이 아니오 · x=2, 4' },
     { id: 'REG-1 더치페이', turns: ['4명이서 87000원 더치페이하면 한 명당 얼마야?'], expect: { intent: 'general', noCard: true } },
     { id: 'REG-2 출생아', turns: ['최근 10년 한국 출생아 수 추이를 그래프로 보여줘'], expect: { intent: 'data_viz', chart: true, noCard: true } },
 ];
@@ -74,7 +79,7 @@ const out = (...v: unknown[]) => process.stdout.write(v.join(' ') + '\n');
 for (const name of ['log', 'warn', 'info', 'debug'] as const) console[name] = () => {};
 
 const ARM = process.env.MATH_ARM;
-if (ARM && !['order', 'low'].includes(ARM)) { out('MATH_ARM 은 order 또는 low'); process.exit(1); }
+if (ARM && !['app', 'order', 'low'].includes(ARM)) { out('MATH_ARM 은 app·order·low'); process.exit(1); }
 const ORDER_LEAD = `[MATH ANSWER ORDER]
 When the answer is a value that has to be worked out (roots, intersections, extrema, a sum, a probability, a length), the first sentence says what is set up — the equation to solve or the rule used. The steps follow, and the value appears for the first time at the end of the steps, in bold. When nothing has to be worked out (what a concept means, how a graph changes, whether a step is right), the first sentence is the answer as usual.
 
@@ -85,6 +90,7 @@ if (ARM) {
     globalThis.fetch = (async (input: any, init?: any) => {
         const url = String(input?.url ?? input);
         const raw = typeof init?.body === 'string' ? init.body : '';
+        if (ARM === 'app' && !url.includes('api.openai.com')) return realFetch(input, init);
         // 라우터가 general 로 보내면 두 방법이 모두 적용되지 않아 비교가 안 된다 — 판정만 고정한다
         if (raw.includes('Classify the strictly main intent')) {
             const text = JSON.stringify({ intent: 'math', needs_search: false, follow_up: 'unrelated', topic_field: 'mathematics', paper_source: 'none', research_goal: 'none' });
@@ -92,9 +98,9 @@ if (ARM) {
         }
         if (!url.includes('api.openai.com')) { out(`⚠ OpenAI 가 아닌 호출 ${new URL(url).host}`); return realFetch(input, init); }
         const body = JSON.parse(raw);
-        if (!body.instructions?.includes('[AREA ANSWER SHAPE]')) { out('🔴 수학 앞머리가 없는 요청'); process.exit(1); }
-        if (ARM === 'order') body.instructions = body.instructions.replace('[AREA ANSWER SHAPE]', () => ORDER_LEAD + '[AREA ANSWER SHAPE]');
-        else body.reasoning = { effort: 'low' };
+        if (ARM !== 'app' && !body.instructions?.includes('[AREA ANSWER SHAPE]')) { out('🔴 수학 앞머리가 없는 요청'); process.exit(1); }
+        if (ARM === 'order') { body.instructions = body.instructions.replace('[AREA ANSWER SHAPE]', () => ORDER_LEAD + '[AREA ANSWER SHAPE]'); body.reasoning = { effort: 'none' }; }
+        else if (ARM === 'low') body.reasoning = { effort: 'low' };
         if (process.env.MATH_DRY === '1') {
             out(`설정 ${JSON.stringify({ model: body.model, reasoning: body.reasoning, stream: body.stream, tools: body.tools?.length ?? 0, max: body.max_output_tokens })} 앞머리 ${JSON.stringify(body.instructions.slice(0, 120))}`);
             process.exit(0);

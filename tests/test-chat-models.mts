@@ -237,6 +237,16 @@ check('intent 함수 단일 강제·병렬 비활성',
     functionBody.tool_choice?.name === weatherFunction.name
     && functionBody.parallel_tool_calls === false);
 
+// 수학 답만 추론 low — 재 본 gpt-6-luna 에만, 함수 도구가 있으면 none 그대로(DEV_261227 §12)
+const effortOf = (model: string, extra: object) => buildOpenAIChatRequest({
+    model, instructions: '테스트', messages: [new HumanMessage('풀어줘')], useWebSearch: false, maxOutputTokens: 256, ...extra,
+}).reasoning?.effort;
+check('gpt-6-luna 수학 답은 reasoning=low', effortOf('gpt-6-luna', { mathAnswer: true }) === 'low');
+check('gpt-6-luna 다른 답은 reasoning=none', effortOf('gpt-6-luna', { mathAnswer: false }) === 'none' && effortOf('gpt-6-luna', {}) === 'none');
+check('수학이어도 함수 도구가 있으면 none', effortOf('gpt-6-luna', { mathAnswer: true, functionTool: weatherFunction }) === 'none');
+check('재지 않은 모델은 수학도 none', ['gpt-5.6-luna', 'gpt-5.4-mini'].every(m => effortOf(m, { mathAnswer: true }) === 'none'));
+check('generator 가 math 의도만 넘긴다', /mathAnswer: state\.intent === 'math'/.test(fs.readFileSync(new URL('../server/agent/nodes/generator.ts', import.meta.url), 'utf8')));
+
 let fastPassCalls = 0;
 const fastPassResult = await generateOpenAIChat({
     model: 'gpt-5.4-mini', apiKey: 'test-key', instructions: '테스트',
