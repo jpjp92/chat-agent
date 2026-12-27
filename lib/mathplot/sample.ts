@@ -15,15 +15,16 @@ const f = (node: Node, scope: Record<string, number>, x: number) => evaluate(nod
 /**
  * 두 점 사이가 끊겼는가 — 값이 크게 벌어진 구간을 반으로 줄여 가며 본다. 연속이면 벌어짐이 구간과 함께 줄고,
  * 점근선·계단이면 아주 좁은 구간에서도 그대로 남는다. 가파르지만 연속인 곡선(x³ 끝자락)은 끊지 않는다.
+ * 끊겼으면 끊긴 자리 바로 양옆의 두 점을 준다 — 축소해서 칸이 넓을 때 가지가 화면 끝까지 닿지 못하고 잘리지 않게.
  */
-function broken(node: Node, scope: Record<string, number>, a: Pt, b: Pt, limit: number): boolean {
+function broken(node: Node, scope: Record<string, number>, a: Pt, b: Pt, limit: number): [Pt, Pt] | null {
     let x0 = a.x, y0 = a.y, x1 = b.x, y1 = b.y;
     for (let i = 0; i < BISECT; i++) {
         const xm = (x0 + x1) / 2, ym = f(node, scope, xm);
-        if (!Number.isFinite(ym)) return true;
+        if (!Number.isFinite(ym)) return [{ x: x0, y: y0 }, { x: x1, y: y1 }];
         if (Math.abs(ym - y0) >= Math.abs(y1 - ym)) { x1 = xm; y1 = ym; } else { x0 = xm; y0 = ym; }
     }
-    return Math.abs(y1 - y0) > limit / 4;
+    return Math.abs(y1 - y0) > limit / 4 ? [{ x: x0, y: y0 }, { x: x1, y: y1 }] : null;
 }
 
 /**
@@ -42,9 +43,11 @@ export function sampleCurve(node: Node, scope: Record<string, number>, xMin: num
         const y = f(node, scope, x);
         if (!Number.isFinite(y)) { if (cur.length) segs.push(cur); cur = []; prev = null; continue; }
         const pt = { x, y };
-        if (prev && Math.abs(y - prev.y) > limit && broken(node, scope, prev, pt, limit)) {
-            if (cur.length) segs.push(cur);
-            cur = [];
+        const gap = prev && Math.abs(y - prev.y) > limit ? broken(node, scope, prev, pt, limit) : null;
+        if (gap && prev) {
+            if (gap[0].x > prev.x) cur.push(gap[0]);
+            segs.push(cur);
+            cur = gap[1].x < x ? [gap[1]] : [];
         }
         cur.push(pt);
         prev = pt;
@@ -92,10 +95,11 @@ export function niceTicks(min: number, max: number, target = 6): number[] {
     return out;
 }
 
-/** π/2 단위 눈금(삼각함수) — 범위가 넓으면 π 단위 */
+/** π/2 단위 눈금(삼각함수) — 범위가 넓으면 π, 2π, 5π, 10π … 단위. 축소해도 글자가 겹치지 않게 */
 export function piTicks(min: number, max: number, maxTicks = 13): { v: number; label: string }[] {
     const half = Math.PI / 2;
-    const step = (max - min) / half > maxTicks - 1 ? Math.PI : half;
+    let step = half;
+    for (let i = 1; i < 20 && (max - min) / step > maxTicks - 1; i++) step = Math.PI * [5, 1, 2][i % 3] * 10 ** (Math.ceil(i / 3) - 1);
     const k0 = Math.ceil(min / step), k1 = Math.floor((max + 1e-9) / step);
     if (!tickCountOk(k0, k1)) return [];
     const out: { v: number; label: string }[] = [];
@@ -118,3 +122,11 @@ export function piLabel(halves: number): string {
 
 /** 축 눈금 숫자 표기 — 부동소수 잔여 없이 */
 export const fmtTick = (v: number) => (Math.abs(v) >= 1e4 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(0) : String(Number(v.toPrecision(6)))).replace('-', '−');
+
+/** 한 축의 눈금 글자 — 짧은 표기로 값이 달라지면(15000 → "2e+4") 축 전체를 눈금 간격만큼의 소수 자리로 */
+export function tickLabels(ticks: number[]): string[] {
+    const short = ticks.map(fmtTick), step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : 0;
+    if (!step || ticks.every((v, i) => Math.abs(Number(short[i].replace('−', '-')) - v) <= step * 1e-3)) return short;
+    const digits = Math.min(12, Math.max(0, -Math.floor(Math.log10(step) + 1e-9)));
+    return ticks.map((v) => v.toFixed(digits).replace('-', '−'));
+}

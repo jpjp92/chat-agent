@@ -24,7 +24,7 @@
 | platform | [CHAT_URL_261221](platform/PLAN_CHAT_URL_261221.md) | 대화마다 주소 `/c/<uuid>` — TC CHU |
 | platform | [LANGSMITH_TRACING_261107](platform/PLAN_LANGSMITH_TRACING_261107.md) | L0~L3 완료 · L4 실배포 측정 남음 |
 | models | [MATH_ANSWER_ORDER_261227](models/PLAN_MATH_ANSWER_ORDER_261227.md) | 수학 답의 순서 — 계산해서 얻는 값은 풀이 뒤에(luna 첫 줄 오답) · luna 최종값 틀림: 기준 5/16 · 순서 문구 1/16 · 추론 `low` 0/16(+0.3초) → 구현·회귀 확인, 배포 전 · 라우터 수정안은 MATH_COVERAGE 로 |
-| models | [MATH_COVERAGE_261227](models/PLAN_MATH_COVERAGE_261227.md) | 수학 범위 — 분류·영역별 정답률·그림 3단계 · 1단계 라우터 적용(새 수학 20/40 → 37/40), 배포 전 · 2단계 정답률 승인 대기 |
+| models | [MATH_COVERAGE_261227](models/PLAN_MATH_COVERAGE_261227.md) | 수학 범위 — 분류·영역별 정답률·그림 3단계 · 1단계 라우터 적용(새 수학 20/40 → 37/40), 배포 전 · 2단계 정답률: 값 42/44 맞음, `low` 0/24·`medium` 1/24 틀림 → `low` 유지 · 다음 3단계 그림 |
 | models | [GEMINI_HELIUM_261223](models/PLAN_GEMINI_HELIUM_261223.md) | 3.6 내리고 Helium + 3.8, 기본 GPT-6 luna — TC MOD |
 | models | [STREAMING_ANSWER_261221](models/PLAN_STREAMING_ANSWER_261221.md) | 첫 글자 지연: GPT 스트리밍 완료 · 2단계(Gemini) 대기 |
 | models | [STOP_RESPONSE_261218](models/PLAN_STOP_RESPONSE_261218.md) | 응답 중지 버튼 — TC STOP |
@@ -39,7 +39,7 @@
 | viz | [SIM_IMPROVEMENT_261220](viz/PLAN_SIM_IMPROVEMENT_261220.md) | 기존 시뮬레이터 개선 A1~A8 · B1 경사면·B2 충돌 재생 — TC SIM |
 | viz | [PHYSICS_SIM_261205](viz/PLAN_PHYSICS_SIM_261205.md) | 포물선·경사면·충돌 재생 — 확인 끝 |
 | viz | [BIOSIM_POPGEN_261213](viz/PLAN_BIOSIM_POPGEN_261213.md) | 하디-바인베르크·자연선택 — TC HW·SEL |
-| viz | [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·확인 끝(§9) · 2a 특징점·점근선 운영 확인 끝(KP-1~4), 다음 2b 확대·이동 |
+| viz | [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·확인 끝(§9) · 2a 특징점·점근선 운영 확인 끝(KP-1~4), 2b 확대·이동 구현(§10-15), 배포 전 |
 | viz | [CRYSTAL_VIZ_261211](viz/PLAN_CRYSTAL_VIZ_261211.md) | 결정 구조 1단계 — 폰 화면 확인 |
 | viz | [POLYMER_REPEAT_UNIT_261212](viz/PLAN_POLYMER_REPEAT_UNIT_261212.md) | 고분자 반복 단위 — 화면 확인 |
 | viz | [CARD_PREVIEW_SHOTS_261211](viz/PLAN_CARD_PREVIEW_SHOTS_261211.md) | 카드 미리보기·촬영 1단계 |
@@ -110,13 +110,13 @@
 
 | 계획서 | 상태 | 내용 |
 |---|---|---|
-| [MATH_COVERAGE_261227](models/PLAN_MATH_COVERAGE_261227.md) | 🔵 지금 | 수학 범위 — 분류·정답률·그림 · 1단계 적용 |
+| [MATH_COVERAGE_261227](models/PLAN_MATH_COVERAGE_261227.md) | 🔵 지금 | 수학 범위 — 분류·정답률·그림 · 1단계 적용 · 2단계 끝(`low` 유지) |
 | [MATH_ANSWER_ORDER_261227](models/PLAN_MATH_ANSWER_ORDER_261227.md) | 🔵 지금 | 수학 답의 순서 — 계산해서 얻는 값은 풀이 뒤에 · 수학만 추론 `low` 구현, 배포 뒤 확인 대기 |
 | [GEMINI_HELIUM_261223](models/PLAN_GEMINI_HELIUM_261223.md) | 🔵 지금 | 3.6 내리고 Helium + 3.8, 기본 GPT-6 luna — TC MOD |
 | [STREAMING_ANSWER_261221](models/PLAN_STREAMING_ANSWER_261221.md) | 🔵 지금 | 첫 글자 지연: GPT 스트리밍 완료 · 2단계(Gemini) 대기 |
 | [STOP_RESPONSE_261218](models/PLAN_STOP_RESPONSE_261218.md) | 🔵 지금 | 응답 중지 버튼 — TC STOP |
 | [OUTPUT_LANGUAGE_GUARD_261210](models/PLAN_OUTPUT_LANGUAGE_GUARD_261210.md) | 🔵 지금 | 답의 문자 체계 혼입 — 1단계 탐지 완료, 빈도 지켜보기 |
-| [DECISION_ROUTER_261019](models/PLAN_DECISION_ROUTER_261019.md) | ⚪ 대기 | Decision 하이브리드 라우터 — 측정 완료, 적용 보류 |
+| [DECISION_ROUTER_261019](models/PLAN_DECISION_ROUTER_261019.md) | ⚪ 대기 | Decision 하이브리드 라우터 — 측정 완료, 적용 보류 · 12-27 수학 보조로도 붙이지 않음, 1순위 후보는 gemini-decision-2(지연) — 의도 395문항 390 vs 라우터 388, 확신 오답 기준 한 건 미달(§23) |
 | [GEMINI_4_HYDROGEN_261113](models/PLAN_GEMINI_4_HYDROGEN_261113.md) | ⚪ 대기 | Hydrogen 검토 — 도입 보류 |
 | [ENTITY_FIDELITY_261211](models/PLAN_ENTITY_FIDELITY_261211.md) | ✅ 끝 | 고유 이름 음역·혼입 방지 |
 | [GEMINI_25_SHUTDOWN_261122](models/PLAN_GEMINI_25_SHUTDOWN_261122.md) | ✅ 끝 | 2.5 Flash 종료(12-01) 대응 |
@@ -172,7 +172,7 @@
 | [SIM_IMPROVEMENT_261220](viz/PLAN_SIM_IMPROVEMENT_261220.md) | 🔵 지금 | 기존 시뮬레이터 개선 A1~A8 · B1 경사면·B2 충돌 재생 — TC SIM |
 | [PHYSICS_SIM_261205](viz/PLAN_PHYSICS_SIM_261205.md) | 🔵 지금 | 포물선·경사면·충돌 재생 — 확인 끝 |
 | [BIOSIM_POPGEN_261213](viz/PLAN_BIOSIM_POPGEN_261213.md) | 🔵 지금 | 하디-바인베르크·자연선택 — TC HW·SEL |
-| [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 🔵 지금 | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·확인 끝(§9) · 2a 특징점·점근선 운영 확인 끝(KP-1~4), 다음 2b 확대·이동 |
+| [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 🔵 지금 | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·확인 끝(§9) · 2a 특징점·점근선 운영 확인 끝(KP-1~4), 2b 확대·이동 구현(§10-15), 배포 전 |
 | [CRYSTAL_VIZ_261211](viz/PLAN_CRYSTAL_VIZ_261211.md) | 🔵 지금 | 결정 구조 1단계 — 폰 화면 확인 |
 | [POLYMER_REPEAT_UNIT_261212](viz/PLAN_POLYMER_REPEAT_UNIT_261212.md) | 🔵 지금 | 고분자 반복 단위 — 화면 확인 |
 | [CARD_PREVIEW_SHOTS_261211](viz/PLAN_CARD_PREVIEW_SHOTS_261211.md) | 🔵 지금 | 카드 미리보기·촬영 1단계 |

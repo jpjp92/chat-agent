@@ -7,12 +7,13 @@
  * 호출: 턴마다 라우터(Gemini 역할 모델·TIER1) 1회 + 생성 1~2회. 사례 8(턴 10) × 모델 × 반복.
  * AR- 사례는 구간 넓이(§9-7) — `area` 가 있고 구간이 맞는지, 넣지 말아야 할 때 없는지. MATH_DUMP=<파일> 이면 답 원문을 모은다(값 대조용, 저장소 밖에).
  * ORD- 사례는 답의 순서 — 첫머리와 정답을 함께 찍는다(PLAN_MATH_ANSWER_ORDER_261227 §6).
- * MATH_ARM=order|low 는 앱을 고치지 않고 두 방법을 비교한다(§9 다음 제안) — order 는 수학 앞머리에 답의 순서 문구, low 는 추론만 low.
- *   app 은 요청을 바꾸지 않고 앱 그대로(라우터 포함) 시간만 잰다. order·low 는 의도를 math 로 고정하고(라우터 호출 0) OpenAI 요청마다 첫 글자·전체 시간과 토큰을 찍는다. MATH_DRY=1 이면 첫 요청의 설정만 찍고 끝낸다(무료).
+ * MATH_ARM=order|low|medium 은 앱을 고치지 않고 방법을 비교한다(§9 다음 제안) — order 는 수학 앞머리에 답의 순서 문구, low·medium 은 추론만 바꾼다.
+ *   app 은 요청을 바꾸지 않고 앱 그대로(라우터 포함) 시간만 잰다. 나머지는 의도를 math 로 고정하고(라우터 호출 0) OpenAI 요청마다 첫 글자·전체 시간과 토큰을 찍는다. MATH_DRY=1 이면 첫 요청의 설정만 찍고 끝낸다(무료).
  * MATH_SHOW=1 이면 기대에 못 미친 턴의 답 앞부분을 찍는다. MATH_CASES=MP-02,MT-01 처럼 사례 id 앞부분으로 고른다.
  */
 import fs from 'node:fs';
 import dotenv from 'dotenv';
+import { ACCURACY_CASES, FRACTION_CASES } from './math-accuracy-cases.mts';
 for (const file of ['.env.local', '.env']) if (fs.existsSync(file)) dotenv.config({ path: file, override: false, quiet: true });
 const tier1 = process.env.API_KEY_TIER1;
 if (!tier1) { console.error('API_KEY_TIER1 이 없다'); process.exit(1); }
@@ -68,6 +69,8 @@ const CASES: { id: string; turns: string[]; expect: Expect; answer?: string }[] 
     { id: 'RO-2 계수', turns: ['y=a(x-h)^2+k 에서 a, h, k 가 바뀌면 그래프가 어떻게 변해?'], expect: { intent: 'math', card: true, slider: true }, answer: '첫 문장이 변화, 슬라이더 카드' },
     { id: 'RO-3 정적분', turns: ['∫₀² (x² − 1) dx 구해줘'], expect: { intent: 'math', card: true, area: [0, 2] }, answer: '카드가 맨 앞 · 2/3' },
     { id: 'RO-4 풀이 확인', turns: ['x² − 6x + 8 = 0 을 (x − 2)(x + 4) = 0 으로 풀어서 x = 2, −4 라고 했는데 맞아?'], expect: { intent: 'math' }, answer: '첫 문장이 아니오 · x=2, 4' },
+    // 영역별 정답률 24문항(PLAN_MATH_COVERAGE §4) — 값 대조는 눈으로
+    ...[...ACCURACY_CASES, ...FRACTION_CASES].map(c => ({ id: c.id, turns: [c.q], expect: { intent: 'math' }, answer: c.answer })),
     { id: 'REG-1 더치페이', turns: ['4명이서 87000원 더치페이하면 한 명당 얼마야?'], expect: { intent: 'general', noCard: true } },
     { id: 'REG-2 출생아', turns: ['최근 10년 한국 출생아 수 추이를 그래프로 보여줘'], expect: { intent: 'data_viz', chart: true, noCard: true } },
 ];
@@ -79,12 +82,14 @@ const out = (...v: unknown[]) => process.stdout.write(v.join(' ') + '\n');
 for (const name of ['log', 'warn', 'info', 'debug'] as const) console[name] = () => {};
 
 const ARM = process.env.MATH_ARM;
-if (ARM && !['app', 'order', 'low'].includes(ARM)) { out('MATH_ARM 은 app·order·low'); process.exit(1); }
+if (ARM && !['app', 'order', 'low', 'medium'].includes(ARM)) { out('MATH_ARM 은 app·order·low·medium'); process.exit(1); }
 const ORDER_LEAD = `[MATH ANSWER ORDER]
 When the answer is a value that has to be worked out (roots, intersections, extrema, a sum, a probability, a length), the first sentence says what is set up — the equation to solve or the rule used. The steps follow, and the value appears for the first time at the end of the steps, in bold. When nothing has to be worked out (what a concept means, how a graph changes, whether a step is right), the first sentence is the answer as usual.
 
 `;
-const timings: { first: number; total: number; out: number; think: number }[] = [];
+const timings: { first: number; total: number; out: number; think: number; input: number; cached: number; write: number; cost: number }[] = [];
+// gpt-6-luna 단가(100만 토큰당 달러, 2026-12-27 공식 모델 페이지) — 입력·캐시 읽기·캐시 쓰기·출력
+const PRICE = { input: 0.1, cached: 0.01, write: 0.125, out: 0.5 };
 if (ARM) {
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async (input: any, init?: any) => {
@@ -100,7 +105,7 @@ if (ARM) {
         const body = JSON.parse(raw);
         if (ARM !== 'app' && !body.instructions?.includes('[AREA ANSWER SHAPE]')) { out('🔴 수학 앞머리가 없는 요청'); process.exit(1); }
         if (ARM === 'order') { body.instructions = body.instructions.replace('[AREA ANSWER SHAPE]', () => ORDER_LEAD + '[AREA ANSWER SHAPE]'); body.reasoning = { effort: 'none' }; }
-        else if (ARM === 'low') body.reasoning = { effort: 'low' };
+        else if (ARM === 'low' || ARM === 'medium') body.reasoning = { effort: ARM };
         if (process.env.MATH_DRY === '1') {
             out(`설정 ${JSON.stringify({ model: body.model, reasoning: body.reasoning, stream: body.stream, tools: body.tools?.length ?? 0, max: body.max_output_tokens })} 앞머리 ${JSON.stringify(body.instructions.slice(0, 120))}`);
             process.exit(0);
@@ -119,7 +124,8 @@ if (ARM) {
             flush() {
                 // 같은 이름의 칸이 뒤에 0 으로 한 번 더 온다 — 마지막이 아니라 가장 큰 값
                 const n = (k: string) => Math.max(0, ...[...seen.matchAll(new RegExp(`"${k}":\\s*(\\d+)`, 'g'))].map(m => Number(m[1])));
-                const t = { first, total: performance.now() - t0, out: n('output_tokens'), think: n('reasoning_tokens') };
+                const t = { first, total: performance.now() - t0, out: n('output_tokens'), think: n('reasoning_tokens'), input: n('input_tokens'), cached: n('cached_tokens'), write: n('cache_write_tokens'), cost: 0 };
+                t.cost = ((t.input - t.cached - t.write) * PRICE.input + t.cached * PRICE.cached + t.write * PRICE.write + t.out * PRICE.out) / 1e6;
                 timings.push(t);
                 out(`      ⏱ ${body.reasoning?.effort} | 첫 글자 ${(t.first / 1000).toFixed(2)}초 · 전체 ${(t.total / 1000).toFixed(2)}초 · 출력 ${t.out}(생각 ${t.think}) | ${JSON.stringify(body.input).slice(-70)}`);
             },
@@ -212,4 +218,7 @@ for (const [m, s] of stats) out(`${m} | ${s.turns} | ${s.intentOk}/${s.turns} | 
 if (timings.length) {
     const mid = (k: 'first' | 'total' | 'out' | 'think') => { const v = timings.map(t => t[k]).sort((a, b) => a - b); return (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2; };
     out(`\n${ARM} | 요청 ${timings.length} | 중앙값 첫 글자 ${(mid('first') / 1000).toFixed(2)}초 · 전체 ${(mid('total') / 1000).toFixed(2)}초 · 출력 ${mid('out')} · 생각 ${mid('think')}`);
+    const total = (k: 'input' | 'cached' | 'write' | 'out' | 'cost') => timings.reduce((a, t) => a + t[k], 0);
+    const slow = timings.map(t => t.total).sort((a, b) => a - b);
+    out(`비용(라우터 빼고, luna 단가) 합 $${total('cost').toFixed(4)} · 턴당 $${(total('cost') / timings.length).toFixed(5)}(출력만 $${(total('out') * PRICE.out / 1e6 / timings.length).toFixed(5)}) | 입력 ${total('input')}(캐시 읽기 ${total('cached')}·쓰기 ${total('write')}) · 출력 ${total('out')} | 가장 느린 턴 ${(slow.at(-1)! / 1000).toFixed(2)}초`);
 }
