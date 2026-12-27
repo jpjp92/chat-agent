@@ -116,7 +116,7 @@
 | [STREAMING_ANSWER_261221](models/PLAN_STREAMING_ANSWER_261221.md) | 🔵 지금 | 첫 글자 지연: GPT 스트리밍 완료 · 2단계(Gemini) 대기 |
 | [STOP_RESPONSE_261218](models/PLAN_STOP_RESPONSE_261218.md) | 🔵 지금 | 응답 중지 버튼 — TC STOP |
 | [OUTPUT_LANGUAGE_GUARD_261210](models/PLAN_OUTPUT_LANGUAGE_GUARD_261210.md) | 🔵 지금 | 답의 문자 체계 혼입 — 1단계 탐지 완료, 빈도 지켜보기 |
-| [DECISION_ROUTER_261019](models/PLAN_DECISION_ROUTER_261019.md) | ⚪ 대기 | Decision 하이브리드 라우터 — 측정 완료, 적용 보류 |
+| [DECISION_ROUTER_261019](models/PLAN_DECISION_ROUTER_261019.md) | ⚪ 대기 | Decision 하이브리드 라우터 — 측정 완료, 적용 보류 · 12-27 수학 보조로도 붙이지 않음, 1순위 후보는 gemini-decision-2(지연) |
 | [GEMINI_4_HYDROGEN_261113](models/PLAN_GEMINI_4_HYDROGEN_261113.md) | ⚪ 대기 | Hydrogen 검토 — 도입 보류 |
 | [ENTITY_FIDELITY_261211](models/PLAN_ENTITY_FIDELITY_261211.md) | ✅ 끝 | 고유 이름 음역·혼입 방지 |
 | [GEMINI_25_SHUTDOWN_261122](models/PLAN_GEMINI_25_SHUTDOWN_261122.md) | ✅ 끝 | 2.5 Flash 종료(12-01) 대응 |
