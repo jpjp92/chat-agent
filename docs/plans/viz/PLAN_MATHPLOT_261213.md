@@ -1,6 +1,6 @@
 # PLAN: 수학 시각화 — 표 안 수식 결함(P0) + 수학 전용 그래프 블록 `json:mathplot`
 
-> 작성일: 2026-12-13 · **상태: P0·Phase 1 커밋(5ad71d4·461d9af, 보안 보강 841e3ac·e3a05c6) — Phase 3a 구간 넓이 구현·확인 끝(§9, 12-27) — Phase 2a 특징점·점근선·슬라이더 펼치기 구현(§10-10, 12-27), 프롬프트·실측 남음** · 현재 동작: [REF_Math](../../guide/REF_Math.md)
+> 작성일: 2026-12-13 · **상태: P0·Phase 1 커밋(5ad71d4·461d9af, 보안 보강 841e3ac·e3a05c6) — Phase 3a 구간 넓이 구현·확인 끝(§9, 12-27) — Phase 2a 특징점·점근선·슬라이더 펼치기 구현(§10-10)·지시문(§10-13)·라우터(§10-14) 적용, 배포 뒤 확인 KP-1~4 남음** · 현재 동작: [REF_Math](../../guide/REF_Math.md)
 > 계기: 사용자 — dev 에서 "절대값 함수 표로 정리" 답의 표가 `$$y=` | `x` 로 깨짐, 함수 그래프가 범용 꺾은선 차트로 나옴. 외부(GPT) 정리안 "Chat Agent 수학 시각화 이슈 및 개선 계획"(MathPlot) 검토.
 > 관련: [PLAN_PHYSICS_SIM_261205](PLAN_PHYSICS_SIM_261205.md)(물리 도해 — LLM 은 매개변수만, 계산은 순수 함수) · [PLAN_BIO_DIAGRAM_261129](PLAN_BIO_DIAGRAM_261129.md)(json:biosim 슬라이더) · [DEV_261213](../../logs/2026/12/DEV_261213.md) §9
 
@@ -382,3 +382,17 @@ b  ───────────●──  2
 - 두 안 모두 개념 설명 질문이 빠졌다. 시각화 의도 쪽 규칙("왜·어떻게·설명 질문은 general")이 math 에도 번진 것으로 추정한다. 확인하려면 그 규칙이 math 에는 해당하지 않는다고 적은 안을 재야 한다.
 - **지시문: 카드 4/4 정상.** luna 의 점근선 문제(가짜 점)가 이번 1턴에서는 나오지 않았고 표가 본문과 같다. Gemini 도 같다.
 - luna 교점 질문은 이번에도 첫 줄이 틀렸고((−1, 2)·(3, 6), 3/3), 이번에는 잘못이라고 밝히지도 않았다. 지시문 탓은 아니다 — 수학 지시문을 쓰지 않은 1차(§10-11)에도 났다.
+
+### 10-14. 라우터 셋째 안(12-27, 28문항 × 2 + 16회) — 적용
+- 둘째 안의 `data_viz` 구절에, 시각화 의도 규칙 끝의 한 문장을 더했다: `This rule is for these five only: a question that asks to explain a mathematical concept stays "math", with or without a picture.`
+- `data_viz` 구절: `draw a chart or graph of numbers or trends — data the user gives or real-world statistics, not a function given by its formula in x, whose graph is "math" — or analyze data visually.`
+
+| | 고치기 전(1회) | 둘째 안(2회) | 셋째 안(2회) |
+|---|---|---|---|
+| 식이 있는 그래프 5문항 | 2/5 | 10/10 | 10/10 |
+| 자료 차트 6문항 | 6/6 | 12/12 | 12/12 |
+| 개념 설명 2문항(미분·적분 관계, 확률밀도함수) | 2/2 | 0/4 | 4/4 |
+| "x·e^x 부정적분 구해줘" | 1/1 | 2/2 | **1/2** |
+
+- 호출 실패 0. 남은 어긋남은 논문 문항(고치기 전에도 같음)과 부정적분 1회뿐이다. 고치기 전을 한 번만 재서 이 1회가 원래 있던 흔들림인지 이번 안 때문인지 가릴 수 없다.
+- 그 문항만 전후로 8번씩 더 쟀다: 고치기 전 8/8, 셋째 안 8/8. 합치면 9/9 와 9/10 이라 드문 흔들림으로 보고 적용했다. 운영에서 적분 질문이 `general` 로 가면 다시 본다.

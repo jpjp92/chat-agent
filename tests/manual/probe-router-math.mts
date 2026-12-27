@@ -25,6 +25,8 @@ const CASES: [string, string][] = [
     ['1월 120, 2월 150, 3월 90 매출을 꺾은선 그래프로 그려줘', 'data_viz'], ['서울과 부산 인구 변화를 그래프로 비교해줘', 'data_viz'], ['Show a bar chart of the GDP of the G7 countries', 'data_viz'],
     ['로또 1등 당첨 확률이 얼마나 돼?', 'any'], ['이 약 부작용이 생길 확률 높아? 타이레놀', 'drug_info'], ['적분 공부 순서 추천해줘', 'any'], ['한국 연령별 인구 분포 그래프', 'data_viz'],
 ];
+// ROUTER_CASE=부정적분 이면 그 글자가 든 문항만 — 흔들리는 문항을 전후로 여러 번 잴 때
+if (process.env.ROUTER_CASE) CASES.splice(0, CASES.length, ...CASES.filter(([q]) => q.includes(process.env.ROUTER_CASE!)));
 const out = (s: string) => process.stdout.write(s + '\n');
 for (const name of ['log', 'warn', 'info', 'debug'] as const) console[name] = () => {};
 // 라우터 호출이 실패하면 단어 규칙으로 떨어진다 — 정의 탓과 섞이지 않게 따로 센다
