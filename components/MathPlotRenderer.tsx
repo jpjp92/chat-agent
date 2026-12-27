@@ -5,7 +5,7 @@ import type { MathPlotData } from '../lib/mathplot/params';
 import { areaSegments, areaValue, boundSlider, fmtBound, fmtPercent, fmtProb, fmtValue, normalYRange, probLabel, withAxis } from '../lib/mathplot/area';
 import { fmtCoord, fmtPoint, keyPoints, pointCount, type KeyPoints } from '../lib/mathplot/points';
 import { autoYRange, fmtTick, niceTicks, piTicks, sampleCurve, tickLabels, type Pt } from '../lib/mathplot/sample';
-import { ZOOM_STEP, canZoom, panWin, zoomWin, type Win } from '../lib/mathplot/zoom';
+import { ZOOM_STEP, canZoom, homeFocus, panWin, zoomFocus, zoomWin, type Win } from '../lib/mathplot/zoom';
 
 /**
  * 수학 그래프 json:mathplot — 모델은 식·매개변수·범위만 주고, 좌표는 lib/mathplot 이 계산한다(PLAN_MATHPLOT_261213 §4).
@@ -56,6 +56,8 @@ const Fold: React.FC<{ icon: string; label: string; open: boolean; onToggle: () 
         <i className={`fa-solid fa-chevron-${open ? 'up' : 'down'} text-[10px]`} aria-hidden />
     </button>
 );
+
+const axisLine = (at: number | null) => (at === null ? { strokeOpacity: 0.2, strokeWidth: 1 } : { strokeOpacity: 0.6, strokeWidth: 1.2 });
 
 const L = 36, R = 12, T = 10, B = 24;
 
@@ -143,7 +145,12 @@ const MathPlotRenderer: React.FC<{ data: MathPlotData; language?: Lang }> = ({ d
     const svgRef = useRef<SVGSVGElement>(null);
     const drag = useRef<{ id: number; x: number; y: number; from: Win } | null>(null);
     const show = (next: (w: Win) => Win) => { setMoved((m) => next(m ?? home)); setPicked(null); };
-    const zoom = (by: number, at?: { x: number; y: number }) => { drag.current = null; show((w) => zoomWin(w, home, by, at)); };
+    const zoom = (by: number) => {
+        const focus = () => zoomFocus(view, segs.filter((_, i) => !hidden.has(i)).flat(), area && !hidden.has(area.of) ? fills : [], pts ? [...pts.cross, ...pts.extrema, ...pts.xInt, ...pts.yInt] : []);
+        const at = (by < 1 && homeFocus(view, home)) || focus();
+        drag.current = null;
+        show((w) => zoomWin(w, home, by, at));
+    };
     const can = canZoom(view, home);
     const reset = () => { setScope(init); setPicked(null); setMoved(null); setSeen(new Set()); if (area) setEnds({ from: area.from, to: area.to }); };
 
@@ -200,16 +207,16 @@ const MathPlotRenderer: React.FC<{ data: MathPlotData; language?: Lang }> = ({ d
                 </defs>
                 {xt.map(({ v }) => <line key={`gx${v}`} x1={X(v)} x2={X(v)} y1={T} y2={T + ph} stroke="currentColor" strokeOpacity={0.12} />)}
                 {yt.map(({ v }) => <line key={`gy${v}`} x1={L} x2={L + pw} y1={Y(v)} y2={Y(v)} stroke="currentColor" strokeOpacity={0.12} />)}
-                {/* 축 — 원점이 보이면 0 위치에, 아니면 테두리에. 수학 그래프는 축 위치가 읽는 기준이다 */}
-                <line x1={L} x2={L + pw} y1={axisY} y2={axisY} stroke="currentColor" strokeOpacity={0.6} strokeWidth={1.2} />
-                <line x1={axisX} x2={axisX} y1={T} y2={T + ph} stroke="currentColor" strokeOpacity={0.6} strokeWidth={1.2} />
+                {/* 축 — 0 이 보이면 그 자리에. 안 보이면 흐린 테두리만 두고 이름을 뺀다: 진하면 y = 1 같은 자리가 x축으로 읽힌다 */}
+                <line x1={L} x2={L + pw} y1={axisY} y2={axisY} stroke="currentColor" {...axisLine(y0)} />
+                <line x1={axisX} x2={axisX} y1={T} y2={T + ph} stroke="currentColor" {...axisLine(x0)} />
                 {xt.map(({ v, label }) => (v === 0 && x0 !== null && y0 !== null) ? null : (
                     <text key={`tx${v}`} x={X(v)} y={Math.min(T + ph + 15, axisY + 15)} fontSize={fs} textAnchor="middle" fill="currentColor">{label}</text>))}
                 {yt.map(({ v, label }) => (v === 0 && x0 !== null) ? null : (
                     <text key={`ty${v}`} x={yInside ? axisX + 4 : axisX - 4} y={Y(v) + 4} fontSize={fs} textAnchor={yInside ? 'start' : 'end'} fill="currentColor">{label}</text>))}
                 {x0 !== null && y0 !== null && <text x={x0 - 4} y={y0 + 14} fontSize={fs} textAnchor="end" fill="currentColor">O</text>}
-                <text x={L + pw - 2} y={axisY - 5} fontSize={fs} textAnchor="end" fill="currentColor" fontStyle="italic">x</text>
-                <text x={axisX + 5} y={T + 11} fontSize={fs} fill="currentColor" fontStyle="italic">y</text>
+                {y0 !== null && <text x={L + pw - 2} y={axisY - 5} fontSize={fs} textAnchor="end" fill="currentColor" fontStyle="italic">x</text>}
+                {x0 !== null && <text x={axisX + 5} y={T + 11} fontSize={fs} fill="currentColor" fontStyle="italic">y</text>}
                 {area && !hidden.has(area.of) && <g data-area>
                     {fills.map((s, i) => {
                         const d = `${path(s)}L${X(s[s.length - 1].x).toFixed(1)} ${floorY.toFixed(1)}L${X(s[0].x).toFixed(1)} ${floorY.toFixed(1)}Z`;
