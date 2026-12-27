@@ -18,6 +18,11 @@ type OpenAIModelCapabilities = {
      * 함수 호출 요청은 검색과 같이 실리지 않으므로 chatReasoningEffort(none) 그대로다.
      */
     webSearchReasoningEffort?: OpenAIReasoningEffort;
+    /**
+     * 수학 풀이 답만 쓰는 effort. `none` 은 계산하기 전에 값을 적어 최종 답까지 틀렸다
+     * (gpt-6-luna 계산 문항 5/16 → low 0/16, 첫 글자 약 0.3초 늦음 — DEV_261227 §12). 재 본 모델에만 둔다.
+     */
+    mathReasoningEffort?: OpenAIReasoningEffort;
     imageInput?: boolean;
 };
 
@@ -63,6 +68,7 @@ const OPENAI_MODEL_CAPS: Record<string, OpenAIModelCapabilities> = {
         webSearchDomainFilters: true,
         chatReasoningEffort: 'none',
         webSearchReasoningEffort: 'low',
+        mathReasoningEffort: 'low',
         imageInput: true,
     },
 };

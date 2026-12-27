@@ -76,6 +76,8 @@ export type OpenAIChatOptions = {
     /** 재시도 전 대기(ms) 목록 — 길이가 최대 재시도 횟수. 하니스가 0 으로 줄인다 */
     retryDelaysMs?: readonly number[];
     functionTool?: LocalFunctionTool;
+    /** 수학 의도의 답 — 모델에 mathReasoningEffort 가 있으면 그 effort 로 푼다 */
+    mathAnswer?: boolean;
     /**
      * 답 글을 쓰는 호출(함수 도구가 없으면 initial, 있으면 followup)을 스트리밍으로 받아 조각마다 부른다.
      * 없으면 지금처럼 완성본만 — 날씨 보충·약 웹 검색 같은 내부 호출은 넘기지 않는다(PLAN_STREAMING_ANSWER_261221).
@@ -142,7 +144,7 @@ const toInputContent = (message: any, role: 'user' | 'assistant'): string | Json
 };
 
 export const buildOpenAIChatRequest = (options: Pick<OpenAIChatOptions,
-    'model' | 'messages' | 'instructions' | 'useWebSearch' | 'webSearchDomains' | 'maxOutputTokens' | 'functionTool'>,
+    'model' | 'messages' | 'instructions' | 'useWebSearch' | 'webSearchDomains' | 'maxOutputTokens' | 'functionTool' | 'mathAnswer'>,
     requestState: OpenAIRequestState = {},
 ): JsonObject => {
     const capabilities = openAIModelCapabilities(options.model);
@@ -152,6 +154,10 @@ export const buildOpenAIChatRequest = (options: Pick<OpenAIChatOptions,
 
     const hostedWebSearch = capabilities.webSearch
         && (options.useWebSearch || requestState.followupWebSearch === true);
+    // 함수 도구가 있는 턴은 추론을 켜면 도구 호출이 사라질 수 있어 그대로 둔다(models.ts)
+    const effort = (hostedWebSearch && capabilities.webSearchReasoningEffort)
+        || (options.mathAnswer && !options.functionTool && capabilities.mathReasoningEffort)
+        || capabilities.chatReasoningEffort;
     const body: JsonObject = {
         model: options.model,
         store: false,
@@ -166,7 +172,7 @@ export const buildOpenAIChatRequest = (options: Pick<OpenAIChatOptions,
             return { role, content: toInputContent(message, role) };
         }),
         max_output_tokens: options.maxOutputTokens,
-        reasoning: { effort: (hostedWebSearch && capabilities.webSearchReasoningEffort) || capabilities.chatReasoningEffort },
+        reasoning: { effort },
     };
 
     if (hostedWebSearch) {
