@@ -10,7 +10,8 @@ import { EXPR_LIMITS, MathExprError, evaluate, parseExpr } from '../lib/mathplot
 import { normalizeMathPlot, stripLhs } from '../lib/mathplot/params';
 import { areaSegments, areaValue, boundSlider, fmtBound, fmtPercent, fmtProb, fmtValue, integrate, normalYRange, probLabel, withAxis } from '../lib/mathplot/area';
 import { findExtrema, findRoots, fmtCoord, fmtPoint, horizontalAsymptotes, keyPoints, pointCount, verticalAsymptotes } from '../lib/mathplot/points';
-import { autoYRange, niceTicks, piLabel, piTicks, sampleCurve } from '../lib/mathplot/sample';
+import { autoYRange, niceTicks, piLabel, piTicks, sampleCurve, tickLabels } from '../lib/mathplot/sample';
+import { ZOOM_STEP, canZoom, panWin, zoomWin, type Win } from '../lib/mathplot/zoom';
 
 let pass = 0, fail = 0;
 const check = (name: string, ok: boolean, got?: unknown) => { ok ? pass++ : fail++; console.log(`${ok ? '✅' : '❌'} ${name}${ok ? '' : `  → ${JSON.stringify(got)}`}`); };
@@ -195,6 +196,44 @@ check('검색 게이트: math 는 렌더러 의도(검색 끔)', /'data_viz', 'm
     check('표기: ≈·π·음수', [fmtCoord(R2), fmtCoord(-3), fmtCoord(-PI / 2, true), fmtCoord(0.5), fmtCoord(1e-15), fmtPoint({ x: 2, y: -1 }), fmtPoint({ x: PI / 4, y: R2 / 2 }, true)].join(' ') === '≈1.414 −3 −π/2 0.5 0 (2, −1) ≈(π/4, 0.7071)');
     const t0 = performance.now(); for (let i = 0; i < 20; i++) KP(['x^2-2', 'abs(x)-1', 'x^3/4'], {}); const ms = (performance.now() - t0) / 20;
     check('곡선 3개 한 번에 60ms 안', ms < 60, ms); console.log(`   (곡선 3개 ${ms.toFixed(1)} ms)`);
+}
+
+// 확대·이동(§10-5)
+{
+    const home: Win = { xMin: -4, xMax: 6, yMin: -2, yMax: 18 }, sx = (w: Win) => w.xMax - w.xMin, sy = (w: Win) => w.yMax - w.yMin;
+    const same = (a: Win, b: Win, eps = 1e-9) => (Object.keys(a) as (keyof Win)[]).every((k) => Math.abs(a[k] - b[k]) <= eps * Math.max(1, Math.abs(b[k])));
+    const z = zoomWin(home, home, ZOOM_STEP);
+    check('확대 1.5배: 가운데 그대로, 가로세로 같은 배율', close(z.xMin + z.xMax, 2) && close(z.yMin + z.yMax, 16) && close(sx(z), 10 / 1.5) && close(sy(z), 20 / 1.5), z);
+    check('확대한 만큼 축소하면 처음 범위', same(zoomWin(z, home, 1 / ZOOM_STEP), home));
+    const at = { x: 0.2, y: 0.75 }, p = zoomWin(home, home, 1.3, at);
+    check('커서 자리의 좌표는 제자리', close(p.xMin + sx(p) * at.x, -2) && close(p.yMax - sy(p) * at.y, 3), p);
+    let w = home, n = 0; while (canZoom(w, home).in && n < 50) { w = zoomWin(w, home, ZOOM_STEP); n++; }
+    check('확대 한도 1/20 에서 멈추고 버튼이 꺼진다', close(sx(w), 0.5) && close(sy(w), 1) && n < 12 && zoomWin(w, home, 2) === w, { w, n });
+    w = home; n = 0; while (canZoom(w, home).out && n < 50) { w = zoomWin(w, home, 1 / ZOOM_STEP); n++; }
+    check('축소 한도 20배에서 멈춘다', close(sx(w), 200) && close(sy(w), 400) && n < 12 && zoomWin(w, home, 0.5) === w, { w, n });
+    const big: Win = { xMin: -5e5, xMax: 5e5, yMin: 0, yMax: 1e6 }; w = big; for (let i = 0; i < 9; i++) w = zoomWin(w, big, 1 / ZOOM_STEP);
+    check('큰 좌표: 상한 안에서만 축소하고 모양 유지', w.xMin >= -1e6 && w.xMax <= 1e6 && w.yMin >= -1e6 && w.yMax <= 1e6 && close(sx(w) / sy(w), 1) && !canZoom(w, big).out, w);
+    check('끌기: 오른쪽·아래로 끌면 왼쪽·위가 보인다', same(panWin(home, 0.1, 0.25), { xMin: -5, xMax: 5, yMin: 3, yMax: 23 }));
+    const far = panWin(home, -1e9, 1e9);
+    check('끌기: 좌표 상한에서 폭을 지키고 멈춘다', far.xMax === 1e6 && far.yMax === 1e6 && close(sx(far), 10) && close(sy(far), 20), far);
+    check('잘못된 배율은 무시', [0, -1, NaN, Infinity].every((k) => zoomWin(home, home, k) === home));
+
+    check('눈금 글자: 15000 을 2e+4 로 적지 않는다', tickLabels([0, 5000, 10000, 15000]).join() === '0,5000,10000,15000', tickLabels([0, 5000, 10000, 15000]));
+    check('눈금 글자: 짧게 써도 같으면 그대로', tickLabels([-1, -0.5, 0, 0.5]).join() === '−1,−0.5,0,0.5' && tickLabels([0, 10000, 20000]).join() === '0,1e+4,2e+4', tickLabels([0, 10000, 20000]));
+    let bad = 0, count = 0;
+    for (const c of [0, 1.234, 100, -98765, 999990]) for (const span of [1e-3, 0.02, 0.7, 13, 400, 9e4, 1e6]) {
+        const ticks = niceTicks(c - span / 2, c + span / 2, 6), labels = tickLabels(ticks); count++;
+        if (new Set(labels).size !== labels.length || ticks.some((v, i) => Math.abs(Number(labels[i].replace('−', '-')) - v) > (ticks[1] - ticks[0]) * 1e-3)) bad++;
+    }
+    check(`눈금 글자 ${count}가지 — 서로 다르고 값과 같다`, bad === 0, bad);
+    check('π 눈금: 축소해도 13개를 넘지 않고 일정한 간격', [4, 13, 40, 125, 250, 2000].every((s) => { const t = piTicks(-s / 2, s / 2); return t.length >= 2 && t.length <= 13 && t.every((k, i) => i < 2 || close(k.v - t[i - 1].v, t[1].v - t[0].v)); }) && piTicks(-20, 20).map((k) => k.label).join() === '−6π,−4π,−2π,0,2π,4π,6π', piTicks(-20, 20).map((k) => k.label));
+
+    // 옮긴 창에서도 곡선·특징점이 같은 식의 값이다
+    const node = parseExpr('x^2-4x+1', ['x']), v = panWin(zoomWin({ xMin: -1, xMax: 5, yMin: -4, yMax: 6 }, { xMin: -1, xMax: 5, yMin: -4, yMax: 6 }, 3), -0.5, 0);
+    const k = keyPoints([{ node }], {}, v, false), r3 = Math.sqrt(3);
+    check('확대·이동한 창의 특징점: 보이는 근만, 값은 그대로', k.xInt.length === 1 && close(k.xInt[0].x, 2 + r3, 1e-8) === (2 + r3 <= v.xMax), { v, k: k.xInt });
+    const src = readFileSync('components/MathPlotRenderer.tsx', 'utf8');
+    check('화면: 세로 스크롤 양보·Ctrl/⌘ 휠만·끝 슬라이더는 처음 범위', src.includes("touchAction: 'pan-y pinch-zoom'") && src.includes('!e.ctrlKey && !e.metaKey') && src.includes('boundSlider(home.xMin, home.xMax') && src.includes("passive: false"));
 }
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
