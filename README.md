@@ -30,7 +30,7 @@ The home screen is open to everyone. Asking a question needs a Google or Kakao s
 - **Two providers, one chat**: Gemini Helium / 3.8 Flash and GPT-6 luna (default) / GPT-5.6 luna, switchable per conversation.
 - **Grounded answers**: web search decided per turn, with clickable `[N]` citations. Questions about recent research look at papers from the last 24 months and check the web. Previews open in a sheet on touch devices and a popover on desktop.
 - **Answers as cards**: drugs, pharmacies, hospitals, vets, laws, papers, movies and weather from public data and official APIs.
-- **Computed visuals**: function graphs (with definite integrals and normal-distribution probabilities), physics diagrams, biology simulations, molecules, crystal and protein structures, sky maps — values come from code, not from the model.
+- **Computed visuals**: function graphs (zoomable, with key points, definite integrals and normal-distribution probabilities), physics diagrams with playback, biology simulations, molecules, crystal and protein structures, sky maps — values come from code, not from the model.
 - **Reads what you give it**: images, PDFs (including download links), video, YouTube, Office files, HWP/HWPX. Answers can be read aloud.
 
 The full catalog is in the [feature guides](docs/guide/README.md).

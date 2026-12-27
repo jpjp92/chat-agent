@@ -1,6 +1,6 @@
 # PLAN: 수학 범위 — 분류 · 정답률 · 그림
 
-> 작성일: 2026-12-27 · **상태: 1단계 통과·적용(§8), 운영 배포 전 · 2단계 끝(§9·§10): 추론은 `low` 그대로 · 3단계 1순위(확대·이동) 구현, 배포 전** · 현재 동작: [REF_Math](../../guide/REF_Math.md)
+> 작성일: 2026-12-27 · **상태: 1단계 적용(§8) 운영 배포, MATH-ROUTE ✅ · 2단계 끝(§9·§10): 추론은 `low` 그대로 · 3단계 1순위(확대·이동) 운영 배포, ZOOM-1~4 ✅ · 다음 그림은 §5 에서 고른다** · 현재 동작: [REF_Math](../../guide/REF_Math.md)
 > 앞 작업: [PLAN_MATH_ANSWER_ORDER](PLAN_MATH_ANSWER_ORDER_261227.md)(추론 `low`, 라우터 수정안 §12) · 그림: [PLAN_MATHPLOT](../viz/PLAN_MATHPLOT_261213.md)
 
 ## 1. 왜

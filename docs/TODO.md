@@ -1,15 +1,18 @@
 # TODO
 
+> **옛 목록(2026-08~11월) — 참고용.** 12-19 운영 전환과 12-22 회원 전용 전환 뒤로는 새 항목을 여기에 더하지 않는다. 게스트·2.5 Flash·옛 운영 DB 를 말하는 항목은 그때 기준이다.
+> 지금 남은 것은 [PLAN_INDEX 「지금 볼 것」](plans/PLAN_INDEX.md), 사용자 확인은 [TC_PENDING](tc/TC_PENDING.md). (12-27 정리 — 끝난 것이 확실한 항목만 표시)
+
 - [x] **Gemini 유료 키 우선 (회원만)** — **10-05 운영 배포·스위치 on**(`GEMINI_PAID_FIRST=true`, b182ec4). 회원 4개 모델 환율 질문 출처 정상 → [DEV_261005](logs/2026/10/DEV_261005.md)
   - [ ] 🟡 런타임 로그 `key: paid`(회원)·`key: free`(게스트) 확인 · GCP 예산 알림 · 개인정보처리방침 회원 문구 수정 → [PLAN_GEMINI_PAID_FIRST_261004](plans/models/PLAN_GEMINI_PAID_FIRST_261004.md)
 - [x] ~~**검색 경로만 Gemini 3.8 로 — 프로브 선행**~~ → **10-04 측정: 보류.** 어려운 문항에서 3.6·3.7·3.8 정답 21/21 동률, 3.8 이 ~2.2s 느림 ([PLAN_GEMINI_PAID_FIRST §7-2](plans/models/PLAN_GEMINI_PAID_FIRST_261004.md)). 원문: (2026-10-04 검토): 2.5 폴백은 유지하기로 결정. 검색 grounding 만 3.8 후보 — 난이도 올린 grounding 문항(검색 끄면 틀리는가)으로 `tests/manual/gemini-3-8/` `TIER1=1` 측정 후 판단 → [3.8 계획 §8](plans/models/PLAN_MODEL_3_8_MIGRATION_260906.md)
 - [x] ✅ **Gemini 3.8 Flash 선택 옵션 도입** (2026-10-18) — 3.7 퇴역 공지(2027-01-28)로 3.7 자리를 3.8 로 대체, 3.7 저장값은 3.8 로 보낸다 → [DEV_261018 §7](logs/2026/10/DEV_261018.md#7-gemini-37--38) · [계획](plans/models/PLAN_MODEL_3_8_MIGRATION_260906.md)
-  - [ ] 기본 모델 승격 평가(3.6 vs 3.8, 계획 §3 D) — 현재 기본은 3.6
+  - [x] 기본 모델 승격 평가(3.6 vs 3.8, 계획 §3 D) — 현재 기본은 3.6 — ✅ 12-23 기본은 GPT-6 luna, 3.6 은 목록에서 내림([DEV_261223 §3](logs/2026/12/DEV_261223.md))
 - [ ] 🔴 **공개 준비(소규모 프로덕션) — 공개 전 필수 A1~A6** → [PLAN_PRODUCTION_READINESS_261115](plans/platform/PLAN_PRODUCTION_READINESS_261115.md). A1 운영 DB `trace_id` SQL(아래 항목) · A2 운영 이관 점검 · A3 회원 호출 한도(지금 무제한 — 기획 11-18: 하루 100턴 추천, 결정 대기) · A4 비용 상한·알림 · A5 개인정보 문구 · A6 재시도 편차·`Retry-After`. 공개 직후 B·규모별 C·D 도 같은 문서
 - [x] ✅ **Next.js 16.4.2 보안 취약점** — 11-22 16.4.6 업그레이드(moderate 권고 7건 해소, 빌드 보안 오류 사라짐) → [DEV_261122 §8](logs/2026/11/DEV_261122.md)
 - [ ] 🟡 **모션 1차(11-21 재검토)** — 0단계 무효 `animate-in` 클래스 정상화(약 46개·10파일)·모션 토큰·reduced-motion·새 메시지만 → Orb→아바타 crossfade·상태 문구 전환 → 하단 액션 fade-in(지금은 스트리밍 중에도 보임 → `!isStreaming` 조건). 순차 활성화(`motion-enabled` opt-in)·조합형 키프레임·Orb 종료 오버레이·액션 표시/애니 분리(§7-1·§7-2). **M0 완료(11-21, §7-3)** — 18곳·10파일 전수, 함정 4(`duration-*` 는 animation 에 무효 · 끝난 뒤 transform 잔존 금지 → `backwards` · 새 메시지는 루트 `data-motion="new"` 로 범위 · id 기반 판정). **M1 완료(11-22, §7-4)** — 토큰·한정 키프레임, 화면 변화 0. **M2 완료(11-22, §7-5)** — 18곳 켬·새 메시지 판정(하니스 12). 배포 후 실화면 확인(카드 재마운트·세션 전환·스크롤·메뉴 깔림) → M3. 완료 체크·"생성 중" 문구는 기각 → [PLAN_MOTION_UX_261005 §7](plans/ui/PLAN_MOTION_UX_261005.md)
 - [ ] 출처 칩 44px 배포 확인 — 출처 1~2개 답변에서 칩·접힌 바 높이 동일한지(11-15 배포 화면은 5개라 접힌 바만 확인) · 모바일 출처 시트 닫기 버튼 포커스 테두리가 터치로 열어도 보임 → 키보드일 때만(`focus-visible`) 검토 — [PLAN_UI_MEASURE_261115](plans/ui/PLAN_UI_MEASURE_261115.md)
-- [ ] 🔴 **main 반영(또는 운영 DB 새로 세팅) 때 운영 Supabase 에 `chat-messages-trace-id.sql` 먼저** — T3 코드가 `chat_messages.trace_id` 를 넣으므로 열이 없으면 운영 메시지 저장이 실패한다. dev 는 11-09 적용·확인. 새로 세우면 `auth-mvp-schema.sql` 에 포함 → [PLAN_TRACE_ID_261108 T3](plans/platform/PLAN_TRACE_ID_261108.md) · [DB 실행 순서 10](guide/db/README.md)
+- [x] 🔴 **main 반영(또는 운영 DB 새로 세팅) 때 운영 Supabase 에 `chat-messages-trace-id.sql` 먼저** — T3 코드가 `chat_messages.trace_id` 를 넣으므로 열이 없으면 운영 메시지 저장이 실패한다. dev 는 11-09 적용·확인. 새로 세우면 `auth-mvp-schema.sql` 에 포함 → [PLAN_TRACE_ID_261108 T3](plans/platform/PLAN_TRACE_ID_261108.md) · [DB 실행 순서 10](guide/db/README.md) — ✅ 12-19 운영이 dev Supabase 를 쓰게 되어 끝([DEV_261219 §11](logs/2026/12/DEV_261219.md))
 
 > 현재 남은 일과 선행 완료 상태를 함께 보여준다. 상세 완료 이력과 실측 근거는 [DEV_HISTORY.md](DEV_HISTORY.md)에 기록한다.
 
@@ -189,8 +192,8 @@
 - [x] GPT 영구 쿼터/일시 429/인증/공급자 오류 분류 + UI raw code/message 비노출
 - [x] GPT 영상·오디오·PDF/fileData → Gemini 2.5 capability fallback
 - [x] GPT PDF 직접 처리(`input_file`) — 링크 다운로드 실패만 2.5 재시도 (10-11, [DEV_261011](logs/2026/10/DEV_261011.md))
-- [ ] Google 로그인 앱 내 처리(GIS ID 토큰) — 로컬 FedCM ✅ · dev 모바일 ✅, prod env 등록·반영 남음 (10-11, [DEV_261011 §5](logs/2026/10/DEV_261011.md))
-- [ ] 카카오 로그인 — 로컬 로그인 ✅, 연결·충돌 확인, prod Supabase Kakao 입력, 원본 앱 대표 도메인 prod 로, 연결 해제 웹훅 (10-11, [DEV_261011 §6](logs/2026/10/DEV_261011.md))
+- [x] Google 로그인 앱 내 처리(GIS ID 토큰) — 로컬 FedCM ✅ · dev 모바일 ✅, prod env 등록·반영 남음 (10-11, [DEV_261011 §5](logs/2026/10/DEV_261011.md)) — ✅ 운영 동작(12-27 GGL-1~3 통과)
+- [x] 카카오 로그인 — 로컬 로그인 ✅, 연결·충돌 확인, prod Supabase Kakao 입력, 원본 앱 대표 도메인 prod 로, 연결 해제 웹훅 (10-11, [DEV_261011 §6](logs/2026/10/DEV_261011.md)) — ✅ 운영 동작(12-27 폰 확인). 연결 해제 웹훅은 확인하지 않음
 - [x] GPT 일반 요청에서 Gemini API 키 선행 요구 제거
 - [x] GPT 분기가 Gemini 키 취득보다 먼저 실행되는 회귀 테스트
 - [ ] 선택 공급자별 initial router 분리(Gemini→2.5 Flash Lite, GPT→5.6 Luna)

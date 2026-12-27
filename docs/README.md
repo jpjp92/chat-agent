@@ -2,34 +2,41 @@
 
 > AXVI Agent(액스비 에이전트) — 옛 개발명 Chat-Agent. 저장소 이름 `chat-agent` 는 그대로다. Vercel 운영 프로젝트는 `chat-agent`(12-19 `chat-agent-dev` 에서 이름 변경), 옛 운영은 `chat-agent-legacy`(보관).
 
-> 최종 갱신: 2026-12-20
+> 최종 갱신: 2026-12-27
 
-이 페이지는 현재 상태와 최근 작업을 찾는 문서 진입점이다. 장기 이력은 [DEV_HISTORY](DEV_HISTORY.md), 아직 남은 일은 [TODO](TODO.md), 실행 순서는 [PLAN_INDEX](plans/PLAN_INDEX.md), **사람이 화면·기기로 확인할 TC 와 결과는 [tc/](tc/README.md)**(확인 필요 [TC_PENDING](tc/TC_PENDING.md) · 결과 [TC_RESULTS](tc/TC_RESULTS.md))를 기준으로 한다.
+이 페이지는 현재 상태와 최근 작업을 찾는 문서 진입점이다. 장기 이력은 [DEV_HISTORY](DEV_HISTORY.md), 남은 일과 계획은 [PLAN_INDEX](plans/PLAN_INDEX.md)(옛 목록은 [TODO](TODO.md)), **사람이 화면·기기로 확인할 TC 와 결과는 [tc/](tc/README.md)**(확인 필요 [TC_PENDING](tc/TC_PENDING.md) · 결과 [TC_RESULTS](tc/TC_RESULTS.md))를 기준으로 한다.
 
 ## 현재 상태
 
 | 영역 | 현재 정책 | 상세 |
 |---|---|---|
-| 채팅 모델 | Gemini 3.6 Flash 기본. 선택 목록은 **Gemini 3.8·3.6, GPT-6 luna·GPT-5.6 luna 4종**(3.7 은 퇴역 예정 → 3.8 로 보냄, 2026-10-18). 이전 모델 3종(Gemini 3.5·2.5, GPT-5.4 mini)은 **11-13 선택 목록에서 숨김** — 저장된 선택값은 대체 모델로 옮기고(3.5·2.5 → 3.6, 5.4 mini → 5.6 luna), 서버 허용 목록에는 남는다(2.5 는 라우터·강등이 내부에서 쓴다). 되살리려면 `src/lib/models.ts` 의 `hiddenFallback` 줄만 지운다([DEV_261113 §8](logs/2026/11/DEV_261113.md)). ✅ 3.8 은 2026-10-18 부터 **선택 옵션에 노출**된다(`CHAT_MODEL_OPTIONS` 최상단, 기본은 여전히 3.6). TTS 는 3.8 Flash Lite TTS | [Architecture — Model Policy](guide/REF_Architecture.md#model-policy), [Gemini 3.8 계획](plans/models/PLAN_MODEL_3_8_MIGRATION_260906.md) |
-| Gemini 키 등급 | **회원은 유료 키(`API_KEY_TIER1`) 우선** → 실패 시 무료 로테이션 + 2.5 강등, 게스트·무인증 라우트는 무료만. 10-05 운영 on(`GEMINI_PAID_FIRST=true`) | [PLAN_GEMINI_PAID_FIRST_261004](plans/models/PLAN_GEMINI_PAID_FIRST_261004.md), [DEV_261005](logs/2026/10/DEV_261005.md) |
-| 로그인 | 익명 게스트 → **Google(GIS ID 토큰, 앱 도메인으로 표시)·카카오(리다이렉트)**. 대화 있는 게스트는 link(같은 uuid), 아니면 로그인. 콘솔 설정(Google Cloud·Supabase dev/prod·Kakao Developers)까지 한곳에 | [REF_Auth](guide/REF_Auth.md), [DEV_261011 §5·§6](logs/2026/10/DEV_261011.md) |
-| GPT 라우팅 | 일반 텍스트·URL·이미지·검색과 로컬 도구 9종(법령은 `law_search`·`law_qa` 공용), **PDF(10-11, `input_file` 직접)**는 선택 GPT 유지. 영상·오디오와 알약 Vision만 Gemini 2.5 capability fallback | [멀티 공급자 라우팅 계획](plans/models/PLAN_MULTI_PROVIDER_ROUTING_260823.md) |
-| 알려진 라우팅 공백 | initial router는 Gemini 2.5 Flash(`ROUTER_MODEL`)이며, 실패 시 키를 바꿔 1회 재시도 후 규칙 분류로 복구한다(`intentFrom=rule`). 호출 상한은 시도당 5초(11-15, 잠정 — dev 표본 5건 1.1~1.3s 의 약 4배). 실패·재시도는 `[turn].routerRetries`·`retryReasons` 에 남는다([PLAN_STABILITY_261112 §4](plans/platform/PLAN_STABILITY_261112.md), [DEV_261115](logs/2026/11/DEV_261115.md)). GPT 일반/도구 실행 자체는 Gemini 키와 분리됨 | [계획 P0](plans/models/PLAN_MULTI_PROVIDER_ROUTING_260823.md#3-현재-충돌-지점) |
+| 채팅 모델 | **기본 GPT-6 luna**(12-23). 선택 목록 4종: Gemini Helium · Gemini 3.8 Flash · GPT-6 luna · GPT-5.6 luna. 내린 모델의 저장된 선택값은 옮긴다(Gemini 3.6·3.5·2.5 → Helium, GPT-5.4 mini → 5.6 luna, `src/lib/models.ts` 의 `hiddenFallback`). GPT-6 luna 는 추론 `none`, 수학 의도에서만 `low`(12-27). 음성은 3.8 Flash Lite TTS | [Architecture — Model Policy](guide/REF_Architecture.md#model-policy), [Gemini Helium 계획](plans/models/PLAN_GEMINI_HELIUM_261223.md), [REF_Math](guide/REF_Math.md) |
+| Gemini 키 등급 | 회원 요청은 **유료 키(`API_KEY_TIER1`) 우선** → 실패하면 무료 키로 넘어간다(`GEMINI_PAID_FIRST=true`). 무료 키로 넘기지 않는 스위치 `GEMINI_PAID_ONLY` 는 꺼 둠(12-24 결정) | [PLAN_GEMINI_PAID_FIRST_261004](plans/models/PLAN_GEMINI_PAID_FIRST_261004.md), [DEV_261224](logs/2026/12/DEV_261224.md) |
+| 로그인 | **회원 전용**(12-22) — 홈은 누구나 보고, 질문을 보내려면 Google·카카오 로그인. 게스트·익명 로그인 없음. 등급(free·pro·admin)과 모델 계열별 하루 한도, 값은 DB. Google 버튼은 우리가 그리고 Google 로 갔다가 돌아온다(12-25). 콘솔 설정까지 한곳에 | [REF_Auth](guide/REF_Auth.md), [PLAN_MEMBERS_ONLY_261222](plans/auth/PLAN_MEMBERS_ONLY_261222.md) |
+| GPT 라우팅 | 일반 텍스트·URL·이미지·PDF·검색과 로컬 도구 10종은 고른 GPT 가 답한다. 영상·오디오와 알약 사진만 Gemini 역할 모델(3.5 Flash-Lite)이 맡는다. GPT 가 받는 도구 명세는 `local-tool-registry.ts` 하나이므로 도구에 칸을 더하면 여기에도 넣는다(12-27 병원 진료과) | [REF_Architecture](guide/REF_Architecture.md), [멀티 공급자 라우팅 계획](plans/models/PLAN_MULTI_PROVIDER_ROUTING_260823.md) |
+| 의도 분류 | 라우터는 고른 모델과 무관하게 Gemini 3.5 Flash-Lite(`ROUTER_MODEL` = `ROLE_MODEL`). 호출 상한은 시도당 5초, 실패하면 키를 바꿔 한 번 더 → 규칙 분류(`intentFrom=rule`). 실패·재시도는 `[turn].routerRetries`·`retryReasons` 에 남는다 | [라우터 정답 기준](guide/REF_ROUTER_LABELS.md), [PLAN_STABILITY_261112 §4](plans/platform/PLAN_STABILITY_261112.md) |
 | URL Fetch | Wikidocs는 ScrapingBee render/premium/KR 우선, 일반 URL은 direct 우선. browserless는 후순위, OpenAI URL fallback은 기본 OFF | [2026-08-23 실측](logs/2026/08/DEV_260823.md) |
 | 오류 노출 | 공급자 status/code/message는 서버 로그에만 기록하고 UI에는 지역화된 정제 문구만 표시. 브라우저 쪽 업로드·로그인 오류 원본도 콘솔 대신 `/api/client-log` → 서버 로그(10-14) | [오류 분류 계약](plans/models/PLAN_MULTI_PROVIDER_ROUTING_260823.md#4-오류-분류-계약) |
 | 오류·결과 코드 | 7종 코드(사용자 분류·`errCode`·`outcome`·재시도 사유·OpenAI 내부·`[trace]`·`[save]`)를 한 문서에. 코드 값은 snake_case, JSON 필드 이름은 camelCase. 화면 분류와 로그 코드 어긋남 4건 정렬(11-10) | [REF_ErrorCodes](guide/REF_ErrorCodes.md), [DEV_261110](logs/2026/11/DEV_261110.md) |
 | 관측 | 요청마다 `[turn]` JSON 한 줄(허용 목록·열거값만 — 질문·답·세션 ID 없음). 턴 ID(`traceId`, 매 턴 새 UUID)가 `[turn]`·LangSmith 루트 run·`chat_messages.trace_id` 를 잇는다(T1~T3, dev 확인). 재시도 사유 `retryReasons`, 11-13 `routerMs`·`needsSearch`·`saveMs`. LangSmith 는 **운영(Vercel Production) 전용**·숨김 모드, Preview 는 보내지 않음, 원문 모드는 dev 브랜치 배포에서만(12-19). 12-19 부터 운영도 dev Supabase 라 `trace_id` 적용됨 | [PLAN_TURN_LOG_261105](plans/platform/PLAN_TURN_LOG_261105.md), [PLAN_TRACE_ID_261108](plans/platform/PLAN_TRACE_ID_261108.md), [PLAN_LANGSMITH_TRACING_261107](plans/platform/PLAN_LANGSMITH_TRACING_261107.md) |
-| 안정성 | 떠돌이 rejection 은 근원(LangChain 이 버린 SDK `response` Promise)에서 막고 프로세스 리스너 1개가 로그만 — 요청별 리스너는 제거(동시 요청 전부에 오류 문구가 갔다). 메시지 저장은 `createMessageSaver` 로 순서 연결·응답 뒤 `after()` 마무리·로그는 코드만(11-13, 정상 경로 dev 확인). 남은 것: 라우터 제한 시간(측정 뒤) | [PLAN_STABILITY_261112](plans/platform/PLAN_STABILITY_261112.md), [DEV_261113](logs/2026/11/DEV_261113.md) |
+| 안정성 | 떠돌이 rejection 은 근원(LangChain 이 버린 SDK `response` Promise)에서 막고 프로세스 리스너 1개가 로그만 — 요청별 리스너는 제거(동시 요청 전부에 오류 문구가 갔다). 메시지 저장은 `createMessageSaver` 로 순서 연결·응답 뒤 `after()` 마무리·로그는 코드만(11-13, 정상 경로 dev 확인). 라우터 제한 시간은 11-15 적용(시도당 5초) | [PLAN_STABILITY_261112](plans/platform/PLAN_STABILITY_261112.md), [DEV_261113](logs/2026/11/DEV_261113.md) |
 | 검색 grounding | tier 로 판정(400 물리제약 > 300 사용자 명시 > 200 근거제공 > 100 분류기). **400 은 Gemini 전용** — OpenAI 는 이미지와 web_search 를 함께 보낼 수 있어 신호를 내지 않는다 | [2026-09-02 로그](logs/2026/09/DEV_260902.md), [검색 정책 계획](plans/search/PLAN_SEARCH_POLICY_260815.md) |
 | 함수 타임아웃 | 🔴 **60s 는 플랫폼 한계가 아니다** — Hobby 도 fluid 기본·최대 **300s** 다. `/api/chat` 은 `maxDuration=300`, Gemini 일반 25s·무거운 미디어 90s, OpenAI **120s(호출당)**. 새 경로를 만들 때 **60 을 베껴 오지 말 것** — 이 정정이 세 번 필요했다 | [2026-08-08 §9](logs/2026/08/DEV_260808.md), [2026-09-28 §11](logs/2026/09/DEV_260928.md) |
 | 오늘 날짜 | 주입된 `[CURRENT_SYSTEM_TIME]` 이 **유일한 출처**이고 블록은 base **맨 앞**(실측). 자정 직후 Gemini 2.5 가 기사 날짜로 "오늘" 을 재추론하는 실패는 **문구로 세 번 못 고쳤다** → 출력 사후 검증이 정정을 덧붙인다 | [2026-09-28 §13·§14](logs/2026/09/DEV_260928.md), [today-guard.ts](../server/agent/today-guard.ts) |
-| 자동 검증 | `npm test` 회귀 하니스 75종(`tests/*.mts` 자동 수집), 외부 공급자 프로브는 `tests/manual/`로 분리. CI `verify` 가 dev push·PR 마다 돌고 main merge 의 필수 체크 | [tests/README](../tests/README.md) |
+| 자동 검증 | `npm test` 회귀 하니스 94종(12-27, `tests/*.mts` 자동 수집), 외부 공급자 프로브는 `tests/manual/`로 분리. CI `verify` 가 dev push·PR 마다 돌고 main merge 의 필수 체크 | [tests/README](../tests/README.md) |
+| 모델 사용량 | 날짜·모델·용도·키별 호출 수와 토큰을 하루 합계로 저장(`model_usage_daily`, 12-25 운영). 질문·답·회원 정보는 담지 않는다 | [PLAN_MODEL_USAGE_261225](plans/platform/PLAN_MODEL_USAGE_261225.md), [REF_DB](guide/REF_DB.md) |
 | 배포 | **dev push → Preview, dev → main PR(필수 체크 `verify`) merge → 운영**(Vercel `chat-agent`, 주소 `axvi.app` — 옛 주소·`www` 는 308 로 넘어감(12-24), dev Supabase). 12-19 main 덮어쓰기 대신 주소를 옮겨 전환 — 옛 운영 프로젝트·DB 는 보관. 배포 주소는 커스텀 도메인 외 Vercel 로그인 필요 | [REF_CICD](guide/REF_CICD.md), [DEV_261219 §11·§13](logs/2026/12/DEV_261219.md) |
 | 공개 저장소 | public. 12-20 점검 — 현재 파일·git 이력 전체 실제 키 0건, secret scanning·push protection 켜짐, `.env*` 는 예시만 추적 | [REF_Security §8](guide/REF_Security.md), [DEV_261220](logs/2026/12/DEV_261220.md) |
-| 서버 경계 | ⚖️ `speech` 는 인증·게스트 차단·회원 일일 한도가 **운영 배포됨**(10-05) — 12-19 부터 운영도 dev Supabase(적용됨, [DEV_261219 §11](logs/2026/12/DEV_261219.md)). ✅ 10-10 `summarize-title` 인증 + **anon 키 Bearer 우회 차단**(chat 포함, 프로필 행 필수), SSRF 공용 판정 `server/ssrf.ts`(IPv6 대괄호·DNS·리다이렉트 hop 재검사) — [DEV_261010](logs/2026/10/DEV_261010.md). ✅ 10-17 **무인증 라우트 해소** — `fetch-url`·`showtimes`·`sync-drug-image` 는 `requireProfile`(토큰 실검증), `proxy-image`·`client-log` 는 공개 + 허용목록. 계약 하니스 `test-route-auth` 가 CI 에서 강제(10-31 실행 **16/16**). ✅ 10-24 보조 라우트 **게스트 일일 한도**(`aux-quota.sql`). SSRF 남은 공백은 DNS 재바인딩 | [TODO §보안](TODO.md), [PLAN_SECURITY_REVIEW_261031](plans/security/PLAN_SECURITY_REVIEW_261031.md), [DEV_261017](logs/2026/10/DEV_261017.md), [PLAN_HARDENING_260822](plans/security/PLAN_HARDENING_260822.md) |
+| 서버 경계 | 회원 확인이 필요한 라우트는 토큰을 실제로 검증하고(`requireProfile`), `proxy-image`·`client-log` 만 공개 + 허용 목록. 음성·링크 읽기·상영표·제목 생성에도 하루 한도. SSRF 는 IPv6·DNS 응답·리다이렉트마다 재검사하고 **DNS 재바인딩도 연결 시점에 차단**(12-15). 계약은 하니스 `test-route-auth`·`test-ssrf` 가 CI 에서 지킨다 | [REF_Security](guide/REF_Security.md), [PLAN_SECURITY_HARDENING_261215](plans/security/PLAN_SECURITY_HARDENING_261215.md) |
 
 ## 최근 문서
 
+- **2026-12-27** — [수학 그래프·정답률, 병원 진료과](logs/2026/12/DEV_261227.md) — 함수 그래프에 구간 넓이·특징점·확대/이동, 수학 답만 추론 `low`, 라우터 수학 정의 확대, 충돌 재생, GPT 병원 검색의 진료과 빠짐 수정 · [하위 주소 붙이기](guide/REF_Subdomain.md)
+- **2026-12-26** — [출처 번호·논문 조회](logs/2026/12/DEV_261226.md) — GPT 최신 동향 답도 웹을 먼저 찾아 번호를 매김, arXiv 논문은 OpenAlex 로 먼저 찾기, "이어서" 거절 수정, 경사면 재생
+- **2026-12-25** — [로그인·사용량 집계·첨부 삭제](logs/2026/12/DEV_261225.md) — 우리가 그린 Google 버튼, 모델 사용량 하루 집계, 대화를 지우면 첨부도 삭제, 첨부 상한 50MB, 처리방침 현행화
+- **2026-12-24** — [운영 주소·논문 종합](logs/2026/12/DEV_261224.md) — 주소를 `axvi.app` 하나로, 논문 종합을 고른 모델로, 최신 연구 동향 턴, 계획서를 주제별 폴더로
+- **2026-12-23** — [모델 목록](logs/2026/12/DEV_261223.md) — Gemini Helium 추가·3.6 내림, 기본 모델 GPT-6 luna
+- **2026-12-22** — [회원 전용 전환](logs/2026/12/DEV_261222.md) — 게스트 제거, 등급·모델 계열별 하루 한도
 - **2026-12-22** — [사용자 확인 TC 폴더](tc/README.md) — 계획서·DEV 로그·TODO 에 흩어진 TC 를 확인 필요(이번 배포 → 막힌 기능 → 새 기능 → 밀린 것)와 결과(날짜순)로 모음
 - **2026-12-20** — [공개 저장소 보안 점검](logs/2026/12/DEV_261220.md) — 이력 포함 실제 키 0건, `.gitignore` `.env*` 로 넓힘, `.env.example`·README·guide 현행화
 - **2026-12-19** — [운영 전환·배포 흐름](logs/2026/12/DEV_261219.md) — `chat-gem` 을 dev 프로젝트로(안 B), dev=Preview → main PR=운영, Vercel 이름 `chat-agent`, kordoc zod override, biosim 압축·arXiv 제목 검색·GPT 답 길이 실측
@@ -90,7 +97,8 @@
 | [`docs/guide/`](guide/README.md) | 현재 동작을 설명하는 기능·아키텍처 레퍼런스 |
 | `docs/guide/db/` | 추적되는 DB 스키마와 실행 순서의 유일한 출처 |
 | `docs/DEV_HISTORY.md` | 날짜별 핵심 변경을 모은 장기 이력 |
-| `docs/TODO.md` | 구현되지 않은 작업 목록 |
+| `docs/TODO.md` | 8~11월에 쌓인 옛 작업 목록(참고). 지금 남은 것은 [PLAN_INDEX 「지금 볼 것」](plans/PLAN_INDEX.md)과 [TC_PENDING](tc/TC_PENDING.md) |
+| `docs/tc/` | 사용자가 화면·기기로 확인할 TC 와 결과 |
 
 ## 기록 규칙
 

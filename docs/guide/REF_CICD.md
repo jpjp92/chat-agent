@@ -69,7 +69,7 @@ data.go.kr 서비스는 계정 키 하나(`PHARM_KEY`)를 같이 쓰지만 서�
 운영 빌드는 서버·클라이언트 모두 `console.log/info/debug/warn` 을 지운다. 진단할 땐 Vercel 에 `KEEP_LOGS=1` 을 넣고 다시 배포한 뒤, 끝나면 뺀다. Hobby 런타임 로그는 1시간 보관이라 사후 집계는 `[turn]`·LangSmith 루트 메타데이터로(DEV_261220 §6·§10).
 
 ### 도메인
-운영 대표 주소 `axvi.app` — Vercel 에서 구매(첫해 $9.99, 갱신 $15/년, 자동 갱신 ON). 새 주소를 붙일 땐 Supabase Redirect URLs·Google JS 원본·카카오 지도 SDK 도메인에 한 줄씩([REF_Auth §4](REF_Auth.md)).
+운영 대표 주소 `axvi.app` — Vercel 에서 구매(첫해 $9.99, 갱신 $15/년, 자동 갱신 ON). 새 주소를 붙일 땐 Supabase Redirect URLs·Google JS 원본·카카오 지도 SDK 도메인에 한 줄씩([REF_Auth §4](REF_Auth.md)). 하위 주소(`이름.axvi.app`)는 [REF_Subdomain](REF_Subdomain.md).
 
 12-24 부터 운영 주소는 하나다(Vercel `chat-agent` → Settings → Domains):
 
