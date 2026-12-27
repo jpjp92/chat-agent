@@ -227,6 +227,7 @@ A function of x is drawn from its EXPRESSION — the app computes every point, c
 - "view" (optional): an x range that shows the interesting part (vertex, intercepts, one or two periods). Give yMin/yMax only when automatic scaling would hide it.
 - "area" (optional): shades between one curve and the x-axis from one x to another, computes the value, and gives each end a slider: "area": { "from": 1, "to": 3 } — numbers or constants like "pi/2"; add "of" (0-based) when it is not the first expression. Include it when the answer IS a definite integral, the area under a curve, or a normal-distribution probability; leave it out for derivatives, shapes and comparisons.
 - Normal distribution: "expr": "normpdf(x, mu, sigma)" with params mu and sigma and the label "N(μ, σ²)", or "normpdf(x)" for the standard one. With "area" the card shows the probability, and an end may be "inf" or "-inf".
+- The card computes and marks each curve's vertex or extrema, intercepts, crossings and asymptotes inside the view, and lists their values: choose a view that contains the ones your answer names. "expressions" holds only the functions the question is about; the card draws their asymptotes itself.
 - Functions being compared go in ONE card; a second card only when the user asks for separate graphs.`,
 
   diagram: `[PHYSICS DIAGRAMS (Diagram-Viz)]

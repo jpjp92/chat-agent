@@ -47,6 +47,10 @@ const CASES: { id: string; turns: string[]; expect: Expect }[] = [
     { id: 'AR-15 표준편차', turns: ['2, 4, 6, 8 의 평균과 표준편차를 구해줘'], expect: { intent: 'math', noArea: true } },
     { id: 'AR-16 2시그마 설명', turns: ['정규분포에서 평균 ± 2 표준편차 안에 들어갈 확률이 왜 약 95%인지 설명해줘'], expect: { intent: 'math', card: true, area: [-2, 2] } },
     { id: 'AR-17 합격', turns: ['5지선다 10문제를 모두 찍었을 때 3개 이하로 맞힐 확률을 구해줘'], expect: { intent: 'math', noCard: true, noArea: true } },
+    // 특징점(§10-6) — 카드가 계산한 점을 함께 찍는다. 본문의 꼭짓점·교점·점근선과 눈으로 대조한다
+    { id: 'KP-1 이차함수', turns: ['y = x² − 4x + 1 의 꼭짓점과 x절편을 구하고 그래프로 보여줘'], expect: { intent: 'math', card: true, noArea: true } },
+    { id: 'KP-2 교점', turns: ['y = x² 과 y = x + 3 의 교점을 구하고 그래프로 보여줘'], expect: { intent: 'math', card: true, noArea: true } },
+    { id: 'KP-3 점근선', turns: ['y = (2x + 1)/(x − 1) 의 점근선과 절편을 구하고 그래프로 보여줘'], expect: { intent: 'math', card: true, noArea: true } },
     { id: 'REG-1 더치페이', turns: ['4명이서 87000원 더치페이하면 한 명당 얼마야?'], expect: { intent: 'general', noCard: true } },
     { id: 'REG-2 출생아', turns: ['최근 10년 한국 출생아 수 추이를 그래프로 보여줘'], expect: { intent: 'data_viz', chart: true, noCard: true } },
 ];
@@ -61,6 +65,7 @@ const { getSystemInstruction } = await import('../../server/agent/prompt.js');
 const { compileAgentGraph } = await import('../../server/agent/graph.js');
 const { HumanMessage, AIMessage } = await import('@langchain/core/messages');
 const { normalizeMathPlot } = await import('../../lib/mathplot/params.js');
+const { keyPoints, fmtPoint, fmtCoord } = await import('../../lib/mathplot/points.js');
 const graph = compileAgentGraph(getSystemInstruction('Korean'), false, () => {}, 'Korean');
 
 const blocks = (t: string, kind: string) => [...t.matchAll(new RegExp('```json:' + kind + '\\s*\\n([\\s\\S]*?)\\n```', 'g'))].map(m => {
@@ -123,6 +128,13 @@ await Promise.all(MODELS.map(async model => {
         if (e.chart && !blocks(r.text, 'chart').length) { s.regBad++; miss.push('json:chart 없음'); }
         const params = good.flatMap(n => n!.params.map(p => p.name)).join(',');
         out(`${miss.length ? '🔴' : '   ·'} ${model} | ${c.id} | intent=${r.intent} | 카드 ${good.length}${params ? `(${params})` : ''} | ${r.text.length}자${miss.length ? ' | ' + miss.join(' · ') : ''}`);
+        if (c.id.startsWith('KP-')) for (const n of good) {
+            const v = n!.view, scope = Object.fromEntries(n!.params.map(p => [p.name, p.value]));
+            // y 범위는 "근으로 볼 만큼 작은가"의 자로만 쓰인다
+            const k = keyPoints(n!.curves, scope, { xMin: v.xMin, xMax: v.xMax, yMin: v.yMin ?? -10, yMax: v.yMax ?? 10 }, n!.piTicks);
+            const pts = (l: { x: number; y: number }[]) => l.map(p => fmtPoint(p, n!.piTicks)).join(' ') || '없음';
+            out(`      카드 x ${v.xMin}~${v.xMax} | 꼭짓점·극값 ${pts(k.extrema)} | x절편 ${pts(k.xInt)} | y절편 ${pts(k.yInt)} | 교점 ${pts(k.cross)} | 점근선 x=${k.vAsym.map(p => fmtCoord(p.x)).join(',')} y=${k.hAsym.map(p => fmtCoord(p.y)).join(',')}`);
+        }
         if (SHOW && miss.length) out('      ' + r.text.slice(0, 400).replace(/\n/g, ' ⏎ '));
     }));
     out(`✔ ${model} 끝`);

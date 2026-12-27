@@ -3,7 +3,7 @@
  *
  * 적분·분포 확률이 `general` 로 가 구간 넓이 카드가 나오지 않았다. `math` 정의에 미적분·분포 확률을 넣은 뒤
  * 그 질문들이 math 로 가는지와, "확률"·"분포"·"적분" 이 들어 있어도 수학이 아닌 질문이 그대로인지 센다.
- * 호출: 라우터만 20회 × 반복(약 $0.02). 유료 키(API_KEY_TIER1).
+ * 호출: 라우터만 28회 × 반복(약 $0.03). 유료 키(API_KEY_TIER1).
  */
 import fs from 'node:fs';
 import dotenv from 'dotenv';
@@ -19,10 +19,17 @@ const CASES: [string, string][] = [
     ['혈액형이 A형인 부모 사이에서 O형 자녀가 나올 확률은?', 'general'], ['4명이서 87000원 더치페이하면 한 명당 얼마야?', 'general'], ['이번 주말에 비 올 확률 얼마나 돼?', 'weather'],
     ['열성 유전병이 1만 명 중 1명이면 보인자 빈도는?', 'biology'], ['최근 10년 한국 출생아 수 추이를 그래프로 보여줘', 'data_viz'], ['우리 반 점수가 60점대 4명, 70점대 9명, 80점대 11명이야. 분포를 그래프로 보여줘', 'data_viz'],
     ['경사각 30도, 마찰계수 0.2인 경사면에서 2kg 상자가 내려오는 모습 보여줘', 'physics'], ['초속 20m로 45도로 던진 공의 궤적 그려줘', 'physics'], ['임상시험 p값 해석에 관한 논문 찾아줘', 'paper_search'],
+    // 식이 주어진 함수의 그래프(§10-11) — "그래프로 보여줘" 가 붙으면 data_viz 로 가 함수 카드가 나오지 않았다
+    ['y = x² − 4x + 1 의 꼭짓점과 x절편을 구하고 그래프로 보여줘', 'math'], ['y = x² 과 y = x + 3 의 교점을 구하고 그래프로 보여줘', 'math'], ['y = (2x + 1)/(x − 1) 의 점근선과 절편을 구하고 그래프로 보여줘', 'math'],
+    ['y = 2^x 그래프 그려줘', 'math'], ['plot y = x^3 - 3x', 'math'],
+    ['1월 120, 2월 150, 3월 90 매출을 꺾은선 그래프로 그려줘', 'data_viz'], ['서울과 부산 인구 변화를 그래프로 비교해줘', 'data_viz'], ['Show a bar chart of the GDP of the G7 countries', 'data_viz'],
     ['로또 1등 당첨 확률이 얼마나 돼?', 'any'], ['이 약 부작용이 생길 확률 높아? 타이레놀', 'drug_info'], ['적분 공부 순서 추천해줘', 'any'], ['한국 연령별 인구 분포 그래프', 'data_viz'],
 ];
 const out = (s: string) => process.stdout.write(s + '\n');
 for (const name of ['log', 'warn', 'info', 'debug'] as const) console[name] = () => {};
+// 라우터 호출이 실패하면 단어 규칙으로 떨어진다 — 정의 탓과 섞이지 않게 따로 센다
+let failed = 0;
+console.warn = (...v: unknown[]) => { if (String(v[0]).includes('Semantic Router LLM failed')) { failed++; out(`   ⚠ 라우터 호출 실패 ${v.slice(1).join(' ')}`); } };
 const { routerNode } = await import('../../server/agent/nodes/router.js');
 const { HumanMessage } = await import('@langchain/core/messages');
 
@@ -34,5 +41,5 @@ for (let rep = 0; rep < Number(process.argv[2] ?? 1); rep++) await Promise.all(C
     if (!ok) bad++;
     out(`${ok ? (want === 'any' ? '   –' : '   ·') : '🔴'} ${r.intent}${ok ? '' : ` (기대 ${want})`} | 검색=${r.needsSearch} | ${q}`);
 }));
-out(`\n어긋남 ${bad}/${n}`);
+out(`\n어긋남 ${bad}/${n} · 라우터 호출 실패 ${failed}`);
 process.exit(0);
