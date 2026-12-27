@@ -33,10 +33,12 @@ function Avatar({ src, name, className }: { src?: string; name: string; classNam
       </span>
     );
   }
-  return <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailedSrc(src)} className={`${className} object-cover`} />;
+  // max-w-none — 기본 스타일의 max-width: 100% 가 좁은 버튼(접힌 사이드바) 안에서 사진 폭만 줄여 눌려 보인다
+  return <img src={src} alt="" referrerPolicy="no-referrer" onError={() => setFailedSrc(src)} className={`${className} max-w-none object-cover`} />;
 }
 
-const row = 'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm md:text-[13px] font-medium hover:bg-indigo-100/60 dark:hover:bg-indigo-300/[0.08]';
+const rowBase = 'flex w-full items-center gap-3 rounded-xl py-2.5 text-left text-sm md:text-[13px] font-medium hover:bg-indigo-100/60 dark:hover:bg-indigo-300/[0.08]';
+const row = `${rowBase} px-3`;
 
 export default function SidebarAccount({ userProfile, onUpdateProfile, showToast, signedOut, quotaLeft, userEmail,
   onLogin, onSignOut, language, onLanguageChange, compact, mobileTrigger = false }: SidebarAccountProps) {
@@ -197,7 +199,7 @@ export default function SidebarAccount({ userProfile, onUpdateProfile, showToast
   return (
     <div className={mobileTrigger ? 'md:hidden' : 'mx-3 hidden shrink-0 border-t border-indigo-200/50 py-3 dark:border-white/10 md:block'}>
       <button ref={trigger} type="button" aria-haspopup="dialog" aria-label={accountLabel} title={accountLabel}
-        onClick={openAccount} className={mobileTrigger ? 'flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10' : `${row} ${compact ? 'justify-center px-0' : ''}`}>
+        onClick={openAccount} className={mobileTrigger ? 'flex h-11 w-11 items-center justify-center rounded-full hover:bg-white/10' : compact ? `${rowBase} justify-center` : row}>
         <Avatar src={userProfile.avatarUrl} name={userProfile.name} className="h-9 w-9 shrink-0 rounded-full bg-indigo-100 text-sm dark:bg-indigo-900" />
         {!compact && !mobileTrigger && <><span className="min-w-0 flex-1 truncate">{name}</span><i className="fa-solid fa-ellipsis" aria-hidden="true" /></>}
       </button>
