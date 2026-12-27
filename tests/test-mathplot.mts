@@ -11,7 +11,7 @@ import { normalizeMathPlot, stripLhs } from '../lib/mathplot/params';
 import { areaSegments, areaValue, boundSlider, fmtBound, fmtPercent, fmtProb, fmtValue, integrate, normalYRange, probLabel, withAxis } from '../lib/mathplot/area';
 import { findExtrema, findRoots, fmtCoord, fmtPoint, horizontalAsymptotes, keyPoints, pointCount, verticalAsymptotes } from '../lib/mathplot/points';
 import { autoYRange, niceTicks, piLabel, piTicks, sampleCurve, tickLabels } from '../lib/mathplot/sample';
-import { ZOOM_STEP, canZoom, panWin, zoomWin, type Win } from '../lib/mathplot/zoom';
+import { ZOOM_STEP, canZoom, homeFocus, panWin, zoomFocus, zoomWin, type Win } from '../lib/mathplot/zoom';
 
 let pass = 0, fail = 0;
 const check = (name: string, ok: boolean, got?: unknown) => { ok ? pass++ : fail++; console.log(`${ok ? '✅' : '❌'} ${name}${ok ? '' : `  → ${JSON.stringify(got)}`}`); };
@@ -232,7 +232,32 @@ check('검색 게이트: math 는 렌더러 의도(검색 끔)', /'data_viz', 'm
     const node = parseExpr('x^2-4x+1', ['x']), v = panWin(zoomWin({ xMin: -1, xMax: 5, yMin: -4, yMax: 6 }, { xMin: -1, xMax: 5, yMin: -4, yMax: 6 }, 3), -0.5, 0);
     const k = keyPoints([{ node }], {}, v, false), r3 = Math.sqrt(3);
     check('확대·이동한 창의 특징점: 보이는 근만, 값은 그대로', k.xInt.length === 1 && close(k.xInt[0].x, 2 + r3, 1e-8) === (2 + r3 <= v.xMax), { v, k: k.xInt });
+    // ＋ 버튼의 기준점 — 끝까지 눌러도 곡선·칠한 넓이가 화면에 남는다
+    const press = (expr: string, h: Win, ends?: { from: number; to: number }) => {
+        const n = parseExpr(expr, ['x']); let v = h; const steps = [h]; let seen = true, lit = true;
+        for (let i = 0; i < 20 && canZoom(v, h).in; i++) {
+            const c = sampleCurve(n, {}, v.xMin, v.xMax, 800, sy(v)), f = ends ? areaSegments(n, {}, ends, v.xMin, v.xMax, 800, sy(v)) : [];
+            v = zoomWin(v, h, ZOOM_STEP, zoomFocus(v, c, f)); steps.push(v);
+            const at = zoomFocus(v, sampleCurve(n, {}, v.xMin, v.xMax, 800, sy(v))), y = evaluate(n, { x: v.xMin + at.x * sx(v) });
+            seen &&= Math.abs(y - (v.yMax - at.y * sy(v))) < sy(v) * 0.02;
+            if (ends) { let on = 0; for (let k = 0; k <= 200; k++) { const x = v.xMin + (sx(v) * k) / 200, q = evaluate(n, { x }); if (x >= ends.from && x <= ends.to && Math.min(Math.max(0, q), v.yMax) - Math.max(Math.min(0, q), v.yMin) > 0) on++; } lit &&= on > 40; }
+        }
+        return { steps, end: v, seen, lit };
+    };
+    const curves: [string, Win][] = [['x^2-4x+1', { xMin: -3, xMax: 7, yMin: -5, yMax: 20 }], ['x+3', { xMin: -10, xMax: 10, yMin: -10, yMax: 10 }], ['100x', { xMin: -10, xMax: 10, yMin: -10, yMax: 10 }], ['1/x', { xMin: -5, xMax: 5, yMin: -8, yMax: 8 }], ['e^x', { xMin: -5, xMax: 5, yMin: -2, yMax: 100 }]];
+    const lost = curves.filter(([e, h]) => !press(e, h).seen).map(([e]) => e);
+    check('＋ 끝까지: 곡선이 화면에 남는다', lost.length === 0, lost);
+    const areas: [string, Win, number, number][] = [['x^2-1', { xMin: -3, xMax: 4, yMin: -2, yMax: 16 }, 0, 2], ['sin(x)', { xMin: -1, xMax: 7, yMin: -1.5, yMax: 1.5 }, 0, 2 * Math.PI], ['x^2', { xMin: -1, xMax: 9, yMin: -5, yMax: 80 }, 0, 3], ['-x^2', { xMin: -4, xMax: 4, yMin: -16, yMax: 2 }, 1, 3]];
+    const dark = areas.filter(([e, h, from, to]) => !press(e, h, { from, to }).lit).map(([e]) => e);
+    check('＋ 끝까지: 칠한 넓이가 화면에 남는다', dark.length === 0, dark);
+    const back = press('x^2-1', areas[0][1], { from: 0, to: 2 }); let b = back.end; const h0 = areas[0][1];
+    for (let i = 0; i < 20; i++) { const f = homeFocus(b, h0); if (!f) break; b = zoomWin(b, h0, Math.max(1 / ZOOM_STEP, sx(b) / sx(h0)), f); }
+    check('− 로 되돌리면 정확히 처음 범위(끝 눈금이 빠지지 않게)', b === h0, b);
+    check('특징점이 보이면 가장 가까운 특징점이 기준, 화면 밖 특징점은 무시', close(zoomFocus(home, [[{ x: 1, y: 8 }]], [], [{ x: 3, y: 8 }, { x: -3, y: 0 }]).x, 0.7) && close(zoomFocus(home, [[{ x: 1, y: 8 }]], [], [{ x: 99, y: 8 }]).x, 0.5));
+    check('기준점이 없으면 가운데, 처음 범위 밖이면 되돌릴 자리 없음', zoomFocus(home, []).x === 0.5 && zoomFocus(home, [[{ x: 0, y: 99 }]]).y === 0.5 && homeFocus(home, home) === null && homeFocus({ xMin: 50, xMax: 55, yMin: 0, yMax: 10 }, home) === null);
+
     const src = readFileSync('components/MathPlotRenderer.tsx', 'utf8');
+    check('화면: 0 이 안 보이면 축 이름을 빼고 테두리만', src.includes('{y0 !== null && <text') && src.includes('{x0 !== null && <text') && src.includes('axisLine(y0)') && src.includes('axisLine(x0)'));
     check('화면: 세로 스크롤 양보·Ctrl/⌘ 휠만·끝 슬라이더는 처음 범위', src.includes("touchAction: 'pan-y pinch-zoom'") && src.includes('!e.ctrlKey && !e.metaKey') && src.includes('boundSlider(home.xMin, home.xMax') && src.includes("passive: false"));
 }
 
