@@ -13,6 +13,7 @@
  */
 import fs from 'node:fs';
 import dotenv from 'dotenv';
+import { ACCURACY_CASES } from './math-accuracy-cases.mts';
 for (const file of ['.env.local', '.env']) if (fs.existsSync(file)) dotenv.config({ path: file, override: false, quiet: true });
 const tier1 = process.env.API_KEY_TIER1;
 if (!tier1) { console.error('API_KEY_TIER1 이 없다'); process.exit(1); }
@@ -68,6 +69,8 @@ const CASES: { id: string; turns: string[]; expect: Expect; answer?: string }[] 
     { id: 'RO-2 계수', turns: ['y=a(x-h)^2+k 에서 a, h, k 가 바뀌면 그래프가 어떻게 변해?'], expect: { intent: 'math', card: true, slider: true }, answer: '첫 문장이 변화, 슬라이더 카드' },
     { id: 'RO-3 정적분', turns: ['∫₀² (x² − 1) dx 구해줘'], expect: { intent: 'math', card: true, area: [0, 2] }, answer: '카드가 맨 앞 · 2/3' },
     { id: 'RO-4 풀이 확인', turns: ['x² − 6x + 8 = 0 을 (x − 2)(x + 4) = 0 으로 풀어서 x = 2, −4 라고 했는데 맞아?'], expect: { intent: 'math' }, answer: '첫 문장이 아니오 · x=2, 4' },
+    // 영역별 정답률 24문항(PLAN_MATH_COVERAGE §4) — 값 대조는 눈으로
+    ...ACCURACY_CASES.map(c => ({ id: c.id, turns: [c.q], expect: { intent: 'math' }, answer: c.answer })),
     { id: 'REG-1 더치페이', turns: ['4명이서 87000원 더치페이하면 한 명당 얼마야?'], expect: { intent: 'general', noCard: true } },
     { id: 'REG-2 출생아', turns: ['최근 10년 한국 출생아 수 추이를 그래프로 보여줘'], expect: { intent: 'data_viz', chart: true, noCard: true } },
 ];
