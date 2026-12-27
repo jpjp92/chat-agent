@@ -19,6 +19,7 @@
 | [Search Routing](REF_SearchRouting.md) | 검색 on/off tier 정책(공급자별 400), 이미지+검색 탈출구, 논문↔소프트웨어 산출물 3층 방어, 최신 연구 동향 + **테스트 질의 카탈로그** | 2026-12-27 현행화 |
 | [라우터 정답 기준](REF_ROUTER_LABELS.md) | 라우터 의도 **정답 라벨 정의** — 사람과 LLM judge 가 같은 기준을 본다. "사용자가 무엇을 받고 싶은가" 원칙, 렌더러·조회 의도 경계, `alt` 로 둘 다 인정하는 경우 | 2026-12-27 `math` 범위 |
 | [CI/CD](REF_CICD.md) | GitHub Actions `verify`, **dev push → Preview · dev → main PR(필수 체크 `verify`) → 운영**, Vercel `chat-agent`·`chat-agent-legacy`, main 보호 규칙, Preview env 기준 | 2026-12-19 운영 전환·배포 흐름 |
+| [하위 주소 붙이기](REF_Subdomain.md) | `이름.axvi.app` 을 Vercel 프로젝트·외부 서비스에 붙이는 순서 — DNS 레코드 넣는 법, 공개 범위 확인, 안 될 때, 뗄 때 | 2026-12-27 신규 |
 | [Brand](REF_Brand.md) | **AXVI Agent 이름·색·로고** — 공식 표기, 옛 이름을 유지하는 식별자, 브랜드 색(장식용)·글자색(대비), 로고 쓰는 법·제작 상태 | 2026-12-13 신규 |
 
 ## 도구·렌더러
