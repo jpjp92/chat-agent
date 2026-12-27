@@ -1,6 +1,6 @@
 # 기존 시뮬레이터 개선(물리·생물·수학·결정·별자리)
 
-> 작성일: 2026-12-20 · **상태: A1~A8 구현 · B1 경사면 재생(12-26, §9)·B2 충돌 재생(12-27, §10) 구현 — 사용자 TC 대기** · 계기: 사용자 "게스트 제거는 일단 두고 그전에 다른 시뮬레이터들 먼저 개선안 정리" · 순서 상위: [PLAN_IMPROVEMENT_ORDER_261218](../roadmap/PLAN_IMPROVEMENT_ORDER_261218.md) §1-1 C · TC: [PLAN_IMPROVEMENT_TC_261218](../roadmap/PLAN_IMPROVEMENT_TC_261218.md) §8
+> 작성일: 2026-12-20 · **상태: A1~A8 구현 · B1 경사면 재생(12-26, §9)·B2 충돌 재생(12-27, §10, 확인 끝) 구현·확인 끝** · 계기: 사용자 "게스트 제거는 일단 두고 그전에 다른 시뮬레이터들 먼저 개선안 정리" · 순서 상위: [PLAN_IMPROVEMENT_ORDER_261218](../roadmap/PLAN_IMPROVEMENT_ORDER_261218.md) §1-1 C · TC: [PLAN_IMPROVEMENT_TC_261218](../roadmap/PLAN_IMPROVEMENT_TC_261218.md) §8
 > TC 결과는 [docs/tc](../../tc/README.md) 에 적는다(12-22 부터 — 이 문서의 TC 표는 정의).
 
 ## 1. 결론

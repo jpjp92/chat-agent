@@ -1,8 +1,9 @@
 'use client';
-import React, { useEffect, useId, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useId, useMemo, useState } from 'react';
 import { evaluate } from '../lib/mathplot/expr';
 import type { MathPlotData } from '../lib/mathplot/params';
 import { areaSegments, areaValue, boundSlider, fmtBound, fmtPercent, fmtProb, fmtValue, normalYRange, probLabel, withAxis } from '../lib/mathplot/area';
+import { fmtCoord, fmtPoint, keyPoints, pointCount, type KeyPoints } from '../lib/mathplot/points';
 import { autoYRange, fmtTick, niceTicks, piTicks, sampleCurve, type Pt } from '../lib/mathplot/sample';
 
 /**
@@ -11,11 +12,16 @@ import { autoYRange, fmtTick, niceTicks, piTicks, sampleCurve, type Pt } from '.
  */
 
 type Lang = 'ko' | 'en' | 'es' | 'fr';
-const I18N: Record<Lang, { title: string; settings: string; reset: string; bad: string; legendHint: string; from: string; to: string; integral: string; area: string; prob: string; noValue: string }> = {
-    ko: { title: '함수 그래프', settings: '그래프 설정', reset: '초기화', bad: '그릴 수 없는 식', legendHint: '범례를 누르면 숨기거나 보여요', from: '아래끝', to: '위끝', integral: '정적분', area: '넓이', prob: '확률', noValue: '이 구간에서는 값을 정할 수 없어요' },
-    en: { title: 'Function graph', settings: 'Graph settings', reset: 'Reset', bad: 'Could not draw', legendHint: 'Tap a legend item to hide or show it', from: 'From', to: 'To', integral: 'Integral', area: 'Area', prob: 'Probability', noValue: 'No value can be given on this interval' },
-    es: { title: 'Gráfica de funciones', settings: 'Ajustes', reset: 'Restablecer', bad: 'No se pudo dibujar', legendHint: 'Toca la leyenda para ocultar o mostrar', from: 'Desde', to: 'Hasta', integral: 'Integral', area: 'Área', prob: 'Probabilidad', noValue: 'No hay un valor definido en este intervalo' },
-    fr: { title: 'Graphe de fonctions', settings: 'Réglages', reset: 'Réinitialiser', bad: 'Impossible à tracer', legendHint: 'Touchez la légende pour masquer ou afficher', from: 'De', to: 'À', integral: 'Intégrale', area: 'Aire', prob: 'Probabilité', noValue: 'Pas de valeur définie sur cet intervalle' },
+const I18N: Record<Lang, { title: string; settings: string; reset: string; bad: string; legendHint: string; from: string; to: string; integral: string; area: string; prob: string; noValue: string;
+    points: string; vertex: string; extrema: string; max: string; min: string; xInt: string; yInt: string; cross: string; asym: string; none: string }> = {
+    ko: { title: '함수 그래프', settings: '그래프 설정', reset: '초기화', bad: '그릴 수 없는 식', legendHint: '범례를 누르면 숨기거나 보여요', from: '아래끝', to: '위끝', integral: '정적분', area: '넓이', prob: '확률', noValue: '이 구간에서는 값을 정할 수 없어요',
+        points: '특징점', vertex: '꼭짓점', extrema: '극대·극소', max: '극대', min: '극소', xInt: 'x절편', yInt: 'y절편', cross: '교점', asym: '점근선', none: '보이는 범위에 없음' },
+    en: { title: 'Function graph', settings: 'Graph settings', reset: 'Reset', bad: 'Could not draw', legendHint: 'Tap a legend item to hide or show it', from: 'From', to: 'To', integral: 'Integral', area: 'Area', prob: 'Probability', noValue: 'No value can be given on this interval',
+        points: 'Key points', vertex: 'Vertex', extrema: 'Extrema', max: 'max', min: 'min', xInt: 'x-intercepts', yInt: 'y-intercept', cross: 'Crossings', asym: 'Asymptotes', none: 'None in view' },
+    es: { title: 'Gráfica de funciones', settings: 'Ajustes', reset: 'Restablecer', bad: 'No se pudo dibujar', legendHint: 'Toca la leyenda para ocultar o mostrar', from: 'Desde', to: 'Hasta', integral: 'Integral', area: 'Área', prob: 'Probabilidad', noValue: 'No hay un valor definido en este intervalo',
+        points: 'Puntos clave', vertex: 'Vértice', extrema: 'Extremos', max: 'máx', min: 'mín', xInt: 'Cortes con x', yInt: 'Corte con y', cross: 'Intersecciones', asym: 'Asíntotas', none: 'Ninguno a la vista' },
+    fr: { title: 'Graphe de fonctions', settings: 'Réglages', reset: 'Réinitialiser', bad: 'Impossible à tracer', legendHint: 'Touchez la légende pour masquer ou afficher', from: 'De', to: 'À', integral: 'Intégrale', area: 'Aire', prob: 'Probabilité', noValue: 'Pas de valeur définie sur cet intervalle',
+        points: 'Points clés', vertex: 'Sommet', extrema: 'Extremums', max: 'max', min: 'min', xInt: 'Zéros', yInt: 'Ordonnée à 0', cross: 'Intersections', asym: 'Asymptotes', none: 'Aucun à l’écran' },
 };
 
 // 6색 — 다크·라이트 모두 배경 대비가 나는 채도(물리·생물 카드 색과 겹치지 않게 보라·초록·파랑 계열부터)
@@ -37,6 +43,19 @@ const useNarrow = () => {
     return narrow;
 };
 
+type RowId = 'extrema' | 'xInt' | 'yInt' | 'cross' | 'asym';
+const rowSize = (k: KeyPoints): Record<RowId, number> => ({ extrema: k.extrema.length, xInt: k.xInt.length, yInt: k.yInt.length, cross: k.cross.length, asym: k.vAsym.length + k.hAsym.length });
+/** 처음부터 점을 켜는 한도 — 넘으면 점이 곡선을 가린다 */
+const AUTO_POINTS = 12, AUTO_CURVES = 3;
+
+const Fold: React.FC<{ icon: string; label: string; open: boolean; onToggle: () => void }> = ({ icon, label, open, onToggle }) => (
+    <button type="button" onClick={onToggle} aria-expanded={open}
+        className="w-full flex items-center justify-between text-[12px] sm:text-[13px] text-slate-600 dark:text-slate-300 min-h-8">
+        <span><i className={`fa-solid ${icon} mr-2`} aria-hidden />{label}</span>
+        <i className={`fa-solid fa-chevron-${open ? 'up' : 'down'} text-[10px]`} aria-hidden />
+    </button>
+);
+
 const L = 36, R = 12, T = 10, B = 24;
 
 const MathPlotRenderer: React.FC<{ data: MathPlotData; language?: Lang }> = ({ data, language = 'ko' }) => {
@@ -46,9 +65,10 @@ const MathPlotRenderer: React.FC<{ data: MathPlotData; language?: Lang }> = ({ d
     const init = useMemo(() => Object.fromEntries(data.params.map((p) => [p.name, p.value])), [data.params]);
     const [scope, setScope] = useState<Record<string, number>>(init);
     const [hidden, setHidden] = useState<Set<number>>(() => new Set());
-    const [open, setOpen] = useState(false);
     const { xMin, xMax } = data.view;
     const { area } = data, areaNode = area && data.curves[area.of].node;
+    // 넓이 카드에서 움직일 것은 구간 끝이다 — 식의 매개변수는 접어 둔다
+    const [open, setOpen] = useState(!area);
     const [ends, setEnds] = useState({ from: area?.from ?? 0, to: area?.to ?? 0 });
 
     // y 범위는 처음 매개변수로 한 번 정한다 — 슬라이더를 움직일 때마다 축이 바뀌면 평행이동이 보이지 않는다
@@ -62,6 +82,14 @@ const MathPlotRenderer: React.FC<{ data: MathPlotData; language?: Lang }> = ({ d
         if (area?.prob && areaNode && data.curves.length === 1) return normalYRange(areaNode, init);
         return area ? withAxis(autoYRange(ys)) : autoYRange(ys);
     }, [data, area, areaNode, init, xMin, xMax]);
+
+    // 켤지·어떤 줄을 둘지는 처음 값으로 한 번만 — 슬라이더로 근이 사라져도 줄이 남아야 아래 칸이 밀리지 않는다
+    const first = useMemo(() => keyPoints(data.curves, init, { xMin, xMax, yMin, yMax }, data.piTicks), [data, init, xMin, xMax, yMin, yMax]);
+    const [marks, setMarks] = useState(() => !area && data.curves.filter((c) => c.node).length <= AUTO_CURVES && pointCount(first) <= AUTO_POINTS);
+    const [picked, setPicked] = useState<string | null>(null);
+    // 곡선을 먼저 그리고 점은 뒤따라 — 폰에서 슬라이더가 끊기지 않게
+    const late = useDeferredValue(scope);
+    const pts = useMemo(() => (marks ? keyPoints(data.curves.map((c, i) => ({ node: c.node, hidden: hidden.has(i) })), late, { xMin, xMax, yMin, yMax }, data.piTicks) : null), [marks, data, hidden, late, xMin, xMax, yMin, yMax]);
 
     const pw = W - L - R, ph = H - T - B;
     const X = (x: number) => L + ((x - xMin) / (xMax - xMin)) * pw;
@@ -80,13 +108,26 @@ const MathPlotRenderer: React.FC<{ data: MathPlotData; language?: Lang }> = ({ d
     const axisY = y0 ?? T + ph, axisX = x0 ?? L;
     const clipId = `mp${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
     const bad = data.curves.filter((c) => c.error);
+    const pi = data.piTicks, color = (i: number) => COLORS[i % COLORS.length], many = data.curves.filter((c) => c.node).length > 1;
+    // 그래프에는 점만, 값은 아래 표에 — 좌표를 그래프에 쓰면 폰에서 겹치고 슬라이더를 움직일 때 튄다
+    const rows = pts && (() => {
+        const was = rowSize(first), now = rowSize(pts), shape = pts.extrema.length ? pts.extrema : first.extrema, vertex = shape.every((e) => e.kind === 'vertex');
+        const all: { id: RowId; name: string; items: { text: string; of?: number; x?: number; y?: number }[] }[] = [
+            { id: 'extrema', name: vertex ? t.vertex : t.extrema, items: pts.extrema.map((p) => ({ ...p, text: `${vertex ? '' : `${p.kind === 'min' ? t.min : p.kind === 'max' ? t.max : t.vertex} `}${fmtPoint(p, pi)}` })) },
+            { id: 'xInt', name: t.xInt, items: pts.xInt.map((p) => ({ ...p, text: fmtCoord(p.x, pi) })) },
+            { id: 'yInt', name: t.yInt, items: pts.yInt.map((p) => ({ ...p, text: fmtCoord(p.y) })) },
+            { id: 'cross', name: t.cross, items: pts.cross.map((p) => ({ x: p.x, y: p.y, text: fmtPoint(p, pi) })) },
+            { id: 'asym', name: t.asym, items: [...pts.vAsym.map((p) => ({ of: p.of, text: `x = ${fmtCoord(p.x, pi)}` })), ...pts.hAsym.map((p) => ({ of: p.of, text: `y = ${fmtCoord(p.y)}` }))] },
+        ];
+        return all.filter((r) => was[r.id] || now[r.id]);
+    })();
 
     return (
         <figure className="w-full my-4 sm:my-6 rounded-[2rem] border border-slate-200/50 dark:border-white/5 bg-white dark:bg-white/[0.07] shadow-2xl shadow-slate-200/30 dark:shadow-none px-4 sm:px-6 py-4">
             <header className="flex items-start justify-between gap-3">
                 <h3 className="break-keep text-[13px] sm:text-[15px] font-bold text-slate-800 dark:text-slate-100">{data.title || t.title}</h3>
                 {(data.params.length > 0 || area) && (
-                    <button onClick={() => { setScope(init); if (area) setEnds({ from: area.from, to: area.to }); }} className="flex-shrink-0 rounded-lg border border-slate-200 dark:border-white/10 px-2 py-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">↺ {t.reset}</button>
+                    <button onClick={() => { setScope(init); setPicked(null); if (area) setEnds({ from: area.from, to: area.to }); }} className="flex-shrink-0 rounded-lg border border-slate-200 dark:border-white/10 px-2 py-1 text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">↺ {t.reset}</button>
                 )}
             </header>
             <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={data.curves.map((c) => c.label).join(', ')} className="w-full h-auto mt-2 text-slate-500 dark:text-slate-400" data-mathplot>
@@ -121,6 +162,17 @@ const MathPlotRenderer: React.FC<{ data: MathPlotData; language?: Lang }> = ({ d
                 <g clipPath={`url(#${clipId})`} fill="none" strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round">
                     {segs.map((ss, i) => hidden.has(i) ? null : ss.map((s, k) => <path key={`${i}-${k}`} d={path(s)} stroke={COLORS[i % COLORS.length]} />))}
                 </g>
+                {pts && <g clipPath={`url(#${clipId})`} strokeDasharray="6 5" strokeWidth={1.4} strokeOpacity={0.6} data-asymptotes>
+                    {pts.vAsym.map((p, i) => <line key={`v${i}`} x1={X(p.x)} x2={X(p.x)} y1={T} y2={T + ph} stroke={color(p.of)} />)}
+                    {pts.hAsym.filter((p) => p.y >= yMin && p.y <= yMax).map((p, i) => <line key={`h${i}`} x1={L} x2={L + pw} y1={Y(p.y)} y2={Y(p.y)} stroke={color(p.of)} />)}
+                </g>}
+                {rows && <g data-points>
+                    {rows.flatMap((r) => r.items.map((p, i) => {
+                        if (p.x === undefined || p.y === undefined || p.y < yMin || p.y > yMax) return null;
+                        const id = `${r.id}${i}`, on = picked === id;
+                        return <circle key={id} cx={X(p.x)} cy={Y(p.y)} r={(narrow ? 5 : 4) * (on ? 1.8 : 1)} fill={p.of === undefined ? '#475569' : color(p.of)} stroke="#fff" strokeWidth={on ? 2.4 : 1.6} />;
+                    }))}
+                </g>}
             </svg>
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1" title={t.legendHint}>
                 {data.curves.map((c, i) => c.node && (
@@ -159,11 +211,7 @@ const MathPlotRenderer: React.FC<{ data: MathPlotData; language?: Lang }> = ({ d
             )}
             {data.params.length > 0 && (
                 <div className="mt-2 border-t border-slate-200/70 dark:border-white/10 pt-2">
-                    <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-                        className="w-full flex items-center justify-between text-[12px] sm:text-[13px] text-slate-600 dark:text-slate-300 min-h-8">
-                        <span><i className="fa-solid fa-sliders mr-2" aria-hidden />{t.settings}</span>
-                        <i className={`fa-solid fa-chevron-${open ? 'up' : 'down'} text-[10px]`} aria-hidden />
-                    </button>
+                    <Fold icon="fa-sliders" label={t.settings} open={open} onToggle={() => setOpen((o) => !o)} />
                     {open && data.params.map((p) => (
                         <label key={p.name} className="grid grid-cols-[3rem_minmax(0,1fr)_3.5rem] items-center gap-2 text-[11px] sm:text-[13px] min-h-9">
                             <span className="italic text-slate-600 dark:text-slate-300">{GREEK[p.name] ?? p.name}</span>
@@ -173,6 +221,24 @@ const MathPlotRenderer: React.FC<{ data: MathPlotData; language?: Lang }> = ({ d
                         </label>))}
                 </div>
             )}
+            <div className="mt-2 border-t border-slate-200/70 dark:border-white/10 pt-2">
+                <Fold icon="fa-location-crosshairs" label={t.points} open={marks} onToggle={() => { setMarks((m) => !m); setPicked(null); }} />
+                {/* 줄마다 한 줄 고정, 넘치면 옆으로 민다 — 줄이 늘었다 줄면 카드 높이가 흔들린다 */}
+                {rows && <dl className="text-[11px] sm:text-[13px]" data-point-table>
+                    {rows.map((r) => (
+                        <div key={r.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-cols-[6rem_minmax(0,1fr)] items-center gap-2 h-8">
+                            <dt className="text-slate-600 dark:text-slate-300 truncate">{r.name}</dt>
+                            <dd className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] tabular-nums text-slate-800 dark:text-slate-100">
+                                {!r.items.length ? <span className="text-slate-500 dark:text-slate-400">{t.none}</span> : r.items.map((p, i) => {
+                                    const id = `${r.id}${i}`, body = <>{many && p.of !== undefined && <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: color(p.of) }} />}{p.text}</>;
+                                    return p.x === undefined ? <span key={id} className="inline-flex items-center gap-1 px-1.5 font-semibold">{body}</span> : (
+                                        <button key={id} type="button" aria-pressed={picked === id} onClick={() => setPicked((k) => (k === id ? null : id))}
+                                            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold ${picked === id ? 'bg-violet-100 dark:bg-violet-500/25' : ''}`}>{body}</button>);
+                                })}
+                            </dd>
+                        </div>))}
+                </dl>}
+            </div>
         </figure>
     );
 };

@@ -22,6 +22,11 @@ const MATH_SAMPLES: [string, string, unknown][] = [
         params: [{ name: 'mu', value: 100, min: 80, max: 120, step: 1 }, { name: 'sigma', value: 15, min: 10, max: 20, step: 1 }], area: { from: 130, to: 'inf' }, view: { xMin: 40, xMax: 160 } }],
     ['area-sd', '수학 표준정규 ±1σ', { title: '평균에서 ±1σ', expressions: [{ expr: 'normpdf(x)', label: 'N(0, 1)' }], area: { from: -1, to: 1 } }],
     ['area-div', '수학 발산하는 구간', { title: '0 을 지나는 1/x', expressions: [{ expr: '1/x', label: 'y = 1/x' }], area: { from: -1, to: 2 }, view: { xMin: -3, xMax: 3 } }],
+    // 특징점·점근선(§10) — 표가 바뀌는 이차함수, 교점, 점근선 둘
+    ['quad', '수학 이차함수 a·b·c(슬라이더 3개)', { title: 'y = ax² + bx + c', expressions: [{ expr: 'a*x^2 + b*x + c', label: 'y = ax² + bx + c' }],
+        params: [{ name: 'a', value: 1, min: -3, max: 3, step: 0.5 }, { name: 'b', value: 0, min: -5, max: 5, step: 1 }, { name: 'c', value: -2, min: -5, max: 5, step: 1 }], view: { xMin: -5, xMax: 5, yMin: -6, yMax: 8 } }],
+    ['cross', '수학 교점', { title: 'y = x² 과 y = |x|', expressions: [{ expr: 'x^2', label: 'y = x²' }, { expr: 'abs(x)', label: 'y = |x|' }], view: { xMin: -2, xMax: 2, yMin: -0.5, yMax: 2.5 } }],
+    ['asym', '수학 유리함수 점근선', { title: '유리함수의 점근선', expressions: [{ expr: '1/(x-1)+2', label: 'y = 1/(x − 1) + 2' }], view: { xMin: -5, xMax: 7, yMin: -5, yMax: 9 } }],
     ['poly', '수학 다항식 + 못 읽는 식', { title: '다항함수', expressions: [{ expr: 'x^3 - 3x', label: 'y = x³ − 3x' }, { expr: 'x^2/4', label: 'y = x²/4' }, { expr: 'gamma(x)', label: 'y = Γ(x)' }], view: { xMin: -3, xMax: 3 } }],
 ];
 // 생물 시뮬레이션(PLAN_BIOSIM_POPGEN_261213) — HH 회귀 + 하디-바인베르크(p·q2·관찰 χ²) + 자연선택(방향성·초우성·저우성)

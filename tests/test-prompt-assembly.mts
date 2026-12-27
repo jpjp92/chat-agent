@@ -265,6 +265,7 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-24: paper_search +1575자 — 프리프린트·게재본은 한 연구, 가리킨 논문은 초록 전체로 정리·내부 사정 금지, 정정 논문의 숫자는 웹에서 왔어도 정정을 밝힘 · arxiv_search +38자(질문에 적은 제목도 titles 로) (DEV_261224 §24). 다른 의도는 불변.
 // 2026-12-27: math 23,339자(+2,493) — 구간 넓이(`area`·`normpdf`)와 [AREA ANSWER SHAPE] 를 맨 앞에. 뒤에 두면 GPT-6 luna 가 카드를 뺀다(PLAN_MATHPLOT_261213 §9-13). 다른 의도는 불변.
 // 2026-12-27: physics 29,264자(+57) — 충돌 카드에도 재생 버튼(PLAN_SIM_IMPROVEMENT B2). 다른 의도 불변.
+// 2026-12-27: math 23,637자(+298) — 카드가 보이는 범위의 꼭짓점·절편·교점·점근선을 계산해 보인다, 답에 쓴 점이 들어오는 범위를 고르고 식에는 묻는 함수만(PLAN_MATHPLOT_261213 §10-6). 다른 의도는 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 24272, sha: '312d8120de653e72' },
     drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
@@ -274,7 +275,7 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     physics:         { len: 29264, sha: '32f532c0f6d2e6cf' },
     astronomy:       { len: 19942, sha: 'a5cf2c9c756949e1' },
     data_viz:        { len: 23551, sha: '31d5c63ed2f8d59f' },
-    math:            { len: 23339, sha: 'bd8becc0b45848a4' },
+    math:            { len: 23637, sha: '8f43c76320567f75' },
     pharmacy_search: { len: 18162, sha: '7dc3110cc4327a20' },
     hospital_search: { len: 17856, sha: '36f601fec232b256' },
     vet_search:      { len: 17867, sha: 'c598184bd14f06c3' },
