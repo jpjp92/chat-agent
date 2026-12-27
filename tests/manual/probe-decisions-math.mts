@@ -11,10 +11,9 @@ import fs from 'node:fs';
 import dotenv from 'dotenv';
 for (const file of ['.env.local', '.env']) if (fs.existsSync(file)) dotenv.config({ path: file, override: false, quiet: true });
 const { callDecisions } = await import('./decisions-client.mts');
-const { V4_INTENT, PAPER_Q, V4_AUX, V5_AUX, RENDERERS, callGemini } = await import('./decisions-intents.mts');
+const { V4_INTENT, PAPER_Q, V4_AUX, V5_AUX, RENDERERS, MATH_CHOICE, callGemini } = await import('./decisions-intents.mts');
 const { MATH_ROUTE_CASES } = await import('./router-math-cases.mts');
 
-const MATH_CHOICE = { value: 'math', description: 'Learn or solve mathematics: what a concept means, a proof, a problem whose given values are all in the question, a textbook word problem, or the graph of a formula in x. Not everyday sums, unit conversion, or another science.' };
 const QUESTIONS = [{ ...V4_INTENT, choices: [MATH_CHOICE, ...V4_INTENT.choices] }, PAPER_Q, ...V5_AUX];
 if (process.env.DEC_DRY === '1') { console.log(JSON.stringify(QUESTIONS.map((q: any) => [q.name, q.choices?.length ?? q.type]))); process.exit(0); }
 

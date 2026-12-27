@@ -54,6 +54,9 @@ export const V5_AUX = [
 ];
 export const RENDERERS = new Set(['biology', 'chemistry', 'physics', 'astronomy', 'data_viz']);
 
+// 수학 선택지(12-27, §22) — v4 의도 선택지 앞에 더한다
+export const MATH_CHOICE = { value: 'math', description: 'Learn or solve mathematics: what a concept means, a proof, a problem whose given values are all in the question, a textbook word problem, or the graph of a formula in x. Not everyday sums, unit conversion, or another science.' };
+
 // gemini-decision-1 — questions 는 이름 키 맵, choice 는 criteria 맵, predicate 는 noul
 export async function callGemini(input: string, questions: any[], model = 'gemini-decision-1'): Promise<any> {
     const t0 = Date.now();
