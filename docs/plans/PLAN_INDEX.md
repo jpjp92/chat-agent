@@ -23,7 +23,8 @@
 | platform | [CODE_CLEANUP_261225](platform/PLAN_CODE_CLEANUP_261225.md) | 중복 로직·죽은 코드 정리 — 1·2단계 구현 12-25, 3단계는 그 카드를 고칠 때 |
 | platform | [CHAT_URL_261221](platform/PLAN_CHAT_URL_261221.md) | 대화마다 주소 `/c/<uuid>` — TC CHU |
 | platform | [LANGSMITH_TRACING_261107](platform/PLAN_LANGSMITH_TRACING_261107.md) | L0~L3 완료 · L4 실배포 측정 남음 |
-| models | [MATH_ANSWER_ORDER_261227](models/PLAN_MATH_ANSWER_ORDER_261227.md) | 수학 답의 순서 — 계산해서 얻는 값은 풀이 뒤에(luna 첫 줄 오답) · luna 최종값 틀림: 기준 5/16 · 순서 문구 1/16 · 추론 `low` 0/16(+0.3초) → 구현·회귀 확인, 배포 전 |
+| models | [MATH_ANSWER_ORDER_261227](models/PLAN_MATH_ANSWER_ORDER_261227.md) | 수학 답의 순서 — 계산해서 얻는 값은 풀이 뒤에(luna 첫 줄 오답) · luna 최종값 틀림: 기준 5/16 · 순서 문구 1/16 · 추론 `low` 0/16(+0.3초) → 구현·회귀 확인, 배포 전 · 라우터 수정안은 MATH_COVERAGE 로 |
+| models | [MATH_COVERAGE_261227](models/PLAN_MATH_COVERAGE_261227.md) | 수학 범위 — 분류·영역별 정답률·그림 3단계 · 1단계 라우터 적용(새 수학 20/40 → 37/40), 배포 전 · 2단계 정답률 승인 대기 |
 | models | [GEMINI_HELIUM_261223](models/PLAN_GEMINI_HELIUM_261223.md) | 3.6 내리고 Helium + 3.8, 기본 GPT-6 luna — TC MOD |
 | models | [STREAMING_ANSWER_261221](models/PLAN_STREAMING_ANSWER_261221.md) | 첫 글자 지연: GPT 스트리밍 완료 · 2단계(Gemini) 대기 |
 | models | [STOP_RESPONSE_261218](models/PLAN_STOP_RESPONSE_261218.md) | 응답 중지 버튼 — TC STOP |
@@ -109,6 +110,7 @@
 
 | 계획서 | 상태 | 내용 |
 |---|---|---|
+| [MATH_COVERAGE_261227](models/PLAN_MATH_COVERAGE_261227.md) | 🔵 지금 | 수학 범위 — 분류·정답률·그림 · 1단계 적용 |
 | [MATH_ANSWER_ORDER_261227](models/PLAN_MATH_ANSWER_ORDER_261227.md) | 🔵 지금 | 수학 답의 순서 — 계산해서 얻는 값은 풀이 뒤에 · 수학만 추론 `low` 구현, 배포 뒤 확인 대기 |
 | [GEMINI_HELIUM_261223](models/PLAN_GEMINI_HELIUM_261223.md) | 🔵 지금 | 3.6 내리고 Helium + 3.8, 기본 GPT-6 luna — TC MOD |
 | [STREAMING_ANSWER_261221](models/PLAN_STREAMING_ANSWER_261221.md) | 🔵 지금 | 첫 글자 지연: GPT 스트리밍 완료 · 2단계(Gemini) 대기 |
