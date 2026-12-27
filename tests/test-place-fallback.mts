@@ -69,7 +69,38 @@ delete process.env.KAKAO_REST_API_KEY;
 const hiraBefore3 = hiraCalls;
 const out3 = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구' }));
 check('병원: 카카오 키 없으면 기존 실패 안내·2회 시도', out3.count === 0 && !out3.source && /불러오지 못했습니다/.test(out3.notice) && hiraCalls - hiraBefore3 === 2, { out3, n: hiraCalls - hiraBefore3 });
+
+// 진료과·종별이 조회 조건으로 나가는지 — 주소의 dgsbjtCd·clCd 로 본다(TC MAP-13)
+const hiraQuery = async (args: Record<string, string>) => {
+    breakerOk('hira');
+    let q = new URLSearchParams();
+    globalThis.fetch = (async (input: string | URL | Request) => {
+        q = new URL(String(input instanceof Request ? input.url : input)).searchParams;
+        return new Response('<response><body><items></items><totalCount>0</totalCount></body></response>', { status: 200 });
+    }) as typeof fetch;
+    const card = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '강남구', ...args }));
+    return { subject: q.get('dgsbjtCd'), type: q.get('clCd'), title: card.query as string };
+};
+const same = async (name: string, args: Record<string, string>, subject: string | null, type: string | null, title: string) => {
+    const got = await hiraQuery(args);
+    check(`병원 조건: ${name}`, got.subject === subject && got.type === type && got.title === `서울특별시 강남구${title}`, got);
+};
+await same('내과는 진료과로', { subject: '내과' }, '01', null, ' 내과');
+await same('소아과 + 의원은 둘 다', { subject: '소아과', hospital_type: '의원' }, '11', '31', ' 소아과 의원');
+await same('치과가 진료과 칸으로 와도 종별로', { subject: '치과' }, null, '51', ' 치과');
+await same('치과 + 의원은 치과로', { subject: '치과', hospital_type: '의원' }, null, '51', ' 치과');
+await same('치과 + 치과병원은 치과병원 그대로', { subject: '치과', hospital_type: '치과병원' }, null, '41', ' 치과병원');
+await same('종별 칸으로 온 진료과', { hospital_type: '피부과' }, '14', null, ' 피부과');
+await same('조건 없음', {}, null, null, '');
 globalThis.fetch = realFetch;
+
+// GPT 는 zod 스키마가 아니라 local-tool-registry 의 명세를 받는다 — 한쪽에만 있는 칸은 조용히 사라진다
+{
+    const reg = read('server/agent/local-tool-registry.ts');
+    const block = reg.slice(reg.indexOf("name: 'search_hospitals'"), reg.indexOf('executeTool(hospitalTool)'));
+    const missing = Object.keys((hospitalTool.schema as unknown as { shape: object }).shape).filter(k => !new RegExp(`\\b${k}:`).test(block));
+    check('GPT 병원 도구 명세에 빠진 칸이 없다', missing.length === 0, missing);
+}
 
 // 4. 약국 도구 배선(https 모듈이라 소스로)
 const pharm = read('server/agent/pharmacy-tool.ts');

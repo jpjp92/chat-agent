@@ -60,6 +60,8 @@ Reference prompts for testing the `json:hospital` renderer and the hospital sear
 - "강동구 산부인과"
 - "노원구 재활의학과"
 
+진료과는 도구의 `subject` 칸, 병원·의원 같은 종류는 `hospital_type` 칸이다. "치과"·"한의원" 은 종류라서 `subject` 로 와도 종류로 옮긴다. 도구 명세는 Gemini 용(`hospital-tool.ts`)과 GPT 용(`local-tool-registry.ts`) 두 곳에 있고, 칸이 어긋나면 `test-place-fallback` 이 실패한다(12-27).
+
 ## 5. 의사수 많은 병원
 
 - "강남구에서 의사 많은 병원 알려줘" — 의사수 내림차순 정렬 기본 적용

@@ -324,8 +324,12 @@ export function resolveAreaCodesFromAddress(address: string): { sidoCd: string; 
 const fmtDate = (d: string) =>
     d && d.length === 8 ? `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : '';
 
+// GPT 용 도구 명세(local-tool-registry)와 함께 쓴다 — 따로 적던 시절 그쪽에만 진료과 칸이 빠져 "강남 내과" 가 의원 전체로 나갔다
+export const HOSPITAL_TYPE_DESCRIPTION = "병원 **종별** (예: 상급종합병원, 종합병원, 병원, 의원, 한방병원). 규모 구분이며 진료과가 아닙니다. 사용자가 명시한 경우만 입력하세요.";
+export const HOSPITAL_SUBJECT_DESCRIPTION = "찾는 **진료과** (예: 소아과, 내과, 정형외과, 안과, 이비인후과, 피부과, 산부인과, 비뇨의학과, 신경과, 성형외과). 사용자가 과 이름을 대면 hospital_type 이 아니라 여기에 넣으세요.";
+
 export const hospitalTool = tool(
-    async ({ sido_name, sigungu_name, dong_name, hospital_name, hospital_type, subject }: {
+    async ({ sido_name, sigungu_name, dong_name, hospital_name, hospital_type: givenType, subject }: {
         sido_name: string;
         sigungu_name?: string;
         dong_name?: string;
@@ -333,6 +337,9 @@ export const hospitalTool = tool(
         hospital_type?: string;
         subject?: string;
     }) => {
+        // "치과"·"한의원" 은 진료과 코드가 없고 종별이다 — 진료과 칸으로 오면 종별로 옮긴다. 두지 않으면 조건이 통째로 사라진다
+        const asked = subject?.trim() ?? '';
+        const hospital_type = CL_CODE[asked] && !DGSBJT_CODE[asked] && !givenType?.trim().startsWith(asked) ? asked : givenType;
         try {
             const sidoCd = SIDO_CODE[sido_name]
                 ?? SIDO_CODE[sido_name.replace(/특별시|광역시|특별자치시|특별자치도|도$/, '').trim()]
@@ -479,8 +486,8 @@ export const hospitalTool = tool(
             sigungu_name: z.string().optional().describe("병원이 위치한 '시/군/구' 명칭. 구 이름만 입력하세요 (예: '강남구', '해운대구', '팔달구'). '수원시 팔달구' → '팔달구'처럼 최소 단위로 입력."),
             dong_name: z.string().optional().describe("병원이 위치한 읍/면/동 명칭 (예: '금암동', '역삼동'). 사용자가 동 단위를 명시한 경우에만 입력하세요."),
             hospital_name: z.string().optional().describe("찾고자 하는 특정 병원 이름 (예: 서울아산병원). 있을 때만 입력하세요."),
-            hospital_type: z.string().optional().describe("병원 **종별** (예: 상급종합병원, 종합병원, 병원, 의원, 한방병원). 규모 구분이며 진료과가 아닙니다. 사용자가 명시한 경우만 입력하세요."),
-            subject: z.string().optional().describe("찾는 **진료과** (예: 소아과, 내과, 정형외과, 안과, 이비인후과, 피부과, 산부인과, 비뇨의학과, 신경과, 성형외과). 사용자가 과 이름을 대면 hospital_type 이 아니라 여기에 넣으세요."),
+            hospital_type: z.string().optional().describe(HOSPITAL_TYPE_DESCRIPTION),
+            subject: z.string().optional().describe(HOSPITAL_SUBJECT_DESCRIPTION),
         }),
     }
 );
