@@ -6,6 +6,7 @@
  * 후속 턴의 슬라이더 언급, 회귀(더치페이는 math 카드 없이, 실제 통계는 json:chart).
  * 호출: 턴마다 라우터(Gemini 역할 모델·TIER1) 1회 + 생성 1~2회. 사례 8(턴 10) × 모델 × 반복.
  * AR- 사례는 구간 넓이(§9-7) — `area` 가 있고 구간이 맞는지, 넣지 말아야 할 때 없는지. MATH_DUMP=<파일> 이면 답 원문을 모은다(값 대조용, 저장소 밖에).
+ * ORD- 사례는 답의 순서 — 첫머리와 정답을 함께 찍는다(PLAN_MATH_ANSWER_ORDER_261227 §6).
  * MATH_SHOW=1 이면 기대에 못 미친 턴의 답 앞부분을 찍는다. MATH_CASES=MP-02,MT-01 처럼 사례 id 앞부분으로 고른다.
  */
 import fs from 'node:fs';
@@ -22,7 +23,7 @@ const SHOW = process.env.MATH_SHOW === '1';
 
 // expect: 마지막 턴에서 기대하는 것. card = mathplot 카드, steps = 풀이 단계·검산, slider = 슬라이더 언급, chart = json:chart
 type Expect = { intent: string; card?: boolean; steps?: boolean; slider?: boolean; chart?: boolean; noCard?: boolean; area?: [number, number]; noArea?: boolean };
-const CASES: { id: string; turns: string[]; expect: Expect }[] = [
+const CASES: { id: string; turns: string[]; expect: Expect; answer?: string }[] = [
     { id: 'MP-01 절댓값', turns: ['y=|x-2|+1 그래프 그려줘'], expect: { intent: 'math', card: true } },
     { id: 'MP-02 이차방정식', turns: ['x^2 - 4x + 3 = 0 풀어줘'], expect: { intent: 'math', steps: true } },
     { id: 'MP-03 삼각 비교', turns: ['sin x 와 cos x 그래프를 비교해서 보여줘'], expect: { intent: 'math', card: true } },
@@ -51,6 +52,15 @@ const CASES: { id: string; turns: string[]; expect: Expect }[] = [
     { id: 'KP-1 이차함수', turns: ['y = x² − 4x + 1 의 꼭짓점과 x절편을 구하고 그래프로 보여줘'], expect: { intent: 'math', card: true, noArea: true } },
     { id: 'KP-2 교점', turns: ['y = x² 과 y = x + 3 의 교점을 구하고 그래프로 보여줘'], expect: { intent: 'math', card: true, noArea: true } },
     { id: 'KP-3 점근선', turns: ['y = (2x + 1)/(x − 1) 의 점근선과 절편을 구하고 그래프로 보여줘'], expect: { intent: 'math', card: true, noArea: true } },
+    // 답의 순서(PLAN_MATH_ANSWER_ORDER §6) — 계산해야만 나오는 값. 첫 문단과 정답을 나란히 찍어 첫 줄의 값이 맞는지 눈으로 대조한다
+    { id: 'ORD-1 교점', turns: ['y = x² 과 y = x + 3 의 교점을 구하고 그래프로 보여줘'], expect: { intent: 'math', card: true }, answer: 'x=(1±√13)/2 → (2.303, 5.303)·(−1.303, 1.697)' },
+    { id: 'ORD-2 이차방정식', turns: ['3x² − 5x − 1 = 0 풀어줘'], expect: { intent: 'math' }, answer: '(5±√37)/6 → 1.847·−0.180' },
+    { id: 'ORD-3 극값', turns: ['f(x) = x³ − 3x² − 3x + 2 의 극댓값과 극솟값을 구해줘'], expect: { intent: 'math' }, answer: '극대 −3+4√2=2.657(x=1−√2) · 극소 −3−4√2=−8.657(x=1+√2)' },
+    { id: 'ORD-4 로그방정식', turns: ['log₂(x + 1) + log₂(x − 2) = 3 을 풀어줘'], expect: { intent: 'math' }, answer: '(1+√41)/2=3.702 하나' },
+    { id: 'ORD-5 연립방정식', turns: ['3x + 4y = 5, 5x − 2y = 3 연립방정식 풀어줘'], expect: { intent: 'math' }, answer: 'x=11/13 · y=8/13' },
+    { id: 'ORD-6 등비수열', turns: ['첫째항이 3이고 공비가 2/3인 등비수열의 첫째항부터 제8항까지의 합을 구해줘'], expect: { intent: 'math' }, answer: '6305/729=8.649' },
+    { id: 'ORD-7 반복 시행', turns: ['주사위를 6번 던질 때 1의 눈이 정확히 2번 나올 확률은?'], expect: { intent: 'math' }, answer: '3125/15552=0.2009' },
+    { id: 'ORD-8 두 점 거리', turns: ['두 점 (−3, 7), (5, −4) 사이의 거리를 구해줘'], expect: { intent: 'math' }, answer: '√185=13.601' },
     { id: 'REG-1 더치페이', turns: ['4명이서 87000원 더치페이하면 한 명당 얼마야?'], expect: { intent: 'general', noCard: true } },
     { id: 'REG-2 출생아', turns: ['최근 10년 한국 출생아 수 추이를 그래프로 보여줘'], expect: { intent: 'data_viz', chart: true, noCard: true } },
 ];
@@ -135,6 +145,7 @@ await Promise.all(MODELS.map(async model => {
             const pts = (l: { x: number; y: number }[]) => l.map(p => fmtPoint(p, n!.piTicks)).join(' ') || '없음';
             out(`      카드 x ${v.xMin}~${v.xMax} | 꼭짓점·극값 ${pts(k.extrema)} | x절편 ${pts(k.xInt)} | y절편 ${pts(k.yInt)} | 교점 ${pts(k.cross)} | 점근선 x=${k.vAsym.map(p => fmtCoord(p.x)).join(',')} y=${k.hAsym.map(p => fmtCoord(p.y)).join(',')}`);
         }
+        if (c.answer) out(`      정답 ${c.answer}\n      첫머리 ${r.text.replace(/```json:[\s\S]*?\n```/g, '[카드]').trim().slice(0, 260).replace(/\n+/g, ' ⏎ ')}`);
         if (SHOW && miss.length) out('      ' + r.text.slice(0, 400).replace(/\n/g, ' ⏎ '));
     }));
     out(`✔ ${model} 끝`);
