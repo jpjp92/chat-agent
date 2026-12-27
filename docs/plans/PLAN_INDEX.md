@@ -1,6 +1,6 @@
 # 계획서 목록
 
-> 갱신: 2026-12-25 — 주제별 폴더로 나눔. 계획서 111개: 🔵 지금 28 · ⚪ 대기 14 · ✅ 끝 36 · ↪ 이어짐 7 · 📘 참고 26.
+> 갱신: 2026-12-27 — 계획서 112개: 🔵 지금 29 · ⚪ 대기 14 · ✅ 끝 36 · ↪ 이어짐 7 · 📘 참고 26. 주제별 폴더(12-24).
 > 할 일의 순서는 여기 적지 않는다 — 지금 순서는 [IMPROVEMENT_ORDER §1-0](roadmap/PLAN_IMPROVEMENT_ORDER_261218.md), 사용자 확인은 [docs/tc](../tc/README.md).
 
 | 상태 | 뜻 |
@@ -19,12 +19,12 @@
 | auth | [LOGIN_ON_ENTRY_261224](auth/PLAN_LOGIN_ON_ENTRY_261224.md) | 홈 첫 진입 로그인 창 — TC ENTRY |
 | auth | [MEMBERS_ONLY_261222](auth/PLAN_MEMBERS_ONLY_261222.md) | 회원 전용 + 등급·계열별 하루 한도 — TC MEM·QUO |
 | security | [SECURITY_CACHE_261204](security/PLAN_SECURITY_CACHE_261204.md) | A~C 완료 · 남음: 제3자로 가는 정보, 공개 첨부 버킷은 AWS 이전 때 |
-| platform | [MODEL_USAGE_261225](platform/PLAN_MODEL_USAGE_261225.md) | 모델 사용량·비용 집계(날짜·모델·용도별) — 1~4단계 구현 12-25, SQL 실행·배포(12-31 전)·실측 대기 |
+| platform | [MODEL_USAGE_261225](platform/PLAN_MODEL_USAGE_261225.md) | 모델 사용량·비용 집계(날짜·모델·용도별) — 운영에서 쌓이는 중(12-25~) · 콘솔 비용과 비교 남음 |
 | platform | [CODE_CLEANUP_261225](platform/PLAN_CODE_CLEANUP_261225.md) | 중복 로직·죽은 코드 정리 — 1·2단계 구현 12-25, 3단계는 그 카드를 고칠 때 |
 | platform | [CHAT_URL_261221](platform/PLAN_CHAT_URL_261221.md) | 대화마다 주소 `/c/<uuid>` — TC CHU |
 | platform | [LANGSMITH_TRACING_261107](platform/PLAN_LANGSMITH_TRACING_261107.md) | L0~L3 완료 · L4 실배포 측정 남음 |
-| models | [MATH_ANSWER_ORDER_261227](models/PLAN_MATH_ANSWER_ORDER_261227.md) | 수학 답의 순서 — 계산해서 얻는 값은 풀이 뒤에(luna 첫 줄 오답) · luna 최종값 틀림: 기준 5/16 · 순서 문구 1/16 · 추론 `low` 0/16(+0.3초) → 구현·회귀 확인, 배포 전 · 라우터 수정안은 MATH_COVERAGE 로 |
-| models | [MATH_COVERAGE_261227](models/PLAN_MATH_COVERAGE_261227.md) | 수학 범위 — 분류·영역별 정답률·그림 3단계 · 1단계 라우터 적용(새 수학 20/40 → 37/40), 배포 전 · 2단계 정답률: 값 42/44 맞음, `low` 0/24·`medium` 1/24 틀림 → `low` 유지 · 다음 3단계 그림 |
+| models | [MATH_ANSWER_ORDER_261227](models/PLAN_MATH_ANSWER_ORDER_261227.md) | 수학 답의 순서 — 계산해서 얻는 값은 풀이 뒤에(luna 첫 줄 오답) · luna 최종값 틀림: 기준 5/16 · 순서 문구 1/16 · 추론 `low` 0/16(+0.3초) → 운영 배포, MATH-LOW ✅ · 라우터는 MATH_COVERAGE 로 |
+| models | [MATH_COVERAGE_261227](models/PLAN_MATH_COVERAGE_261227.md) | 수학 범위 — 분류·영역별 정답률·그림 3단계 · 1단계 라우터 적용(새 수학 20/40 → 37/40) 운영 배포, MATH-ROUTE ✅ · 2단계 정답률: 값 42/44 맞음, `low` 0/24·`medium` 1/24 틀림 → `low` 유지 · 다음 3단계 그림 |
 | models | [GEMINI_HELIUM_261223](models/PLAN_GEMINI_HELIUM_261223.md) | 3.6 내리고 Helium + 3.8, 기본 GPT-6 luna — TC MOD |
 | models | [STREAMING_ANSWER_261221](models/PLAN_STREAMING_ANSWER_261221.md) | 첫 글자 지연: GPT 스트리밍 완료 · 2단계(Gemini) 대기 |
 | models | [STOP_RESPONSE_261218](models/PLAN_STOP_RESPONSE_261218.md) | 응답 중지 버튼 — TC STOP |
@@ -106,12 +106,12 @@
 | [ERROR_HANDLING](platform/PLAN_ERROR_HANDLING.md) | 📘 참고 | 에러 흐름 — 코드 값은 [REF_ErrorCodes](../guide/REF_ErrorCodes.md) |
 | [DB_MIGRATION](platform/PLAN_DB_MIGRATION.md) | 📘 참고 | Supabase 프로젝트 이전 절차 |
 
-### `models/` — 모델·라우팅·스트리밍 (22)
+### `models/` — 모델·라우팅·스트리밍 (24)
 
 | 계획서 | 상태 | 내용 |
 |---|---|---|
 | [MATH_COVERAGE_261227](models/PLAN_MATH_COVERAGE_261227.md) | 🔵 지금 | 수학 범위 — 분류·정답률·그림 · 1단계 적용 · 2단계 끝(`low` 유지) |
-| [MATH_ANSWER_ORDER_261227](models/PLAN_MATH_ANSWER_ORDER_261227.md) | 🔵 지금 | 수학 답의 순서 — 계산해서 얻는 값은 풀이 뒤에 · 수학만 추론 `low` 구현, 배포 뒤 확인 대기 |
+| [MATH_ANSWER_ORDER_261227](models/PLAN_MATH_ANSWER_ORDER_261227.md) | 🔵 지금 | 수학 답의 순서 — 계산해서 얻는 값은 풀이 뒤에 · 수학만 추론 `low` 운영 확인 끝(MATH-LOW ✅) |
 | [GEMINI_HELIUM_261223](models/PLAN_GEMINI_HELIUM_261223.md) | 🔵 지금 | 3.6 내리고 Helium + 3.8, 기본 GPT-6 luna — TC MOD |
 | [STREAMING_ANSWER_261221](models/PLAN_STREAMING_ANSWER_261221.md) | 🔵 지금 | 첫 글자 지연: GPT 스트리밍 완료 · 2단계(Gemini) 대기 |
 | [STOP_RESPONSE_261218](models/PLAN_STOP_RESPONSE_261218.md) | 🔵 지금 | 응답 중지 버튼 — TC STOP |

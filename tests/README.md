@@ -1,7 +1,7 @@
 # 회귀 하니스
 
 ```bash
-npm test        # 36종 전부 — tests/*.mts 를 훑어 하나씩 돌린다
+npm test        # 전부(12-27 기준 94종) — tests/*.mts 를 훑어 하나씩 돌린다
 npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/·manual/ 포함) + ESLint 오류 + knip(미사용 파일·export·미선언 의존성) + test
 ```
 

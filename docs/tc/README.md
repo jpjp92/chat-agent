@@ -32,6 +32,6 @@
 | STR | GPT 답 스트리밍 | CHU | 대화 주소 `/c/<uuid>` |
 | EDGE·PERF·MENU | 가장자리 색·오브·지연·모델 메뉴 | DOM·BR | 도메인 로그인·파비콘/아이콘 |
 | SIM·PHY | 시뮬레이터·물리 도해 | HW·SEL·BIO | 생물 시뮬레이터 |
-| MT·MATH·MP | 수학 그래프 | STOP·INP·FAV | 응답 중지·입력창·출처 아이콘 |
+| MT·MATH·MP·KP·ZOOM | 수학 답·함수 그래프 | STOP·INP·FAV | 응답 중지·입력창·출처 아이콘 |
 | PAP·ARX·WRAP | 논문 카드·arXiv·줄바꿈 | DRUG·VV | 약 칩·iOS 크롬 모달 |
 | MAP·FB | 지도·병원 대체 | SRC·REG | 출처 미리보기·회귀 |
