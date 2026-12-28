@@ -16,7 +16,8 @@ import { withQuestionArg } from '../paper-title';
 import { paperTool } from "../paper-tool";
 import { arxivTool } from "../arxiv-tool";
 import { cardHasResults, linkWebMarkers, pinCardToProse } from "../card-tool-output";
-import { buildTrendWebBlock, cardPaperTitles, isTrendTurn, withRecencyArg, type TrendWeb, type WebRef } from "../trend-research";
+import { buildTrendWebBlock, isTrendTurn, withRecencyArg, type TrendWeb, type WebRef } from "../trend-research";
+import { cardPapers } from "../paper-identity";
 import { trendWebSearch } from "../trend-web-search";
 import { emitStatus } from "../status-event";
 import { SystemMessage, AIMessage, ToolMessage } from "@langchain/core/messages";
@@ -100,12 +101,12 @@ export const runLangChainPath = async (args: {
     if (trend && args.trendWeb?.pending) {
         await emitStatus('searching');
         const web = await args.trendWeb.pending;
-        const titles = cardPaperTitles([...state.messages].reverse().map((m: any) => String(m.content ?? '')).find(t => t.includes('```json:paper')) ?? '');
-        trendPaperCount = titles.length;
-        const block = buildTrendWebBlock(web, titles);
+        const papers = cardPapers([...state.messages].reverse().map((m: any) => String(m.content ?? '')).find(t => t.includes('```json:paper')) ?? '');
+        trendPaperCount = papers.length;
+        const block = buildTrendWebBlock(web, papers);
         finalInstruction += block.rules;
         webData = block.data;
-        webRefs = web?.refs ?? [];
+        webRefs = block.refs;
         if (webRefs.length) args.onWebRefs?.(webRefs.map((r, i) => ({ ...r, citationNumber: trendPaperCount + i + 1 })));
     }
 

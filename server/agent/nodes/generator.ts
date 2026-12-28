@@ -17,7 +17,8 @@ import { fetchHospitalOpenStatus } from "../hospital-hours";
 import { resolveAreaCodesFromAddress } from "../hospital-tool";
 import { withQuestionArg, withoutCorrectedAbstracts } from "../paper-title";
 import { runLangChainPath } from "./langchain-path";
-import { buildTrendInstruction, buildTrendWebBlock, cardPaperTitles, isTrendTurn, withRecencyArg, type TrendWeb } from "../trend-research";
+import { buildTrendInstruction, buildTrendWebBlock, isTrendTurn, withRecencyArg, type TrendWeb } from "../trend-research";
+import { cardPapers } from "../paper-identity";
 import { trendWebSearch } from "../trend-web-search";
 import { applyGeminiCitations } from "../gemini-citations";
 import { generateOpenAIChat } from "../../openai/chat";
@@ -252,10 +253,10 @@ export const createGeneratorNode = (
                     trendPending ??= startTrendWeb(String(args.query ?? latestUserText));
                     await emitStatus('searching');
                     const [out, web] = await Promise.all([searchTool.execute(args), trendPending]);
-                    const titles = cardPaperTitles(out); const paperCount = titles.length;
-                    const block = buildTrendWebBlock(web, titles);
-                    trendFound = { rules: block.rules, paperCount, refs: web?.refs ?? [] };
-                    turnMeta({ search: trendFound.refs.length > 0, searchBy: 'router-llm' });
+                    const papers = cardPapers(out); const paperCount = papers.length;
+                    const block = buildTrendWebBlock(web, papers);
+                    trendFound = { rules: block.rules, paperCount, refs: block.refs };
+                    turnMeta({ search: !!web?.refs.length, searchBy: 'router-llm' });
                     if (trendFound.refs.length && sendEvent) sendEvent({ webRefs: trendFound.refs.map((r, i) => ({ ...r, citationNumber: paperCount + i + 1 })) });
                     return withoutCorrectedAbstracts(out) + block.data;
                 } }

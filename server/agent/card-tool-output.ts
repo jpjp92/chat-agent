@@ -1,4 +1,5 @@
 import { MARKER_GROUP, markerNumbers } from '../../lib/marker-group';
+import { cardNumberOf, type CardPaper } from './paper-identity';
 
 export type FastPassCardType = 'pharmacy' | 'hospital' | 'vet' | 'law' | 'movie' | 'weather' | 'paper';
 
@@ -226,12 +227,19 @@ export const linkWebMarkers = (prose: string, paperCount: number, refs: readonly
 
 /**
  * GPT 웹 출처 번호를 카드 논문 뒤로 민다 — 둘 다 1부터 세면 한 답에 논문 `[1]` 과 웹 `[1]` 이 같이 나온다.
- * 카드 논문이거나 본문이 쓰지 않은 출처는 목록에서 뺀다(번호만 있고 가리키는 곳이 없다).
+ * 카드에 이미 있는 논문을 가리키면 그 카드 번호로 바꾼다(paper-identity.ts).
+ * 그런 출처와 본문이 쓰지 않은 출처는 목록에서 뺀다(번호만 있고 가리키는 곳이 없다).
  */
-export const shiftWebCitations = <T extends { uri: string; citationNumber?: number }>(prose: string, sources: T[], paperCount: number): { text: string; sources: T[] } => {
-    const byUri = new Map(sources.filter(s => s.citationNumber && prose.includes(`](${s.uri})`)).map((s, i) => [s.uri, { ...s, citationNumber: paperCount + i + 1 }]));
+export const shiftWebCitations = <T extends { uri: string; title?: string; citationNumber?: number }>(prose: string, sources: T[], papers: readonly CardPaper[]): { text: string; sources: T[] } => {
+    const paperCount = papers.length;
+    const inCard = new Map(sources.map(s => [s.uri, cardNumberOf(s, papers)]));
+    const byUri = new Map(sources.filter(s => s.citationNumber && !inCard.get(s.uri) && prose.includes(`](${s.uri})`)).map((s, i) => [s.uri, { ...s, citationNumber: paperCount + i + 1 }]));
     return {
-        text: prose.replace(/\[\d+\]\((https?:\/\/[^\s)]+)\)/g, (whole, uri: string) => byUri.has(uri) ? `[${byUri.get(uri)!.citationNumber}](${uri})` : whole),
+        text: prose.replace(/([ \t]?)\[\d+\]\((https?:\/\/[^\s)]+)\)/g, (whole, lead: string, uri: string, at: number) => {
+            const n = inCard.get(uri);
+            // 바로 앞에 같은 논문 번호가 있으면 두 번 적지 않는다
+            return n ? (new RegExp(`\\[${n}\\]$`).test(prose.slice(Math.max(0, at - 8), at)) ? '' : `${lead}[${n}]`) : byUri.has(uri) ? `${lead}[${byUri.get(uri)!.citationNumber}](${uri})` : whole;
+        }),
         sources: [...byUri.values()],
     };
 };
