@@ -5,6 +5,7 @@ import { repairOpenAIText } from './text-repair';
 import { repairDrugCardUrls } from '../agent/drug-card-urls';
 import type { LocalFunctionTool } from '../agent/local-tool-registry';
 import { assertSafeFastPassOutput, cardHasResults, linkWebMarkers, pinCardToProse, shiftWebCitations } from '../agent/card-tool-output';
+import { cardPapers } from '../agent/paper-identity';
 import { buildEmptyCardRules } from '../agent/card-followup';
 import { toOpenAIFilePart } from './media';
 import { llmSpan } from '../agent/tracing';
@@ -572,9 +573,7 @@ export async function generateOpenAIChat(options: OpenAIChatOptions): Promise<Op
             const isPaper = options.functionTool.cardType === 'paper';
             normalized.text = pinCardToProse(normalized.text, pinnedCardOutput, options.functionTool.cardType, isPaper ? normalized.sources.map(s => s.uri) : []);
             if (isPaper && !found && normalized.sources.length) {
-                let papers = 0;
-                try { papers = JSON.parse(pinnedCardOutput.match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1] ?? '{}')?.papers?.length ?? 0; } catch { /* 카드를 못 읽으면 1부터 */ }
-                Object.assign(normalized, shiftWebCitations(normalized.text, normalized.sources, papers));
+                Object.assign(normalized, shiftWebCitations(normalized.text, normalized.sources, cardPapers(pinnedCardOutput)));
             }
         }
         return { ...normalized, usage: json.usage, cutOff: openAICutOff(json) };
