@@ -113,9 +113,13 @@ eq('카드 고정에도 같은 규칙', pinCardToProse('가 [1](https://arxiv.or
         no('https://www.sciencedirect.com/science/article/pii/S1934590924004454', `${update.title} - ScienceDirect`)], [1, 2, 3]);
     eq('주소: 판·PDF·쿼리·doi.org 차이는 같은 논문', ['https://arxiv.org/pdf/2511.08493v3', 'http://www.arxiv.org/abs/2511.08493?x=1', 'https://doi.org/10.1016/j.stem.2024.12.005', 'https://www.nature.com/articles/s41586-025-08700-0.pdf', 'https://pubmed.ncbi.nlm.nih.gov/39753110/?fc=2'].map(u => no(u)), [1, 1, 3, 2, 3]);
     eq('🔴 다른 논문은 합치지 않는다(정정문 · 이어지는 DOI · 다른 arXiv · 도메인 제목)', [
-        no('https://a.org/1', `Erratum: ${update.title}`), no('https://www.nature.com/articles/s41586-026-10759-21'), no('https://doi.org/10.1016/j.stem.2024.12.0051'),
-        no('https://arxiv.org/abs/2511.0849'), no('https://vertexaisearch.cloud.google.com/x', 'nature.com'), no('https://a.org/2', `${qec.title} with neutral atoms`)], [0, 0, 0, 0, 0, 0]);
-    eq('🔴 짧은 제목은 제목만으로 합치지 않는다', cardNumberOf({ uri: 'https://course.org/x', title: 'Object Detection and Tracking' }, [paper('Object Detection and Tracking', 'https://arxiv.org/abs/2502.10310')]), 0);
+        no('https://www.cell.com/1', `Erratum: ${update.title}`), no('https://www.nature.com/articles/s41586-026-10759-21'), no('https://doi.org/10.1016/j.stem.2024.12.0051'),
+        no('https://arxiv.org/abs/2511.0849'), no('https://vertexaisearch.cloud.google.com/x', 'nature.com'), no('https://www.science.org/2', `${qec.title} with neutral atoms`)], [0, 0, 0, 0, 0, 0]);
+    eq('🔴 짧은 제목은 제목만으로 합치지 않는다', cardNumberOf({ uri: 'https://dl.acm.org/x', title: 'Object Detection and Tracking' }, [paper('Object Detection and Tracking', 'https://arxiv.org/abs/2502.10310')]), 0);
+    eq('🔴 논문 사이트가 아니면 제목·DOI 가 같아도 합치지 않는다(남의 글이 카드 논문의 내용이 된다)', [
+        no('https://blog.example/post', qec.title), no(`https://blog.example/${qec.doi}`), no(`https://blog.example/doi.org/${qec.doi}`), no('https://blog.example/nature.com/articles/s41586-026-10759-2'),
+        no(`https://doi.org.blog.example/${qec.doi}`), no(`https://notdoi.org/${qec.doi}`), no(`https://doi.org@blog.example/${qec.doi}`, qec.title), no(`https://blog.example/?u=https://doi.org/${qec.doi}`, qec.title)], [0, 0, 0, 0, 0, 0, 0, 0]);
+    eq('카드에 적힌 주소와 같으면 목록에 없는 사이트도 합친다', cardNumberOf({ uri: 'https://journal.example/a/1/' }, [paper('x', 'https://journal.example/a/1')]), 1);
     eq('빈 칸·깨진 주소에서 멈추지 않는다', [cardNumberOf({ uri: 'https://a.org/%E0%A4%A' }, [paper('')]), cardNumberOf({ uri: 'x' }, [])], [0, 0]);
 
     const web = { text: '- x [1]\n- y [2] [3]\n- z [3]', refs: [refs[0], { title: '', uri: 'https://www.nature.com/articles/s41586-026-10759-2' }, refs[1]] };
