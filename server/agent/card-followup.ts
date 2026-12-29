@@ -14,6 +14,9 @@ const EXPLICIT_NEW = /(다른\s*(곳|데|지역|동네|약국|병원|동물병�
 // 조사가 붙어도 잡아야 한다("효자동에서"). 그렇다고 뒤 한글을 전부 허용하면 "그렇구나"의 `구`까지
 // 지역으로 오인하므로, 뒤에 올 수 있는 조사만 열거한다.
 const AREA_TOKEN = /[가-힣]{2,}(시|군|구|동|읍|면|로|길|역)(?:(?![가-힣])|(?=에|에서|은|는|이|가|의|도|만|으로|로|쪽|과|와|근처|인근|주변))/;
+/** 지역·진료과만 적은 검색어 꼴 — 진료과나 기관 종류로 끝난다. */
+const LOOKUP_PHRASE = /^[가-힣0-9\s]{0,30}(과|치과|병원|의원|한의원|약국|보건소)(\s*(알려|찾아|보여|추천해)\s*(줘|주세요))?\s*$/;
+const CARD_REFERENCE = /(^|\s)(여기|거기|이|그|저|위|아래|이\s*중|그\s*중|방금|아까)(에|에서|는|서)?(\s|$)/;
 /** 상호로 보이는 토큰. 화면 카드에 없는 이름을 대면 그것도 새 조회 대상이다. */
 const FACILITY_NAME = /[가-힣A-Za-z0-9]{2,}(약국|동물병원|병원|의원|메디컬센터)/g;
 const CLEARLY_OTHER_DOMAIN = /(날씨|기온|비\s*와|영화|상영|법률|법령|조문|코드|파이썬|뉴스|번역|주식|환율|월드컵)/i;
@@ -184,6 +187,14 @@ export function extractCardEntityNames(cardBlock: string | undefined): string[] 
     }
 }
 
+/** 카드의 검색 조건 — "서울특별시 강남구 치과". 없거나 못 읽으면 빈 문자열. */
+export function extractCardQuery(cardBlock: string | undefined): string {
+    try {
+        const query = JSON.parse(cardBlock?.trim().match(/^```json:[a-z]+\s*\n([\s\S]*?)\n```$/)?.[1] ?? '{}')?.query;
+        return typeof query === 'string' ? query : '';
+    } catch { return ''; }
+}
+
 /** 카드에서 특정 상호의 주소를 찾는다. 후속 진료시간 조회가 지역 코드를 복원하려면 필요하다. */
 export function findCardEntityAddress(cardBlock: string | undefined, name: string): string {
     if (!cardBlock) return '';
@@ -220,6 +231,8 @@ export function decideLocationCardFollowup(input: {
     llmFollowUp?: RouterFollowupDecision;
     currentIntentMatches: boolean;
     cardNames?: string[];
+    /** 카드의 검색 조건에 없는 지역·진료과를 댔나(hospital-tool `namesOtherTarget`) */
+    otherTarget?: boolean;
 }): CardFollowupDecision {
     const text = input.text.trim();
     if (CLEARLY_OTHER_DOMAIN.test(text)) return 'unrelated';
@@ -239,10 +252,13 @@ export function decideLocationCardFollowup(input: {
     const squashedText = squash(text);
     if (input.cardNames?.some((name) => squashedText.includes(squash(name)))) return 'refine';
     if (ACKNOWLEDGEMENT.test(text)) return 'acknowledge';
+    // "강남 내과" — 다른 조건만 적은 검색어다. 라우터도 같은 종류의 조회로 봤으면 카드에 대한 질문일 수 없다(12-29).
+    // "여기 내과도 있어?" 처럼 카드를 가리키거나 묻는 말이면 아래에서 라우터 LLM 이 정한다.
+    if (input.otherTarget && input.currentIntentMatches && LOOKUP_PHRASE.test(text) && !CARD_REFERENCE.test(text)) return 'new';
     // 새 조회 대상 = 새 지역이거나, 화면 카드에 없는 상호. 둘 다 없으면 대상은 여전히 이 카드다.
     const mentionsUnknownFacility = (text.match(FACILITY_NAME) ?? [])
         .some(name => !(input.cardNames ?? []).some(known => squash(known).includes(squash(name))));
-    const looksLikeNewTarget = AREA_TOKEN.test(text) || EXPLICIT_NEW.test(text) || mentionsUnknownFacility;
+    const looksLikeNewTarget = !!input.otherTarget || AREA_TOKEN.test(text) || EXPLICIT_NEW.test(text) || mentionsUnknownFacility;
 
     // 라우터 LLM 의 'new' 도 대상이 있을 때만 받는다 — 대상 없는 'new' 는 재조회 0건 → 빈 카드가 되고,
     // 같은 문장이 모델에 따라 뒤집힌다 → DEV_260823

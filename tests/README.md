@@ -232,7 +232,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-intent-rules.mts` | 의도 분류 룰 — 잡아야 할 것 / 잡으면 안 될 것 양방향 + **논문↔소프트웨어 산출물 가드**(`레포 검색` 이 arXiv 카드로 가지 않는가 / 진짜 논문 요청은 유지되는가) |
 | `test-search-policy.mts` | 검색 on/off 판정 + **공급자별 tier 400**(Gemini 의 이미지+grounding 제약을 OpenAI 턴에 적용하지 않는다 — 대조군으로 `provider` 미지정 시 기존 동작 고정). 멀티턴 가드는 라우터 LLM 이 검색 on 으로 본 턴을 덮지 않는다(DEV_261122 §10) |
 | `test-weather-followup.mts` | 날씨 후속 발화 + 날짜 경계(KST 자정) |
-| `test-card-followup.mts` | 약국·병원·동물병원·법률 카드 후속 판정 + fast-pass 내부 지시문 차단 + Gemini 도구 강제 + 약국 현재 영업 상태 계약 + 라우터가 수학 등으로 본 질문은 카드 후속 아님(12-29) |
+| `test-card-followup.mts` | 약국·병원·동물병원·법률 카드 후속 판정 + fast-pass 내부 지시문 차단 + Gemini 도구 강제 + 약국 현재 영업 상태 계약 + 라우터가 수학 등으로 본 질문은 카드 후속 아님 · 카드와 다른 지역·진료과만 적으면 새 조회(12-29) |
 | `test-storage-name.mts` | 업로드 파일명 정규화 — 확장자 보존은 `parse-document` 가 의존하는 계약 |
 | `test-pill-messages.mts` | 알약 응답 문구·파싱·웹 폴백 게이트·라우터 지름길 |
 | `test-pill-face-match.mts` | **MFDS exact 면별 대조** — 앞·뒤 각인 OR 검색 1건을 exact 로 보던 것(앞 ABC/뒤 123 사진에 ABC 만 가진 약이 카드로), 읽은 면의 코드가 각각 있어야 일치(PLAN_PILL_IDENTIFY_261128 G9) |

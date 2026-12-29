@@ -265,6 +265,32 @@ function findSgguCd(sidoCd: string, sigunguName: string): string | undefined {
     return undefined;
 }
 
+/** 사람들이 부르는 지역 이름("강남"·"서초"·"수원") — 두 글자 이상만. "중구" → "중" 은 말뭉치가 아니라 글자라 뺀다 */
+const AREA_STEMS = new Set([
+    ...Object.keys(SIDO_CODE),
+    ...[...Object.keys(SGGU_CODE), ...Object.keys(CITY_TO_SIDO)].flatMap((name) => {
+        const stem = name.replace(/[시군구]$/, '');
+        return [stem, stem.replace(/^(부산|인천|대구|광주|대전|울산)(?=..)/, '')];
+    }),
+].filter((stem) => stem.length >= 2));
+const stripParticle = (word: string): string => word.replace(/(?:에서|에|은|는|이|가|도|의|쪽|으로|로)$/, '');
+
+/**
+ * 화면 카드의 검색 조건(`query`)에 없는 지역이나 진료과·종별을 댔나 — "강남 치과" 카드 뒤의 "강남 내과"·"서초 치과".
+ * "구"·"동" 이 안 붙은 지역과 바뀐 진료과는 글자 모양만으로는 못 알아봐, 조회에 쓰는 표로 본다.
+ */
+export function namesOtherTarget(text: string, cardQuery: string): boolean {
+    if (!cardQuery.trim()) return false;
+    const shown = cardQuery.split(/\s+/);
+    const shownSubjects = new Set(shown.map((w) => DGSBJT_CODE[w]).filter(Boolean));
+    return text.replace(/[?？!.,]/g, ' ').split(/\s+/).filter(Boolean).some((raw) => [raw, stripParticle(raw)].some((word) => {
+        if (AREA_STEMS.has(word)) return !cardQuery.includes(word);
+        if (DGSBJT_CODE[word]) return !shownSubjects.has(DGSBJT_CODE[word]);
+        // "병원"·"의원" 은 대상이 아니라 카드 자체를 부르는 말이다("그 병원")
+        return !!CL_CODE[word] && word !== '병원' && word !== '의원' && !shown.some((w) => w.startsWith(word));
+    }));
+}
+
 /**
  * 카드에 표시된 주소 문자열에서 심평원 지역 코드를 되찾는다. 후속 턴의 진료시간 조회
  * (hospital-hours)가 기본목록을 1건 재조회할 때 sidoCd가 필요한데, 그 턴에는 원래

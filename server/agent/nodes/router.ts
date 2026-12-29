@@ -1,4 +1,5 @@
 import { AgentStateType, IntentType, type ResearchGoal } from "../state";
+import { namesOtherTarget } from "../hospital-tool";
 import { applyResearchRouting, parseResearchGoal, resolveIntentFrom } from "../research-routing";
 import { hasNewImageAttachment, historyHasImage, shouldFastPathPillId } from "./image-flags";
 import { HumanMessage, AIMessage } from "@langchain/core/messages";
@@ -9,7 +10,7 @@ import { isRateLimitError } from "../../rate-limit-error";
 import { classifyIntentByRules, resolveClinicIntent, resolveWeatherStickiness, hasMedicalIntentKeyword, hasDosageFormKeyword, classifySearchNeed, isNonBiomedicalPaperTopic, resolvePaperArtifactIntent } from "../intent-rules";
 import { previousResponseExcerpt } from "../previous-response";
 import { decideWeatherFollowup } from "../weather-followup";
-import { extractCardEntityNames, decideLawInteraction, lawCardHasArticles, decideLocationCardFollowup, decidePaperCardFollowup, needsLiveStatusSearch, type LocationCardKind } from "../card-followup";
+import { extractCardEntityNames, extractCardQuery, decideLawInteraction, lawCardHasArticles, decideLocationCardFollowup, decidePaperCardFollowup, needsLiveStatusSearch, type LocationCardKind } from "../card-followup";
 import { traceGemini } from '../tracing';
 import { isTimeoutError } from './retry';
 import type { RetryReason } from '../turn-log';
@@ -409,7 +410,7 @@ Some words name a field on each side — the OBJECT decides, never the word: mus
         cardFollowupNames = extractCardEntityNames(state.cardContexts?.[candidateLocationKind]);
         const decision = decideLocationCardFollowup({
             text: textContent, llmFollowUp, llmIntent: llmIntentDecided ? intent : null, currentIntentMatches: currentLocationKind === candidateLocationKind,
-            cardNames: cardFollowupNames,
+            cardNames: cardFollowupNames, otherTarget: namesOtherTarget(textContent, extractCardQuery(state.cardContexts?.[candidateLocationKind])),
         });
         if (decision === 'refine' || decision === 'acknowledge') {
             intent = 'general';
