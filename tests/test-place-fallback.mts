@@ -136,6 +136,14 @@ await same('치과 교정은 치과교정과로', { subject: '치과 교정' }, 
 await same('임플란트는 진료과가 아니라 치과로', { subject: '임플란트' }, null, '51', ' 치과');
 await same('건강검진은 과로 좁히지 않는다', { subject: '건강검진' }, null, null, '');
 await same('조건 없음', {}, null, null, '');
+{
+    breakerOk('hira');
+    const item = (n: string, d: number) => `<item><yadmNm>${n}</yadmNm><addr>서울특별시 강남구 1</addr><drTotCnt>${d}</drTotCnt></item>`;
+    globalThis.fetch = (async () => new Response(`<response><body><items>${item('큰대학교병원', 300)}${item('바른재활의학과의원', 1)}${item('바른비뇨기과의원', 1)}</items><totalCount>3</totalCount></body></response>`, { status: 200 })) as typeof fetch;
+    const first = async (subject: string) => parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '강남구', subject })).hospitals[0].name;
+    const got = [await first('물리치료'), await first('비뇨의학과')].join();
+    check('간판 표기가 물은 말과 달라도 그 과 의원이 먼저', got === '바른재활의학과의원,바른비뇨기과의원', got);
+}
 await same('시도 이름 뒤의 엉뚱한 글자는 버린다', { sido_name: '서울특별시τ' }, null, null, '');
 globalThis.fetch = realFetch;
 

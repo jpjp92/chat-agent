@@ -86,7 +86,7 @@ function pinElement(p: MapPlace, state: PinState, onClick: () => void): HTMLElem
         `border:${active ? `3px solid ${color}` : '2px solid #fff'}`,
         `box-shadow:0 ${active ? '3px 10px' : '2px 6px'} rgba(15,16,41,${active ? 0.5 : 0.3})`,
         `opacity:${state === 'dim' ? 0.55 : 1}`,
-        'cursor:pointer', 'padding:0', 'transform:translateY(-50%)', 'transition:all .15s',
+        'cursor:pointer', 'padding:0', 'transition:all .15s',
     ].join(';');
     btn.textContent = p.label;
     btn.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });

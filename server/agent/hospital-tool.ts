@@ -225,6 +225,9 @@ const DGSBJT_CODE: Record<string, string> = {
 };
 
 
+/** 간판 표기가 여럿인 과 — 물은 말("물리치료"·"비뇨의학과") 대신 간판에 공통으로 있는 말로 앞세운다 */
+const SIGN_STEM: Record<string, string> = { '03': '정신', '07': '흉부', '09': '통증', '10': '산부인과', '11': '소아', '15': '비뇨', '21': '재활의학', '52': '교정' };
+
 /** 모델이 진료과 칸에 넣는 말 가운데 과가 아닌 것 → 종별이거나, 어느 과로도 좁힐 수 없어 비운다 */
 const NOT_SUBJECT: Record<string, string> = { '임플란트': '치과', '사랑니': '치과', '스케일링': '치과', '건강검진': '', '종합검진': '', '검진': '' };
 
@@ -401,7 +404,7 @@ export const hospitalTool = tool(
             const viaKakao = () => kakaoHospitalCard(label, sigungu_name?.trim() || sido_name, sigungu_name, dong_name,
                 hospital_name || subjectLabel || typeLabel || '');
             // 간판으로 앞세울 말. "내과"·"안과" 를 "내"·"안" 으로 줄이면 "분당내일의원" 까지 걸려 그대로 둔다
-            const hitStem = (subjectName ?? nameFilter)?.replace(/(?<=..)과$/, '');
+            const hitStem = (dgsbjtCd && SIGN_STEM[dgsbjtCd]) || (subjectName ?? nameFilter)?.replace(/(?<=..)과$/, '');
             const university = hospital_type === '대학병원';
             const conditions = {
                 // "치과" 라고만 하면 치과의원과 치과병원을 모두 뜻한다. 심평원 API 는 종별을 하나만 받아 의원만 찾는다
