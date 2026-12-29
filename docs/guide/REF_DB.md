@@ -14,7 +14,7 @@
 | 인증 | Supabase Auth — **회원 전용**(12-22~): Google(ID 토큰)·카카오(OAuth). 익명 계정은 새로 만들지 않는다 — 구조·콘솔 설정은 [REF_Auth](REF_Auth.md) |
 | 사용자 라우트 | Bearer access token + anon key로 user-scoped client 생성 |
 | 인가 | `profiles`, `chat_sessions`, `chat_messages`, Storage에 RLS 적용 |
-| 서버 전용 | 공유 `url_cache`·`mfds_pills`·`bio_icons`, `drug-cache/` Storage 쓰기, 채팅 한도 되돌리기, 모델 사용량 기록에 `service_role` 사용 |
+| 서버 전용 | 공유 `url_cache`·`mfds_pills`·`hira_hospitals`·`bio_icons`, `drug-cache/` Storage 쓰기, 채팅 한도 되돌리기, 모델 사용량 기록에 `service_role` 사용 |
 
 `app/api/sessions`, `app/api/chat`, `app/api/create-signed-url`, `app/api/parse-document`는 요청의
 Bearer 토큰으로 `createRouteClient()`를 만들며 DB/Storage가 JWT와 소유권을 검증한다. API가 요청
@@ -213,6 +213,15 @@ TTS 회원 일일 사용량(글자 수). **사용자는 읽기·쓰기 모두 �
 그마저 실패하면 *"시각적 유사성을 기반으로 답변하되…"* 경로다.
 
 **API 접근:** `server/mfds-logic.ts` `searchMfdsPills` — 3단계(각인+색+모양 → 각인만 → 색+모양)
+
+### `hira_hospitals`
+
+심평원 「전국 병의원 및 약국 현황」 파일의 병원 목록 사본. **병원 카드의 1순위 조회**다(다음은 심평원 API, 카카오).
+
+**DDL:** `docs/guide/db/hira-hospitals.sql` · **적재:** `docs/guide/db/sync-hira-hospitals.mjs`(분기마다) · **RLS:** 켜고 정책 없음(서버만)
+
+이름·종별·주소·전화·홈페이지·개설일·의사 수·좌표와 진료과목코드 배열(`subjects`), 파일 기준일(`as_of`)이 있다.
+`sido_cd` 는 옛 광주(240000)를 전남광주(360000)로 맞춘다. **접근:** `server/hospital-db.ts` `searchHospitalDb`
 
 ---
 

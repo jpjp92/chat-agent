@@ -143,6 +143,45 @@ globalThis.fetch = realFetch;
     check('GPT 병원 도구 명세에 빠진 칸이 없다', missing.length === 0, missing);
 }
 
+// 지역 코드 — 코드표가 낡으면 오류 없이 0건이 된다(12-29: 광주 전체·인천 서구·부산 중구)
+{
+    const { resolveAreaCodesFromAddress } = await import('../server/agent/hospital-tool');
+    const got = ['부산광역시 중구', '대구광역시 서구', '부산광역시 강서구', '광주광역시 서구', '전남광주통합특별시 북구', '인천광역시 서구', '인천광역시 검단구', '경기도 하남시', '강원특별자치도 고성군', '경상남도 고성군', '서울특별시 중구', '울산광역시 북구', '경기도 화성시 동탄구']
+        .map(a => resolveAreaCodesFromAddress(a)?.sgguCd).join();
+    check('시군구 코드: 같은 이름은 시도로 가르고, 개편된 구는 새 코드', got === '210008,230004,210012,360803,360802,220011,220012,311300,320001,380003,110017,260004,312504', got);
+}
+
+// 우리 DB 사본 — 보내는 조건을 받아 적는 가짜 클라이언트
+{
+    const { searchHospitalDb } = await import('../server/hospital-db');
+    type Row = Record<string, unknown>;
+    const run = async (q: object, reply: (calls: string[]) => Row[] | Error = () => []) => {
+        const queries: string[][] = [];
+        const db = { from: () => {
+            const calls: string[] = []; queries.push(calls);
+            const chain: object = new Proxy({}, { get: (_t, key: string) => key === 'then'
+                ? (ok: (v: unknown) => void) => { const r = reply(calls); ok(r instanceof Error ? { data: null, error: r } : { data: r, error: null }); }
+                : (...args: unknown[]) => { if (key !== 'abortSignal') calls.push(`${key}(${JSON.stringify(args).slice(1, -1)})`); return chain; } });
+            return chain;
+        } };
+        const out = await searchHospitalDb(db as never, { sidoName: '서울특별시', sidoCd: '110000', ...q } as never).catch((e: Error) => e.message);
+        return { out: out as { hospitals: { name: string }[]; asOf: string } | string | null, queries };
+    };
+    const row = (ykiho: string, extra: Row = {}): Row => ({ ykiho, name: ykiho, address: 'a', phone: null, url: null, cl_name: '의원', doctors: 1, opened: '2014-01-02', lat: null, lon: 127, as_of: '2026-09-30', ...extra });
+    const im = await run({ sigungu: '강남구', subjectCd: '01', preferStem: '내과' }, (c) => c.some(x => x.includes('%내과%')) ? [row('강남내과'), row('둘다')] : [row('큰병원'), row('둘다')]);
+    check('DB: 간판에 과가 있는 곳 먼저, 겹치면 한 번 · 기준 연월', typeof im.out === 'object' && im.out?.hospitals.map(x => x.name).join() === '강남내과,둘다,큰병원' && im.out.asOf === '2026.09', im.out);
+    check('DB: 지역·진료과 조건, 의사 수 순 10곳', ['ilike("address","% 강남구 %")', 'contains("subjects",["01"])', 'order("doctors",{"ascending":false})', 'limit(10)'].every(x => im.queries[1].includes(x)), im.queries[1]);
+    check('DB: 빈 값은 카드 형식대로', JSON.stringify((im.out as { hospitals: object[] }).hospitals[0]) === JSON.stringify({ name: '강남내과', address: 'a', phone: '', url: '', type: '의원', doctor_count: 1, established: '2014.01.02', lat: 0, lon: 127 }), im.out);
+    check('DB: 없으면 null(심평원으로) · 오류는 던진다', (await run({})).out === null && (await run({}, () => new Error('no table'))).out === 'no table');
+    const areas = await Promise.all([{ sidoName: '광주광역시', sidoCd: '360000' }, { sidoName: '전라남도', sidoCd: '360000' }, { sidoCd: '220000', sigungu: '서구' }, { sidoCd: '310000', city: '성남시', sigungu: '분당구' }, { sidoCd: '410000', sigungu: '세종시' }].map(q => run(q)));
+    const has = (i: number, x: string) => areas[i].queries[0].includes(x);
+    check('DB: 광주·전남 나누기, 인천 옛 서구, 시 + 구, 세종', has(0, 'like("sggu_name","광주%")') && has(1, 'not("sggu_name","like","광주%")') && has(2, 'in("sggu_name",["인천서해구","인천검단구"])') && has(3, 'ilike("address","% 성남시 %")') && has(3, 'ilike("address","% 분당구 %")') && !areas[4].queries[0].some(x => x.startsWith('ilike')), areas.map(a => a.queries[0]));
+    const odd = await run({ dong: '역삼동),name.eq.(x', name: '강남 세브란스%' });
+    check('DB: 조건식 글자는 빠진다 · 이름의 띄어쓰기는 느슨하게', odd.queries[0].includes('or("dong.eq.역삼동nameeqx,address.ilike.*역삼동nameeqx*")') && odd.queries[0].includes('ilike("name","%강남%세브란스%")'), odd.queries[0]);
+    const src = read('server/agent/hospital-tool.ts');
+    check('병원 도구는 심평원보다 DB 를 먼저 본다', src.indexOf('await hospitalsFromDb(') > 0 && src.indexOf('await hospitalsFromDb(') < src.indexOf('startHedged(async'));
+}
+
 // 4. 약국 도구 배선(https 모듈이라 소스로)
 const pharm = read('server/agent/pharmacy-tool.ts');
 check('약국: 실패·빈 본문·차단 중 → 카카오(PM9)', /breakerOpen\(PHARM\)/.test(pharm) && (pharm.match(/breakerFail\(PHARM\)/g) ?? []).length === 2 && /'PM9'/.test(pharm) && /breakerOk\(PHARM\)/.test(pharm));
@@ -154,7 +193,7 @@ check('후속 사실: 카카오 약국은 상태 모름 2', /0\D*\(.*\)\n.*0\D*\
 // 6. 카드
 const pr = read('components/PharmacyRenderer.tsx'), hr = read('components/HospitalRenderer.tsx');
 check('약국 카드: 카카오면 영업중/종료 배지·영업중 수 감춤', /const viaKakao = data\.source === 'kakao'/.test(pr) && /\{!viaKakao && <span/.test(pr) && (pr.match(/totalKakao:/g) ?? []).length === 4);
-check('병원 카드: 카카오면 "의사수 기준" 대신 출처, 안내 문구 표시', /data\.source === 'kakao' \? tt\.resultsKakao : tt\.results/.test(hr) && (hr.match(/resultsKakao:/g) ?? []).length === 4 && /\{data\.notice && \(/.test(hr));
+check('병원 카드: 카카오면 "의사수 기준" 대신 출처, 안내 문구 표시', /data\.source === 'kakao' \? tt\.resultsKakao : data\.as_of \? fill\(tt\.resultsAsOf, \{ d: data\.as_of \}\) : tt\.results/.test(hr) && (hr.match(/resultsKakao:/g) ?? []).length === 4 && /\{data\.notice && \(/.test(hr));
 check('.env.example 에 KAKAO_REST_API_KEY', /^KAKAO_REST_API_KEY=/m.test(read('.env.example')));
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);
