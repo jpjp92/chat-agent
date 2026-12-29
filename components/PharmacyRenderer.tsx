@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import PlaceMap, { usePagePlaces, PinBadge } from './PlaceMap';
+import { formatDistance } from '../lib/format-distance';
+import { isOpenAt, koreaClock } from '../lib/pharmacy-hours';
 
 interface PharmacyHours {
   mon: string; tue: string; wed: string; thu: string;
@@ -15,6 +17,8 @@ interface Pharmacy {
   hours_today: string;
   is_open_now: boolean;
   hours?: PharmacyHours;
+  /** 기준 장소에서의 직선거리(m) — `near` 카드에만 있다 */
+  distance_m?: number;
 }
 
 interface PharmacyData {
@@ -24,6 +28,8 @@ interface PharmacyData {
   notice?: string;
   /** 약국 API 장애로 카카오 로컬 검색에서 온 목록 — 영업시간이 없어 영업중/종료를 표시하지 않는다(PLAN_PLACE_FALLBACK_261213) */
   source?: 'kakao';
+  /** 기준 장소("강남역") — 있으면 영업 중인 곳부터 가까운 순 */
+  near?: string;
 }
 
 type Lang = 'ko' | 'en' | 'es' | 'fr';
@@ -64,35 +70,14 @@ const DAY_LABEL: Record<Lang, Record<string, string>> = {
 };
 
 const T: Record<Lang, Record<string, string>> = {
-  ko: { notFound: '약국 정보를 찾을 수 없습니다.', search: '약국 검색', totalOf: '총 {n}개 중 영업중', openCount: '{n}개', open: '영업중', closed: '종료', dayOff: '휴무', hoursTitle: '주간 · 공휴일 운영시간', prev: '이전', next: '다음', mapTitle: '카카오지도에서 보기', phone: '전화번호', totalKakao: '총 {n}개 · 카카오 지도 검색' },
-  en: { notFound: 'No pharmacies found.', search: 'pharmacy search', totalOf: '{n} found · open now', openCount: '{n}', open: 'Open', closed: 'Closed', dayOff: 'Closed', hoursTitle: 'Weekly · holiday hours', prev: 'Prev', next: 'Next', mapTitle: 'View on Kakao Map', phone: 'Phone', totalKakao: '{n} found · Kakao Map search' },
-  es: { notFound: 'No se encontraron farmacias.', search: 'búsqueda de farmacias', totalOf: '{n} encontradas · abiertas ahora', openCount: '{n}', open: 'Abierta', closed: 'Cerrada', dayOff: 'Cerrado', hoursTitle: 'Horario semanal · festivos', prev: 'Anterior', next: 'Siguiente', mapTitle: 'Ver en Kakao Map', phone: 'Teléfono', totalKakao: '{n} encontradas · búsqueda en Kakao Map' },
-  fr: { notFound: 'Aucune pharmacie trouvée.', search: 'recherche de pharmacies', totalOf: '{n} trouvées · ouvertes', openCount: '{n}', open: 'Ouverte', closed: 'Fermée', dayOff: 'Fermé', hoursTitle: 'Horaires hebdo · jours fériés', prev: 'Précédent', next: 'Suivant', mapTitle: 'Voir sur Kakao Map', phone: 'Téléphone', totalKakao: '{n} trouvées · recherche Kakao Map' },
+  ko: { notFound: '약국 정보를 찾을 수 없습니다.', search: '약국 검색', totalOf: '총 {n}개 중 영업중', openCount: '{n}개', open: '영업중', closed: '종료', dayOff: '휴무', hoursTitle: '주간 · 공휴일 운영시간', prev: '이전', next: '다음', mapTitle: '카카오지도에서 보기', phone: '전화번호', totalKakao: '총 {n}개 · 카카오 지도 검색', fromPlace: '{p}에서 직선거리' },
+  en: { notFound: 'No pharmacies found.', search: 'pharmacy search', totalOf: '{n} found · open now', openCount: '{n}', open: 'Open', closed: 'Closed', dayOff: 'Closed', hoursTitle: 'Weekly · holiday hours', prev: 'Prev', next: 'Next', mapTitle: 'View on Kakao Map', phone: 'Phone', totalKakao: '{n} found · Kakao Map search', fromPlace: 'straight-line distance from {p}' },
+  es: { notFound: 'No se encontraron farmacias.', search: 'búsqueda de farmacias', totalOf: '{n} encontradas · abiertas ahora', openCount: '{n}', open: 'Abierta', closed: 'Cerrada', dayOff: 'Cerrado', hoursTitle: 'Horario semanal · festivos', prev: 'Anterior', next: 'Siguiente', mapTitle: 'Ver en Kakao Map', phone: 'Teléfono', totalKakao: '{n} encontradas · búsqueda en Kakao Map', fromPlace: 'distancia en línea recta desde {p}' },
+  fr: { notFound: 'Aucune pharmacie trouvée.', search: 'recherche de pharmacies', totalOf: '{n} trouvées · ouvertes', openCount: '{n}', open: 'Ouverte', closed: 'Fermée', dayOff: 'Fermé', hoursTitle: 'Horaires hebdo · jours fériés', prev: 'Précédent', next: 'Suivant', mapTitle: 'Voir sur Kakao Map', phone: 'Téléphone', totalKakao: '{n} trouvées · recherche Kakao Map', fromPlace: 'distance à vol d’oiseau depuis {p}' },
 };
 
 const fill = (tpl: string, vars: Record<string, string | number>) =>
   tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
-
-// 현재 KST 요일 키
-const getTodayKey = (): string => {
-  const d = new Date(new Date().toLocaleString('en', { timeZone: 'Asia/Seoul' }));
-  return ['sun','mon','tue','wed','thu','fri','sat'][d.getDay()];
-};
-
-/**
- * hours_today 문자열(예: "09:00~18:00")로 실시간 is_open_now 를 계산한다.
- * hours_today 가 없으면 도구가 미리 계산한 값으로 폴백.
- */
-const checkIsOpen = (hoursToday: string | undefined, fallback: boolean): boolean => {
-  if (!hoursToday || hoursToday === API_CLOSED_DAY) return false;
-  const [startStr, endStr] = hoursToday.split('~');
-  if (!startStr || !endStr) return fallback;
-  const now = new Date(new Date().toLocaleString('en', { timeZone: 'Asia/Seoul' }));
-  const cur = now.getHours() * 100 + now.getMinutes();
-  const start = parseInt(startStr.replace(':', ''));
-  const end   = parseInt(endStr.replace(':', ''));
-  return cur >= start && cur <= end;
-};
 
 // 지도 핀 — 참조가 렌더마다 바뀌면 지도가 범위를 다시 맞추므로 모듈 상수로 둔다
 const PIN_COLOR = '#10b981';
@@ -104,7 +89,8 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
   const tt = T[lang];
   const [page, setPage] = useState(0);
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
-  const todayKey = getTodayKey();
+  const clock = koreaClock();
+  const todayKey = clock.today;
   const pin = usePagePlaces(data?.pharmacies ?? EMPTY_PHARMACIES, page, PAGE_SIZE, PIN_COLOR, pinTitle);
 
   if (!data?.pharmacies?.length) {
@@ -157,6 +143,7 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
               {viaKakao ? fill(tt.totalKakao, { n: data.pharmacies.length }) : <>
                 {fill(tt.totalOf, { n: data.pharmacies.length })}
                 <span className="ml-1 font-bold text-emerald-500">{fill(tt.openCount, { n: openCount })}</span>
+                {data.near && ` · ${fill(tt.fromPlace, { p: data.near })}`}
               </>}
             </p>
           </div>
@@ -177,7 +164,7 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
           const isExpanded = expandedIdx === i;
           const hasHours = !!p.hours;
           // is_open 은 항상 렌더 시점에 hours_today 로 계산 (실시간 정확)
-          const isOpen = checkIsOpen(p.hours_today, p.is_open_now);
+          const isOpen = isOpenAt(p.hours_today, p.hours?.[clock.yesterday], clock.hhmm);
 
           return (
             <div
@@ -217,6 +204,7 @@ export const PharmacyRenderer: React.FC<PharmacyRendererProps> = ({ data, langua
                     </p>
                     {p.hours_today && (
                       <div className="mt-0.5 flex items-center gap-1">
+                        {p.distance_m !== undefined && <span className="mr-1 text-[10px] sm:text-[11px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">{formatDistance(p.distance_m)}</span>}
                         <i className="fa-regular fa-clock text-[9px] sm:text-[10px] text-slate-400" />
                         <span className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400 font-medium tabular-nums">{p.hours_today}</span>
                       </div>

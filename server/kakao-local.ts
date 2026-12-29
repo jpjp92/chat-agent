@@ -54,7 +54,9 @@ const squash = (s: string) => s.replace(/\s+/g, '').toLowerCase();
 export async function findPlaceAnchor(place: string, sidoName: string, inSido: (addressHead: string) => boolean): Promise<{ lat: number; lon: number } | null> {
     if (!kakaoLocalEnabled()) return null;
     const docs = await searchPage(`${sidoName} ${place}`, null, 1);
-    const hit = docs.find((d) => squash(d.place_name).startsWith(squash(place)) && inSido((d.address_name ?? '').split(' ')[0]));
+    // 영어 이름("Seoul Station")은 카카오가 한글 이름으로 바꿔 주고, 모르면 빈 목록이다 — 이름을 견줄 수 없어 첫 결과를 쓴다
+    const korean = /[가-힣]/.test(place);
+    const hit = docs.find((d) => (!korean || squash(d.place_name).startsWith(squash(place))) && inSido((d.address_name ?? '').split(' ')[0]));
     return hit ? { lat: coord(hit.y), lon: coord(hit.x) } : null;
 }
 

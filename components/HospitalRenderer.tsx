@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import PlaceMap, { usePagePlaces, PinBadge } from './PlaceMap';
+import { formatDistance } from '../lib/format-distance';
 
 interface Hospital {
   name: string;
@@ -76,9 +77,6 @@ const TYPE_STYLE: Record<string, { bg: string; text: string }> = {
 
 const getTypeStyle = (type: string) =>
   TYPE_STYLE[type] ?? { bg: 'bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10', text: 'text-slate-400' };
-
-/** 330m · 1.2km — 10m 단위까지만(병원 좌표가 건물 하나라 그보다 정확하지 않다) */
-const formatDistance = (m: number) => m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)}m` : `${(m / 1000).toFixed(1)}km`;
 
 const kakaoMapUrl = (lat: number, lon: number, name: string) =>
   `https://map.kakao.com/link/map/${encodeURIComponent(name)},${lat},${lon}`;

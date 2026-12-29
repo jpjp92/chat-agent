@@ -55,6 +55,9 @@ const PLACE_SAMPLES: [string, Sample['kind'], string, unknown][] = [
     ['pharmacy', 'pharmacy', '장소 약국 5곳', { query: '강남역 약국', pharmacies: PT.map(([lat, lon], i) => ({
         name: `미리보기약국 ${i + 1}`, address: `서울 강남구 테헤란로 ${100 + i * 7}`, phone: '02-000-0000', lat, lon,
         hours_today: '09:00~21:00', is_open_now: i !== 3 })) }],
+    ['pharmacy-near', 'pharmacy', '장소 약국 — 기준 장소에서 거리', { query: '서울특별시 강남구 강남역', near: '강남역', pharmacies: PT.map(([lat, lon], i) => ({
+        name: `미리보기약국 ${i + 1}`, address: `서울 강남구 테헤란로 ${100 + i * 7}`, phone: '02-000-0000', lat, lon, distance_m: 28 + i * 260,
+        hours_today: i === 3 ? '휴무' : '09:00~01:00', is_open_now: i !== 3 })) }],
     ['hospital', 'hospital', '장소 병원 5곳', { query: '강남역 내과', count: 5, hospitals: PT.map(([lat, lon], i) => ({
         name: `미리보기내과의원 ${i + 1}`, address: `서울 강남구 강남대로 ${300 + i * 9}`, phone: '02-000-0000', url: '', type: '의원',
         doctor_count: 1 + i, established: '2015-03-02', lat, lon })) }],

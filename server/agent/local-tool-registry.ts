@@ -1,5 +1,5 @@
 import { searchDrugInfoTool } from './drug-info-tool';
-import { pharmacyTool } from './pharmacy-tool';
+import { pharmacyTool, PHARMACY_NEAR_DESCRIPTION } from './pharmacy-tool';
 import { hospitalTool, HOSPITAL_NEAR_DESCRIPTION, HOSPITAL_SUBJECT_DESCRIPTION, HOSPITAL_TYPE_DESCRIPTION } from './hospital-tool';
 import { vetTool } from './vet-tool';
 import { lawTool } from './law-tool';
@@ -67,6 +67,7 @@ const tools: LocalFunctionTool[] = [
             sido: { type: 'string', description: '공식 시/도 명칭' },
             sigungu: nullable({ type: 'string', description: '시/군/구 명칭' }),
             keyword: nullable({ type: 'string', description: '동, 약국명 또는 세부 주소 키워드' }),
+            near_place: nullable({ type: 'string', description: PHARMACY_NEAR_DESCRIPTION }),
             current_time_kst: nullable({ type: 'string', description: '한국 표준시 현재 요일과 시간' }),
         }),
         resultMode: 'fast-pass',

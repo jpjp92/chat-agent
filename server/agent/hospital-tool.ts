@@ -325,6 +325,10 @@ export function resolveAreaCodesFromAddress(address: string): { sidoCd: string; 
 const fmtDate = (d: string) =>
     d && d.length === 8 ? `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : '';
 
+/** 시도 이름 → 코드. "서울특별시"·"서울" 이 같은 곳인지도 이걸로 본다 */
+export const sidoCode = (name: string): string | undefined =>
+    SIDO_CODE[name] ?? SIDO_CODE[name.replace(/특별시|광역시|특별자치시|특별자치도|도$/, '').trim()];
+
 /** 동 칸으로 온 "강남역" 도 기준 장소다 — 동 이름은 "역" 으로 끝나지 않는다 */
 const isStation = (name: string | undefined): boolean => /^\S+역$/.test(name?.trim() ?? '');
 
@@ -365,8 +369,7 @@ export const hospitalTool = tool(
         const { near, dong: dong_name, sigungu } = splitPlace(near_place, givenDong);
         const sigungu_name = givenSigungu?.trim() || sigungu;
         try {
-            const sidoCd = SIDO_CODE[sido_name]
-                ?? SIDO_CODE[sido_name.replace(/특별시|광역시|특별자치시|특별자치도|도$/, '').trim()]
+            const sidoCd = sidoCode(sido_name)
                 ?? CITY_TO_SIDO[sido_name]; // LLM이 시(市) 이름을 sido_name으로 넘긴 경우 fallback
 
             if (!sidoCd) return `${sido_name} 지역의 시도 코드를 찾을 수 없습니다.`;
