@@ -57,7 +57,7 @@ const parse = (out: string) => JSON.parse(out.replace(/^```json:hospital\n/, '')
 const out1 = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구', subject: '내과' }));
 check('병원: 심평원 실패 → 카카오 카드(source·안내)', out1.source === 'kakao' && /카카오 지도 검색/.test(out1.notice) && out1.count === 2, out1);
 check('병원: 다른 구(성동구)는 걸러짐', out1.hospitals.every((x: { address: string }) => x.address.includes('광진구')), out1.hospitals);
-check('병원: 카카오가 있으면 심평원은 1회만(재시도 없이 25초 뒤 카카오)', hiraCalls === 1, hiraCalls);
+check('병원: 심평원이 바로 실패하면 한 번 더 부르고 카카오', hiraCalls === 2, hiraCalls);
 const before = hiraCalls;
 const out2 = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구' }));
 check('병원: 차단 중엔 심평원을 건너뛰고 바로 카카오', hiraCalls === before && out2.source === 'kakao', { hiraCalls, src: out2.source });
@@ -69,6 +69,47 @@ delete process.env.KAKAO_REST_API_KEY;
 const hiraBefore3 = hiraCalls;
 const out3 = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구' }));
 check('병원: 카카오 키 없으면 기존 실패 안내·2회 시도', out3.count === 0 && !out3.source && /불러오지 못했습니다/.test(out3.notice) && hiraCalls - hiraBefore3 === 2, { out3, n: hiraCalls - hiraBefore3 });
+
+// 멈춤(응답 없음) — 시간은 1/100 로 줄여 흉내 낸다. 12-29 실측: 19회 중 9회가 끝내 응답하지 않았다
+{
+    process.env.KAKAO_REST_API_KEY = 'test-key';
+    const realTimeout = globalThis.setTimeout;
+    globalThis.setTimeout = ((fn: () => void, ms = 0) => realTimeout(fn, ms / 100)) as typeof setTimeout;
+    const OK = '<response><body><items><item><yadmNm>심평원내과</yadmNm><addr>서울특별시 광진구 1</addr></item></items><totalCount>1</totalCount></body></response>';
+    /** replies[n] = n번째 심평원 요청이 응답하는 때(ms). null 은 끊을 때까지 멈춤 */
+    const scene = async (replies: (number | null)[], kakaoDocs: object[]) => {
+        breakerOk('hira');
+        const sent: number[] = []; let aborted = 0; const t = Date.now();
+        globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+            if (String(input).includes('dapi.kakao.com')) return Promise.resolve(new Response(JSON.stringify({ documents: kakaoDocs }), { status: 200 }));
+            const reply = replies[sent.length]; sent.push((Date.now() - t) * 100);
+            return new Promise<Response>((resolve, reject) => {
+                init?.signal?.addEventListener('abort', () => { aborted++; reject(new DOMException('abort', 'AbortError')); });
+                if (reply != null) globalThis.setTimeout(() => resolve(new Response(OK, { status: 200 })), reply);
+            });
+        }) as typeof fetch;
+        const card = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구', subject: '내과' }));
+        return { sent: sent.length, aborted, ms: (Date.now() - t) * 100, source: card.source ?? 'hira', count: card.count, open: breakerOpen('hira') };
+    };
+    const fast = await scene([1500, null], [DOC]);
+    check('겹쳐 부르기: 빨리 오면 한 번만 부른다', fast.sent === 1 && fast.source === 'hira', fast);
+    const rescued = await scene([null, 1500], [DOC]);
+    check('겹쳐 부르기: 첫 요청이 멈추면 둘째가 받는다 · 멈춘 것은 끊는다 · 차단하지 않는다', rescued.sent === 2 && rescued.source === 'hira' && rescued.aborted >= 1 && !rescued.open, rescued);
+    const slow = await scene([8000, null], [DOC]);
+    check('겹쳐 부르기: 느린 첫 응답도 버리지 않는다', slow.source === 'hira' && slow.count === 1, slow);
+    const dead = await scene([null, null], [DOC]);
+    check('겹쳐 부르기: 둘 다 멈추면 12초쯤 카카오 · 3분 차단', dead.source === 'kakao' && dead.ms >= 11500 && dead.open && dead.aborted === 2, dead);
+    const late = await scene([16500, null], []);
+    check('겹쳐 부르기: 카카오에 없으면 심평원을 더 기다린다(16.5초 응답)', late.source === 'hira' && late.count === 1, late);
+    const none = await scene([null, null], []);
+    check('겹쳐 부르기: 둘 다 없으면 25초쯤 실패 안내', none.count === 0 && none.ms >= 24000, none);
+    let n = 0;
+    breakerOk('hira');
+    globalThis.fetch = (async () => new Response(n++ ? OK : '', { status: 200 })) as typeof fetch;
+    const empty = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '광진구' }));
+    check('겹쳐 부르기: 빈 본문이면 바로 한 번 더 부른다', n === 2 && empty.count === 1, { n, empty });
+    globalThis.setTimeout = realTimeout;
+}
 
 // 진료과·종별이 조회 조건으로 나가는지 — 주소의 dgsbjtCd·clCd 로 본다(TC MAP-13)
 const hiraQuery = async (args: Record<string, string>) => {

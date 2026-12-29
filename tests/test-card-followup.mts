@@ -329,16 +329,14 @@ for (const [label, code] of [['의원', '31'], ['치과병원', '41'], ['치과�
                              ['종합병원', '11'], ['요양병원', '28']] as const) {
     check(`종별 코드 ${label}=${code}`, new RegExp(`'${label}':\\s*'${code}'`).test(hospitalSource), true);
 }
-// 카카오 대체가 있으면 재시도 대신 바로 카카오(PLAN_PLACE_FALLBACK_261213) — 키가 없을 때는 지금처럼 2회
-check('병원 조회는 짧게 끊고 재시도(카카오 대체가 있으면 1회)', hospitalSource.includes('attempts = 2') && hospitalSource.includes('attempt <= attempts') && hospitalSource.includes('fetchXml(url, kakaoLocalEnabled() ? 1 : 2)'), true);
-// 13000 은 절반이 잘렸다 — 실측 8회 중 3회가 13초 초과(중앙 12.5s · 최대 16.5s).
-//   §6.16 으로 "의원" 조회가 5건·4KB → 986건·166KB 로 정직해지면서 무거워진 결과다.
-check('무거워진 응답을 자르지 않는 attempt 타임아웃', hospitalSource.includes('HOSP_ATTEMPT_TIMEOUT_MS = 25000'), true);
+// 멈춘 호출은 겹쳐 부르고 12초에 카카오로 — 동작은 test-place-fallback 이 본다. 카카오가 없을 때의 끝은 25초 그대로:
+//   13초로 자르자 정상 응답 8회 중 3회가 잘렸다(중앙 12.5s · 최대 16.5s, DEV_260831 §6.16).
+check('카카오가 못 받으면 무거운 응답을 25초까지 기다린다', hospitalSource.includes('HIRA_DEADLINE_MS = 25000'), true);
 // 주의: 종별을 진료과 표에 넣으면 라벨이 지워지고 엉뚱한 과로 조회된다(한의원 → 한방내과)
 for (const t of ['한의원', '한방병원', '의원', '치과병원', '종합병원'])
     check(`종별 ${t} 이 진료과 표에 없다`,
         !new RegExp(`DGSBJT_CODE[\\s\\S]{0,1400}'${t}':`).test(hospitalSource), true);
-check('빈 본문도 재시도 대상', hospitalSource.includes("empty body, retrying"), true);
+check('빈 본문은 정상 응답으로 치지 않는다(겹쳐 부르기)', /startHedged\([\s\S]{0,200}text\.includes\('<totalCount>'\)/.test(hospitalSource), true);
 
 // 이벤트 루프는 stream-dispatch.ts 로 옮겼다. 동작 검증은 test-stream-dispatch.mts §4 가 한다.
 // 영화 카드 → "줄거리 알려줘" → "검색할까요?" → "ㅇㅇ 검색해줘" 순서에서, **검색 턴에**
