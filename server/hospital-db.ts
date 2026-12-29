@@ -124,3 +124,18 @@ export async function searchHospitalNear(db: SupabaseClient, anchor: { lat: numb
     found.sort((a, b) => Number(b.preferred) - Number(a.preferred) || a.distance - b.distance || a.row.name.localeCompare(b.row.name, 'ko'));
     return { asOf: asOfLabel(found[0].row), hospitals: found.slice(0, LIMIT).map((f) => ({ ...toCard(f.row), distance_m: f.distance })) };
 }
+
+/** 기준 장소 둘레의 시도·시군구("서울특별시 서초구") — 구 단위로만 찾는 약국 API 가 어느 구를 물어야 하는지 병원 주소로 안다 */
+export async function districtsNear(db: SupabaseClient, anchor: { lat: number; lon: number }, radius: number): Promise<string[]> {
+    const dLat = radius / 111_320, dLon = dLat / Math.cos(anchor.lat * Math.PI / 180);
+    const { data, error } = await db.from('hira_hospitals').select('address')
+        .gte('lat', anchor.lat - dLat).lte('lat', anchor.lat + dLat).gte('lon', anchor.lon - dLon).lte('lon', anchor.lon + dLon)
+        .limit(ROW_LIMIT).abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+    if (error) throw new Error(error.message);
+    return [...new Set((data as { address: string }[]).map(({ address }) => {
+        const [sido, ...rest] = address.split(' ');
+        // "경기도 성남시 분당구" 는 분당구. 화성시의 구는 2026 에 생겨 약국 자료에는 대부분 시 이름뿐이다
+        const area = rest[0] === '화성시' ? rest[0] : rest.slice(0, 2).filter((w) => /[시군구]$/.test(w)).pop();
+        return [sido, area].filter(Boolean).join(' ');
+    }))];
+}

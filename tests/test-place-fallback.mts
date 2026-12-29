@@ -243,6 +243,7 @@ globalThis.fetch = realFetch;
     const busan = (head: string) => head === '부산';
     const got = await findPlaceAnchor('시청역', '부산광역시', busan);
     check('기준 좌표: 이름이 그 말로 시작하고 같은 시도인 곳만', asked === '부산광역시 시청역' && got?.lat === 35.18 && await findPlaceAnchor('없는역', '부산광역시', busan) === null, { asked, got });
+    check('기준 좌표: 영어 이름은 같은 시도의 첫 결과', (await findPlaceAnchor('City Hall Station', '서울특별시', (h) => h === '서울'))?.lat === 2);
 
     // 좌표는 찾았지만 DB 가 없을 때(이 하니스) — 심평원에 묻지 않고 카카오에 장소 이름째
     const kakaoAsked: string[] = []; let hira = 0;
@@ -265,9 +266,64 @@ globalThis.fetch = realFetch;
     check('후속: 다른 역이면 새로 찾고, 같은 역·"지역" 은 아니다', namesOtherTarget('역삼역은?', Q) && namesOtherTarget('선릉역 내과', Q) && !namesOtherTarget('강남역에서 제일 가까운 곳', Q) && !namesOtherTarget('이 지역 말고 다른 구역', Q));
 }
 
-// 4. 약국 도구 배선(https 모듈이라 소스로)
-const pharm = read('server/agent/pharmacy-tool.ts');
-check('약국: 실패·빈 본문·차단 중 → 카카오(PM9)', /breakerOpen\(PHARM\)/.test(pharm) && (pharm.match(/breakerFail\(PHARM\)/g) ?? []).length === 2 && /'PM9'/.test(pharm) && /breakerOk\(PHARM\)/.test(pharm));
+// 4. 약국 도구 — https 모듈을 바꿔 끼워 구 목록을 흉내 낸다(DB 는 이 하니스에 없어 모델이 준 구에서만 찾는다)
+{
+    const https = (await import('node:https')).default;
+    const { EventEmitter } = await import('node:events');
+    const { pharmacyTool, pharmacyAreas } = await import('../server/agent/pharmacy-tool');
+    const realGet = https.get;
+    const all = '0000', shut = '';
+    type P = [name: string, addr: string, north: number, open: string];
+    const xml = (ps: P[]) => `<response><totalCount>${ps.length}</totalCount>${ps.map(([n, a, m, s]) => `<item><hpid>${n}</hpid><dutyName>${n}</dutyName><dutyAddr>${a}</dutyAddr><wgs84Lat>${37.5 + m / 111_195}</wgs84Lat><wgs84Lon>127</wgs84Lon>${s ? [1, 2, 3, 4, 5, 6, 7].map((d) => `<dutyTime${d}s>${s}</dutyTime${d}s><dutyTime${d}c>2400</dutyTime${d}c>`).join('') : ''}</item>`).join('')}</response>`;
+    const sent: string[] = [];
+    const serve = (body: string) => { https.get = ((url: string, _o: unknown, cb: (r: unknown) => void) => {
+        const q = new URL(url).searchParams; sent.push(`${q.get('Q0')} ${q.get('Q1') ?? ''}`);
+        const res = new EventEmitter(); queueMicrotask(() => { cb(res); res.emit('data', Buffer.from(body)); res.emit('end'); });
+        return Object.assign(new EventEmitter(), { destroy() {} });
+    }) as never; };
+    const kakao: string[] = [];
+    globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = new URL(String(input instanceof Request ? input.url : input)), q = url.searchParams.get('query') ?? '', pm9 = url.searchParams.get('category_group_code') === 'PM9'; kakao.push(q);
+        return new Response(JSON.stringify({ documents: pm9 ? [{ ...DOC, place_name: '카카오약국' }] : /강남역|코엑스/.test(q) ? [{ place_name: q.split(' ').pop(), address_name: '서울 강남구 1', x: '127', y: '37.5' }] : [] }), { status: 200 });
+    }) as typeof fetch;
+    process.env.KAKAO_REST_API_KEY = 'test-key';
+    const ask = async (args: Record<string, string>) => { breakerOk('pharmacy'); sent.length = 0; return JSON.parse((await pharmacyTool.invoke({ sido: '서울특별시', sigungu: '강남구', ...args }) as string).replace(/^```json:pharmacy\n/, '').replace(/\n```$/, '')); };
+    const names = (c: { pharmacies: { name: string; distance_m?: number }[] }) => c.pharmacies.map((x) => `${x.name}${x.distance_m !== undefined ? `:${x.distance_m}` : ''}`).join();
+
+    serve(xml([['먼약국', '강남대로 1', 900, all], ['닫힌약국', '강남대로 2', 50, shut], ['가까운약국', '강남대로 3', 120, all], ['딴동네', '도곡로 1', 2500, all]]));
+    const near = await ask({ near_place: '강남역' });
+    check('약국 기준: 연 곳 먼저, 그 안에서 거리순 · 1km 밖은 뺀다', names(near) === '가까운약국:120,먼약국:900,닫힌약국:50' && near.near === '강남역' && near.query === '서울특별시 강남구 강남역', near);
+    check('약국 기준: 역 이름이 keyword 로 와도 · "코엑스" 는 주소에서 못 찾으면', names(await ask({ keyword: '강남역' })) === names(near) && (await ask({ keyword: '코엑스' })).near === '코엑스');
+    check('약국: 구에 이미 있는 말·요일로는 거르지 않는다', (await ask({ keyword: '강남' })).query === '서울특별시 강남구' && (await ask({ keyword: '일요일' })).count === 4 && names(await ask({ keyword: '강남 먼약국' })) === '먼약국');
+    const lost = await ask({ near_place: '없는가나다역' });
+    check('약국 기준: 장소를 못 찾으면 지역 전체 + 안내', lost.count === 4 && !lost.near && /지역 전체에서 찾았습니다/.test(lost.notice), lost);
+    const road = await ask({ keyword: '도곡로' });
+    check('약국: 도로 이름은 주소로 거르고 거리를 붙이지 않는다', names(road) === '딴동네' && !road.near && /거리순은 아닙니다/.test(road.notice), road);
+    serve(xml([['닫힌약국', 'a', 50, shut], ['늦게까지', 'a', 1800, all]]));
+    check('약국 기준: 1km 안에 연 곳이 없으면 3km 까지', names(await ask({ near_place: '강남역' })) === '늦게까지:1800,닫힌약국:50');
+    await ask({ sido: '전라북도', sigungu: '전주시 덕진구' });
+    check('약국: 옛 시도 이름은 새 이름으로, 시 + 구는 구만', sent[0] === '전북특별자치도 덕진구', sent);
+    check('약국: 개편 전후 구 이름을 함께 묻는다', JSON.stringify([pharmacyAreas('인천광역시 서해구').map((x) => x[1]), pharmacyAreas('전남광주통합특별시 서구').map((x) => x[0]), pharmacyAreas('서울특별시 중구')]) === JSON.stringify([['서구', '서해구', '검단구'], ['전남광주통합특별시', '광주광역시'], [['서울특별시', '중구']]]));
+
+    serve(''); kakao.length = 0;
+    const down = await ask({ near_place: '강남역' });
+    check('약국: 빈 본문이면 차단 · 카카오에 장소 이름째', breakerOpen('pharmacy') && down.source === 'kakao' && kakao.includes('강남역 약국') && !('is_open_now' in down.pharmacies[0]), { down, kakao });
+    delete process.env.KAKAO_REST_API_KEY;
+    check('약국: 카카오도 없으면 실패 안내(0건과 다르다)', /불러오지 못했습니다/.test((await ask({})).notice));
+    process.env.KAKAO_REST_API_KEY = 'test-key';
+    https.get = realGet; globalThis.fetch = realFetch; breakerOk('pharmacy');
+
+    const reg = read('server/agent/local-tool-registry.ts'), block = reg.slice(reg.indexOf("name: 'search_pharmacies'"), reg.indexOf('executeTool(pharmacyTool)'));
+    const missing = Object.keys((pharmacyTool.schema as unknown as { shape: object }).shape).filter((k) => !new RegExp(`\\b${k}:`).test(block));
+    check('GPT 약국 도구 명세에 빠진 칸이 없다', missing.length === 0, missing);
+
+    const { formatHhmm, isOpenAt, koreaClock } = await import('../lib/pharmacy-hours');
+    check('영업시간 표기: 2500 → 01:00, 2400 은 그대로', ['0900', '2400', '2430', '2500'].map(formatHhmm).join() === '09:00,24:00,00:30,01:00');
+    const open = [isOpenAt('09:00~01:00', '09:00~01:00', 30), isOpenAt('휴무', '09:00~25:00', 100), isOpenAt('09:00~01:00', '09:00~18:00', 30), isOpenAt('09:00~01:00', undefined, 2330), isOpenAt('00:00~24:00', undefined, 0), isOpenAt('09:00~18:00', '09:00~18:00', 1801), isOpenAt('', undefined, 1200)];
+    check('자정이 지나면 어제 시간표로 본다(예전 카드의 25:00 도)', open.join() === 'true,true,false,true,true,false,false', open);
+    const k = koreaClock(new Date('2026-12-28T15:30:00Z'));
+    check('한국 시각: 화요일 0시 30분의 어제는 월요일', k.today === 'tue' && k.yesterday === 'mon' && k.hhmm === 30, k);
+}
 
 // 5. 후속 답변 사실 블록 — 카카오 약국을 "닫음" 으로 세지 않는다
 const facts = buildCardFollowupFacts('pharmacy', '```json:pharmacy\n' + JSON.stringify({ pharmacies: [ph, { ...ph, name: 'b' }] }) + '\n```', 'Korean');
