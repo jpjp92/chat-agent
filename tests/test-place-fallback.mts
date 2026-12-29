@@ -136,6 +136,7 @@ await same('치과 교정은 치과교정과로', { subject: '치과 교정' }, 
 await same('임플란트는 진료과가 아니라 치과로', { subject: '임플란트' }, null, '51', ' 치과');
 await same('건강검진은 과로 좁히지 않는다', { subject: '건강검진' }, null, null, '');
 await same('조건 없음', {}, null, null, '');
+await same('시도 이름 뒤의 엉뚱한 글자는 버린다', { sido_name: '서울특별시τ' }, null, null, '');
 globalThis.fetch = realFetch;
 
 // GPT 는 zod 스키마가 아니라 local-tool-registry 의 명세를 받는다 — 한쪽에만 있는 칸은 조용히 사라진다
@@ -193,6 +194,69 @@ globalThis.fetch = realFetch;
     check('병원 도구는 심평원보다 DB 를 먼저 본다', src.indexOf('await hospitalsFromDb(') > 0 && src.indexOf('await hospitalsFromDb(') < src.indexOf('startHedged(async'));
 }
 
+// 기준 장소("강남역 내과") — 카카오 좌표 → DB 거리순
+{
+    const { distanceMeters, searchHospitalNear } = await import('../server/hospital-db');
+    const { findPlaceAnchor } = await import('../server/kakao-local');
+    const { namesOtherTarget, splitPlace } = await import('../server/agent/hospital-tool');
+    const A = { lat: 37.5, lon: 127 };
+    check('거리: 위도 0.001도 ≈ 111m', distanceMeters(A, { lat: 37.501, lon: 127 }) === 111, distanceMeters(A, { lat: 37.501, lon: 127 }));
+
+    // [이름, 북쪽으로 몇 m] — 가짜 DB 는 위도 범위만 지킨다
+    const near = async (places: [string, number][], q: object) => {
+        const queries: string[][] = [];
+        const db = { from: () => {
+            const calls: string[] = []; let top = 0; queries.push(calls);
+            const chain: object = new Proxy({}, { get: (_t, key: string) => key === 'then'
+                ? (ok: (v: unknown) => void) => ok({ error: null, data: places.map(([name, m]) => ({ ykiho: name, name, address: 'a', phone: null, url: null, cl_name: '의원', doctors: 1, opened: null, lat: A.lat + m / 111_195, lon: A.lon, as_of: '2026-09-30' })).filter((r) => r.lat <= top) })
+                : (...args: unknown[]) => { if (key === 'lte' && args[0] === 'lat') top = args[1] as number; if (key !== 'abortSignal') calls.push(`${key}(${JSON.stringify(args).slice(1, -1)})`); return chain; } });
+            return chain;
+        } };
+        const out = await searchHospitalNear(db as never, A, q);
+        return { names: (out?.hospitals as { name: string; distance_m: number }[] | undefined)?.map((x) => `${x.name}:${x.distance_m}`).join() ?? null, queries };
+    };
+    const many = Array.from({ length: 12 }, (_, i): [string, number] => [`가${i}`, 300 - i * 10]);
+    const close = await near([...many, ['먼곳', 900]], {});
+    check('기준: 가까운 순 10곳, 400m 안에 넉넉하면 넓히지 않는다', close.queries.length === 1 && close.names?.split(',').length === 10 && close.names.startsWith('가11:190,가10:200'), close);
+    const wide = await near([['멀다', 2500]], {});
+    check('기준: 없으면 3km 까지 넓힌다 · 그 밖이면 null', wide.names === '멀다:2500' && wide.queries.length === 3 && (await near([['밖', 3200]], {})).names === null, wide);
+    const sign = await near([...many, ['역내과', 900], ['먼내과', 2000]], { subjectCd: '01', preferStem: '내과' });
+    check('기준: 간판에 과가 있는 곳 먼저, 간판 찾기는 1km 까지만', sign.queries.length === 2 && !!sign.names?.startsWith('역내과:900,가11:190'), sign);
+    const classes = 'in("cl_code",["01","11","21","31"])';
+    check('기준: 조건 없는 "병원"만 치과·한의원을 뺀다', close.queries[0].includes(classes) && !sign.queries[0].includes(classes) && (await near(many, { clCds: ['51', '41'] })).queries[0].includes('in("cl_code",["51","41"])'));
+
+    process.env.KAKAO_REST_API_KEY = 'test-key';
+    let asked = '';
+    globalThis.fetch = (async (input: string | URL | Request) => {
+        asked = new URL(String(input)).searchParams.get('query') ?? '';
+        return new Response(JSON.stringify({ documents: [
+            { place_name: '스타벅스 시청역점', address_name: '부산 연제구 1', x: '1', y: '1' }, { place_name: '시청역 1호선', address_name: '서울 중구 1', x: '2', y: '2' }, { place_name: '시청역 부산1호선', address_name: '부산 연제구 2', x: '129.07', y: '35.18' }] }), { status: 200 });
+    }) as typeof fetch;
+    const busan = (head: string) => head === '부산';
+    const got = await findPlaceAnchor('시청역', '부산광역시', busan);
+    check('기준 좌표: 이름이 그 말로 시작하고 같은 시도인 곳만', asked === '부산광역시 시청역' && got?.lat === 35.18 && await findPlaceAnchor('없는역', '부산광역시', busan) === null, { asked, got });
+
+    // 좌표는 찾았지만 DB 가 없을 때(이 하니스) — 심평원에 묻지 않고 카카오에 장소 이름째
+    const kakaoAsked: string[] = []; let hira = 0;
+    globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = new URL(String(input instanceof Request ? input.url : input));
+        if (url.host === 'apis.data.go.kr') { hira++; throw new Error('hira'); }
+        kakaoAsked.push(url.searchParams.get('query') ?? '');
+        return new Response(JSON.stringify({ documents: [{ ...DOC, address_name: '서울 서초구 서초동 1', road_address_name: '' }] }), { status: 200 });
+    }) as typeof fetch;
+    const card = parse(await hospitalTool.invoke({ sido_name: '서울특별시', sigungu_name: '강남구', near_place: '강남역', subject: '내과' }));
+    check('병원: 기준 검색이 안 되면 카카오로(길 건너 구도 남긴다)', hira === 0 && card.source === 'kakao' && card.count === 1 && card.query === '서울특별시 강남구 강남역 내과' && kakaoAsked.some((q) => q === '강남역 내과'), { hira, card, kakaoAsked });
+    globalThis.fetch = realFetch;
+
+    check('병원: 근처에서 못 찾아 지역 전체로 바뀌면 카드에 밝힌다', /near && !hospital_name \? \{ notice:/.test(read('server/agent/hospital-tool.ts')));
+
+    const s = (p?: string, d?: string) => { const r = splitPlace(p, d); return `${r.near ?? '-'}/${r.dong ?? '-'}${r.sigungu ? `/${r.sigungu}` : ''}`; };
+    const split = [s('강남역'), s(undefined, '강남역'), s('코엑스', '삼성동'), s('역삼동'), s('강남구'), s(undefined, '역삼동'), s('강남역', '강남역'), s('해운대'), s('수원'), s('분당'), s('부산'), s('홍대'), s()].join(' ');
+    check('장소 칸과 동 칸이 바뀌어 와도 제자리로', split === '강남역/- 강남역/- 코엑스/삼성동 -/역삼동 -/-/강남구 -/역삼동 강남역/- -/-/해운대구 -/-/수원시 -/-/분당구 -/- 홍대/- -/-', split);
+    const Q = '서울특별시 강남구 강남역 내과';
+    check('후속: 다른 역이면 새로 찾고, 같은 역·"지역" 은 아니다', namesOtherTarget('역삼역은?', Q) && namesOtherTarget('선릉역 내과', Q) && !namesOtherTarget('강남역에서 제일 가까운 곳', Q) && !namesOtherTarget('이 지역 말고 다른 구역', Q));
+}
+
 // 4. 약국 도구 배선(https 모듈이라 소스로)
 const pharm = read('server/agent/pharmacy-tool.ts');
 check('약국: 실패·빈 본문·차단 중 → 카카오(PM9)', /breakerOpen\(PHARM\)/.test(pharm) && (pharm.match(/breakerFail\(PHARM\)/g) ?? []).length === 2 && /'PM9'/.test(pharm) && /breakerOk\(PHARM\)/.test(pharm));
@@ -204,7 +268,7 @@ check('후속 사실: 카카오 약국은 상태 모름 2', /0\D*\(.*\)\n.*0\D*\
 // 6. 카드
 const pr = read('components/PharmacyRenderer.tsx'), hr = read('components/HospitalRenderer.tsx');
 check('약국 카드: 카카오면 영업중/종료 배지·영업중 수 감춤', /const viaKakao = data\.source === 'kakao'/.test(pr) && /\{!viaKakao && <span/.test(pr) && (pr.match(/totalKakao:/g) ?? []).length === 4);
-check('병원 카드: 카카오면 "의사수 기준" 대신 출처, 안내 문구 표시', /data\.source === 'kakao' \? tt\.resultsKakao : data\.as_of \? fill\(tt\.resultsAsOf, \{ d: data\.as_of \}\) : tt\.results/.test(hr) && (hr.match(/resultsKakao:/g) ?? []).length === 4 && /\{data\.notice && \(/.test(hr));
+check('병원 카드: 카카오면 "의사수 기준" 대신 출처, 안내 문구 표시', /data\.source === 'kakao' \? tt\.resultsKakao : data\.near && data\.as_of \? fill\(tt\.resultsNear, \{ p: data\.near, d: data\.as_of \}\) : data\.as_of \? fill\(tt\.resultsAsOf, \{ d: data\.as_of \}\) : tt\.results/.test(hr) && (hr.match(/resultsKakao:/g) ?? []).length === 4 && /\{data\.notice && \(/.test(hr));
 check('.env.example 에 KAKAO_REST_API_KEY', /^KAKAO_REST_API_KEY=/m.test(read('.env.example')));
 
 console.log(`\n${fail ? '❌' : '✅'} 통과 ${pass} · 실패 ${fail}`);

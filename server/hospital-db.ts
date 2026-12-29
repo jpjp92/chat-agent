@@ -35,6 +35,13 @@ const RENAMED: Record<string, string[]> = {
 /** 도구 인자는 모델이 쓴다 — 조건식 문법에 쓰이는 글자(쉼표·괄호·%·*)를 뺀다 */
 const clean = (value: string | undefined): string => (value ?? '').replace(/[^가-힣A-Za-z0-9\s]/g, ' ').trim().replace(/\s+/g, ' ');
 
+const UNIVERSITY_CLASS = 'cl_code.eq.01,and(cl_code.eq.11,name.ilike.*대학*)';
+const toCard = (r: HospitalRow) => ({
+    name: r.name, address: r.address, phone: r.phone ?? '', url: r.url ?? '', type: r.cl_name, doctor_count: r.doctors,
+    established: (r.opened ?? '').replace(/-/g, '.'), lat: r.lat ?? 0, lon: r.lon ?? 0,
+});
+const asOfLabel = (r: HospitalRow) => r.as_of.slice(0, 7).replace('-', '.');
+
 /** 앞 글자만으로는 "대학교" 를 붙여도 안 맞는 줄임말 */
 const UNIVERSITY: Record<string, string> = { 고: '고려', 연: '연세', 이: '이화여자', 이화여: '이화여자', 중: '중앙', 건: '건국' };
 /** "서울대병원"·"고대구로병원" → 등록 이름에 맞는 찾기 말("서울대학교%병원"). 줄임말 꼴이 아니면 빈 문자열 */
@@ -57,7 +64,7 @@ export async function searchHospitalDb(db: SupabaseClient, q: HospitalQuery): Pr
         if (dong) query = query.or(`dong.eq.${dong},address.ilike.*${dong}*`);
         if (name) query = query.ilike('name', `%${name}%`);
         if (q.clCds?.length) query = query.in('cl_code', q.clCds);
-        if (q.university) query = query.or('cl_code.eq.01,and(cl_code.eq.11,name.ilike.*대학*)');
+        if (q.university) query = query.or(UNIVERSITY_CLASS);
         if (q.subjectCd) query = query.contains('subjects', [q.subjectCd]);
         for (const stem of [clean(q.nameStem), preferred].filter(Boolean)) query = query.ilike('name', `%${stem}%`);
         return query.order('doctors', { ascending: false }).order('name').limit(LIMIT).abortSignal(signal);
@@ -76,10 +83,44 @@ export async function searchHospitalDb(db: SupabaseClient, q: HospitalQuery): Pr
     if (!rows.length && expanded) rows = await find(expanded);
     if (!rows.length) return null;
     return {
-        asOf: rows[0].as_of.slice(0, 7).replace('-', '.'),
-        hospitals: rows.map((r) => ({
-            name: r.name, address: r.address, phone: r.phone ?? '', url: r.url ?? '', type: r.cl_name, doctor_count: r.doctors,
-            established: (r.opened ?? '').replace(/-/g, '.'), lat: r.lat ?? 0, lon: r.lon ?? 0,
-        })),
+        asOf: asOfLabel(rows[0]),
+        hospitals: rows.map(toCard),
     };
+}
+
+const EARTH_M = 6_371_000;
+export function distanceMeters(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+    const rad = Math.PI / 180, h = Math.sin((b.lat - a.lat) * rad / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin((b.lon - a.lon) * rad / 2) ** 2;
+    return Math.round(2 * EARTH_M * Math.asin(Math.sqrt(h)));
+}
+
+/** 가까운 데부터 넓힌다 — 도심은 1km 안에 천 곳이 넘어(한 번에 받는 상한) 좁은 원부터 봐야 가장 가까운 곳을 놓치지 않는다 */
+const RADII_M = [400, 1000, 3000];
+const ROW_LIMIT = 1000;
+/** 조건 없이 "병원" 이라고 하면 치과·한의원은 뺀다 — 거리순에서는 가장 가까운 치과가 맨 위로 온다 */
+const GENERAL_CLASSES = ['01', '11', '21', '31'];
+
+/** 기준 장소에서 가까운 순. 구 경계는 보지 않는다(강남역의 길 건너는 서초구다). 간판에 과가 있는 곳이 먼저다. */
+export async function searchHospitalNear(db: SupabaseClient, anchor: { lat: number; lon: number }, q: Pick<HospitalQuery, 'clCds' | 'university' | 'subjectCd' | 'nameStem' | 'preferStem'>): Promise<{ hospitals: object[]; asOf: string } | null> {
+    const signal = AbortSignal.timeout(TIMEOUT_MS), prefer = clean(q.preferStem), stem = clean(q.nameStem);
+    let found: { row: HospitalRow; distance: number; preferred: boolean }[] = [];
+    for (const radius of RADII_M) {
+        const dLat = radius / 111_320, dLon = dLat / Math.cos(anchor.lat * Math.PI / 180);
+        let query = db.from('hira_hospitals').select(COLUMNS)
+            .gte('lat', anchor.lat - dLat).lte('lat', anchor.lat + dLat).gte('lon', anchor.lon - dLon).lte('lon', anchor.lon + dLon);
+        if (q.clCds?.length) query = query.in('cl_code', q.clCds);
+        else if (q.university) query = query.or(UNIVERSITY_CLASS);
+        else if (!q.subjectCd && !stem) query = query.in('cl_code', GENERAL_CLASSES);
+        if (q.subjectCd) query = query.contains('subjects', [q.subjectCd]);
+        if (stem) query = query.ilike('name', `%${stem}%`);
+        const { data, error } = await query.limit(ROW_LIMIT).abortSignal(signal);
+        if (error) throw new Error(error.message);
+        found = (data as HospitalRow[]).map((row) => ({ row, distance: distanceMeters(anchor, { lat: row.lat ?? 0, lon: row.lon ?? 0 }), preferred: !!prefer && row.name.includes(prefer) }))
+            .filter((f) => f.distance <= radius);
+        // 간판에 과가 있는 곳은 걸어갈 만한 1km 까지만 더 찾는다 — 그 밖의 간판이 가까운 병원보다 앞서지 않게
+        if (found.filter((f) => f.preferred || !prefer || radius >= 1000).length >= LIMIT) break;
+    }
+    if (!found.length) return null;
+    found.sort((a, b) => Number(b.preferred) - Number(a.preferred) || a.distance - b.distance || a.row.name.localeCompare(b.row.name, 'ko'));
+    return { asOf: asOfLabel(found[0].row), hospitals: found.slice(0, LIMIT).map((f) => ({ ...toCard(f.row), distance_m: f.distance })) };
 }

@@ -11,6 +11,8 @@ interface Hospital {
   established: string;
   lat: number;
   lon: number;
+  /** 기준 장소에서의 직선거리(m) — `near` 카드에만 있다 */
+  distance_m?: number;
 }
 
 interface HospitalData {
@@ -22,6 +24,8 @@ interface HospitalData {
   source?: 'kakao';
   /** 우리 DB 사본(심평원 분기 파일)의 기준 연월 — "2026.09" */
   as_of?: string;
+  /** 기준 장소("강남역") — 있으면 목록은 가까운 순 */
+  near?: string;
 }
 
 interface HospitalRendererProps {
@@ -53,10 +57,10 @@ const TYPE_LABEL: Record<Lang, Record<string, string>> = {
 };
 
 const T: Record<Lang, Record<string, string>> = {
-  ko: { notFound: '병원 정보를 찾을 수 없습니다.', search: '병원 검색', top: '상위', results: '결과 (의사수 기준)', resultsAsOf: '결과 (의사수 기준 · 심평원 {d} 자료)', count: '개', doctors: '의사 {n}명', established: '{d} 개설', prev: '이전', next: '다음', mapTitle: '카카오지도에서 보기', siteTitle: '병원 홈페이지', phone: '전화번호', resultsKakao: '결과 (카카오 지도 검색)' },
-  en: { notFound: 'No hospitals found.', search: 'hospital search', top: 'Top', results: 'results (by doctor count)', resultsAsOf: 'results (by doctor count · HIRA data {d})', count: '', doctors: '{n} doctors', established: 'est. {d}', prev: 'Prev', next: 'Next', mapTitle: 'View on Kakao Map', siteTitle: 'Hospital website', phone: 'Phone', resultsKakao: 'results (Kakao Map search)' },
-  es: { notFound: 'No se encontraron hospitales.', search: 'búsqueda de hospitales', top: 'Top', results: 'resultados (por número de médicos)', resultsAsOf: 'resultados (por número de médicos · datos de HIRA {d})', count: '', doctors: '{n} médicos', established: 'fund. {d}', prev: 'Anterior', next: 'Siguiente', mapTitle: 'Ver en Kakao Map', siteTitle: 'Sitio web del hospital', phone: 'Teléfono', resultsKakao: 'resultados (búsqueda en Kakao Map)' },
-  fr: { notFound: 'Aucun hôpital trouvé.', search: "recherche d'hôpitaux", top: 'Top', results: 'résultats (par nombre de médecins)', resultsAsOf: 'résultats (par nombre de médecins · données HIRA {d})', count: '', doctors: '{n} médecins', established: 'créé {d}', prev: 'Précédent', next: 'Suivant', mapTitle: 'Voir sur Kakao Map', siteTitle: "Site web de l'hôpital", phone: 'Téléphone', resultsKakao: 'résultats (recherche Kakao Map)' },
+  ko: { notFound: '병원 정보를 찾을 수 없습니다.', search: '병원 검색', top: '상위', results: '결과 (의사수 기준)', resultsAsOf: '결과 (의사수 기준 · 심평원 {d} 자료)', resultsNear: '결과 ({p}에서 직선거리 · 심평원 {d} 자료)', count: '개', doctors: '의사 {n}명', established: '{d} 개설', prev: '이전', next: '다음', mapTitle: '카카오지도에서 보기', siteTitle: '병원 홈페이지', phone: '전화번호', resultsKakao: '결과 (카카오 지도 검색)' },
+  en: { notFound: 'No hospitals found.', search: 'hospital search', top: 'Top', results: 'results (by doctor count)', resultsAsOf: 'results (by doctor count · HIRA data {d})', resultsNear: 'results (straight-line distance from {p} · HIRA data {d})', count: '', doctors: '{n} doctors', established: 'est. {d}', prev: 'Prev', next: 'Next', mapTitle: 'View on Kakao Map', siteTitle: 'Hospital website', phone: 'Phone', resultsKakao: 'results (Kakao Map search)' },
+  es: { notFound: 'No se encontraron hospitales.', search: 'búsqueda de hospitales', top: 'Top', results: 'resultados (por número de médicos)', resultsAsOf: 'resultados (por número de médicos · datos de HIRA {d})', resultsNear: 'resultados (distancia en línea recta desde {p} · datos de HIRA {d})', count: '', doctors: '{n} médicos', established: 'fund. {d}', prev: 'Anterior', next: 'Siguiente', mapTitle: 'Ver en Kakao Map', siteTitle: 'Sitio web del hospital', phone: 'Teléfono', resultsKakao: 'resultados (búsqueda en Kakao Map)' },
+  fr: { notFound: 'Aucun hôpital trouvé.', search: "recherche d'hôpitaux", top: 'Top', results: 'résultats (par nombre de médecins)', resultsAsOf: 'résultats (par nombre de médecins · données HIRA {d})', resultsNear: 'résultats (distance à vol d’oiseau depuis {p} · données HIRA {d})', count: '', doctors: '{n} médecins', established: 'créé {d}', prev: 'Précédent', next: 'Suivant', mapTitle: 'Voir sur Kakao Map', siteTitle: "Site web de l'hôpital", phone: 'Téléphone', resultsKakao: 'résultats (recherche Kakao Map)' },
 };
 
 const fill = (tpl: string, vars: Record<string, string | number>) =>
@@ -72,6 +76,9 @@ const TYPE_STYLE: Record<string, { bg: string; text: string }> = {
 
 const getTypeStyle = (type: string) =>
   TYPE_STYLE[type] ?? { bg: 'bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10', text: 'text-slate-400' };
+
+/** 330m · 1.2km — 10m 단위까지만(병원 좌표가 건물 하나라 그보다 정확하지 않다) */
+const formatDistance = (m: number) => m < 1000 ? `${Math.max(10, Math.round(m / 10) * 10)}m` : `${(m / 1000).toFixed(1)}km`;
 
 const kakaoMapUrl = (lat: number, lon: number, name: string) =>
   `https://map.kakao.com/link/map/${encodeURIComponent(name)},${lat},${lon}`;
@@ -124,7 +131,7 @@ export const HospitalRenderer: React.FC<HospitalRendererProps> = ({ data, langua
             {data.query} {tt.search}
           </h3>
           <p className="text-[11px] text-slate-400">
-            {tt.top} <span className="font-bold text-blue-400">{data.hospitals.length}{tt.count}</span> {data.source === 'kakao' ? tt.resultsKakao : data.as_of ? fill(tt.resultsAsOf, { d: data.as_of }) : tt.results}
+            {tt.top} <span className="font-bold text-blue-400">{data.hospitals.length}{tt.count}</span> {data.source === 'kakao' ? tt.resultsKakao : data.near && data.as_of ? fill(tt.resultsNear, { p: data.near, d: data.as_of }) : data.as_of ? fill(tt.resultsAsOf, { d: data.as_of }) : tt.results}
           </p>
         </div>
       </div>
@@ -175,7 +182,10 @@ export const HospitalRenderer: React.FC<HospitalRendererProps> = ({ data, langua
                     </p>
 
                     {/* 의사 수 + 개설일 — 카카오 대체 목록엔 둘 다 없다 */}
-                    {(h.doctor_count > 0 || !!h.established) && <div className="mt-1 flex items-center gap-3">
+                    {(h.doctor_count > 0 || !!h.established || h.distance_m !== undefined) && <div className="mt-1 flex items-center gap-3">
+                      {h.distance_m !== undefined && (
+                        <span className="text-[10px] sm:text-[11px] font-bold text-blue-500 dark:text-blue-400 tabular-nums">{formatDistance(h.distance_m)}</span>
+                      )}
                       {h.doctor_count > 0 && (
                         <div className="flex items-center gap-1">
                           <i className="fa-solid fa-user-doctor text-[9px] sm:text-[10px] text-blue-400" />

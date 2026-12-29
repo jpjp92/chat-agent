@@ -267,6 +267,7 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-27: physics 29,264자(+57) — 충돌 카드에도 재생 버튼(PLAN_SIM_IMPROVEMENT B2). 다른 의도 불변.
 // 2026-12-27: math 23,637자(+298) — 카드가 보이는 범위의 꼭짓점·절편·교점·점근선을 계산해 보인다, 답에 쓴 점이 들어오는 범위를 고르고 식에는 묻는 함수만(PLAN_MATHPLOT_261213 §10-6). 다른 의도는 불변.
 // 2026-12-29: hospital_search 17,866자(+10) — 도구에 있는 진료과 칸(subject)이 지시문에는 빠져 있었다
+// 2026-12-29: hospital_search 17,879자(+13) — 기준 장소 칸(near_place)
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 24272, sha: '312d8120de653e72' },
     drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
@@ -278,7 +279,7 @@ const GOLDEN: Record<string, { len: number; sha: string }> = {
     data_viz:        { len: 23551, sha: '31d5c63ed2f8d59f' },
     math:            { len: 23637, sha: '8f43c76320567f75' },
     pharmacy_search: { len: 18162, sha: '7dc3110cc4327a20' },
-    hospital_search: { len: 17866, sha: '02d081b25fca6689' },
+    hospital_search: { len: 17879, sha: '7631fbb6421a1fff' },
     vet_search:      { len: 17867, sha: 'c598184bd14f06c3' },
     law_search:      { len: 18564, sha: 'e3e9eb00f0a22c01' },
     law_qa:          { len: 18713, sha: '5a75aecd5dec354f' },

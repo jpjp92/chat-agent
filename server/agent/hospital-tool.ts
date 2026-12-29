@@ -3,16 +3,17 @@ import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
 import { breakerFail, breakerOk, breakerOpen } from "../upstream-breaker";
 import { startHedged, within } from "../hedged-request";
-import { searchHospitalDb } from "../hospital-db";
-import { inArea, kakaoKeywordSearch, kakaoLocalEnabled, toHospital } from "../kakao-local";
+import { searchHospitalDb, searchHospitalNear } from "../hospital-db";
+import { findPlaceAnchor, inArea, kakaoKeywordSearch, kakaoLocalEnabled, toHospital } from "../kakao-local";
 
 const HIRA = 'hira';
 
 /** 우리 DB 사본에서 먼저 찾는다. 실패하면 null — 조용히 넘기지 않고 로그를 남긴 뒤 심평원 API 로 간다. */
-async function hospitalsFromDb(query: Parameters<typeof searchHospitalDb>[1]): ReturnType<typeof searchHospitalDb> {
+async function hospitalsFromDb(query: Parameters<typeof searchHospitalDb>[1], anchor?: { lat: number; lon: number }): ReturnType<typeof searchHospitalDb> {
     try {
         const { supabaseAdmin } = await import('../supabase');
-        return supabaseAdmin ? await searchHospitalDb(supabaseAdmin, query) : null;
+        if (!supabaseAdmin) return null;
+        return anchor ? await searchHospitalNear(supabaseAdmin, anchor, query) : await searchHospitalDb(supabaseAdmin, query);
     } catch (e) {
         console.warn('[HospitalTool] db lookup failed:', (e as Error)?.message);
         return null;
@@ -20,7 +21,7 @@ async function hospitalsFromDb(query: Parameters<typeof searchHospitalDb>[1]): R
 }
 
 const FAIL_NOTICE = '병원 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
-const KAKAO_NOTICE = '심평원 조회가 응답하지 않아 카카오 지도 검색 결과로 보여 드립니다(의사 수·개설일 없음).';
+const KAKAO_NOTICE = '심평원 자료로 찾지 못해 카카오 지도 검색 결과로 보여 드립니다(의사 수·개설일 없음).';
 
 /**
  * 심평원이 응답하지 않을 때 카카오 로컬 검색으로 같은 카드를 만든다(PLAN_PLACE_FALLBACK_261213).
@@ -262,9 +263,10 @@ function findSgguCd(sidoCd: string, sigunguName: string): string | undefined {
 }
 
 /** 사람들이 부르는 지역 이름("강남"·"서초"·"수원") — 두 글자 이상만. "중구" → "중" 은 말뭉치가 아니라 글자라 뺀다 */
+const AREA_NAMES = [...Object.keys(SGGU_CODE), ...Object.keys(CITY_TO_SIDO)];
 const AREA_STEMS = new Set([
     ...Object.keys(SIDO_CODE),
-    ...[...Object.keys(SGGU_CODE), ...Object.keys(CITY_TO_SIDO)].flatMap((name) => {
+    ...AREA_NAMES.flatMap((name) => {
         const stem = name.replace(/[시군구]$/, '');
         return [stem, stem.replace(/^(부산|인천|대구|광주|대전|울산|강원|경남)(?=..)/, '')];
     }),
@@ -280,7 +282,7 @@ export function namesOtherTarget(text: string, cardQuery: string): boolean {
     const shown = cardQuery.split(/\s+/);
     const shownSubjects = new Set(shown.map((w) => DGSBJT_CODE[w]).filter(Boolean));
     return text.replace(/[?？!.,]/g, ' ').split(/\s+/).filter(Boolean).some((raw) => [raw, stripParticle(raw)].some((word) => {
-        if (AREA_STEMS.has(word)) return !cardQuery.includes(word);
+        if (AREA_STEMS.has(word) || (isStation(word) && word.length > 2 && !/(지|구|영|전)역$/.test(word))) return !cardQuery.includes(word);
         if (DGSBJT_CODE[word]) return !shownSubjects.has(DGSBJT_CODE[word]);
         // "병원"·"의원" 은 대상이 아니라 카드 자체를 부르는 말이다("그 병원")
         return !!CL_CODE[word] && word !== '병원' && word !== '의원' && !shown.some((w) => w.startsWith(word));
@@ -320,15 +322,34 @@ export function resolveAreaCodesFromAddress(address: string): { sidoCd: string; 
 const fmtDate = (d: string) =>
     d && d.length === 8 ? `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : '';
 
+/** 동 칸으로 온 "강남역" 도 기준 장소다 — 동 이름은 "역" 으로 끝나지 않는다 */
+const isStation = (name: string | undefined): boolean => /^\S+역$/.test(name?.trim() ?? '');
+
+/** 기준 장소와 동을 제 칸으로. 장소 칸에 온 행정구역은 좌표 하나로 줄이면 그 이름의 아무 가게가 기준이 되므로 지역 조건으로 쓴다 */
+export function splitPlace(place?: string | null, dong?: string | null): { near?: string; dong?: string; sigungu?: string } {
+    const p = place?.trim() || undefined, d = dong?.trim() || undefined;
+    const rest = isStation(d) ? { near: d } : { dong: d };
+    if (!p) return rest;
+    if (/[가-힣][동읍면]$/.test(p)) return { ...rest, dong: rest.dong ?? p };
+    // "해운대" → "해운대구", "분당" → "분당구"(표에는 "성남분당구")
+    const sigungu = [p, ...['구', '시', '군'].map((unit) => p + unit)].find((name) => /[시군구]$/.test(name) && AREA_NAMES.some((known) => known.endsWith(name)));
+    if (sigungu) return { ...rest, sigungu };
+    // 시도 이름("부산")은 시도 칸에 이미 있다
+    return AREA_STEMS.has(p) ? rest : { near: p, dong: rest.dong };
+}
+
 // GPT 용 도구 명세(local-tool-registry)와 함께 쓴다 — 따로 적던 시절 그쪽에만 진료과 칸이 빠져 "강남 내과" 가 의원 전체로 나갔다
 export const HOSPITAL_TYPE_DESCRIPTION = "사용자가 말한 **기관 종류**: 대학병원, 상급종합병원, 종합병원, 의원, 치과, 치과병원, 한의원, 한방병원, 요양병원, 정신병원, 보건소, 조산원 중 하나를 말한 그대로 넣으세요. 이를 치료하는 곳은 치과, 침·한약은 한의원입니다. 그냥 \"병원\" 이라고 했거나 증상·진료과만 말했으면 비워 두세요.";
 export const HOSPITAL_SUBJECT_DESCRIPTION = "찾는 **진료과** (예: 소아과, 내과, 정형외과, 안과, 이비인후과, 피부과, 산부인과, 비뇨의학과, 신경과, 성형외과, 재활의학과, 정신건강의학과). 과 이름을 말했거나 증상·환자로 과가 분명하면 여기에 넣고, 과가 정해지지 않으면 비워 두세요. 치과·한의원은 hospital_type 입니다.";
 
+export const HOSPITAL_NEAR_DESCRIPTION = "사용자가 질문에 **직접 적은** 역·건물·학교·명소 이름. 그 장소에서 가까운 순으로 찾습니다. 적은 이름 그대로 넣으세요. 동네나 시·구·동 이름만 적었으면 \"역\"을 붙이지 말고 비워 두고, 그 지역은 sigungu_name·dong_name 에 넣으세요.";
+
 export const hospitalTool = tool(
-    async ({ sido_name, sigungu_name, dong_name, hospital_name, hospital_type: givenType, subject }: {
+    async ({ sido_name: givenSido, sigungu_name: givenSigungu, dong_name: givenDong, near_place, hospital_name, hospital_type: givenType, subject }: {
         sido_name: string;
         sigungu_name?: string;
         dong_name?: string;
+        near_place?: string;
         hospital_name?: string;
         hospital_type?: string;
         subject?: string;
@@ -336,6 +357,10 @@ export const hospitalTool = tool(
         // "치과"·"한의원" 은 진료과 코드가 없고 종별이다 — 진료과 칸으로 오면 종별로 옮긴다. 두지 않으면 조건이 통째로 사라진다
         const asked = NOT_SUBJECT[subject?.replace(/\s/g, '') ?? ''] ?? subject?.trim() ?? '';
         const hospital_type = CL_CODE[asked] && !DGSBJT_CODE[asked] && !givenType?.trim().startsWith(asked) ? asked : givenType;
+        // 모델이 가끔 끝에 엉뚱한 글자를 붙인다("부산광역시τ", 12-29) — 코드표에서 못 찾아 조회가 통째로 빠진다
+        const sido_name = givenSido.replace(/[^가-힣\s]/g, '').trim() || givenSido;
+        const { near, dong: dong_name, sigungu } = splitPlace(near_place, givenDong);
+        const sigungu_name = givenSigungu?.trim() || sigungu;
         try {
             const sidoCd = SIDO_CODE[sido_name]
                 ?? SIDO_CODE[sido_name.replace(/특별시|광역시|특별자치시|특별자치도|도$/, '').trim()]
@@ -378,15 +403,27 @@ export const hospitalTool = tool(
             // 간판으로 앞세울 말. "내과"·"안과" 를 "내"·"안" 으로 줄이면 "분당내일의원" 까지 걸려 그대로 둔다
             const hitStem = (subjectName ?? nameFilter)?.replace(/(?<=..)과$/, '');
             const university = hospital_type === '대학병원';
-            const saved = await hospitalsFromDb({
+            const conditions = {
                 // "치과" 라고만 하면 치과의원과 치과병원을 모두 뜻한다. 심평원 API 는 종별을 하나만 받아 의원만 찾는다
                 // "종합병원" 도 그보다 큰 상급종합을 빼라는 말이 아니다
                 clCds: hospital_type === '치과' ? ['51', '41'] : hospital_type === '종합병원' ? ['11', '01'] : clCd && !university ? [clCd] : [],
                 university,
                 sidoName: sido_name.trim(), sidoCd, city: CITY_TO_SIDO[sido_name] ? sido_name : undefined, sigungu: sigungu_name, dong: dong_name,
                 name: hospital_name, subjectCd: dgsbjtCd, nameStem: nameFilter?.replace(/과$/, ''), preferStem: hitStem,
-            });
-            if (saved) return buildCardToolOutput('hospital', { query: label, count: saved.hospitals.length, hospitals: saved.hospitals, as_of: saved.asOf });
+            };
+            // 이름을 댄 병원은 그 병원을 찾는 것이지 주변을 찾는 게 아니다
+            if (near && !hospital_name) {
+                const nearLabel = [sido_name, sigungu_name, near, subjectLabel, typeLabel].filter(Boolean).join(' ');
+                const anchor = await findPlaceAnchor(near, sido_name.trim(), (head) => SIDO_CODE[head] === sidoCd).catch(() => null);
+                const around = anchor && await hospitalsFromDb(conditions, anchor);
+                if (around) return buildCardToolOutput('hospital', { query: nearLabel, count: around.hospitals.length, hospitals: around.hospitals, as_of: around.asOf, near });
+                // 심평원 API 는 장소로 못 찾는다 — 좌표나 DB 결과가 없으면 카카오에 장소 이름째 묻는다
+                const card = await kakaoHospitalCard(nearLabel, near, undefined, undefined, subjectLabel || typeLabel || '');
+                if (card) return card;
+            }
+            const saved = await hospitalsFromDb(conditions);
+            if (saved) return buildCardToolOutput('hospital', { query: label, count: saved.hospitals.length, hospitals: saved.hospitals, as_of: saved.asOf,
+                ...(near && !hospital_name ? { notice: `${near} 근처에서 찾지 못해 지역 전체에서 찾았습니다.` } : {}) });
 
             // 방금 실패한 심평원은 건너뛴다 — 장애 동안 사용자마다 12초씩 기다리지 않게
             if (breakerOpen(HIRA)) {
@@ -508,6 +545,7 @@ export const hospitalTool = tool(
             sido_name: z.string().describe("병원이 위치한 '시/도'의 공식 명칭 (예: 서울특별시, 경기도, 부산광역시). 시/도를 생략해도 올바른 공식 명칭을 유추해서 반드시 입력하세요."),
             sigungu_name: z.string().optional().describe("병원이 위치한 '시/군/구' 명칭. 구 이름만 입력하세요 (예: '강남구', '해운대구', '팔달구'). '수원시 팔달구' → '팔달구'처럼 최소 단위로 입력."),
             dong_name: z.string().optional().describe("병원이 위치한 읍/면/동 명칭 (예: '금암동', '역삼동'). 사용자가 동 단위를 명시한 경우에만 입력하세요."),
+            near_place: z.string().optional().describe(HOSPITAL_NEAR_DESCRIPTION),
             hospital_name: z.string().optional().describe("찾고자 하는 특정 병원 이름 (예: 서울아산병원). 있을 때만 입력하세요."),
             hospital_type: z.string().optional().describe(HOSPITAL_TYPE_DESCRIPTION),
             subject: z.string().optional().describe(HOSPITAL_SUBJECT_DESCRIPTION),

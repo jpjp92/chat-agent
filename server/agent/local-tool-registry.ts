@@ -1,6 +1,6 @@
 import { searchDrugInfoTool } from './drug-info-tool';
 import { pharmacyTool } from './pharmacy-tool';
-import { hospitalTool, HOSPITAL_SUBJECT_DESCRIPTION, HOSPITAL_TYPE_DESCRIPTION } from './hospital-tool';
+import { hospitalTool, HOSPITAL_NEAR_DESCRIPTION, HOSPITAL_SUBJECT_DESCRIPTION, HOSPITAL_TYPE_DESCRIPTION } from './hospital-tool';
 import { vetTool } from './vet-tool';
 import { lawTool } from './law-tool';
 import { movieTool } from './movie-tool';
@@ -81,6 +81,7 @@ const tools: LocalFunctionTool[] = [
             sido_name: { type: 'string', description: '공식 시/도 명칭' },
             sigungu_name: nullable({ type: 'string', description: '시/군/구 명칭' }),
             dong_name: nullable({ type: 'string', description: '읍/면/동 명칭' }),
+            near_place: nullable({ type: 'string', description: HOSPITAL_NEAR_DESCRIPTION }),
             hospital_name: nullable({ type: 'string', description: '특정 병원명' }),
             hospital_type: nullable({ type: 'string', description: HOSPITAL_TYPE_DESCRIPTION }),
             subject: nullable({ type: 'string', description: HOSPITAL_SUBJECT_DESCRIPTION }),
