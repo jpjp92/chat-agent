@@ -20,8 +20,8 @@ const TIMEOUT_MS = 5000;
 
 export const kakaoLocalEnabled = (): boolean => !!process.env.KAKAO_REST_API_KEY;
 
-async function searchPage(query: string, category: KakaoCategory, page: number): Promise<KakaoPlace[]> {
-    const qs = new URLSearchParams({ query, category_group_code: category, size: '15', page: String(page) });
+async function searchPage(query: string, category: KakaoCategory | null, page: number): Promise<KakaoPlace[]> {
+    const qs = new URLSearchParams({ query, ...(category ? { category_group_code: category } : {}), size: '15', page: String(page) });
     const res = await fetch(`https://dapi.kakao.com/v2/local/search/keyword.json?${qs}`, {
         headers: { Authorization: `KakaoAK ${process.env.KAKAO_REST_API_KEY}` },
         signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -43,6 +43,19 @@ export async function kakaoKeywordSearch(query: string, category: KakaoCategory)
         seen.add(k);
         return true;
     });
+}
+
+const squash = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+
+/**
+ * 기준 장소("강남역"·"코엑스")의 좌표. 이름이 그 말로 시작하고 `inSido`(주소의 첫 칸)를 통과한 첫 결과만 믿는다 —
+ * 카카오는 없는 이름에도 비슷한 곳을 돌려주고, "시청역" 은 전국에 여럿이다. 못 찾으면 null.
+ */
+export async function findPlaceAnchor(place: string, sidoName: string, inSido: (addressHead: string) => boolean): Promise<{ lat: number; lon: number } | null> {
+    if (!kakaoLocalEnabled()) return null;
+    const docs = await searchPage(`${sidoName} ${place}`, null, 1);
+    const hit = docs.find((d) => squash(d.place_name).startsWith(squash(place)) && inSido((d.address_name ?? '').split(' ')[0]));
+    return hit ? { lat: coord(hit.y), lon: coord(hit.x) } : null;
 }
 
 /** 키워드 검색은 이웃 구도 섞어 준다 — 물어본 구가 주소에 든 것만 */

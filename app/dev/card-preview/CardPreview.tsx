@@ -65,7 +65,9 @@ const PLACE_SAMPLES: [string, Sample['kind'], string, unknown][] = [
     // 공공 API 장애 때 카카오 로컬 검색 대체(PLAN_PLACE_FALLBACK_261213) — 출처 문구·의사 수/영업 배지 감춤
     ['pharmacy-kakao', 'pharmacy', '장소 약국 — 카카오 대체', { query: '서울특별시 강남구', source: 'kakao', notice: '약국 조회가 응답하지 않아 카카오 지도 검색 결과로 보여 드립니다(영업시간 없음 — 방문 전 전화로 확인하세요).',
         pharmacies: PT.map(([lat, lon], i) => ({ name: `미리보기약국 ${i + 1}`, address: `서울 강남구 테헤란로 ${100 + i * 7}`, phone: '02-000-0000', lat, lon, hours_today: '' })) }],
-    ['hospital-kakao', 'hospital', '장소 병원 — 카카오 대체', { query: '서울특별시 강남구 내과', source: 'kakao', count: 5, notice: '심평원 조회가 응답하지 않아 카카오 지도 검색 결과로 보여 드립니다(의사 수·개설일 없음).',
+    ['hospital-near', 'hospital', '장소 병원 — 기준 장소에서 거리', { query: '서울특별시 강남구 강남역 내과', near: '강남역', as_of: '2026.09', count: 5,
+        hospitals: PT.map(([lat, lon], i) => ({ name: `미리보기내과의원 ${i + 1}`, address: `서울 강남구 강남대로 ${300 + i * 9}`, phone: '02-000-0000', url: '', type: '의원', doctor_count: 1 + i, established: '2015.03.02', lat, lon, distance_m: 214 + i * 260 })) }],
+    ['hospital-kakao', 'hospital', '장소 병원 — 카카오 대체', { query: '서울특별시 강남구 내과', source: 'kakao', count: 5, notice: '심평원 자료로 찾지 못해 카카오 지도 검색 결과로 보여 드립니다(의사 수·개설일 없음).',
         hospitals: PT.map(([lat, lon], i) => ({ name: `미리보기내과의원 ${i + 1}`, address: `서울 강남구 강남대로 ${300 + i * 9}`, phone: '02-000-0000', url: '', type: '내과', doctor_count: 0, established: '', lat, lon })) }],
     ['movie', 'movie', '장소 영화관 강남', { region: '강남', defaults: { cgv: { code: '0056', nm: '강남' }, lotte: { code: '1|1|1023', nm: '도곡' }, mega: { code: '1372', nm: '강남' } } }],
 ];
