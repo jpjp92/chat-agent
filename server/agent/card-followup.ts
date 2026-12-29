@@ -206,14 +206,25 @@ export function findCardEntityAddress(cardBlock: string | undefined, name: strin
     }
 }
 
+/**
+ * 병원·약국 카드와 이어질 일이 없는 주제. 라우터가 문맥으로 이쪽을 골랐으면 카드가 다시 끌어오지 않는다 —
+ * "강남 내과" 뒤의 적분 질문이 카드 후속(`general`)이 되면 그래프 카드와 풀이 형식이 통째로 빠진다.
+ * `data_viz`(카드의 의사 수를 차트로)·`medical_qa`(그 병원에서 되는 진료)는 후속일 수 있어 넣지 않는다.
+ */
+const OTHER_SUBJECT_INTENTS = new Set(['math', 'physics', 'chemistry', 'biology', 'astronomy', 'paper_search', 'arxiv_search']);
+
 export function decideLocationCardFollowup(input: {
     text: string;
+    /** 라우터 LLM 이 정한 의도 — LLM 이 답하지 못한 턴은 비운다 */
+    llmIntent?: string | null;
     llmFollowUp?: RouterFollowupDecision;
     currentIntentMatches: boolean;
     cardNames?: string[];
 }): CardFollowupDecision {
     const text = input.text.trim();
     if (CLEARLY_OTHER_DOMAIN.test(text)) return 'unrelated';
+    const names = input.cardNames ?? [];
+    if (input.llmIntent && OTHER_SUBJECT_INTENTS.has(input.llmIntent) && !names.some(name => squash(text).includes(squash(name)))) return 'unrelated';
     // 요청 형태가 아닌 반응문("… 뿐이네. 여기로 가야겠다")은 카드 세부 표현을 품고 있어도 수락이다.
     // CARD_DETAIL이 영업 상태 표현까지 넓어지면서 이 구분을 앞으로 빼야 한다.
     if (ACKNOWLEDGEMENT.test(text) && !REQUEST_SHAPE.test(text)) return 'acknowledge';

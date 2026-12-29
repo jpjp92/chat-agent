@@ -232,7 +232,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-intent-rules.mts` | 의도 분류 룰 — 잡아야 할 것 / 잡으면 안 될 것 양방향 + **논문↔소프트웨어 산출물 가드**(`레포 검색` 이 arXiv 카드로 가지 않는가 / 진짜 논문 요청은 유지되는가) |
 | `test-search-policy.mts` | 검색 on/off 판정 + **공급자별 tier 400**(Gemini 의 이미지+grounding 제약을 OpenAI 턴에 적용하지 않는다 — 대조군으로 `provider` 미지정 시 기존 동작 고정). 멀티턴 가드는 라우터 LLM 이 검색 on 으로 본 턴을 덮지 않는다(DEV_261122 §10) |
 | `test-weather-followup.mts` | 날씨 후속 발화 + 날짜 경계(KST 자정) |
-| `test-card-followup.mts` | 약국·병원·동물병원·법률 카드 후속 판정 + fast-pass 내부 지시문 차단 + Gemini 도구 강제 + 약국 현재 영업 상태 계약 |
+| `test-card-followup.mts` | 약국·병원·동물병원·법률 카드 후속 판정 + fast-pass 내부 지시문 차단 + Gemini 도구 강제 + 약국 현재 영업 상태 계약 + 라우터가 수학 등으로 본 질문은 카드 후속 아님(12-29) |
 | `test-storage-name.mts` | 업로드 파일명 정규화 — 확장자 보존은 `parse-document` 가 의존하는 계약 |
 | `test-pill-messages.mts` | 알약 응답 문구·파싱·웹 폴백 게이트·라우터 지름길 |
 | `test-pill-face-match.mts` | **MFDS exact 면별 대조** — 앞·뒤 각인 OR 검색 1건을 exact 로 보던 것(앞 ABC/뒤 123 사진에 ABC 만 가진 약이 카드로), 읽은 면의 코드가 각각 있어야 일치(PLAN_PILL_IDENTIFY_261128 G9) |
@@ -279,7 +279,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-doc-links.mts` | **문서 링크·앵커·행번호** — `docs/**` 의 상대링크를 전수 검사한다. 파일 부재와 `.md` 앵커 부재는 실패, 코드 `#L` 행번호는 **`docs/logs/` 안에서만 경고**(날짜 로그는 그날의 기록이라 코드가 움직였다고 고치지 않는다). 코드블록·인라인 코드는 제외한다 — 안 거르면 인용 마커 예시 `[1](A)` 가 대량 오탐이다. 계기: [DEV_260913](../docs/logs/2026/09/DEV_260913.md) |
 | `test-doc-index.mts` | **문서 인덱스 등록** — 날짜 로그가 월 `README`·`DEV_HISTORY` 에, 계획서가 `PLAN_INDEX` 에, `REF_*` 가 `guide/README` 에, `.sql` 이 `guide/db/README` 에, 하니스가 이 파일에 올라 있는지. 링크 검사기는 *있는 링크가 깨졌나* 를 보고 이쪽은 *있어야 할 링크가 없나* 를 본다(10-31 누락 6건) |
 | `test-key-tier.mts` | **Gemini 키 등급** — 회원 유료 키 우선·실패 시 무료 로테이션·게스트는 무료만(PLAN_GEMINI_PAID_FIRST) |
-| `test-math-normalize.mts` | **수식 후처리** — 실제 렌더 체인(remark-math → rehype-katex)으로 줄 첫머리 `$$식$$ 문장` 삼킴 재현·보정, 펜스 블록+목록 등 정상 입력은 바이트 동일(DEV_261009 §2-2). LaTeX 명령이 든 단일 `$…$` 를 인라인 수식으로 올리고 통화·코드는 그대로, 화학식은 정체(DEV_261122 §9). 표 안 `$$…$$` 의 `|`(절대값·조건부 확률)가 표 칸으로 쪼개지던 것 보정 — gfm 체인으로 칸 수 확인(PLAN_MATHPLOT_261213 §1) |
+| `test-math-normalize.mts` | **수식 후처리** — 여러 줄 `$$` 를 붙여 쓴 열두 모양 → 빨간 원문 0(DEV_261229), 실제 렌더 체인(remark-math → rehype-katex)으로 줄 첫머리 `$$식$$ 문장` 삼킴 재현·보정, 펜스 블록+목록 등 정상 입력은 바이트 동일(DEV_261009 §2-2). LaTeX 명령이 든 단일 `$…$` 를 인라인 수식으로 올리고 통화·코드는 그대로, 화학식은 정체(DEV_261122 §9). 표 안 `$$…$$` 의 `|`(절대값·조건부 확률)가 표 칸으로 쪼개지던 것 보정 — gfm 체인으로 칸 수 확인(PLAN_MATHPLOT_261213 §1) |
 | `test-mathplot.mts` | **수학 그래프(json:mathplot)** — 수식 파서 값(여러 표기 `^` `**` `2x` `|x|` `π` `sin x` `x^(1/3)`)·거부(실행·접근 시도·모르는 이름·길이·깊이·노드 상한, eval·new Function 없음)·블록 정리(못 읽는 식만 표시·매개변수 거름·범위 보정)·곡선 끊기(tan·1/x·floor, 가파른 연속은 잇기)·자동 y 범위·눈금·확대·이동(배율·한도·커서 자리·＋/− 기준점·눈금 글자)·구간 넓이(정적분·정규분포 확률 참값, 발산은 값 없음, 이상한 `area` 는 칠만 뺌), 배선(라우터 math·프롬프트 조각·채팅 블록·검색 끔)(PLAN_MATHPLOT_261213) · 특징점·점근선(근·극값·교점, 매개변수 조합 240개를 공식과 대조) |
 | `test-google-id.mts` | **Google 로그인(ID 토큰)** — Google 에 해시 nonce 만, 돌아올 주소는 우리 주소, 🔴 `state` 다르면 거절·토큰은 주소에서 지움·저장값 한 번만, 취소와 실패 구분, 카카오 토큰은 안 건드림, 버튼은 iframe 없이 우리가 그림, 계정 연결·익명 로그인 없음 |
 | `test-stream-preview.mts` | **GPT 스트리밍 미리보기 출처 링크 숨김** — `([도메인](url))`·도메인 라벨 링크 제거, 덜 온 링크 보류, 조각마다 이어 붙이기만(단조), 조각 미리보기는 `streamText` 를 보낸 앱에만(옛 탭 호환) (DEV_261223 §4) |
@@ -305,7 +305,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-biosim.mts` | **생물 시각화 계산** — Hodgkin–Huxley 정점(+30~45 mV)·과분극·문턱 아래 무발화·TTX·긴 자극 연속 발화·gNa/Vm/gK 정점 순서·0/0 지점 유한, `json:biosim` 형식 판정(모르는 type 거부·범위 자르기·기본값)(PLAN_BIO_DIAGRAM_261129 §6) · 하디-바인베르크(p²·2pq·q²·q2 역산·χ² 알려진 값·erfc·100칸 격자 합)·자연선택(중립 불변·방향성 단조·열성이 우성보다 느림·초우성 p* 수렴·저우성 갈림·w̄ 비감소·적합도 비 불변·정규화)(PLAN_BIOSIM_POPGEN_261213) |
 | `test-pdb-id.mts` | **생물 3D pdbId 형식** — 4자리·wwPDB 확장 ID만(대소문자·공백 정리), 경로·쿼리 섞인 값 거부, 렌더러가 검사한 ID만 RCSB 주소에 넣고 틀린 ID 는 로딩 없이 오류 문구(DEV_261211) |
 | `test-place-map.mts` | **장소 카드 인라인 지도** — 동물병원 인허가 좌표(EPSG:5174 TM) → 위경도가 proj4 결과와 1e-5° 이내, 지도에 찍을 좌표 판정(0·한국 밖 제외), 영화관 좌표표 조회, 카드 4종이 `PlaceMap` 을 쓰고 키 없으면 지도를 안 그리며 SDK 는 화면에 들어올 때만(PLAN_INLINE_MAP_261213) |
-| `test-place-fallback.mts` | **병원·약국 공공 API 장애 대체** — 심평원 무응답이면 카카오 로컬 검색으로 같은 카드(`source: 'kakao'`, 구 밖 제외), 한 번 실패한 API 는 3분 건너뜀, 키 없으면 기존 실패 안내, 카카오 약국은 영업 여부 모름(후속 사실 블록이 "닫음" 으로 세지 않음), 카드 출처 표시(PLAN_PLACE_FALLBACK_261213) |
+| `test-place-fallback.mts` | **병원·약국 공공 API 장애 대체** — 심평원 무응답이면 카카오 로컬 검색으로 같은 카드(`source: 'kakao'`, 구 밖 제외), 한 번 실패한 API 는 3분 건너뜀, 키 없으면 기존 실패 안내, 카카오 약국은 영업 여부 모름(후속 사실 블록이 "닫음" 으로 세지 않음), 카드 출처 표시(PLAN_PLACE_FALLBACK_261213) · 심평원이 멈추면 겹쳐 부르고 12초에 카카오(12-29) |
 | `test-security-cache.mts` | **이미지 프록시·URL 캐시·응답 헤더 보안** — 바이트 시그니처로 형식 판별(SVG·HTML 거부), 10MB 상한(길이 헤더·스트림), 프록시가 리다이렉트 최종 호스트 검사·상류 Content-Type 미사용·10초가 본문 읽기까지, 토큰·서명·계정 URL 은 공유 캐시 제외, 만료 행 정리, `/api/*` `private, no-store`, showtimes·parse-document 오류 응답에 내부 원문 없음(PLAN_SECURITY_CACHE_261204 §3·§5) |
 | `test-polymer.mts` | **고분자 반복 단위 카드** — `*` 정확히 2개면 반복 단위(0·1·3개는 일반 분자), 괄호 위치(결합 55% 지점·수직·갈고리 안쪽)·n 자리, 렌더러가 PubChem 조회 안 함·괄호는 여백 자르기 전·저장 이미지에도·배지 4개 언어(PLAN_POLYMER_REPEAT_UNIT_261212) |
 | `test-smiles-guard.mts` | **깨진 json:smiles 블록 걷어내기** — 닫히지 않은 루프 블록은 끝까지·상한(1,500자) 넘는 블록은 그 블록만 제거, 정상 긴 SMILES(반코마이신)·이름만 블록은 그대로, 최종 메시지·SDK 완성본 콜백 둘 다 배선(PLAN_SMILES_LOOP_GUARD_261212) |

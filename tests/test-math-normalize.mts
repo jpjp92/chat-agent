@@ -133,6 +133,43 @@ for (const [name, md, prose] of VARIANTS) {
 }
 
 
+// ── ④ 모델이 `$$` 를 붙여 쓰는 모양 — 어느 모양이든 빨간 원문 0 · 뒤 문장은 본문에 ─────────────
+// 실측(2026-12-29, gpt-6-luna 정적분): 여는 `$$` 에 식이 붙은 채 네 줄로 이어져 첫 줄이 사라지고 나머지가 빨간 원문이 됐다.
+console.log('\n── ④ 붙여 쓴 모양 ──');
+const INTEGRAL = ['$$\\int_0^2 (x^2-1)\\,dx', '=\\left[\\frac{x^3}{3}-x\\right]_0^2', '=\\frac{8}{3}-2', '=\\boxed{\\frac{2}{3}}'];
+{
+    const md = `원시함수는 $$\\frac{x^3}{3}-x$$이므로,\n\n${INTEGRAL.join('\n')}$$`;
+    const out = splitInlineDisplayMath(md), r = render(out);
+    check('실측: 보정 전엔 빨간 원문', render(md).errors > 0);
+    check('🔴 실측: 빨간 원문 0 · 수식 2 · 적분 줄이 남음', r.errors === 0 && r.mathNodes === 2 && out.includes('\\int_0^2'), out);
+    check('`=` 로 이은 풀이는 등호를 맞춘다', out.includes('\\begin{aligned}') && (out.match(/&=/g) ?? []).length === 3, out);
+    check('두 번 돌려도 같다', splitInlineDisplayMath(out) === out, splitInlineDisplayMath(out));
+}
+const SHAPES: Array<[string, string, number]> = [
+    ['여는 쪽만 붙음', `${INTEGRAL.join('\n')}\n$$\n끝 문장`, 1],
+    ['닫는 쪽만 붙음', '$$\na=b\n=c$$\n끝 문장', 1],
+    ['닫는 줄에 문장', '$$\na=b\n$$ 이고 $$c=1$$ 이다.\n\n끝 문장', 2],
+    ['붙은 식 두 개가 이어짐', '$$a\n=b$$\n$$c\n=d$$\n끝 문장', 2],
+    ['문장 뒤에서 시작', '따라서 $$a\n= b\n- c$$ 이다.\n\n끝 문장', 1],
+    ['문장 뒤 + 단독 $$', '따라서 $$\na=b\n$$\n끝 문장', 1],
+    ['목록 항목', '1. $$a\n=b$$\n2. $$c\n-d$$\n\n끝 문장', 2],
+    ['목록 안 들여쓰기', '- 항목\n  $$a\n  =b$$\n- 다음\n\n끝 문장', 1],
+    ['인용', '> $$a\n> =b$$\n\n끝 문장', 1],
+    ['괄호가 두 줄에 걸침', '$$x=\\left(a\n=b\\right)$$\n끝 문장', 1],
+    ['이미 정렬된 식', '$$\\begin{aligned}a&=b\\\\\n&=c\\end{aligned}$$\n끝 문장', 1],
+    ['한글이 든 \\text', '$$v=\\frac{\\text{거리}}{\\text{시간}}\n=3$$\n끝 문장', 1],
+];
+for (const [name, md, n] of SHAPES) {
+    const out = splitInlineDisplayMath(md), r = render(out);
+    check(`모양  ${name}`, r.errors === 0 && r.mathNodes === n && r.proseText.includes('끝 문장') && !r.proseText.includes('$$'), JSON.stringify({ ...r, out }));
+}
+check('이어지는 한 줄 식은 문단을 나눈다', splitInlineDisplayMath('$$a=b$$\n$$c$$\n검산: 맞다') === '$$a=b$$\n\n$$c$$\n\n검산: 맞다');
+for (const [name, md] of [
+    ['짝 없는 $$ 는 문장을 삼키지 않는다', '$$로 나누는 이유는\n분산 때문이고 $$x$$ 는 값이다'],
+    ['스트리밍 중(아직 안 닫힘)', INTEGRAL.slice(0, 2).join('\n')],
+    ['코드 펜스 안', '```\n$$a\n=b$$\n```'],
+] as const) check(`불변  ${name}`, splitInlineDisplayMath(md) === md, JSON.stringify(splitInlineDisplayMath(md)));
+
 // ── 단일 `$…$` LaTeX 구제 — 앱 설정(singleDollarTextMath:false) 그대로 렌더 ─────────────
 // 실측(2026-11-22, 카페인 구조 답변): `$-\text{CH}_3$` 가 원문으로 노출됐다.
 const renderApp = (md: string): Render => {

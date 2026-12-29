@@ -54,7 +54,7 @@ export const titleTypedIn = (question: string, title: string): boolean => {
 export const withQuestionArg = (args: Record<string, unknown>, question: string): Record<string, unknown> => ({ ...args, question: question.slice(0, 2000) });
 
 /**
- * 정정된 논문은 초록 전체를 빼고 넘긴다 — 종합 단계에 웹 검색이 있을 때만. 초록의 숫자는 정정 전 값인데(116 → 115),
+ * 정정된 논문은 초록 전체를 빼고 넘긴다 — 웹에서 찾은 글을 함께 주는 최신 동향 턴만. 초록의 숫자는 정정 전 값인데(116 → 115),
  * 그게 손에 있으면 모델이 출판사 페이지를 찾지 않는다(문구로 시켜도 0/3, 12-24).
  */
 export const withoutCorrectedAbstracts = (output: string): string => output.replace(/(```json:paper\s*\n)([\s\S]*?)(\n```)/, (whole, open: string, json: string, close: string) => {
@@ -65,6 +65,18 @@ export const withoutCorrectedAbstracts = (output: string): string => output.repl
         return `${open}${JSON.stringify(card)}${close}`;
     } catch { return whole; }
 });
+
+/**
+ * 가리킨 논문에 정정문이 있고 초록 전체도 받았나. 이런 턴은 종합에서 웹을 쓰지 않는다 — 웹에는 고친 초록과 고치지 않은
+ * PDF 가 섞여 있어 모델이 정정 방향을 거꾸로 말하고, 어느 쪽이 옛 값인지 지시문으로 알려도 0/5 였다(DEV_261229 §5·§6).
+ * 초록 값에 "정정 전일 수 있다"를 붙이는 편이 틀리지 않는다.
+ */
+export const hasCorrectedAbstract = (output: string): boolean => {
+    try {
+        const papers = JSON.parse(output.match(/```json:paper\s*\n([\s\S]*?)\n```/)?.[1] ?? '{}')?.papers;
+        return Array.isArray(papers) && papers.some((p: Record<string, unknown>) => !!p?.correctionNotice && !!p.abstract);
+    } catch { return false; }
+};
 
 /** 기간 제한 — 모델이 채우지 않는다. 라우터의 최신 동향 판정이 코드로 넣고, 아니면 지운다(trend-research.ts `withRecencyArg`). */
 export const RECENT_MONTHS_DESCRIPTION = 'Set by the system. Never fill this in.';

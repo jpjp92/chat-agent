@@ -15,7 +15,7 @@ import { assemblePrompt, resolveCardEntity } from "../prompt-assembly";
 import { hasVideoPart } from "../video-turn";
 import { fetchHospitalOpenStatus } from "../hospital-hours";
 import { resolveAreaCodesFromAddress } from "../hospital-tool";
-import { withQuestionArg, withoutCorrectedAbstracts } from "../paper-title";
+import { hasCorrectedAbstract, withQuestionArg, withoutCorrectedAbstracts } from "../paper-title";
 import { runLangChainPath } from "./langchain-path";
 import { buildTrendInstruction, buildTrendWebBlock, isTrendTurn, withRecencyArg, type TrendWeb } from "../trend-research";
 import { cardPapers } from "../paper-identity";
@@ -261,9 +261,11 @@ export const createGeneratorNode = (
                     return withoutCorrectedAbstracts(out) + block.data;
                 } }
                 : searchTool?.name === 'search_papers'
-                    ? { ...searchTool, execute: async (a: Record<string, unknown>) => {
+                    ? { ...searchTool, async execute(a: Record<string, unknown>) {
                         const out = await searchTool.execute(withQuestionArg(a, latestUserText));
-                        return searchTool.followupWebSearch ? withoutCorrectedAbstracts(out) : out;
+                        // 종합 요청은 조회가 끝난 뒤 이 값을 읽는다(chat.ts)
+                        if (hasCorrectedAbstract(out)) this.followupWebSearch = false;
+                        return out;
                     } }
                     : searchTool;
             const resolvedMaxTokens = resolveMaxTokens({

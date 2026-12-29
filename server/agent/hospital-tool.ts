@@ -2,6 +2,7 @@ import { tool } from "@langchain/core/tools";
 import { z } from "zod";
 import { buildCardToolOutput } from "./card-tool-output";
 import { breakerFail, breakerOk, breakerOpen } from "../upstream-breaker";
+import { startHedged, within } from "../hedged-request";
 import { inArea, kakaoKeywordSearch, kakaoLocalEnabled, toHospital } from "../kakao-local";
 
 const HIRA = 'hira';
@@ -35,40 +36,13 @@ async function kakaoHospitalCard(query: string, area: string, sigungu: string | 
 const HOSP_KEY = process.env.PHARM_KEY || '';
 
 /**
- * 심평원(B551182) 백엔드는 간헐적으로 무응답이다(같은 시각 약국·동물병원 API 는 정상).
- * 한 번에 오래 기다리는 대신 **짧게 끊고 한 번 더** 시도한다 — 정상 응답은 통과하고,
- * 죽은 호출은 잘라 재시도로 건진다 → DEV_260824
+ * 심평원(B551182) 백엔드는 일부 요청에 끝내 응답하지 않는다(같은 조회가 1~3초에 오기도 한다, 12-29 19회 중 9회 무응답).
+ * 기다려도 오지 않으므로 4초에 하나를 더 겹쳐 부르고, 12초에 카카오로 넘긴다 → DEV_261229 §4
  */
-/**
- * 심평원 병원 목록 조회의 1회 시도 제한 — 25초.
- * 맞는 종별 코드로 조회하면 응답이 크고(구 단위 의원 ~1,000건·166KB) 느리다(측정 중앙 12.5s · 최대 16.5s).
- * 13초로 자르면 정상 응답의 상당수가 abort 된다. 최대 측정값 + 여유로 25초를 준다
- * (2회 시도라 최악 50초, maxDuration 300s 안이다) → DEV_260831 §6.16
- * 카카오 대체가 있으면 재시도하지 않는다 — 멈춘 호출을 건지려 25초를 더 기다리느니 바로 카카오 카드(PLAN_PLACE_FALLBACK_261213 §6).
- */
-const HOSP_ATTEMPT_TIMEOUT_MS = 25000;
-
-async function fetchXml(url: string, attempts = 2): Promise<string> {
-    let lastError: unknown;
-    for (let attempt = 1; attempt <= attempts; attempt++) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), HOSP_ATTEMPT_TIMEOUT_MS);
-        try {
-            const res = await fetch(url, { signal: controller.signal });
-            const text = await res.text();
-            // 200이어도 본문이 비어 오는 경우가 있다 — 그것도 실패로 보고 재시도한다.
-            if (text.includes('<totalCount>') || attempt === attempts) return text;
-            console.warn('[HospitalTool] empty body, retrying');
-        } catch (error) {
-            lastError = error;
-            if (attempt === attempts) throw error;
-            console.warn('[HospitalTool] attempt 1 failed, retrying:', (error as Error)?.name);
-        } finally {
-            clearTimeout(timer);
-        }
-    }
-    throw lastError ?? new Error('hospital API unavailable');
-}
+const HEDGE_AFTER_MS = 4000;
+const KAKAO_AFTER_MS = 12000;
+/** 카카오로도 카드를 못 만들 때 심평원을 기다리는 끝 — 느린 날은 정상 응답도 16.5초가 걸렸다(DEV_260831 §6.16) */
+const HIRA_DEADLINE_MS = 25000;
 
 function parseXmlItems(xml: string): { totalCount: number; items: any[] } {
     const totalMatch = xml.match(/<totalCount>(\d+)<\/totalCount>/);
@@ -379,21 +353,32 @@ export const hospitalTool = tool(
             const label = [sido_name, sigungu_name, dong_name, hospital_name, subjectLabel, typeLabel].filter(Boolean).join(' ');
             const viaKakao = () => kakaoHospitalCard(label, sigungu_name?.trim() || sido_name, sigungu_name, dong_name,
                 hospital_name || subjectLabel || typeLabel || '');
-            // 방금 실패한 심평원은 건너뛴다 — 장애 동안 사용자마다 50초씩 기다리지 않게
+            // 방금 실패한 심평원은 건너뛴다 — 장애 동안 사용자마다 12초씩 기다리지 않게
             if (breakerOpen(HIRA)) {
                 const card = await viaKakao();
                 if (card) return card;
             }
 
             const url = `https://apis.data.go.kr/B551182/hospInfoServicev2/getHospBasisList?serviceKey=${HOSP_KEY}&${new URLSearchParams(baseQs)}`;
+            const hira = startHedged(async (signal) => (await fetch(url, { signal })).text(), (text) => text.includes('<totalCount>'), HEDGE_AFTER_MS);
             let xml: string;
             try {
-                xml = await fetchXml(url, kakaoLocalEnabled() ? 1 : 2);
+                const waitMs = kakaoLocalEnabled() ? KAKAO_AFTER_MS : HIRA_DEADLINE_MS;
+                let first = await within(hira.done, waitMs);
+                if (first === null && waitMs < HIRA_DEADLINE_MS) {
+                    const card = await viaKakao();
+                    if (card) { breakerFail(HIRA); return card; }
+                    first = await within(hira.done, HIRA_DEADLINE_MS - waitMs);
+                }
+                if (first === null) throw new Error('hospital API timeout');
+                xml = first;
             } catch (e) {
                 breakerFail(HIRA);
                 const card = await viaKakao();
                 if (card) return card;
                 throw e;
+            } finally {
+                hira.cancel();
             }
 
             // `<totalCount>`가 없으면 정상 응답이 아니다 — 0건이 아니라 **조회 실패**다.

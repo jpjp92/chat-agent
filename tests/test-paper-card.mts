@@ -16,7 +16,7 @@ import { HumanMessage } from '@langchain/core/messages';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly';
 import { getSystemInstruction, getIntentPolicy } from '../server/agent/prompt';
 import { toEvidence, isRetracted, parseAbstracts, parseCorrections, parseVersions, parseFullAbstracts, isErratumNotice, pickByTitle, broadenQuery, relevanceTerms, pickHeadTerm, splitOffTopic, partitionPapers, filterOffTopicAside, titleSearchTerm } from '../server/agent/paper-tool';
-import { titleMatches, titleTypedIn, withoutCorrectedAbstracts, promoteTopicMatches } from '../server/agent/paper-title';
+import { titleMatches, titleTypedIn, hasCorrectedAbstract, withoutCorrectedAbstracts, promoteTopicMatches } from '../server/agent/paper-title';
 import { decidePaperCardFollowup, buildPaperFollowupRules } from '../server/agent/card-followup';
 import { parseArxivFeed, unescapeXml, buildArxivSearchQuery, buildArxivQueryPlan, arxivTitleQueries } from '../server/agent/arxiv-tool';
 import { pendingCardBlocks, dropMarkersOutsideRange, repairPaperMarkerLinks, sanitizeActiveCards } from '../server/agent/card-tool-output';
@@ -168,6 +168,12 @@ console.log('\n§2c 철회 논문 — pubtype 에 이미 들어 있는 사실이
     check('첨자가 있는 제목도 같은 제목으로', titleMatches('Effects of CO2 laser on skin scars', 'Effects of CO₂ laser on skin scars'));
     const cut = withoutCorrectedAbstracts('```json:paper\n' + JSON.stringify({ papers: [{ pmid: '1', correctionNotice: 'u', abstract: '116' }, { pmid: '2', abstract: '그대로' }] }) + '\n```');
     check('🔴 웹을 볼 수 있는 턴엔 정정된 논문의 초록 전체를 뺀다', !cut.includes('116') && cut.includes('그대로') && withoutCorrectedAbstracts('깨진 ```json:paper\n{\n```').includes('깨진'));
+    const cardOf = (...papers: object[]) => '```json:paper\n' + JSON.stringify({ papers }) + '\n```';
+    check('🔴 정정문이 있는 가리킨 논문을 알아본다', hasCorrectedAbstract(cardOf({ pmid: '1', correctionNotice: 'u', abstract: '116' })));
+    check('정정문만 있거나(주제 검색) 초록만 있으면 웹을 그대로 쓴다', !hasCorrectedAbstract(cardOf({ pmid: '1', correctionNotice: 'u' }, { pmid: '2', abstract: 'x' })) && !hasCorrectedAbstract('깨진 ```json:paper\n{\n```'));
+    const gen = read('../server/agent/nodes/generator.ts'), chat = read('../server/openai/chat.ts');
+    check('🔴 그 턴은 종합의 웹 검색을 끈다 — 조회 뒤에 끄고, 종합 요청이 그 값을 읽는다', /if \(hasCorrectedAbstract\(out\)\) this\.followupWebSearch = false/.test(gen)
+        && chat.indexOf('await options.functionTool.execute(') < chat.indexOf('followupWebSearch: options.functionTool.followupWebSearch'));
     check('정정 안내는 카드가 늘 그린다(4개 언어)', (read('../components/PaperRenderer.tsx').match(/correctedNote: '/g) ?? []).length === 4 && /\{tt\.correctedNote\}/.test(read('../components/PaperRenderer.tsx')));
     check('질문에 그대로 적은 제목', titleTypedIn('Semaglutide and Cardiovascular Outcomes in Obesity without Diabetes 논문 찾아서 정리해줘', 'Semaglutide and Cardiovascular Outcomes in Obesity without Diabetes')
         && !titleTypedIn('semaglutide 심혈관 연구 찾아줘', 'Semaglutide and Cardiovascular Outcomes in Obesity without Diabetes') && !titleTypedIn('heart failure 논문', 'Heart failure'));

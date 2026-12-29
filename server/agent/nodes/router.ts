@@ -408,7 +408,7 @@ Some words name a field on each side — the OBJECT decides, never the word: mus
     if (candidateLocationKind && locationCardShown[candidateLocationKind]) {
         cardFollowupNames = extractCardEntityNames(state.cardContexts?.[candidateLocationKind]);
         const decision = decideLocationCardFollowup({
-            text: textContent, llmFollowUp, currentIntentMatches: currentLocationKind === candidateLocationKind,
+            text: textContent, llmFollowUp, llmIntent: llmIntentDecided ? intent : null, currentIntentMatches: currentLocationKind === candidateLocationKind,
             cardNames: cardFollowupNames,
         });
         if (decision === 'refine' || decision === 'acknowledge') {
