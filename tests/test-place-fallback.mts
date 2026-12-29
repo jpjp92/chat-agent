@@ -178,7 +178,14 @@ globalThis.fetch = realFetch;
     check('DB: 광주·전남 나누기, 인천 옛 서구, 시 + 구, 세종', has(0, 'like("sggu_name","광주%")') && has(1, 'not("sggu_name","like","광주%")') && has(2, 'in("sggu_name",["인천서해구","인천검단구"])') && has(3, 'ilike("address","% 성남시 %")') && has(3, 'ilike("address","% 분당구 %")') && !areas[4].queries[0].some(x => x.startsWith('ilike')), areas.map(a => a.queries[0]));
     const odd = await run({ dong: '역삼동),name.eq.(x', name: '강남 세브란스%' });
     check('DB: 조건식 글자는 빠진다 · 이름의 띄어쓰기는 느슨하게', odd.queries[0].includes('or("dong.eq.역삼동nameeqx,address.ilike.*역삼동nameeqx*")') && odd.queries[0].includes('ilike("name","%강남%세브란스%")'), odd.queries[0]);
+    const named = async (name: string, hit: string) => {
+        const r = await run({ name }, (c) => c.includes(`ilike("name","%${hit}%")`) ? [row(hit)] : []);
+        return `${r.out ? 'O' : 'X'}${r.queries.length}`;
+    };
+    const names = [await named('서울대병원', '서울대학교%병원'), await named('고대 구로병원', '고려대학교%구로병원'), await named('이대목동병원', '이화여자대학교%목동병원'), await named('분당서울대학교 병원', '분당서울대학교%병원'), await named('현대병원', '현대병원'), await named('없는의원', '-')].join();
+    check('DB: 대학병원 줄임말은 그대로 못 찾았을 때만 풀어서 한 번 더', names === 'O2,O2,O2,O1,O1,X1', names);
     const src = read('server/agent/hospital-tool.ts');
+    check('DB: "치과" 는 치과의원 + 치과병원', (await run({ clCds: ['51', '41'] })).queries[0].includes('in("cl_code",["51","41"])') && /hospital_type === '치과' \? \['51', '41'\]/.test(src));
     check('병원 도구는 심평원보다 DB 를 먼저 본다', src.indexOf('await hospitalsFromDb(') > 0 && src.indexOf('await hospitalsFromDb(') < src.indexOf('startHedged(async'));
 }
 

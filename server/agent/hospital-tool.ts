@@ -375,8 +375,10 @@ export const hospitalTool = tool(
             // 간판으로 앞세울 말. "내과"·"안과" 를 "내"·"안" 으로 줄이면 "분당내일의원" 까지 걸려 그대로 둔다
             const hitStem = (subjectName ?? nameFilter)?.replace(/(?<=..)과$/, '');
             const saved = await hospitalsFromDb({
+                // "치과" 라고만 하면 치과의원과 치과병원을 모두 뜻한다. 심평원 API 는 종별을 하나만 받아 의원만 찾는다
+                clCds: hospital_type === '치과' ? ['51', '41'] : clCd ? [clCd] : [],
                 sidoName: sido_name.trim(), sidoCd, city: CITY_TO_SIDO[sido_name] ? sido_name : undefined, sigungu: sigungu_name, dong: dong_name,
-                name: hospital_name, clCd, subjectCd: dgsbjtCd, nameStem: nameFilter?.replace(/과$/, ''), preferStem: hitStem,
+                name: hospital_name, subjectCd: dgsbjtCd, nameStem: nameFilter?.replace(/과$/, ''), preferStem: hitStem,
             });
             if (saved) return buildCardToolOutput('hospital', { query: label, count: saved.hospitals.length, hospitals: saved.hospitals, as_of: saved.asOf });
 
