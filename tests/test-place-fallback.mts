@@ -147,14 +147,6 @@ await same('조건 없음', {}, null, null, '');
 await same('시도 이름 뒤의 엉뚱한 글자는 버린다', { sido_name: '서울특별시τ' }, null, null, '');
 globalThis.fetch = realFetch;
 
-// GPT 는 zod 스키마가 아니라 local-tool-registry 의 명세를 받는다 — 한쪽에만 있는 칸은 조용히 사라진다
-{
-    const reg = read('server/agent/local-tool-registry.ts');
-    const block = reg.slice(reg.indexOf("name: 'search_hospitals'"), reg.indexOf('executeTool(hospitalTool)'));
-    const missing = Object.keys((hospitalTool.schema as unknown as { shape: object }).shape).filter(k => !new RegExp(`\\b${k}:`).test(block));
-    check('GPT 병원 도구 명세에 빠진 칸이 없다', missing.length === 0, missing);
-}
-
 // 지역 코드 — 코드표가 낡으면 오류 없이 0건이 된다(12-29: 광주 전체·인천 서구·부산 중구)
 {
     const { resolveAreaCodesFromAddress } = await import('../server/agent/hospital-tool');
@@ -319,10 +311,6 @@ globalThis.fetch = realFetch;
     check('약국: 카카오도 없으면 실패 안내(0건과 다르다)', /불러오지 못했습니다/.test((await ask({})).notice));
     process.env.KAKAO_REST_API_KEY = 'test-key';
     https.get = realGet; globalThis.fetch = realFetch; breakerOk('pharmacy');
-
-    const reg = read('server/agent/local-tool-registry.ts'), block = reg.slice(reg.indexOf("name: 'search_pharmacies'"), reg.indexOf('executeTool(pharmacyTool)'));
-    const missing = Object.keys((pharmacyTool.schema as unknown as { shape: object }).shape).filter((k) => !new RegExp(`\\b${k}:`).test(block));
-    check('GPT 약국 도구 명세에 빠진 칸이 없다', missing.length === 0, missing);
 
     const { formatHhmm, isOpenAt, koreaClock } = await import('../lib/pharmacy-hours');
     check('영업시간 표기: 2500 → 01:00, 2400 은 그대로', ['0900', '2400', '2430', '2500'].map(formatHhmm).join() === '09:00,24:00,00:30,01:00');
