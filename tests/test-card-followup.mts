@@ -1,5 +1,6 @@
 import fs from 'node:fs';
-import { lawCardHasArticles, buildEmptyCardRules, buildCardFollowupFacts, buildHospitalHoursFacts, buildSearchTargetBlock, decideLawInteraction, decideLocationCardFollowup, extractCardEntityNames, findCardEntityAddress, needsHospitalHoursLookup, needsLiveStatusSearch } from '../server/agent/card-followup.js';
+import { namesOtherTarget } from '../server/agent/hospital-tool.js';
+import { lawCardHasArticles, buildEmptyCardRules, buildCardFollowupFacts, buildHospitalHoursFacts, buildSearchTargetBlock, decideLawInteraction, decideLocationCardFollowup, extractCardEntityNames, extractCardQuery, findCardEntityAddress, needsHospitalHoursLookup, needsLiveStatusSearch } from '../server/agent/card-followup.js';
 import { resolveAreaCodesFromAddress } from '../server/agent/hospital-tool.js';
 import { assertSafeFastPassOutput, buildCardToolOutput, cardHasResults, sanitizeActiveCards, sanitizeCardContexts } from '../server/agent/card-tool-output.js';
 import { AIMessage, HumanMessage } from '@langchain/core/messages';
@@ -26,6 +27,24 @@ for (const llmFollowUp of ['refine', 'new', 'unrelated', undefined] as const)
     check(`라우터가 수학으로 본 질문은 카드 후속이 아니다(${llmFollowUp ?? '판정 없음'})`, decideLocationCardFollowup({ text: '∫₀² (x² − 1) dx 구해줘', llmIntent: 'math', llmFollowUp, currentIntentMatches: false }), 'unrelated');
 check('다른 주제로 봐도 카드의 상호를 말하면 카드 후속', decideLocationCardFollowup({ text: '한사랑약국 어때?', llmIntent: 'biology', currentIntentMatches: false, cardNames: ['한사랑약국'] }), 'refine');
 check('카드 값을 차트로 그리는 요청은 카드 후속 그대로', decideLocationCardFollowup({ text: '의사 수 차트로 그려줘', llmIntent: 'data_viz', llmFollowUp: 'refine', currentIntentMatches: false }), 'refine');
+// 12-29: "강남 치과" 카드 뒤의 "강남 내과" 가 카드 후속이 되어 카드 없이 "목록이 없습니다" 로 끝났다
+{
+    const card = buildCardToolOutput('hospital', { query: '서울특별시 강남구 치과', hospitals: [{ name: '똑똑플란트치과의원' }] });
+    const decide = (text: string, llmFollowUp?: 'new' | 'refine' | 'unrelated', shown = card) => decideLocationCardFollowup({
+        text, llmFollowUp, currentIntentMatches: true, cardNames: extractCardEntityNames(shown), otherTarget: namesOtherTarget(text, extractCardQuery(shown)),
+    });
+    for (const text of ['강남 내과', '서초 치과', '강남 피부과 알려줘', '수원 치과', '부산 내과', '강남 한의원'])
+        check(`다른 조건만 적은 검색어는 새 조회: ${text}`, [undefined, 'refine', 'new', 'unrelated'].map(f => decide(text, f as 'new')).join(), 'new,new,new,new');
+    check('묻는 말이면 LLM 이 정한다 — 이 중 내과 있어?', [decide('이 중에 내과도 있어?', 'refine'), decide('서초 내과는 어때?', 'new')].join(), 'refine,new');
+    check('카드를 가리키면 후속', [decide('거기 내과', 'refine'), decide('그 병원', 'refine'), decide('제일 큰 병원', 'refine')].join(), 'refine,refine,refine');
+    check('조건이 카드와 같으면 전과 같다', [decide('강남 치과', 'refine'), decide('강남구 치과', 'refine')].join(), 'refine,refine');
+    const kids = buildCardToolOutput('hospital', { query: '서울특별시 강남구 소아과', hospitals: [{ name: 'a의원' }] });
+    check('같은 과의 다른 이름은 다른 조건이 아니다', namesOtherTarget('강남 소아청소년과', extractCardQuery(kids)), false);
+    const pharm = buildCardToolOutput('pharmacy', { query: '서울특별시 강남구', pharmacies: [{ name: '우리들약국' }] });
+    check('약국도 다른 지역이면 새 조회', decide('서초 약국', 'refine', pharm), 'new');
+    check('검색 조건을 못 읽으면 판정하지 않는다', [namesOtherTarget('서초 내과', extractCardQuery(undefined)), namesOtherTarget('서초 내과', extractCardQuery('깨짐'))].join(), 'false,false');
+    check('라우터가 그 값을 넘긴다', /otherTarget: namesOtherTarget\(textContent, extractCardQuery\(/.test(fs.readFileSync(new URL('../server/agent/nodes/router.ts', import.meta.url), 'utf8')), true);
+}
 check('병원 의사 수 비교는 카드 후속', decideLocationCardFollowup({ text: '어디가 의사 수가 더 많아?', currentIntentMatches: false }), 'refine');
 // 실측 회귀(2026-08-23): 이 문장이 어떤 규칙에도 안 걸려 라우터 LLM 판정으로 떨어졌고,
 // 'new'가 나온 턴에서 pharmacy_search가 재호출돼 빈 카드가 표시됐다.

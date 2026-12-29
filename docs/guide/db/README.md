@@ -35,6 +35,7 @@ Supabase → SQL Editor 에 **전문을 붙여넣고 Run**. 순서를 지킬 것
 | 15 | `model-usage.sql` | `model_usage_daily`(모델·용도·키별 하루 합계) + `record_model_usage()` | 🔴 **배포보다 먼저.** 없어도 답은 정상, 집계만 빠진다. 단가·사용자 정보 없음 |
 | 16 | `chat-messages-attachment-paths.sql` | `chat_messages.attachment_paths` — 메시지에 올린 파일 전부. 대화를 지울 때 파일도 지운다 | 배포와 순서 없음(없으면 기록만 빠진다 — 되도록 먼저). 1 에 이미 들어 있다 |
 | 17 | `admin-dashboard.sql` | 대시보드용 뷰 `admin.daily_overview`(하루 요약)·`cost_overview`(비용)·`quota_pressure`(한도 압박)·`storage_overview`(용량) | 읽기만, 배포와 순서 없음. 숫자만(개인정보·한도 값·단가 없음). 비용 뷰는 저장소 밖 단가 SQL 이 만든 `admin.model_cost_daily` 가 있을 때만 만들어진다 |
+| 18 | `hira-hospitals.sql` → `node --env-file=.env.local docs/guide/db/sync-hira-hospitals.mjs "<폴더>"` | 심평원 전국 병원 목록 사본(약 8만 행). 분기마다 [파일](https://www.data.go.kr/data/15051059/fileData.do)을 받아 다시 적재 | 배포와 순서 없음(없으면 심평원 API 로 찾는다). RLS 켜고 정책 없음 |
 | — | `db-health.sql` | DB 전체 점검(모든 스키마의 표·크기·권한·정책·인덱스·함수) | **읽기만.** 결과 JSON 한 칸. 결과 파일은 저장소에 넣지 않는다 |
 | — | `backup-db.mjs` | 표 전부·계정 목록·첨부를 내 PC(`reference/now/db-backup/`, git 제외)로 받기 | **읽기만.** 무료 요금제는 자동 백업이 없다. 지우기 전·한 달에 한 번: `node --env-file=.env.local docs/guide/db/backup-db.mjs` |
 
