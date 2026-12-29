@@ -10,7 +10,7 @@ import { isRateLimitError } from "../../rate-limit-error";
 import { classifyIntentByRules, resolveClinicIntent, resolveWeatherStickiness, hasMedicalIntentKeyword, hasDosageFormKeyword, classifySearchNeed, isNonBiomedicalPaperTopic, resolvePaperArtifactIntent } from "../intent-rules";
 import { previousResponseExcerpt } from "../previous-response";
 import { decideWeatherFollowup } from "../weather-followup";
-import { extractCardEntityNames, extractCardQuery, decideLawInteraction, lawCardHasArticles, decideLocationCardFollowup, decidePaperCardFollowup, needsLiveStatusSearch, type LocationCardKind } from "../card-followup";
+import { extractCardEntityNames, extractCardQuery, decideLawInteraction, lawCardHasArticles, decideLocationCardFollowup, decidePaperCardFollowup, namesOtherPlace, needsLiveStatusSearch, type LocationCardKind } from "../card-followup";
 import { traceGemini } from '../tracing';
 import { isTimeoutError } from './retry';
 import type { RetryReason } from '../turn-log';
@@ -408,9 +408,10 @@ Some words name a field on each side — the OBJECT decides, never the word: mus
             ? state.activeCards.latest as LocationCardKind : undefined);
     if (candidateLocationKind && locationCardShown[candidateLocationKind]) {
         cardFollowupNames = extractCardEntityNames(state.cardContexts?.[candidateLocationKind]);
+        const cardQuery = extractCardQuery(state.cardContexts?.[candidateLocationKind]);
         const decision = decideLocationCardFollowup({
             text: textContent, llmFollowUp, llmIntent: llmIntentDecided ? intent : null, currentIntentMatches: currentLocationKind === candidateLocationKind,
-            cardNames: cardFollowupNames, otherTarget: namesOtherTarget(textContent, extractCardQuery(state.cardContexts?.[candidateLocationKind])),
+            cardNames: cardFollowupNames, otherTarget: namesOtherTarget(textContent, cardQuery), otherPlace: namesOtherPlace(textContent, cardQuery),
         });
         if (decision === 'refine' || decision === 'acknowledge') {
             intent = 'general';
