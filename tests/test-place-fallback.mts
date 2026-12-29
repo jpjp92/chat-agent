@@ -132,6 +132,9 @@ await same('치과가 진료과 칸으로 와도 종별로', { subject: '치과'
 await same('치과 + 의원은 치과로', { subject: '치과', hospital_type: '의원' }, null, '51', ' 치과');
 await same('치과 + 치과병원은 치과병원 그대로', { subject: '치과', hospital_type: '치과병원' }, null, '41', ' 치과병원');
 await same('종별 칸으로 온 진료과', { hospital_type: '피부과' }, '14', null, ' 피부과');
+await same('치과 교정은 치과교정과로', { subject: '치과 교정' }, '52', null, ' 치과교정');
+await same('임플란트는 진료과가 아니라 치과로', { subject: '임플란트' }, null, '51', ' 치과');
+await same('건강검진은 과로 좁히지 않는다', { subject: '건강검진' }, null, null, '');
 await same('조건 없음', {}, null, null, '');
 globalThis.fetch = realFetch;
 
@@ -185,6 +188,7 @@ globalThis.fetch = realFetch;
     const names = [await named('서울대병원', '서울대학교%병원'), await named('고대 구로병원', '고려대학교%구로병원'), await named('이대목동병원', '이화여자대학교%목동병원'), await named('분당서울대학교 병원', '분당서울대학교%병원'), await named('현대병원', '현대병원'), await named('없는의원', '-')].join();
     check('DB: 대학병원 줄임말은 그대로 못 찾았을 때만 풀어서 한 번 더', names === 'O2,O2,O2,O1,O1,X1', names);
     const src = read('server/agent/hospital-tool.ts');
+    check('DB: 대학병원 = 상급종합 + 이름에 대학이 있는 종합병원, 종합병원은 상급종합 포함', (await run({ university: true })).queries[0].includes('or("cl_code.eq.01,and(cl_code.eq.11,name.ilike.*대학*)")') && /'종합병원' \? \['11', '01'\]/.test(src));
     check('DB: "치과" 는 치과의원 + 치과병원', (await run({ clCds: ['51', '41'] })).queries[0].includes('in("cl_code",["51","41"])') && /hospital_type === '치과' \? \['51', '41'\]/.test(src));
     check('병원 도구는 심평원보다 DB 를 먼저 본다', src.indexOf('await hospitalsFromDb(') > 0 && src.indexOf('await hospitalsFromDb(') < src.indexOf('startHedged(async'));
 }

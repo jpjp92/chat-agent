@@ -218,11 +218,14 @@ const DGSBJT_CODE: Record<string, string> = {
     '소아과': '11', '소아정형외과': '11', '정신과': '03', '신경정신과': '03',
     '흉부외과': '07', '심장외과': '07', '비뇨기과': '15', '통증의학과': '09',
     '재활의학': '21', '가정의학': '23', '응급실': '24', '산과': '10', '부인과': '10',
-    '교정치과': '52', '치아교정': '52', '한방소아청소년과': '82',
+    '교정치과': '52', '치아교정': '52', '치과교정': '52', '물리치료': '21', '한방소아청소년과': '82',
     // 주의: '한의원'·'한방병원'·'의원' 은 **종별**(CL_CODE)이지 진료과가 아니다. 여기 넣으면
     //    라벨 로직이 종별을 지우고(카드 제목이 "서초구 병원 검색" 이 된다) 엉뚱한 과로 조회한다.
 };
 
+
+/** 모델이 진료과 칸에 넣는 말 가운데 과가 아닌 것 → 종별이거나, 어느 과로도 좁힐 수 없어 비운다 */
+const NOT_SUBJECT: Record<string, string> = { '임플란트': '치과', '사랑니': '치과', '스케일링': '치과', '건강검진': '', '종합검진': '', '검진': '' };
 
 /**
  * 종별 코드(`clCd`) — 심평원 응답의 `clCdNm` 으로 하나씩 확인한 값이다(서울 sidoCd=110000):
@@ -318,8 +321,8 @@ const fmtDate = (d: string) =>
     d && d.length === 8 ? `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : '';
 
 // GPT 용 도구 명세(local-tool-registry)와 함께 쓴다 — 따로 적던 시절 그쪽에만 진료과 칸이 빠져 "강남 내과" 가 의원 전체로 나갔다
-export const HOSPITAL_TYPE_DESCRIPTION = "병원 **종별** (예: 상급종합병원, 종합병원, 병원, 의원, 한방병원). 규모 구분이며 진료과가 아닙니다. 사용자가 명시한 경우만 입력하세요.";
-export const HOSPITAL_SUBJECT_DESCRIPTION = "찾는 **진료과** (예: 소아과, 내과, 정형외과, 안과, 이비인후과, 피부과, 산부인과, 비뇨의학과, 신경과, 성형외과). 사용자가 과 이름을 대면 hospital_type 이 아니라 여기에 넣으세요.";
+export const HOSPITAL_TYPE_DESCRIPTION = "사용자가 말한 **기관 종류**: 대학병원, 상급종합병원, 종합병원, 의원, 치과, 치과병원, 한의원, 한방병원, 요양병원, 정신병원, 보건소, 조산원 중 하나를 말한 그대로 넣으세요. 이를 치료하는 곳은 치과, 침·한약은 한의원입니다. 그냥 \"병원\" 이라고 했거나 증상·진료과만 말했으면 비워 두세요.";
+export const HOSPITAL_SUBJECT_DESCRIPTION = "찾는 **진료과** (예: 소아과, 내과, 정형외과, 안과, 이비인후과, 피부과, 산부인과, 비뇨의학과, 신경과, 성형외과, 재활의학과, 정신건강의학과). 과 이름을 말했거나 증상·환자로 과가 분명하면 여기에 넣고, 과가 정해지지 않으면 비워 두세요. 치과·한의원은 hospital_type 입니다.";
 
 export const hospitalTool = tool(
     async ({ sido_name, sigungu_name, dong_name, hospital_name, hospital_type: givenType, subject }: {
@@ -331,7 +334,7 @@ export const hospitalTool = tool(
         subject?: string;
     }) => {
         // "치과"·"한의원" 은 진료과 코드가 없고 종별이다 — 진료과 칸으로 오면 종별로 옮긴다. 두지 않으면 조건이 통째로 사라진다
-        const asked = subject?.trim() ?? '';
+        const asked = NOT_SUBJECT[subject?.replace(/\s/g, '') ?? ''] ?? subject?.trim() ?? '';
         const hospital_type = CL_CODE[asked] && !DGSBJT_CODE[asked] && !givenType?.trim().startsWith(asked) ? asked : givenType;
         try {
             const sidoCd = SIDO_CODE[sido_name]
@@ -345,7 +348,7 @@ export const hospitalTool = tool(
             //   안 나왔는데 진료과 코드가 나오면, 그건 진료과를 종별 자리에 넣은 것이다.
             // 모델이 진료과를 hospital_type 으로 잘못 넣는 경우를 여기서 건진다. 종별 코드가
             // 안 나왔는데 그 값이 진료과처럼 보이면, 그건 진료과를 종별 자리에 넣은 것이다.
-            const rawSubject = subject?.trim() || (!clCd && hospital_type?.trim()) || '';
+            const rawSubject = asked.replace(/(?<=치과)\s+/, '') || (!clCd && hospital_type?.trim()) || '';
             const dgsbjtCd = rawSubject ? DGSBJT_CODE[rawSubject] : undefined;
             // 표에 없는 과라고 **버리지 않는다** — 버리면 진료과가 사라져 엉뚱한 병원이 나간다.
             // 코드가 없으면 이름으로 거른다. 놓치는 게 있지만(간판에 과가 없는 곳) 엉뚱한 병원을 근거처럼
@@ -374,9 +377,12 @@ export const hospitalTool = tool(
                 hospital_name || subjectLabel || typeLabel || '');
             // 간판으로 앞세울 말. "내과"·"안과" 를 "내"·"안" 으로 줄이면 "분당내일의원" 까지 걸려 그대로 둔다
             const hitStem = (subjectName ?? nameFilter)?.replace(/(?<=..)과$/, '');
+            const university = hospital_type === '대학병원';
             const saved = await hospitalsFromDb({
                 // "치과" 라고만 하면 치과의원과 치과병원을 모두 뜻한다. 심평원 API 는 종별을 하나만 받아 의원만 찾는다
-                clCds: hospital_type === '치과' ? ['51', '41'] : clCd ? [clCd] : [],
+                // "종합병원" 도 그보다 큰 상급종합을 빼라는 말이 아니다
+                clCds: hospital_type === '치과' ? ['51', '41'] : hospital_type === '종합병원' ? ['11', '01'] : clCd && !university ? [clCd] : [],
+                university,
                 sidoName: sido_name.trim(), sidoCd, city: CITY_TO_SIDO[sido_name] ? sido_name : undefined, sigungu: sigungu_name, dong: dong_name,
                 name: hospital_name, subjectCd: dgsbjtCd, nameStem: nameFilter?.replace(/과$/, ''), preferStem: hitStem,
             });

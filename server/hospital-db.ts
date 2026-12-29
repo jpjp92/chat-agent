@@ -11,6 +11,8 @@ type HospitalQuery = {
     sigungu?: string; dong?: string; name?: string;
     /** 종별코드 — 여럿이면 그중 하나 */
     clCds?: string[]; subjectCd?: string;
+    /** "대학병원" — 상급종합 + 이름에 대학이 있는 종합병원 */
+    university?: boolean;
     /** 코드가 없는 진료과 — 간판으로 거른다 */
     nameStem?: string;
     /** 간판에 이 말이 있는 곳을 먼저 */
@@ -22,7 +24,8 @@ type HospitalRow = {
 };
 
 const LIMIT = 10;
-const TIMEOUT_MS = 3000;
+/** 몇 시간 쉰 뒤 첫 조회는 3초를 넘긴다(12-29). 여기서 포기하면 심평원·카카오로 12초를 더 기다린다 */
+const TIMEOUT_MS = 8000;
 const COLUMNS = 'ykiho,name,address,phone,url,cl_name,doctors,opened,lat,lon,as_of';
 
 /** 2026 행정구역 개편으로 없어진 이름 — 사람들은 옛 이름으로 묻는다 */
@@ -54,6 +57,7 @@ export async function searchHospitalDb(db: SupabaseClient, q: HospitalQuery): Pr
         if (dong) query = query.or(`dong.eq.${dong},address.ilike.*${dong}*`);
         if (name) query = query.ilike('name', `%${name}%`);
         if (q.clCds?.length) query = query.in('cl_code', q.clCds);
+        if (q.university) query = query.or('cl_code.eq.01,and(cl_code.eq.11,name.ilike.*대학*)');
         if (q.subjectCd) query = query.contains('subjects', [q.subjectCd]);
         for (const stem of [clean(q.nameStem), preferred].filter(Boolean)) query = query.ilike('name', `%${stem}%`);
         return query.order('doctors', { ascending: false }).order('name').limit(LIMIT).abortSignal(signal);
