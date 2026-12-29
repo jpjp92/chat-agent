@@ -19,6 +19,10 @@ const LOOKUP_PHRASE = /^[가-힣0-9\s]{0,30}(과|치과|병원|의원|한의원|
 const CARD_REFERENCE = /(^|\s)(여기|거기|이|그|저|위|아래|이\s*중|그\s*중|방금|아까)(에|에서|는|서)?(\s|$)/;
 /** 상호로 보이는 토큰. 화면 카드에 없는 이름을 대면 그것도 새 조회 대상이다. */
 const FACILITY_NAME = /[가-힣A-Za-z0-9]{2,}(약국|동물병원|병원|의원|메디컬센터)/g;
+/** "코엑스 근처" 의 앞말. 역·동으로 끝나지 않는 건물·명소는 AREA_TOKEN 이 못 알아본다 */
+const PLACE_BEFORE_NEAR = /([가-힣A-Za-z0-9]{2,})\s*(?:근처|주변|인근|부근|가까운)/g;
+/** 장소가 아닌 앞말 — 화면·내 위치를 가리키는 말, 꾸밈말("늦게 여는 근처 약국") */
+const NOT_PLACE = /^(여기|거기|저기|이곳|그곳|이쪽|그쪽|우리|우리집|회사|지금|현재|오늘|가장|제일|바로|동네|위치|근처|주변|인근|부근|다른|약국|병원|의원|치과|한의원|보건소)$|[는은운한던]$/;
 const CLEARLY_OTHER_DOMAIN = /(날씨|기온|비\s*와|영화|상영|법률|법령|조문|코드|파이썬|뉴스|번역|주식|환율|월드컵)/i;
 
 const squash = (value: string) => value.replace(/\s+/g, '');
@@ -224,6 +228,18 @@ export function findCardEntityAddress(cardBlock: string | undefined, name: strin
  */
 const OTHER_SUBJECT_INTENTS = new Set(['math', 'physics', 'chemistry', 'biology', 'astronomy', 'paper_search', 'arxiv_search']);
 
+/**
+ * 카드의 검색 조건에 없는 장소를 댔나. 'near' = "코엑스 근처 약국"·"서초구 … 약국" 처럼 장소임이 문장에 드러난다,
+ * 'maybe' = "코엑스 약국" 처럼 앞말이 장소인지 문장만으로는 모른다(라우터 LLM 이 새 조회로 봤을 때만 믿는다).
+ */
+export function namesOtherPlace(text: string, cardQuery: string): 'near' | 'maybe' | null {
+    if (!cardQuery.trim()) return null;
+    const unknown = (raw: string) => { const word = raw.replace(/(에서|서|에|의)$/, ''); return word.length >= 2 && !NOT_PLACE.test(word) && !cardQuery.includes(word); };
+    if ([...text.matchAll(PLACE_BEFORE_NEAR)].some((m) => unknown(m[1]))) return 'near';
+    const words = LOOKUP_PHRASE.test(text) ? text.trim().split(/\s+/).slice(0, -1).filter(unknown) : [];
+    return words.some((word) => AREA_TOKEN.test(word)) ? 'near' : words.length ? 'maybe' : null;
+}
+
 export function decideLocationCardFollowup(input: {
     text: string;
     /** 라우터 LLM 이 정한 의도 — LLM 이 답하지 못한 턴은 비운다 */
@@ -233,6 +249,8 @@ export function decideLocationCardFollowup(input: {
     cardNames?: string[];
     /** 카드의 검색 조건에 없는 지역·진료과를 댔나(hospital-tool `namesOtherTarget`) */
     otherTarget?: boolean;
+    /** `namesOtherPlace` 의 판정 */
+    otherPlace?: 'near' | 'maybe' | null;
 }): CardFollowupDecision {
     const text = input.text.trim();
     if (CLEARLY_OTHER_DOMAIN.test(text)) return 'unrelated';
@@ -241,6 +259,11 @@ export function decideLocationCardFollowup(input: {
     // 요청 형태가 아닌 반응문("… 뿐이네. 여기로 가야겠다")은 카드 세부 표현을 품고 있어도 수락이다.
     // CARD_DETAIL이 영업 상태 표현까지 넓어지면서 이 구분을 앞으로 빼야 한다.
     if (ACKNOWLEDGEMENT.test(text) && !REQUEST_SHAPE.test(text)) return 'acknowledge';
+    // "강남 내과" — 다른 조건만 적은 검색어다. 라우터도 같은 종류의 조회로 봤으면 카드에 대한 질문일 수 없다(12-29).
+    // "여기 내과도 있어?" 처럼 카드를 가리키거나 묻는 말이면 아래에서 라우터 LLM 이 정한다.
+    // 카드 세부 표현보다 먼저 본다 — "서초구 지금 영업하는 약국" 은 이 카드의 영업 여부를 묻는 말이 아니다.
+    const otherTarget = input.otherTarget || input.otherPlace === 'near';
+    if (otherTarget && input.currentIntentMatches && LOOKUP_PHRASE.test(text) && !CARD_REFERENCE.test(text) && !names.some(name => squash(text).includes(squash(name)))) return 'new';
     if (CARD_DETAIL.test(text)) return 'refine';
     // "다른 약국"·"새로"처럼 전환을 명시하면 대상이 없어도 새 조회다.
     if (EXPLICIT_NEW.test(text) && REQUEST_SHAPE.test(text)) return 'new';
@@ -252,13 +275,10 @@ export function decideLocationCardFollowup(input: {
     const squashedText = squash(text);
     if (input.cardNames?.some((name) => squashedText.includes(squash(name)))) return 'refine';
     if (ACKNOWLEDGEMENT.test(text)) return 'acknowledge';
-    // "강남 내과" — 다른 조건만 적은 검색어다. 라우터도 같은 종류의 조회로 봤으면 카드에 대한 질문일 수 없다(12-29).
-    // "여기 내과도 있어?" 처럼 카드를 가리키거나 묻는 말이면 아래에서 라우터 LLM 이 정한다.
-    if (input.otherTarget && input.currentIntentMatches && LOOKUP_PHRASE.test(text) && !CARD_REFERENCE.test(text)) return 'new';
     // 새 조회 대상 = 새 지역이거나, 화면 카드에 없는 상호. 둘 다 없으면 대상은 여전히 이 카드다.
     const mentionsUnknownFacility = (text.match(FACILITY_NAME) ?? [])
         .some(name => !(input.cardNames ?? []).some(known => squash(known).includes(squash(name))));
-    const looksLikeNewTarget = !!input.otherTarget || AREA_TOKEN.test(text) || EXPLICIT_NEW.test(text) || mentionsUnknownFacility;
+    const looksLikeNewTarget = otherTarget || (input.otherPlace === 'maybe' && input.llmFollowUp === 'new') || AREA_TOKEN.test(text) || EXPLICIT_NEW.test(text) || mentionsUnknownFacility;
 
     // 라우터 LLM 의 'new' 도 대상이 있을 때만 받는다 — 대상 없는 'new' 는 재조회 0건 → 빈 카드가 되고,
     // 같은 문장이 모델에 따라 뒤집힌다 → DEV_260823
