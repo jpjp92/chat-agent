@@ -60,6 +60,7 @@ check('PlaceMap: SDK 는 autoload=false + kakao.maps.load', /autoload=false/.tes
 check('PlaceMap: 고른 핀은 색 뒤집기(흰 바탕·색 숫자), 나머지는 흐리게', /background:\$\{active \? '#fff' : color\}/.test(map) && /state === 'dim' \? 0\.55/.test(map));
 check('PlaceMap: 누르면 그 핀으로 panTo(확대 그대로), hover 는 이동 없음', /map\.panTo\(/.test(map) && /\}, \[panTarget, ready\]\);/.test(map) && !/setLevel\([^)]*\)[^\n]*panTarget/.test(map));
 check('PlaceMap: 화면에 들어올 때만 SDK 를 부른다(IntersectionObserver)', /new IntersectionObserver/.test(map) && /if \(!visible \|\| !mapKey \|\| mapRef\.current\) return;/.test(map));
+check('PlaceMap: 핀 가운데가 좌표에 온다(yAnchor 로만 맞춘다)', /yAnchor: 0\.5/.test(map) && !/translateY/.test(map));
 check('PlaceMap: 강조만 바뀔 땐 범위를 다시 맞추지 않는다', /\}, \[ready, places\]\);/.test(map));
 
 // 6. 카드 연결
