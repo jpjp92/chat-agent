@@ -118,30 +118,52 @@ export function pharmacyAreas(area: string): [sido: string, sigungu?: string][] 
 }
 
 const NEAR_RADII_M = [1000, 3000];
+// 3km 안에 연 곳이 없을 때만 — 밤에는 조금 더 가면 연 곳이 있는데 닫힌 곳만 보여 주던 것(판교역 3.03km)
+const WIDE_RADII_M = [5000, 10000];
+const WIDE_WAIT_MS = 4000;
 type Anchor = { lat: number; lon: number };
 
 /**
- * 기준 장소에서 가까운 약국 — 영업 중인 곳이 먼저, 그 안에서 거리순. 1km 안에 연 곳이 없으면 3km 까지 본다.
+ * 기준 장소에서 가까운 약국 — 영업 중인 곳이 먼저, 그 안에서 거리순. 1km 안에 연 곳이 없으면 3km, 그래도 없으면 10km 까지 본다.
+ * 약국 이름을 댔으면 그 약국을 찾는 것이라 3km 에서 멈춘다.
  * 좌표로 찾는 API(getParmacyLcinfoInqire)는 지금 연 곳만 주고 요일별 시간이 없어, 둘레 구의 목록을 받아 직접 잰다.
  */
 async function nearestPharmacies(anchor: Anchor, fallbackArea: string, keyword: string | undefined, clock: Clock) {
     const lists = new Map<string, Promise<PharmacyItem[]>>();
     let best: (ReturnType<typeof toCard> & { distance_m: number })[] = [];
-    for (const radius of NEAR_RADII_M) {
+    let searched = 0, knowsAreas = true;
+    for (const radius of keyword ? NEAR_RADII_M : [...NEAR_RADII_M, ...WIDE_RADII_M]) {
+        const wide = radius > 3000;
         const areas = await areasAround(anchor, radius);
+        knowsAreas &&= areas.length > 0;
         for (const [sido, sigungu] of (areas.length ? areas : [fallbackArea]).flatMap(pharmacyAreas)) {
             const key = `${sido} ${sigungu ?? ''}`;
             if (!lists.has(key)) lists.set(key, listPharmacies(sido, sigungu));
         }
-        const all = (await Promise.all(lists.values())).flat();
+        const pending = Promise.all(lists.values());
+        // 넓혀 찾다 늦거나 실패하면 이미 찾은 가까운 목록을 쓴다 — 먼 구 하나 때문에 카카오 결과로 바뀌지 않게
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const got = wide
+            ? await Promise.race([pending.catch(() => null), new Promise<null>((ok) => { timer = setTimeout(ok, WIDE_WAIT_MS, null); })])
+            : await pending;
+        clearTimeout(timer);
+        if (!got) { console.warn('[PharmacyTool] wide search stopped at', radius); breakerOk(PHARM); break; }
+        const all = got.flat();
         const named = keyword ? matching(all, keyword) : [];
         const unique = new Map((named.length ? named : all).map((p) => [p.hpid || `${p.dutyName} ${p.dutyAddr}`, p]));
         const found = [...unique.values()].map((p) => { const card = toCard(p, clock); return { ...card, distance_m: distanceMeters(anchor, card) }; })
             .filter((c) => c.distance_m <= radius);
         if (!best.length || found.some((c) => c.is_open_now)) best = found;
+        searched = radius;
         if (best.some((c) => c.is_open_now)) break;
     }
-    return best.sort((a, b) => Number(b.is_open_now) - Number(a.is_open_now) || a.distance_m - b.distance_m).slice(0, 10);
+    const open = best.some((c) => c.is_open_now);
+    const notice = keyword || !best.length || (open && searched <= 3000) ? undefined
+        : open ? '가까운 곳에는 지금 연 약국이 없어 더 멀리서 찾았습니다. 가기 전에 전화로 확인하세요.'
+            // 둘레 구를 몰라 한 구만 봤으면 거리를 단정하지 않는다
+            : `${knowsAreas ? `${searched / 1000}km 안에` : '가까운 곳에'} 지금 연 약국이 없습니다. 급하면 119나 응급의료포털(e-gen.or.kr)에서 확인하세요.`;
+    const pharmacies = best.sort((a, b) => Number(b.is_open_now) - Number(a.is_open_now) || a.distance_m - b.distance_m).slice(0, 10);
+    return { pharmacies, notice };
 }
 
 /** DB 를 못 읽으면 빈 목록 — 모델이 준 구에서만 찾는다 */
@@ -190,8 +212,8 @@ export const pharmacyTool = tool(
             const nearCard = async (near: string, name?: string): Promise<string | null> => {
                 const anchor = await findPlaceAnchor(near, sido, (head) => sidoCode(head) === sidoCode(sido)).catch(() => null);
                 if (!anchor) return null;
-                const pharmacies = await nearestPharmacies(anchor, [sido, cleanSigungu].filter(Boolean).join(' '), name, clock);
-                return pharmacies.length ? buildCardToolOutput('pharmacy', { query: name ? labelOf(near) : [sido, sigungu, near].filter(Boolean).join(' '), checked_at: checkedAt, count: pharmacies.length, pharmacies, near }) : null;
+                const { pharmacies, notice } = await nearestPharmacies(anchor, [sido, cleanSigungu].filter(Boolean).join(' '), name, clock);
+                return pharmacies.length ? buildCardToolOutput('pharmacy', { query: name ? labelOf(near) : [sido, sigungu, near].filter(Boolean).join(' '), checked_at: checkedAt, count: pharmacies.length, pharmacies, near, ...(notice ? { notice } : {}) }) : null;
             };
             let items: PharmacyItem[], widened = false;
             try {
