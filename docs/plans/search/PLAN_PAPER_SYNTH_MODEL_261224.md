@@ -162,4 +162,4 @@ SRC-03 검증 사례(외부 검토가 원문과 대조, 12-24):
 - 🙋 배포 전 `OPENALEX_API_KEY`(Vercel Production·Preview, 로컬).
 
 ## 11. 카드 논문과 겹치는 웹 출처(12-28)
-카드에 이미 있는 논문을 가리키는 웹 출처는 새 번호 대신 카드 번호를 쓴다(`server/agent/paper-identity.ts`). 판정 기준·빈도·한계는 [DEV_261228 §1](../../logs/2026/12/DEV_261228.md). 확인은 TC PAP-5.
+카드에 이미 있는 논문을 가리키는 웹 출처는 새 번호 대신 카드 번호를 쓴다(`server/agent/paper-identity.ts`). 판정 기준·빈도·한계는 [DEV_261228 §1](../../logs/2026/12/DEV_261228.md). 운영 확인 PAP-5 ✅(12-28, 겹친 출처 없음).

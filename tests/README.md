@@ -232,7 +232,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-intent-rules.mts` | 의도 분류 룰 — 잡아야 할 것 / 잡으면 안 될 것 양방향 + **논문↔소프트웨어 산출물 가드**(`레포 검색` 이 arXiv 카드로 가지 않는가 / 진짜 논문 요청은 유지되는가) |
 | `test-search-policy.mts` | 검색 on/off 판정 + **공급자별 tier 400**(Gemini 의 이미지+grounding 제약을 OpenAI 턴에 적용하지 않는다 — 대조군으로 `provider` 미지정 시 기존 동작 고정). 멀티턴 가드는 라우터 LLM 이 검색 on 으로 본 턴을 덮지 않는다(DEV_261122 §10) |
 | `test-weather-followup.mts` | 날씨 후속 발화 + 날짜 경계(KST 자정) |
-| `test-card-followup.mts` | 약국·병원·동물병원·법률 카드 후속 판정 + fast-pass 내부 지시문 차단 + Gemini 도구 강제 + 약국 현재 영업 상태 계약 |
+| `test-card-followup.mts` | 약국·병원·동물병원·법률 카드 후속 판정 + fast-pass 내부 지시문 차단 + Gemini 도구 강제 + 약국 현재 영업 상태 계약 + 라우터가 수학 등으로 본 질문은 카드 후속 아님(12-29) |
 | `test-storage-name.mts` | 업로드 파일명 정규화 — 확장자 보존은 `parse-document` 가 의존하는 계약 |
 | `test-pill-messages.mts` | 알약 응답 문구·파싱·웹 폴백 게이트·라우터 지름길 |
 | `test-pill-face-match.mts` | **MFDS exact 면별 대조** — 앞·뒤 각인 OR 검색 1건을 exact 로 보던 것(앞 ABC/뒤 123 사진에 ABC 만 가진 약이 카드로), 읽은 면의 코드가 각각 있어야 일치(PLAN_PILL_IDENTIFY_261128 G9) |
@@ -279,7 +279,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-doc-links.mts` | **문서 링크·앵커·행번호** — `docs/**` 의 상대링크를 전수 검사한다. 파일 부재와 `.md` 앵커 부재는 실패, 코드 `#L` 행번호는 **`docs/logs/` 안에서만 경고**(날짜 로그는 그날의 기록이라 코드가 움직였다고 고치지 않는다). 코드블록·인라인 코드는 제외한다 — 안 거르면 인용 마커 예시 `[1](A)` 가 대량 오탐이다. 계기: [DEV_260913](../docs/logs/2026/09/DEV_260913.md) |
 | `test-doc-index.mts` | **문서 인덱스 등록** — 날짜 로그가 월 `README`·`DEV_HISTORY` 에, 계획서가 `PLAN_INDEX` 에, `REF_*` 가 `guide/README` 에, `.sql` 이 `guide/db/README` 에, 하니스가 이 파일에 올라 있는지. 링크 검사기는 *있는 링크가 깨졌나* 를 보고 이쪽은 *있어야 할 링크가 없나* 를 본다(10-31 누락 6건) |
 | `test-key-tier.mts` | **Gemini 키 등급** — 회원 유료 키 우선·실패 시 무료 로테이션·게스트는 무료만(PLAN_GEMINI_PAID_FIRST) |
-| `test-math-normalize.mts` | **수식 후처리** — 실제 렌더 체인(remark-math → rehype-katex)으로 줄 첫머리 `$$식$$ 문장` 삼킴 재현·보정, 펜스 블록+목록 등 정상 입력은 바이트 동일(DEV_261009 §2-2). LaTeX 명령이 든 단일 `$…$` 를 인라인 수식으로 올리고 통화·코드는 그대로, 화학식은 정체(DEV_261122 §9). 표 안 `$$…$$` 의 `|`(절대값·조건부 확률)가 표 칸으로 쪼개지던 것 보정 — gfm 체인으로 칸 수 확인(PLAN_MATHPLOT_261213 §1) |
+| `test-math-normalize.mts` | **수식 후처리** — 여러 줄 `$$` 를 붙여 쓴 열두 모양 → 빨간 원문 0(DEV_261229), 실제 렌더 체인(remark-math → rehype-katex)으로 줄 첫머리 `$$식$$ 문장` 삼킴 재현·보정, 펜스 블록+목록 등 정상 입력은 바이트 동일(DEV_261009 §2-2). LaTeX 명령이 든 단일 `$…$` 를 인라인 수식으로 올리고 통화·코드는 그대로, 화학식은 정체(DEV_261122 §9). 표 안 `$$…$$` 의 `|`(절대값·조건부 확률)가 표 칸으로 쪼개지던 것 보정 — gfm 체인으로 칸 수 확인(PLAN_MATHPLOT_261213 §1) |
 | `test-mathplot.mts` | **수학 그래프(json:mathplot)** — 수식 파서 값(여러 표기 `^` `**` `2x` `|x|` `π` `sin x` `x^(1/3)`)·거부(실행·접근 시도·모르는 이름·길이·깊이·노드 상한, eval·new Function 없음)·블록 정리(못 읽는 식만 표시·매개변수 거름·범위 보정)·곡선 끊기(tan·1/x·floor, 가파른 연속은 잇기)·자동 y 범위·눈금·확대·이동(배율·한도·커서 자리·＋/− 기준점·눈금 글자)·구간 넓이(정적분·정규분포 확률 참값, 발산은 값 없음, 이상한 `area` 는 칠만 뺌), 배선(라우터 math·프롬프트 조각·채팅 블록·검색 끔)(PLAN_MATHPLOT_261213) · 특징점·점근선(근·극값·교점, 매개변수 조합 240개를 공식과 대조) |
 | `test-google-id.mts` | **Google 로그인(ID 토큰)** — Google 에 해시 nonce 만, 돌아올 주소는 우리 주소, 🔴 `state` 다르면 거절·토큰은 주소에서 지움·저장값 한 번만, 취소와 실패 구분, 카카오 토큰은 안 건드림, 버튼은 iframe 없이 우리가 그림, 계정 연결·익명 로그인 없음 |
 | `test-stream-preview.mts` | **GPT 스트리밍 미리보기 출처 링크 숨김** — `([도메인](url))`·도메인 라벨 링크 제거, 덜 온 링크 보류, 조각마다 이어 붙이기만(단조), 조각 미리보기는 `streamText` 를 보낸 앱에만(옛 탭 호환) (DEV_261223 §4) |

@@ -43,7 +43,7 @@ LLM 은 **식·매개변수·보기 범위만** 낸다. 점 좌표는 앱이 계
 렌더 체인: remark-gfm → remark-math(`singleDollarTextMath: false`) → rehype-katex. 표 분할이 수식 인식보다 먼저다.
 
 - `escapeTableMathPipes` — **표 줄 안** `$$…$$` 의 이스케이프 안 된 `|` → `\vert `(절대값·`P(A|B)`·`\left|…\right|` 가 칸 구분자로 쪼개지던 것). 표 밖·코드 펜스·인라인 코드·닫히지 않은 `$$` 는 그대로.
-- `splitInlineDisplayMath` — 줄 첫머리 `$$` 가 **다음 줄 이후에서** 닫힐 때만 쪼갠다. 같은 줄에서 닫히는 `$$식$$ 문장` 은 remark-math 가 이미 인라인으로 읽으므로 그대로.
+- `splitInlineDisplayMath` — 여러 줄에 걸친 `$$…$$` 를 `$$` 만 있는 줄로 감싼 블록으로 맞춘다(여는·닫는 `$$` 에 식이나 문장이 붙은 것, 문장·목록 뒤에서 시작한 것 포함). `=` 로 이은 풀이는 `aligned`, 이어지는 한 줄 식은 문단을 나눈다. 문장 속 한 줄 `$$식$$`, 짝을 못 찾은 `$$`, 코드는 그대로 둔다(DEV_261229 §1).
 - 하니스 `tests/test-math-normalize.mts`(실제 gfm 체인으로 칸 수 확인).
 
 ## 실측 요약(12-13)

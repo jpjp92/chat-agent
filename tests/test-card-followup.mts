@@ -21,6 +21,11 @@ const check = (name: string, actual: unknown, expected: unknown) => {
 check('약국 영업시간 질문은 카드 후속', decideLocationCardFollowup({ text: '한사랑약국 몇 시까지 해?', currentIntentMatches: true }), 'refine');
 check('약국 선택 확인은 카드 후속', decideLocationCardFollowup({ text: '영업 중인 건 한사랑약국뿐이네. 여기로 가야겠다', currentIntentMatches: false }), 'acknowledge');
 check('다른 도로 약국은 새 조회', decideLocationCardFollowup({ text: '효자동에서 가까운 약국 찾아줘', currentIntentMatches: true }), 'new');
+// 12-29: "강남 내과" 카드 뒤의 적분 질문이 카드 후속(general)이 되어 그래프 카드가 빠졌다
+for (const llmFollowUp of ['refine', 'new', 'unrelated', undefined] as const)
+    check(`라우터가 수학으로 본 질문은 카드 후속이 아니다(${llmFollowUp ?? '판정 없음'})`, decideLocationCardFollowup({ text: '∫₀² (x² − 1) dx 구해줘', llmIntent: 'math', llmFollowUp, currentIntentMatches: false }), 'unrelated');
+check('다른 주제로 봐도 카드의 상호를 말하면 카드 후속', decideLocationCardFollowup({ text: '한사랑약국 어때?', llmIntent: 'biology', currentIntentMatches: false, cardNames: ['한사랑약국'] }), 'refine');
+check('카드 값을 차트로 그리는 요청은 카드 후속 그대로', decideLocationCardFollowup({ text: '의사 수 차트로 그려줘', llmIntent: 'data_viz', llmFollowUp: 'refine', currentIntentMatches: false }), 'refine');
 check('병원 의사 수 비교는 카드 후속', decideLocationCardFollowup({ text: '어디가 의사 수가 더 많아?', currentIntentMatches: false }), 'refine');
 // 실측 회귀(2026-08-23): 이 문장이 어떤 규칙에도 안 걸려 라우터 LLM 판정으로 떨어졌고,
 // 'new'가 나온 턴에서 pharmacy_search가 재호출돼 빈 카드가 표시됐다.

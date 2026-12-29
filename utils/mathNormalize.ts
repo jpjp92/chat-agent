@@ -1,13 +1,30 @@
 /** 수식 마크다운 후처리 — 순수. 검증: `npx tsx tests/test-math-normalize.mts` */
 
+const KOREAN_PROSE = /[가-힣]/;
+/** 여는 `$$` 부터 모은 글이 식인가 — `\text{}` 밖에 한글이 있으면 짝이 안 맞는 `$$` 가 문장을 문 것이다 */
+const looksLikeFormula = (tex: string): boolean => !!tex.trim() && !KOREAN_PROSE.test(tex.replace(/\\(?:text|mbox|textbf|mathrm)\s*\{[^{}]*\}/g, ''));
+const countFences = (line: string): number => (line.replace(/`[^`]*`/g, '').match(/\$\$/g) ?? []).length;
+/** 줄 전체가 식 하나 */
+const SOLE_FORMULA = /^\$\$[^$]+\$\$[.,]?$/;
+
+const balanced = (tex: string): boolean =>
+  (tex.match(/(?<!\\)\{/g) ?? []).length === (tex.match(/(?<!\\)\}/g) ?? []).length
+  && (tex.match(/\\left(?![a-z])/g) ?? []).length === (tex.match(/\\right(?![a-z])/g) ?? []).length;
+/** 줄마다 `=` 로 이어 쓴 풀이는 등호를 맞춰 세운다 — 식 안의 줄바꿈은 무시돼 한 줄로 길어지고 폰에서 잘린다 */
+const alignSteps = (rows: string[]): string[] => {
+  const steps = rows.slice(1);
+  if (!steps.length || !steps.every(r => /^=(?!=)/.test(r)) || rows.some(r => /\\\\|(?<!\\)&|\\(?:begin|end|tag)\b/.test(r) || !balanced(r))) return rows;
+  return ['\\begin{aligned}', `${rows[0]} ${steps.map(r => `&${r}`).join(' \\\\\n')}`, '\\end{aligned}'];
+};
+
 /**
- * 줄 맨 앞의 `$$식$$ 문장` → `$$` 블록 + 문장으로 쪼갠다.
- * remark-math 는 줄 첫머리 `$$` 를 **디스플레이 블록 시작**으로 읽어, 같은 줄에서 닫혀도
- * 다음 줄 단독 `$$` 까지(없으면 끝까지) 삼킨다 → KaTeX 파싱 실패로 이후 답변 전체가 빨간 원문이 된다.
+ * 모델이 `$$` 를 어떻게 붙여 쓰든 remark-math 가 읽는 두 모양으로 맞춘다 — 한 줄 `$$식$$`, 또는 `$$` 만 있는 줄로 감싼 블록.
+ * remark-math 는 줄 첫머리 `$$` 가 같은 줄에서 안 닫히면 **블록 시작**으로 읽는다: 그 줄의 식은 버리고, `$$` 만 있는 줄이
+ * 나올 때까지(없으면 끝까지) 삼켜 이후 답변이 빨간 원문이 된다.
  *
  * 펜스 안/밖 상태를 추적하는 줄 스캐너로 판정한다 — 정규식 한 줄로 하면 단독 `$$` 펜스 블록의
  * 닫는 줄을 여는 줄로 오인해 이후 `$$` 짝이 한 칸씩 밀린다(블록 수식을 펜스로 쓰는 모델). 코드 펜스(```)도
- * 건너뛴다 → DEV_261009
+ * 건너뛴다. 짝을 못 찾으면(스트리밍 중 등) 그대로 둔다 → DEV_261009 · DEV_261229
  */
 export const splitInlineDisplayMath = (text: string): string => {
   const lines = text.split('\n');
@@ -19,38 +36,58 @@ export const splitInlineDisplayMath = (text: string): string => {
     const line = lines[i];
     const trimmed = line.trim();
 
-    if (/^(```|~~~)/.test(trimmed)) { inCodeFence = !inCodeFence; out.push(line); continue; }
+    if (!inMathFence && /^(```|~~~)/.test(trimmed)) { inCodeFence = !inCodeFence; out.push(line); continue; }
     if (inCodeFence) { out.push(line); continue; }
     // 단독 `$$` 줄 = 펜스 여닫기. 안쪽은 건드리지 않는다.
     if (trimmed === '$$') { inMathFence = !inMathFence; out.push(line); continue; }
-    // 펜스 안에서 `$$ 문장` — 닫는 펜스 뒤에 문장이 붙은 꼴. 펜스를 닫고 문장을 떼어 낸다.
-    if (inMathFence && trimmed.startsWith('$$')) { inMathFence = false; out.push('$$', '', trimmed.slice(2).trim()); continue; }
-    if (inMathFence || !trimmed.startsWith('$$')) { out.push(line); continue; }
-
-    // 줄 첫머리 `$$식…` — 닫는 `$$` 를 같은 문단 안에서 찾는다(빈 줄을 넘지 않는다).
-    let buf = trimmed.slice(2);
-    let j = i;
-    let close = buf.indexOf('$$');
-    while (close < 0 && j + 1 < lines.length && lines[j + 1].trim() !== '' && lines[j + 1].trim() !== '$$') {
-      j++;
-      buf += '\n' + lines[j];
-      close = buf.indexOf('$$');
-    }
-    if (close < 0) { out.push(line); continue; }        // 못 닫음(스트리밍 중 등) — 그대로 둔다
-    // 같은 줄에서 닫히면 remark-math 가 이미 문장 속 인라인 수식으로 읽는다 — 쪼개면 `$$\sin x$$ 와 …` 의
-    // 짧은 식이 따로 떨어진 블록이 되고 문장이 다음 줄로 밀린다(PLAN_MATHPLOT_261213 §8). 삼키는 건 여러 줄일 때뿐.
-    if (j === i) { out.push(line); continue; }
-
-    const expr = buf.slice(0, close).trim();
-    const rest = buf.slice(close + 2);
-    const restFirstLine = rest.split('\n')[0];
-    if (!expr || !restFirstLine.trim()) {                 // `$$식$$` 단독 — remark-math 가 이미 잘 읽는다
-      out.push(...lines.slice(i, j + 1));
-      i = j;
+    if (inMathFence) {
+      // 닫는 `$$` 에 식이나 문장이 붙은 꼴 — 닫는 줄을 따로 세우고 나머지는 다음 줄로 다시 읽는다
+      const at = line.indexOf('$$');
+      if (at < 0) { out.push(line); continue; }
+      if (line.slice(0, at).trim()) out.push(line.slice(0, at).trimEnd());
+      inMathFence = false;
+      out.push('$$', '');
+      const rest = line.slice(at + 2).trim();
+      if (rest) { lines[i] = rest; i--; }
       continue;
     }
-    out.push('$$', expr, '$$', '', rest.trim());
-    i = j;
+
+    // 이어지는 식 줄("…$$\n$$=…$$")은 한 문단으로 붙어 나온다 — 식 하나뿐인 줄은 문단을 나눈다
+    if (SOLE_FORMULA.test(trimmed)) {
+      if (out.length && out[out.length - 1].trim()) out.push('');
+      out.push(line);
+      if (lines[i + 1]?.trim()) out.push('');
+      continue;
+    }
+
+    // 표 줄은 여러 줄에 걸칠 수 없다. `$$` 짝이 이 줄에서 맞으면 문장 속 수식으로 잘 읽힌다 — 쪼개면 짧은 식이
+    // 따로 떨어진 블록이 되고 문장이 다음 줄로 밀린다(PLAN_MATHPLOT_261213 §8)
+    if (trimmed.startsWith('|') || countFences(line) % 2 === 0) { out.push(line); continue; }
+
+    // 이 줄에서 안 닫힌 식 — 같은 문단 안에서(빈 줄을 넘지 않고) 닫는 `$$` 를 찾는다
+    const open = line.lastIndexOf('$$');
+    let buf = line.slice(open + 2);
+    let j = i;
+    let close = -1;
+    while (close < 0 && j + 1 < lines.length && lines[j + 1].trim() !== '') {
+      j++;
+      const from = buf.length;
+      buf += '\n' + lines[j].replace(/^\s*>\s?/, '');
+      close = buf.indexOf('$$', from);
+    }
+    const expr = close < 0 ? '' : buf.slice(0, close);
+    if (close < 0 || !looksLikeFormula(expr)) { out.push(line); continue; }
+
+    const rest = buf.slice(close + 2);
+    if (trimmed.startsWith('$$') && open === line.indexOf('$$')) {
+      const indent = line.slice(0, open);
+      out.push(`${indent}$$`, ...alignSteps(expr.trim().split('\n').map(l => l.trim())).join('\n').split('\n').map(l => indent + l), `${indent}$$`, '');
+      if (rest.trim()) { lines[j] = indent + rest.trim(); i = j - 1; } else i = j;
+    } else {
+      // 문장·목록 뒤에서 시작한 식은 한 줄로 잇는다 — 다음 줄이 `-`·`=` 로 시작하면 목록이나 제목으로 읽힌다
+      lines[j] = `${line.slice(0, open)}$$${expr.trim().replace(/\s*\n\s*/g, ' ')}$$${rest}`;
+      i = j - 1;
+    }
   }
   return out.join('\n');
 };
