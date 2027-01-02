@@ -6,9 +6,10 @@
  * 계산**해 사실로 고정한다(카드만으로는 모델이 침묵하거나 웹 검색으로 추정한다) → DEV_260823
  *
  * ykiho(암호화된 요양기호)를 카드 JSON에 싣지 않는다 — 기관당 60자가 넘는 불투명 문자열이라
- * 토큰 낭비이고 모델이 답변에 그대로 인용할 수 있다. 후속 턴에 병원명으로 기본목록을 1건 재조회해
- * ykiho 를 얻는다(상세기능 일일 트래픽 10,000 이라 on-demand 2회 호출은 여유가 있다).
+ * 토큰 낭비이고 모델이 답변에 그대로 인용할 수 있다. 후속 턴에 이름과 주소로 우리 DB 사본에서 찾고,
+ * 없을 때만 심평원 기본목록을 1건 조회한다 — 기본목록은 자주 12초 넘게 답이 없다.
  */
+import { findYkiho } from "../hospital-db";
 
 const HOSP_KEY = process.env.PHARM_KEY || '';
 
@@ -76,19 +77,32 @@ async function lookupYkiho(hospitalName: string, sidoCd: string, sgguCd?: string
     return (entries.find((entry) => squash(entry.name) === squash(hospitalName)) ?? entries[0])?.ykiho;
 }
 
+/** 우리 DB 사본에서 찾는다. 없거나 오류면 undefined — 심평원 기본목록으로 간다. */
+async function ykihoFromDb(hospitalName: string, address: string): Promise<string | undefined> {
+    try {
+        const { supabaseAdmin } = await import('../supabase');
+        return supabaseAdmin ? await findYkiho(supabaseAdmin, hospitalName, address) : undefined;
+    } catch (e) {
+        console.warn('[HospitalHours] db lookup failed:', (e as Error)?.message);
+        return undefined;
+    }
+}
+
 /**
  * 카드에 표시된 병원 1건의 현재 진료 상태를 조회한다. 실패하면 null —
  * 호출부는 "확인하지 못했다"로 답해야지 임의로 열림/닫힘을 단정하면 안 된다.
  */
 export async function fetchHospitalOpenStatus(
     hospitalName: string,
+    address: string,
     areaCodes: { sidoCd: string; sgguCd?: string },
     now: Date = new Date(),
 ): Promise<HospitalOpenStatus | null> {
     if (!HOSP_KEY || !hospitalName.trim()) return null;
 
     try {
-        const ykiho = await lookupYkiho(hospitalName.trim(), areaCodes.sidoCd, areaCodes.sgguCd);
+        const ykiho = await ykihoFromDb(hospitalName.trim(), address)
+            ?? await lookupYkiho(hospitalName.trim(), areaCodes.sidoCd, areaCodes.sgguCd);
         if (!ykiho) return null;
 
         const detailUrl = `${DETAIL_ENDPOINT}?serviceKey=${HOSP_KEY}&ykiho=${encodeURIComponent(ykiho)}&_type=json`;

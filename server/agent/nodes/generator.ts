@@ -115,7 +115,7 @@ export const createGeneratorNode = (
         if (state.cardFollowup && followupCardContext && needsHospitalHoursLookup(state.cardFollowup, latestUserText)) {
             const areaCodes = cardEntity.namedAddress ? resolveAreaCodesFromAddress(cardEntity.namedAddress) : undefined;
             hospitalStatus = cardEntity.namedEntity && areaCodes
-                ? await fetchHospitalOpenStatus(cardEntity.namedEntity, areaCodes, now)
+                ? await fetchHospitalOpenStatus(cardEntity.namedEntity, cardEntity.namedAddress, areaCodes, now)
                 : null;
             // 상호를 못 집었거나(이름 없이 물음) 세부정보가 미등록인 경우 모두 여기로 온다.
             if (!hospitalStatus) hospitalHoursUnavailable = true;
