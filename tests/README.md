@@ -234,7 +234,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-intent-rules.mts` | 의도 분류 룰 — 잡아야 할 것 / 잡으면 안 될 것 양방향 + **논문↔소프트웨어 산출물 가드**(`레포 검색` 이 arXiv 카드로 가지 않는가 / 진짜 논문 요청은 유지되는가) |
 | `test-search-policy.mts` | 검색 on/off 판정 + **공급자별 tier 400**(Gemini 의 이미지+grounding 제약을 OpenAI 턴에 적용하지 않는다 — 대조군으로 `provider` 미지정 시 기존 동작 고정). 멀티턴 가드는 라우터 LLM 이 검색 on 으로 본 턴을 덮지 않는다(DEV_261122 §10) |
 | `test-weather-followup.mts` | 날씨 후속 발화 + 날짜 경계(KST 자정) |
-| `test-card-followup.mts` | 약국·병원·동물병원·법률 카드 후속 판정 + fast-pass 내부 지시문 차단 + Gemini 도구 강제 + 약국 현재 영업 상태 계약 + 라우터가 수학 등으로 본 질문은 카드 후속 아님 · 카드와 다른 지역·진료과만 적으면 새 조회(12-29) |
+| `test-card-followup.mts` | 약국·병원·동물병원·법률 카드 후속 판정 + fast-pass 내부 지시문 차단 + Gemini 도구 강제 + 약국 현재 영업 상태 계약 + 라우터가 수학 등으로 본 질문은 카드 후속 아님 · 카드와 다른 지역·진료과만 적으면 새 조회(12-29) · 따옴표로 감싸도 같음(01-02) |
 | `test-storage-name.mts` | 업로드 파일명 정규화 — 확장자 보존은 `parse-document` 가 의존하는 계약 |
 | `test-pill-messages.mts` | 알약 응답 문구·파싱·웹 폴백 게이트·라우터 지름길 |
 | `test-pill-face-match.mts` | **MFDS exact 면별 대조** — 앞·뒤 각인 OR 검색 1건을 exact 로 보던 것(앞 ABC/뒤 123 사진에 ABC 만 가진 약이 카드로), 읽은 면의 코드가 각각 있어야 일치(PLAN_PILL_IDENTIFY_261128 G9) |
@@ -309,6 +309,7 @@ npm run verify  # strict 타입(미사용 변수·매개변수, 하니스 tests/
 | `test-place-map.mts` | **장소 카드 인라인 지도** — 동물병원 인허가 좌표(EPSG:5174 TM) → 위경도가 proj4 결과와 1e-5° 이내, 지도에 찍을 좌표 판정(0·한국 밖 제외), 영화관 좌표표 조회, 카드 4종이 `PlaceMap` 을 쓰고 키 없으면 지도를 안 그리며 SDK 는 화면에 들어올 때만(PLAN_INLINE_MAP_261213) |
 | `test-tool-fields.mts` | **도구 명세 두 벌의 칸 대조** — Gemini(zod)와 GPT(`local-tool-registry.ts`)의 칸·필수 여부·고를 수 있는 값이 9개 도구에서 같은지, 새 도구가 빠지지 않았는지. 서버가 넣는 칸만 예외(12-30) |
 | `test-hospital-hours.mts` | **병원 진료시간** — 요양기호를 DB 에서 먼저 찾고 없거나 오류일 때만 심평원 기본목록, 이름이 같은 다른 병원은 주소로 가름, 둘 이상 맞으면 고르지 않음(2027-01-02) |
+| `test-hospital-phone.mts` | **병원 전화번호 정리** — 빠진 지역번호를 주소로 붙임(시도와 다른 시군구 포함), 대표번호·이어 적은 번호·번호가 아닌 값(2027-01-02) |
 | `test-place-fallback.mts` | **병원·약국 공공 API 장애 대체** — 심평원 무응답이면 카카오 로컬 검색으로 같은 카드(`source: 'kakao'`, 구 밖 제외), 한 번 실패한 API 는 3분 건너뜀, 키 없으면 기존 실패 안내, 카카오 약국은 영업 여부 모름(후속 사실 블록이 "닫음" 으로 세지 않음), 카드 출처 표시(PLAN_PLACE_FALLBACK_261213) · 심평원이 멈추면 겹쳐 부르고 12초에 카카오(12-29) + 병원 DB 사본 조회 조건·카드 형식, 시군구 코드(12-29) + 기준 장소에서 가까운 순(반경 넓히기·간판 먼저·좌표 고르기·장소 칸 바로잡기, 12-29) + 약국 기준 장소·개편 전후 구 이름·자정 넘는 영업시간(`lib/pharmacy-hours.ts`, 12-29) |
 | `test-security-cache.mts` | **이미지 프록시·URL 캐시·응답 헤더 보안** — 바이트 시그니처로 형식 판별(SVG·HTML 거부), 10MB 상한(길이 헤더·스트림), 프록시가 리다이렉트 최종 호스트 검사·상류 Content-Type 미사용·10초가 본문 읽기까지, 토큰·서명·계정 URL 은 공유 캐시 제외, 만료 행 정리, `/api/*` `private, no-store`, showtimes·parse-document 오류 응답에 내부 원문 없음(PLAN_SECURITY_CACHE_261204 §3·§5) |
 | `test-polymer.mts` | **고분자 반복 단위 카드** — `*` 정확히 2개면 반복 단위(0·1·3개는 일반 분자), 괄호 위치(결합 55% 지점·수직·갈고리 안쪽)·n 자리, 렌더러가 PubChem 조회 안 함·괄호는 여백 자르기 전·저장 이미지에도·배지 4개 언어(PLAN_POLYMER_REPEAT_UNIT_261212) |

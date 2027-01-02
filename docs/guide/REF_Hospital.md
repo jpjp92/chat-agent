@@ -71,6 +71,7 @@ Reference prompts for testing the `json:hospital` renderer and the hospital sear
 ## Tips
 
 - **종별 뱃지 색상**: 상급종합(보라) · 종합병원(인디고) · 병원(하늘) · 의원(슬레이트)
+- **전화번호 정리**(2027-01-02, [DEV_270102 §3](../logs/2027/01/DEV_270102.md)): 빠진 지역번호를 주소로 붙이고, 대표번호에 잘못 붙은 지역번호는 떼고, 번호가 아닌 값은 비운다(`server/hospital-phone.ts`)
 - **전화번호**: 모바일 `tel:` 링크 / 데스크톱 클립보드 복사 + Toast
 - **카카오맵 링크**: 위도/경도 핀 링크
 - **인라인 지도**(12-13, [PLAN_INLINE_MAP_261213](../plans/tools/PLAN_INLINE_MAP_261213.md)): 카드 안 카카오맵에 현재 페이지 항목을 목록과 같은 번호 핀으로(`components/PlaceMap.tsx`). 고른 핀(목록 hover·핀/항목 누름)은 색 뒤집기 + 나머지 흐리게, 누르면 그 핀으로 이동. 좌표 없는 항목은 핀·번호 없이 목록에만. 키는 서버 env `KAKAO_JS_API_KEY` 를 `/api/map-key` 가 내려주고, 없으면 지도 없이 링크만. SDK 는 카드가 화면에 들어올 때만

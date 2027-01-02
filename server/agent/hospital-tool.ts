@@ -4,6 +4,7 @@ import { buildCardToolOutput } from "./card-tool-output";
 import { breakerFail, breakerOk, breakerOpen } from "../upstream-breaker";
 import { startHedged, within } from "../hedged-request";
 import { searchHospitalDb, searchHospitalNear } from "../hospital-db";
+import { hospitalPhone } from "../hospital-phone";
 import { findPlaceAnchor, inArea, kakaoKeywordSearch, kakaoLocalEnabled, toHospital } from "../kakao-local";
 
 const HIRA = 'hira';
@@ -512,7 +513,8 @@ export const hospitalTool = tool(
             const hospitals = allItems.map((h: any) => ({
                 name: h.yadmNm || '',
                 address: h.addr || '',
-                phone: h.telno || '',
+                // 서울은 주소가 시도 없이 "광진구 …" 로 온다
+                phone: hospitalPhone(h.telno, /^\S+구\s/.test(h.addr || '') ? `${sido_name} ${h.addr}` : h.addr || ''),
                 url: h.hospUrl || '',
                 type: h.clCdNm || '',
                 doctor_count: parseInt(h.drTotCnt) || 0,
