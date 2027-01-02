@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { hodgkinHuxley, type HHParams } from '../lib/biosim/hodgkin-huxley';
 import { HH_RANGE, MAX_BIOSIM_CARDS, P_RANGE, maxDur, withObserveTime, type BioSimData } from '../lib/biosim/params';
 import { genotypeGrid, hwFreqs, hwTest, type HWParams } from '../lib/biosim/hardy-weinberg';
+import { lotkaVolterra, type LVParams } from '../lib/biosim/lotka-volterra';
 import { generationsTo, selection, type Fitness, type SelParams } from '../lib/biosim/selection';
 
 /**
@@ -30,6 +31,10 @@ const I18N = {
         neutral: '변화 없음(중립)', fixTo: (a: string, g: number | null) => (g === null ? `${a} 쪽으로 증가` : `${a} 99% · ${g}세대`),
         stableEq: (p: string) => `안정 평형 p* = ${p}`, unstableEq: (p: string, a: string) => `p* ${p} 불안정 → ${a} 고정`, unstable: '불안정',
         selBasis: "p' = (p²·w_AA + pq·w_Aa) / w̄ · 상대 적합도(최댓값 1) · 무한 집단(부동·돌연변이·이동 없음)",
+        lvTitle: '포식자와 먹이의 개체수', lvSub: '로트카–볼테라 모형', prey: '먹이', pred: '포식자',
+        growth: (n: string) => `${n} 증가율`, predation: '포식률', death: (n: string) => `${n} 사망률`,
+        period: '주기', mean: (n: string) => `${n} 평균`, avg: '평균', lvTime: '시간',
+        lvBasis: 'dN/dt = rN − aNP · dP/dt = e·aNP − mP · 먹이의 먹이는 무한, 이동·질병·계절 없음',
     },
     en: {
         hhTitle: 'Neuron action potential', hhSub: 'Hodgkin–Huxley model', reset: 'Reset', basis: 'How it is computed',
@@ -48,6 +53,10 @@ const I18N = {
         neutral: 'No change (neutral)', fixTo: (a: string, g: number | null) => (g === null ? `${a} increasing` : `${a} 99% · gen ${g}`),
         stableEq: (p: string) => `Stable equilibrium p* = ${p}`, unstableEq: (p: string, a: string) => `Unstable p* ${p} → ${a} fixes`, unstable: 'unstable',
         selBasis: "p' = (p²·w_AA + pq·w_Aa) / w̄ · relative fitness (max 1) · infinite population (no drift, mutation or migration)",
+        lvTitle: 'Predator and prey populations', lvSub: 'Lotka–Volterra model', prey: 'Prey', pred: 'Predator',
+        growth: (n: string) => `${n} growth rate`, predation: 'Predation rate', death: (n: string) => `${n} death rate`,
+        period: 'Period', mean: (n: string) => `Mean ${n}`, avg: 'mean', lvTime: 'Time',
+        lvBasis: 'dN/dt = rN − aNP · dP/dt = e·aNP − mP · unlimited food for prey, no migration, disease or seasons',
     },
 };
 type T = typeof I18N.ko;
@@ -278,20 +287,74 @@ const SelectionView: React.FC<{ init: SelParams; title?: string; t: T }> = ({ in
     );
 };
 
+const PREY = '#22b8cf', PRED = '#e8963c';
+/** 개체수·계수는 자릿수가 넓다 — 유효숫자 3자리, 천 단위 쉼표 */
+const sig = (v: number) => (v >= 100 ? Math.round(v).toLocaleString('en-US') : String(Number(v.toPrecision(3))));
+/** 눈금이 1·2·5 로 떨어지는 축의 위 끝 */
+const niceTop = (v: number) => {
+    const e = 10 ** Math.floor(Math.log10(v));
+    return [1, 2, 4, 5, 10].map(k => k * e).find(k => k >= v) ?? v;
+};
+
+const LotkaVolterraView: React.FC<{ init: LVParams; title?: string; t: T }> = ({ init, title, t }) => {
+    const [p, setP] = useState(init);
+    const narrow = useNarrow();
+    const W = narrow ? 440 : 640, fs = narrow ? 13 : 11;
+    const r = useMemo(() => lotkaVolterra(p), [p]);
+    const prey = p.preyName ?? t.prey, pred = p.predName ?? t.pred;
+    // 먹이 1000·포식자 50 처럼 크기가 다르면 한 축에서는 포식자가 바닥에 깔린다 — 두 칸에 나눠 제 눈금으로
+    const x0 = 58, pw = W - x0 - 14, ph = 112, rows = [{ k: 'prey', y0: 26, name: prey, color: PREY }, { k: 'pred', y0: 178, name: pred, color: PRED }] as const;
+    const HT = 334, X = (v: number) => x0 + pw * v / p.T;
+    // 간격 0.02배의 눈금에 처음 값이 정확히 놓이는 범위
+    const near = (v: number): [number, number] => [v * 0.34, v * 3];
+    const period = r.period ? sig(r.period) : t.none;
+    return (
+        <Block title={title || t.lvTitle} sub={t.lvSub} t={t} basis={t.lvBasis} onReset={() => setP(init)}
+            metrics={[[t.period, period], [t.mean(prey), sig(r.equilibrium.prey)], [t.mean(pred), sig(r.equilibrium.pred)]]}
+            controls={<>
+                <Slider label={t.growth(prey)} value={p.growth} range={near(init.growth)} step={init.growth / 50} unit="" fmt={sig} onChange={growth => setP({ ...p, growth })} />
+                <Slider label={t.predation} value={p.predation} range={near(init.predation)} step={init.predation / 50} unit="" fmt={sig} onChange={predation => setP({ ...p, predation })} />
+                <Slider label={t.death(pred)} value={p.death} range={near(init.death)} step={init.death / 50} unit="" fmt={sig} onChange={death => setP({ ...p, death })} />
+            </>}>
+            <svg viewBox={`0 0 ${W} ${HT}`} role="img" aria-label={`${title || t.lvTitle}: ${t.period} ${period}`} className="w-full h-auto text-slate-500 dark:text-slate-400">
+                {rows.map(({ k, y0, name, color }) => {
+                    const top = niceTop(Math.max(...r.samples.map(s => s[k]), r.equilibrium[k]) * 1.02), Y = (v: number) => y0 + ph * (1 - v / top);
+                    return <g key={k}>
+                        <text x={x0} y={y0 - 8} fontSize={fs} fontWeight={600} fill={color}>{name}</text>
+                        {[0, 0.5, 1].map(f => <g key={f}>
+                            <line x1={x0} x2={x0 + pw} y1={Y(top * f)} y2={Y(top * f)} stroke="currentColor" strokeOpacity={0.18} />
+                            <text x={x0 - 6} y={Y(top * f) + 4} fontSize={fs} textAnchor="end" fill="currentColor">{sig(top * f)}</text></g>)}
+                        <line x1={x0} x2={x0 + pw} y1={Y(r.equilibrium[k])} y2={Y(r.equilibrium[k])} stroke={color} strokeDasharray="5 4" strokeOpacity={0.8} />
+                        <path d={r.samples.map((s, i) => `${i ? 'L' : 'M'}${X(s.t).toFixed(1)} ${Y(s[k]).toFixed(1)}`).join('')} fill="none" stroke={color} strokeWidth={2.5} />
+                    </g>;
+                })}
+                {/* 먹이가 가장 많은 때를 아래 칸까지 잇는다 — 포식자는 그 뒤에 가장 많아진다 */}
+                {r.preyPeaks.map(v => <line key={v} x1={X(v)} x2={X(v)} y1={rows[0].y0} y2={rows[1].y0 + ph} stroke="currentColor" strokeOpacity={0.45} strokeDasharray="2 4" />)}
+                <g fontSize={fs} fill="currentColor">
+                    <line x1={x0 + pw - 52} x2={x0 + pw - 32} y1={14} y2={14} stroke="currentColor" strokeDasharray="5 4" /><text x={x0 + pw} y={18} textAnchor="end">{t.avg}</text>
+                </g>
+                {[0, 0.25, 0.5, 0.75, 1].map(f => <text key={f} x={X(p.T * f)} y={rows[1].y0 + ph + 16} fontSize={fs} textAnchor="middle" fill="currentColor">{sig(p.T * f)}</text>)}
+                <text x={x0 + pw / 2} y={HT - 6} fontSize={fs} textAnchor="middle" fill="currentColor">{t.lvTime}</text>
+            </svg>
+        </Block>
+    );
+};
+
 const BioSimRenderer: React.FC<{ data: BioSimData; language?: Lang }> = ({ data, language = 'ko' }) => {
     const t = pick(language);
     if (data.type === 'hodgkin-huxley') return <HHView init={data.parameters} title={data.title} t={t} />;
     if (data.type === 'hardy-weinberg') return <HWView init={data.parameters} title={data.title} t={t} />;
     if (data.type === 'selection') return <SelectionView init={data.parameters} title={data.title} t={t} />;
+    if (data.type === 'lotka-volterra') return <LotkaVolterraView init={data.parameters} title={data.title} t={t} />;
     return null;
 };
 
 /** 그릴 수 없는 블록(모르는 type) — 본문이 "슬라이더로 조절해 보세요"라고 했어도 빈자리로 두지 않고 지원 범위를 알린다 */
 const UNSUPPORTED: Record<Lang, string> = {
-    ko: '이 시뮬레이션은 아직 지원하지 않아요. 지금은 뉴런 활동전위·하디-바인베르크·자연선택만 그릴 수 있어요.',
-    en: 'This simulation is not supported yet. For now: neuron action potential, Hardy–Weinberg, and natural selection.',
-    es: 'Esta simulación aún no está disponible. Por ahora: potencial de acción neuronal, Hardy–Weinberg y selección natural.',
-    fr: 'Cette simulation n’est pas encore prise en charge. Pour l’instant : potentiel d’action neuronal, Hardy–Weinberg et sélection naturelle.',
+    ko: '이 시뮬레이션은 아직 지원하지 않아요. 지금은 뉴런 활동전위·하디-바인베르크·자연선택·포식자와 먹이만 그릴 수 있어요.',
+    en: 'This simulation is not supported yet. For now: neuron action potential, Hardy–Weinberg, natural selection, and predator–prey.',
+    es: 'Esta simulación aún no está disponible. Por ahora: potencial de acción neuronal, Hardy–Weinberg, selección natural y depredador–presa.',
+    fr: 'Cette simulation n’est pas encore prise en charge. Pour l’instant : potentiel d’action neuronal, Hardy–Weinberg, sélection naturelle et prédateur–proie.',
 };
 export const BioSimUnsupportedNotice: React.FC<{ language?: Lang }> = ({ language = 'ko' }) => (
     <div className="w-full my-4 rounded-2xl border border-dashed border-slate-300 dark:border-white/10 px-4 py-3 text-xs sm:text-[13px] text-slate-500 dark:text-slate-400">

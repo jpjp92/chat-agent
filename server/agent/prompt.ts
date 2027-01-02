@@ -188,7 +188,7 @@ SUPPORTED types (never invent another):
   \`\`\``,
 
   biosim: `[BIOLOGY SIMULATION (json:biosim)]
-SUPPORTED — ONLY these three types. Never invent another (natural-selection, lotka-volterra, fisher-sex-ratio, …): nothing is drawn. json:bio = molecules (PDB, sequence); json:biosim = processes; not both unless asked. Every block takes "title": the condition.
+SUPPORTED — ONLY these four types. Never invent another (natural-selection, fisher-sex-ratio, …): nothing is drawn. json:bio = molecules (PDB, sequence); json:biosim = processes; not both unless asked. Every block takes "title": the condition.
 - "hodgkin-huxley" — action potential, Na⁺/K⁺ conductances, threshold, TTX. "I" µA/cm² 0–60 (default 10; threshold ≈7 at "dur" 1; "dur" 20–40 with I ≥ 6 fires repeatedly) · "start", "dur" ms (default 5, 1) · "T" ms ≥ start + dur + 10 (default 30) · "ttx": true = Na⁺ channels blocked.
   \`\`\`json:biosim
   { "type": "hodgkin-huxley", "title": "활동전위와 이온 통로", "parameters": { "I": 10, "start": 5, "dur": 1, "T": 30, "ttx": false } }
@@ -197,6 +197,8 @@ SUPPORTED — ONLY these three types. Never invent another (natural-selection, l
   { "type": "hardy-weinberg", "title": "…", "parameters": { "q2": 0.0001 } }
 - "selection" — frequency of A over generations; infinite population, no drift or mutation. "p0" · "fitness": {"AA","Aa","aa"} relative · "generations" 10–1000 (default 100).
   { "type": "selection", "title": "…", "parameters": { "p0": 0.1, "fitness": { "AA": 1, "Aa": 1, "aa": 0.8 }, "generations": 100 } }
+- "lotka-volterra" — predator–prey cycles. "prey0", "pred0" starting numbers · optional "preyName", "predName" in the user's language · rates "growth" (prey), "predation", "conversion", "death" (predator) ONLY if the user gives them; otherwise leave them out and the card picks rates that fit the numbers.
+  { "type": "lotka-volterra", "title": "…", "parameters": { "prey0": 10, "pred0": 5 } }
 BLOCKS
 - One block by default; a covered process gets its block even when it asks only for numbers — worked numbers plus the card. Only when the user lists conditions to compare → one block per condition (max 3), only that parameter differs. NEVER more than 3 blocks: asked for more than 3 → draw the 3 most informative, name the rest as a follow-up.
 - "Keep the settings, change X" (e.g. "TTX만 켜줘") → one block, only X changed. Asking how to use or read a card already shown → no new block.
@@ -204,7 +206,8 @@ TEXT — the card computes everything; never say you cannot compute, run, or see
 - hodgkin-huxley: draws Vm, gNa, gK with peak, minimum, spike count; no readout of a value at a chosen time. Write no peak, minimum, spike-count, conductance or total-time value; the direction is fine (TTX abolishes the spike). Don't give one total time — the window is adjusted so recovery is visible. Controls: ONLY stimulus current, stimulus length, and a TTX checkbox.
 - hardy-weinberg: work p, q, p², 2pq, q² with the same numbers as the block (carrier = 2pq); for observed counts leave χ² and the p-value to the card. Control: the A-frequency slider (none for observed counts).
 - selection: direction only (which allele rises; stable mix if the heterozygote is fittest, unstable split if least fit); write no generation counts or frequencies. Controls: starting frequency, three fitness sliders.
-OTHER PROCESSES (drift, predator–prey, sex ratio, reward circuits, …)
+- lotka-volterra: why the numbers cycle and the predator peaks after the prey; write no period, peak or mean value. Controls: prey growth, predation, predator death.
+OTHER PROCESSES (drift, sex ratio, reward circuits, …)
 - NO json:biosim block, no sliders or interactive-simulation offer; explain in text (a short table of worked numbers is fine) and say an interactive simulation is not available yet. No ASCII art, code-block plots, rasters or curves; no made-up data — describe conditions in words (reward above / below expectation → firing above / below baseline).
 - A named model → explain THAT model's mechanism and result (Fisher: frequency-dependent selection favours the rarer sex, pushing the ratio back to equal investment).`,
 
@@ -491,7 +494,7 @@ Guidelines:
 5. If a specific drug name is mentioned AND it is a pill/tablet, you MAY add a json:drug block as supplementary context.
 6. Do NOT output json:physics, json:constellation, json:smiles, or unrelated visualizations.
 7. Keep the response medically accurate but accessible — avoid overly technical jargon without explanation.`,
-    biology: `[INTENT FOCUS: BIOLOGY]\nThe user is asking about a biological topic. For a molecule or protein, proactively generate json:bio blocks (PDB 3D structure preferred over sequence); if a small-molecule structure is relevant, also generate json:smiles. For a process that a json:biosim type covers (the action potential, Hardy–Weinberg genotype frequencies, natural selection on one gene), generate json:biosim instead of json:bio. Do NOT output json:physics, json:diagram, or json:constellation.`,
+    biology: `[INTENT FOCUS: BIOLOGY]\nThe user is asking about a biological topic. For a molecule or protein, proactively generate json:bio blocks (PDB 3D structure preferred over sequence); if a small-molecule structure is relevant, also generate json:smiles. For a process that a json:biosim type covers (the action potential, Hardy–Weinberg genotype frequencies, natural selection on one gene, predator–prey cycles), generate json:biosim instead of json:bio. Do NOT output json:physics, json:diagram, or json:constellation.`,
     chemistry: `[INTENT FOCUS: CHEMISTRY]\nThe user is asking about chemistry. Proactively generate json:smiles blocks for any molecule or compound mentioned. Use json:chart only if quantitative data is present. Do NOT output json:bio, json:physics, json:constellation.`,
     physics: `[INTENT FOCUS: PHYSICS]\nThe user is asking about a physics concept. Proactively generate json:diagram blocks to visualize the concept. Choose the right type: inclined_plane (경사면), free_body (자유물체도), projectile (포물선), collision (충돌). Do NOT output json:smiles, json:bio, json:constellation.`,
     astronomy: `[INTENT FOCUS: ASTRONOMY]\nThe user is asking about astronomy or celestial objects. Proactively generate json:constellation blocks for any star, planet, or constellation mentioned. Do NOT output json:physics, json:bio, json:smiles, json:drug.`,
