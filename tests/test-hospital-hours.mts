@@ -56,6 +56,7 @@ check('건물번호 앞부분만 같은 곳은 다른 병원', await run('서울
 check('구가 다르면 다른 병원', await run('서울특별시 강북구 도봉로 488'), viaApi);
 check('둘 이상 맞으면 고르지 않는다', await run('중앙로 12'), viaApi);
 check('주소가 없으면 DB 도 묻지 않는다', await run(''), viaApi.replace('db,', ''));
+check('지나치게 긴 주소는 견주지 않는다(브라우저가 보낸 값)', await run(`${DOBONG}${'로'.repeat(200)}`), viaApi.replace('db,', ''));
 check('DB 에 없으면 심평원 기본목록', await run(DOBONG, []), viaApi);
 check('DB 오류여도 심평원 기본목록', await run(DOBONG, 'error'), viaApi);
 

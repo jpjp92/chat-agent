@@ -147,6 +147,8 @@ const districts = (address: string): string[] => address.split(/\S+[로길]\s+(?
 
 /** 카드에 나온 병원의 요양기호. 같은 이름이 전국에 수십 곳이라 주소까지 맞는 한 곳만 — 아니면 undefined(다른 병원의 진료시간을 답하지 않게) */
 export async function findYkiho(db: SupabaseClient, name: string, address: string): Promise<string | undefined> {
+    // 카드는 브라우저가 보낸 값이다. 아래 정규식은 길이의 제곱으로 느려진다(등록된 주소는 모두 200자 안)
+    if (address.length > 200) return undefined;
     const key = roadKey(address), areas = districts(address);
     if (!key) return undefined;
     const { data, error } = await db.from('hira_hospitals').select('ykiho,address').eq('name', name).limit(ROW_LIMIT).abortSignal(AbortSignal.timeout(TIMEOUT_MS));
