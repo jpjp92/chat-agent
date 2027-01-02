@@ -139,3 +139,20 @@ export async function districtsNear(db: SupabaseClient, anchor: { lat: number; l
         return [sido, area].filter(Boolean).join(' ');
     }))];
 }
+
+/** 도로명 + 건물번호("사가정로49길 53"). 카드마다 시도 표기와 층·동이 달라 이 부분만 견준다 */
+const roadKey = (address: string): string => address.match(/\S+[로길]\s+(?:지하\s*)?\d+(?:-\d+)?/)?.[0].replace(/\s+/g, '') ?? '';
+/** 도로명 앞의 시·군·구. 시도는 카드에 따라 빠지거나 줄어 견주지 않는다 */
+const districts = (address: string): string[] => address.split(/\S+[로길]\s+(?:지하\s*)?\d/)[0].split(/\s+/).filter((w) => /[시군구]$/.test(w) && !/(특별|광역|통합|자치)/.test(w));
+
+/** 카드에 나온 병원의 요양기호. 같은 이름이 전국에 수십 곳이라 주소까지 맞는 한 곳만 — 아니면 undefined(다른 병원의 진료시간을 답하지 않게) */
+export async function findYkiho(db: SupabaseClient, name: string, address: string): Promise<string | undefined> {
+    const key = roadKey(address), areas = districts(address);
+    if (!key) return undefined;
+    const { data, error } = await db.from('hira_hospitals').select('ykiho,address').eq('name', name).limit(ROW_LIMIT).abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+    if (error) throw new Error(error.message);
+    const rows = data as { ykiho: string; address: string }[];
+    const same = rows.filter((r) => r.address === address);
+    const found = same.length ? same : rows.filter((r) => roadKey(r.address) === key && areas.every((area) => r.address.split(/\s+/).includes(area)));
+    return found.length === 1 ? found[0].ykiho : undefined;
+}
