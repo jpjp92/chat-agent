@@ -7,6 +7,7 @@ import { hodgkinHuxley } from '../lib/biosim/hodgkin-huxley.js';
 import { normalizeBioSim, HH_DEFAULT, withObserveTime, maxDur, BIOSIM_TYPES, MAX_BIOSIM_CARDS, SEL_DEFAULT } from '../lib/biosim/params.js';
 import { hwFreqs, hwTest, genotypeGrid, pFromRecessive, erfc } from '../lib/biosim/hardy-weinberg.js';
 import { selection, classify, generationsTo, relFitness } from '../lib/biosim/selection.js';
+import { lotkaVolterra, invariant, smallCycle } from '../lib/biosim/lotka-volterra.js';
 import { getRendererSections } from '../server/agent/prompt.js';
 
 let fail = 0;
@@ -69,8 +70,8 @@ const hwOf = (x: unknown) => { const n = normalizeBioSim(x); return n?.type === 
 ok('정상 블록', hhOf({ type: 'hodgkin-huxley', parameters: { I: 15, start: 2, dur: 1, T: 20 } })?.I === 15);
 ok('모르는 type → null', normalizeBioSim({ type: 'krebs-cycle', parameters: {} }) === null);
 // 12-05 웹 테스트: 자연선택 질문에 모델이 `natural-selection` 을 지어냈다 — 계획에만 있는 type 도 구현 전엔 그리지 않는다
-ok('미구현 type(natural-selection·lotka-volterra·fisher-sex-ratio) → null',
-    ['natural-selection', 'lotka-volterra', 'fisher-sex-ratio'].every(type => normalizeBioSim({ type, parameters: { initialFrequency: 0.2 } }) === null));
+ok('미구현 type(natural-selection·fisher-sex-ratio) → null',
+    ['natural-selection', 'fisher-sex-ratio'].every(type => normalizeBioSim({ type, parameters: { initialFrequency: 0.2 } }) === null));
 
 // ── 하디-바인베르크 ──
 {
@@ -135,6 +136,32 @@ ok('미구현 type(natural-selection·lotka-volterra·fisher-sex-ratio) → null
     const s3 = normalizeBioSim({ type: 'selection', parameters: { p0: 0.5, fitness: { AA: 1, Aa: 1, aa: 0.995 } } });
     ok('정규화: 약한 선택(0.995)이 중립으로 뭉개지지 않음', s3?.type === 'selection' && s3.parameters.fitness.aa === 0.995);
 }
+
+// ── 로트카–볼테라 ──
+{
+    const lvOf = (parameters: Record<string, unknown>) => { const d = normalizeBioSim({ type: 'lotka-volterra', parameters }); if (d?.type !== 'lotka-volterra') throw new Error('lv'); return d.parameters; };
+    const p = lvOf({}), r = lotkaVolterra(p);
+    const drift = (q: typeof p) => { const v0 = invariant(q, q.prey0, q.pred0); return Math.max(...lotkaVolterra(q).samples.map(s => Math.abs(invariant(q, s.prey, s.pred) / v0 - 1))); };
+    ok('LV 보존량이 끝까지 그대로(오차 1e-8 미만) — 급하게 치솟는 조합도', drift(p) < 1e-8 && drift(lvOf({ prey0: 90, pred0: 1, predation: 1, conversion: 1 })) < 1e-8, `${drift(p).toExponential(1)}`);
+    ok('LV 평형 N* = m/(e·a), P* = r/a', Math.abs(r.equilibrium.prey - 20) < 1e-9 && Math.abs(r.equilibrium.pred - 10) < 1e-9);
+    // 한 주기 평균 = 평형(볼테라의 정리) — 카드가 평형값을 "평균" 이라고 부르는 근거
+    const [a, b] = r.preyPeaks, cyc = r.samples.filter(s => s.t >= a && s.t < b), mean = (k: 'prey' | 'pred') => cyc.reduce((n, s) => n + s[k], 0) / cyc.length;
+    ok('LV 한 주기 평균이 평형과 같다', Math.abs(mean('prey') / 20 - 1) < 0.01 && Math.abs(mean('pred') / 10 - 1) < 0.01, `${mean('prey').toFixed(2)} · ${mean('pred').toFixed(2)}`);
+    const small = lotkaVolterra(lvOf({ prey0: 20.2, pred0: 10, growth: 1, death: 1.5, predation: 0.1, conversion: 0.75 }));
+    ok('LV 평형 가까이의 주기 = 2π/√(rm), 멀수록 길다', Math.abs(small.period! / smallCycle(1, 1.5) - 1) < 1e-3 && r.period! > small.period!, `${small.period!.toFixed(4)} · ${r.period!.toFixed(4)}`);
+    const predPeak = r.samples.reduce((m, s) => (s.t >= a && s.t < b && s.pred > m.pred ? s : m), cyc[0]);
+    ok('LV 포식자는 먹이보다 늦게, 반 주기 안에 가장 많아진다', predPeak.t > a && predPeak.t - a < (b - a) / 2);
+    const more = lotkaVolterra({ ...p, growth: 2 });
+    ok('LV 먹이 증가율을 올리면 평균이 느는 것은 포식자', Math.abs(more.equilibrium.prey - 20) < 1e-9 && Math.abs(more.equilibrium.pred - 20) < 1e-9);
+    ok('LV 평형에서 시작하면 그대로·주기 없음', (q => q.period === null && q.samples.every(s => Math.abs(s.prey / 20 - 1) < 1e-6))(lotkaVolterra({ ...p, prey0: 20, pred0: 10 })));
+    const big = lvOf({ prey0: 1000, pred0: 50, preyName: '토끼', predName: '여우' });
+    ok('LV 개체수만 주면 크기에 맞는 계수 — 모양이 같다', Math.abs(lotkaVolterra(big).period! / r.period! - 1) < 1e-6 && big.preyName === '토끼');
+    const wild = lvOf({ prey0: 1e7, pred0: 1e7, predation: 100, conversion: 100, growth: 5, T: 1000 });
+    ok('LV 평형에서 너무 먼 계수는 다시 정하고 끝까지 푼다', [wild, { ...wild, growth: 5, death: 4.5 }].every(q => lotkaVolterra(q).samples.length === 801));
+    const edge = { ...p, growth: 3, predation: p.predation * 3, death: 0.5 };
+    ok('LV 슬라이더 끝에서도 끝까지 푼다', lotkaVolterra(edge).samples.length === 801 && lotkaVolterra(edge).samples.every(s => s.prey > 0 && s.pred > 0));
+    ok('LV 주어진 계수는 그대로 쓴다', (q => q.predation === 0.02 && q.conversion === 0.5 && q.death === 0.4)(lvOf({ prey0: 40, pred0: 9, growth: 0.6, predation: 0.02, conversion: 0.5, death: 0.4 })));
+}
 ok('객체 아님 → null', normalizeBioSim('x') === null && normalizeBioSim(null) === null);
 {
     const n = hhOf({ type: 'hodgkin-huxley', parameters: { I: 500, dur: -3, T: 'x' } });
@@ -161,7 +188,7 @@ ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'ho
     // 화면 상한(ChatMessage)과 프롬프트 숫자가 어긋나면 본문은 4개를 말하고 화면은 3개만 그린다
     ok('프롬프트 카드 상한 = MAX_BIOSIM_CARDS', sec.includes(`(max ${MAX_BIOSIM_CARDS})`) && sec.includes(`more than ${MAX_BIOSIM_CARDS} blocks`));
     const RULES: [string, RegExp[]][] = [
-        ['미구현 type 지어내기 금지(natural-selection 생성)', [/ONLY these three types/, /Never invent another/, /natural-selection/]],
+        ['미구현 type 지어내기 금지(natural-selection 생성)', [/ONLY these four types/, /Never invent another/, /natural-selection/]],
         ['본문에 블록 이름 쓰지 않기("json:biosim 은 최대 3개")', [/never write the block name/]],
         ['기본 카드 하나·조건 나열 때만 조건마다(묻지 않은 비교 3장)', [/One block by default/, /lists conditions to compare/]],
         ['비교는 조건마다 블록·최대 3·4개 이상은 3개만(TTX 전후 거절·4조건)', [/one block per condition \(max 3\)/, /more than 3/]],
@@ -174,6 +201,7 @@ ok('parameters 없음 → 기본값', JSON.stringify(normalizeBioSim({ type: 'ho
         ['이름 붙은 모형은 그 기전으로(피셔 30% 유지만)', [/named model/, /frequency-dependent selection/]],
         ['HW 본문 산수는 블록과 같은 값·χ² 는 카드에(관찰 수)', [/same numbers as the block/, /leave χ² and the p-value to the card/]],
         ['선택 본문엔 세대 수·빈도 없이 방향만', [/write no generation counts or frequencies/]],
+        ['포식자–먹이: 계수는 사용자가 줄 때만·본문에 주기 값 없음', [/ONLY if the user gives them/, /write no period, peak or mean value/]],
         ['숫자만 묻는 HW 질문에도 카드(12-13 실측 biology 2건 중 1건 글로만)', [/gets its block even when it asks only for numbers/]],
     ];
     for (const [rule, res] of RULES) ok(`프롬프트 규칙: ${rule}`, res.every(r => r.test(sec)), res.filter(r => !r.test(sec)).map(String).join(' '));

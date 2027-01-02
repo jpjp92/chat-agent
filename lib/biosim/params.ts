@@ -5,13 +5,15 @@
 import type { HHParams } from './hodgkin-huxley';
 import { pFromRecessive, type HWParams, type Observed } from './hardy-weinberg';
 import type { SelParams } from './selection';
+import { smallCycle, type LVParams } from './lotka-volterra';
 
 export type BioSimData =
     | { type: 'hodgkin-huxley'; title?: string; parameters: HHParams }
     | { type: 'hardy-weinberg'; title?: string; parameters: HWParams }
-    | { type: 'selection'; title?: string; parameters: SelParams };
+    | { type: 'selection'; title?: string; parameters: SelParams }
+    | { type: 'lotka-volterra'; title?: string; parameters: LVParams };
 /** 구현된 type — 프롬프트가 알려 주는 목록과 같아야 한다(test-biosim 이 대조) */
-export const BIOSIM_TYPES = ['hodgkin-huxley', 'hardy-weinberg', 'selection'] as const;
+export const BIOSIM_TYPES = ['hodgkin-huxley', 'hardy-weinberg', 'selection', 'lotka-volterra'] as const;
 
 /** 한 답에 그리는 카드 상한 — 프롬프트의 "max 3" 과 같아야 한다(test-biosim 이 대조). 모델이 넘겨도 화면에서 자른다 */
 export const MAX_BIOSIM_CARDS = 3;
@@ -36,6 +38,16 @@ const HW_DEFAULT_P = 0.5;
 const OBS_MAX = 1e7;
 const SEL_RANGE = { fitness: [0, 10], generations: [10, 1000] } as const;
 export const SEL_DEFAULT: SelParams = { p0: 0.1, fitness: { AA: 1, Aa: 1, aa: 0.8 }, generations: 100 };
+
+const LV_RATE = [0.05, 5] as const;
+const LV_COUNT = [0.01, 1e7] as const;
+/** 포식률·전환 비율은 개체수 크기에 따라 자릿수가 달라진다 */
+const LV_COEF = [1e-9, 100] as const;
+const LV_T = [1, 1000] as const;
+const LV_START = { prey: 10, pred: 5 };
+const LV_CYCLES = 3;
+const LV_MAX_CYCLES = 20;
+const LV_FAR = 100;
 
 const num = (v: unknown, [lo, hi]: readonly [number, number], fallback: number) =>
     typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
@@ -82,6 +94,29 @@ export const normalizeBioSim = (data: unknown): BioSimData | null => {
                 // 최댓값 1 기준 상대 적합도, 슬라이더 눈금(0.001) — 약한 선택(0.995)이 중립으로 뭉개지지 않게
                 fitness: { AA: r3(fitness.AA), Aa: r3(fitness.Aa), aa: r3(fitness.aa) },
                 generations: Math.round(num(p.generations, SEL_RANGE.generations, SEL_DEFAULT.generations)),
+            },
+        };
+    }
+    if (d.type === 'lotka-volterra') {
+        const prey0 = num(p.prey0, LV_COUNT, LV_START.prey), pred0 = num(p.pred0, LV_COUNT, LV_START.pred);
+        const growth = num(p.growth, LV_RATE, 1), death = num(p.death, LV_RATE, 1.5);
+        // 빠진 계수는 평형이 처음 개체수의 2배가 되게 — 1000마리로 물어도 바로 멸종하거나 폭발하지 않는다
+        let predation = num(p.predation, LV_COEF, growth / (2 * pred0));
+        let conversion = num(p.conversion, LV_COEF, death / (2 * prey0 * predation));
+        // 평형에서 100배 넘게 떨어진 조합은 개체수가 0 에 붙은 선만 남는다 — 계수를 다시 정한다
+        const far = (v: number) => v > LV_FAR || v < 1 / LV_FAR;
+        if (far(prey0 * conversion * predation / death) || far(pred0 * predation / growth)) {
+            predation = growth / (2 * pred0);
+            conversion = death / (2 * prey0 * predation);
+        }
+        const name = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 12) : undefined);
+        return {
+            type: 'lotka-volterra', title,
+            parameters: {
+                prey0, pred0, growth, predation, conversion, death,
+                // 주기가 수십 번 들어가면 선이 뭉쳐 읽을 수 없다
+                T: Math.min(num(p.T, LV_T, Math.ceil(LV_CYCLES * smallCycle(growth, death))), Math.ceil(LV_MAX_CYCLES * smallCycle(growth, death))),
+                preyName: name(p.preyName), predName: name(p.predName),
             },
         };
     }

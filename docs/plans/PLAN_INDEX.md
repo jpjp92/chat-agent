@@ -38,6 +38,7 @@
 | tools | [PLACE_FALLBACK_261213](tools/PLAN_PLACE_FALLBACK_261213.md) | 병원·약국 장애 대체 — TC FB |
 | viz | [SIM_IMPROVEMENT_261220](viz/PLAN_SIM_IMPROVEMENT_261220.md) | 기존 시뮬레이터 개선 A1~A8 · B1 경사면·B2 충돌 재생 — TC SIM |
 | viz | [PHYSICS_SIM_261205](viz/PLAN_PHYSICS_SIM_261205.md) | 포물선·경사면·충돌 재생 — 확인 끝 |
+| viz | [BIOSIM_PREDPREY_270102](viz/PLAN_BIOSIM_PREDPREY_270102.md) | 포식자와 먹이의 개체수 카드 — 배포 뒤 TC LV |
 | viz | [BIOSIM_POPGEN_261213](viz/PLAN_BIOSIM_POPGEN_261213.md) | 하디-바인베르크·자연선택 — TC HW·SEL |
 | viz | [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·확인 끝(§9) · 2a 특징점·점근선 운영 확인 끝(KP-1~4), 2b 확대·이동 운영 배포·ZOOM-1~4 확인(§10-15) · ＋ 확대 기준·축 표시 수정(§10-16) — TC ZOOM-5 |
 | viz | [CRYSTAL_VIZ_261211](viz/PLAN_CRYSTAL_VIZ_261211.md) | 결정 구조 1단계 — 폰 화면 확인 |
@@ -171,6 +172,7 @@
 |---|---|---|
 | [SIM_IMPROVEMENT_261220](viz/PLAN_SIM_IMPROVEMENT_261220.md) | 🔵 지금 | 기존 시뮬레이터 개선 A1~A8 · B1 경사면·B2 충돌 재생 — TC SIM |
 | [PHYSICS_SIM_261205](viz/PLAN_PHYSICS_SIM_261205.md) | 🔵 지금 | 포물선·경사면·충돌 재생 — 확인 끝 |
+| [BIOSIM_PREDPREY_270102](viz/PLAN_BIOSIM_PREDPREY_270102.md) | 🔵 지금 | 포식자와 먹이의 개체수 카드 — 배포 뒤 TC LV |
 | [BIOSIM_POPGEN_261213](viz/PLAN_BIOSIM_POPGEN_261213.md) | 🔵 지금 | 하디-바인베르크·자연선택 — TC HW·SEL |
 | [MATHPLOT_261213](viz/PLAN_MATHPLOT_261213.md) | 🔵 지금 | 함수 그래프 — 구간 넓이 계산·화면 구현(§9), 지시문·확인 끝(§9) · 2a 특징점·점근선 운영 확인 끝(KP-1~4), 2b 확대·이동 운영 배포·ZOOM-1~4 확인(§10-15) · ＋ 확대 기준·축 표시 수정(§10-16) — TC ZOOM-5 |
 | [CRYSTAL_VIZ_261211](viz/PLAN_CRYSTAL_VIZ_261211.md) | 🔵 지금 | 결정 구조 1단계 — 폰 화면 확인 |

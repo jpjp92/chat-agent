@@ -29,7 +29,7 @@ const MATH_SAMPLES: [string, string, unknown][] = [
     ['asym', '수학 유리함수 점근선', { title: '유리함수의 점근선', expressions: [{ expr: '1/(x-1)+2', label: 'y = 1/(x − 1) + 2' }], view: { xMin: -5, xMax: 7, yMin: -5, yMax: 9 } }],
     ['poly', '수학 다항식 + 못 읽는 식', { title: '다항함수', expressions: [{ expr: 'x^3 - 3x', label: 'y = x³ − 3x' }, { expr: 'x^2/4', label: 'y = x²/4' }, { expr: 'gamma(x)', label: 'y = Γ(x)' }], view: { xMin: -3, xMax: 3 } }],
 ];
-// 생물 시뮬레이션(PLAN_BIOSIM_POPGEN_261213) — HH 회귀 + 하디-바인베르크(p·q2·관찰 χ²) + 자연선택(방향성·초우성·저우성)
+// 생물 시뮬레이션(PLAN_BIOSIM_POPGEN_261213) — HH 회귀 + 하디-바인베르크(p·q2·관찰 χ²) + 자연선택(방향성·초우성·저우성) + 포식자–먹이
 const BIOSIM_SAMPLES: [string, string, unknown][] = [
     ['hh', '생물 활동전위(HH)', { type: 'hodgkin-huxley', title: '활동전위와 이온 통로', parameters: { I: 10, start: 5, dur: 1, T: 30, ttx: false } }],
     ['hw', '생물 하디-바인베르크 p=0.3', { type: 'hardy-weinberg', title: 'A 빈도 0.3 집단', parameters: { p: 0.3 } }],
@@ -39,6 +39,8 @@ const BIOSIM_SAMPLES: [string, string, unknown][] = [
     ['sel', '생물 자연선택 방향성(열성 해로움)', { type: 'selection', title: '해로운 열성 대립유전자', parameters: { p0: 0.1, fitness: { AA: 1, Aa: 1, aa: 0.8 }, generations: 100 } }],
     ['sel-over', '생물 자연선택 초우성(겸상)', { type: 'selection', title: '이형접합 우세', parameters: { p0: 0.05, fitness: { AA: 0.8, Aa: 1, aa: 0.2 }, generations: 60 } }],
     ['sel-under', '생물 자연선택 저우성', { type: 'selection', title: '이형접합 불리', parameters: { p0: 0.55, fitness: { AA: 1, Aa: 0.7, aa: 1 }, generations: 100 } }],
+    ['lv', '생물 포식자–먹이 기본', { type: 'lotka-volterra', title: '토끼와 여우의 개체수', parameters: { prey0: 10, pred0: 5, preyName: '토끼', predName: '여우' } }],
+    ['lv-big', '생물 포식자–먹이 크기 차이·뾰족함', { type: 'lotka-volterra', parameters: { prey0: 1000, pred0: 20, growth: 0.6, predation: 0.005, conversion: 0.1, death: 0.1, T: 120 } }],
 ];
 // 분자 — 크기별(원자 수 작은 것 → 큰 것). 그림이 카드 폭에 맞춰 늘어나 작은 분자가 지나치게 커지는지 본다
 const MOLECULES: [string, string, string][] = [

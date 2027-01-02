@@ -269,11 +269,12 @@ console.log('\n── 골든 해시 ──');
 // 2026-12-29: hospital_search 17,866자(+10) — 도구에 있는 진료과 칸(subject)이 지시문에는 빠져 있었다
 // 2026-12-29: hospital_search 17,879자(+13) — 기준 장소 칸(near_place)
 // 2026-12-29: pharmacy_search 18,299자(+137) — 역·건물은 near_place 칸으로, 결과는 직선거리 순
+// 2027-01-02: biology 24,670자(+550) — biosim type 에 lotka-volterra 추가(계수는 사용자가 줄 때만, PLAN_BIOSIM_PREDPREY_270102). 다른 의도 불변.
 const GOLDEN: Record<string, { len: number; sha: string }> = {
     drug_id:         { len: 24272, sha: '312d8120de653e72' },
     drug_info:       { len: 25552, sha: '2aa28bc95683ab4a' },
     medical_qa:      { len: 30337, sha: '49159a601244d026' },
-    biology:         { len: 24120, sha: '37142faf38f6a8e9' },
+    biology:         { len: 24670, sha: 'a55d0c3e8d9c7eb4' },
     chemistry:       { len: 26609, sha: '34d82951a4f0cf6d' },
     physics:         { len: 29264, sha: '32f532c0f6d2e6cf' },
     astronomy:       { len: 19942, sha: 'a5cf2c9c756949e1' },
