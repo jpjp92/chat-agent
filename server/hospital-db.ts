@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { hospitalPhone } from './hospital-phone';
 
 /**
  * 병원 목록을 우리 DB 사본(`hira_hospitals`, 심평원 분기 파일)에서 찾는다 — 표·적재는 docs/guide/db/hira-hospitals.sql.
@@ -37,7 +38,7 @@ const clean = (value: string | undefined): string => (value ?? '').replace(/[^�
 
 const UNIVERSITY_CLASS = 'cl_code.eq.01,and(cl_code.eq.11,name.ilike.*대학*)';
 const toCard = (r: HospitalRow) => ({
-    name: r.name, address: r.address, phone: r.phone ?? '', url: r.url ?? '', type: r.cl_name, doctor_count: r.doctors,
+    name: r.name, address: r.address, phone: hospitalPhone(r.phone, r.address), url: r.url ?? '', type: r.cl_name, doctor_count: r.doctors,
     established: (r.opened ?? '').replace(/-/g, '.'), lat: r.lat ?? 0, lon: r.lon ?? 0,
 });
 const asOfLabel = (r: HospitalRow) => r.as_of.slice(0, 7).replace('-', '.');
