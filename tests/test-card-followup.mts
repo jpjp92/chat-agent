@@ -1,7 +1,6 @@
 import fs from 'node:fs';
-import { namesOtherTarget } from '../server/agent/hospital-tool.js';
-import { lawCardHasArticles, buildEmptyCardRules, buildCardFollowupFacts, buildHospitalHoursFacts, buildSearchTargetBlock, decideLawInteraction, decideLocationCardFollowup, extractCardEntityNames, extractCardQuery, findCardEntityAddress, namesOtherPlace, needsHospitalHoursLookup, needsLiveStatusSearch } from '../server/agent/card-followup.js';
-import { resolveAreaCodesFromAddress } from '../server/agent/hospital-tool.js';
+import { namesOtherTarget, resolveAreaCodesFromAddress } from '../server/agent/hospital-tool.js';
+import { lawCardHasArticles, buildEmptyCardRules, buildCardFollowupFacts, buildHospitalHoursFacts, buildSearchTargetBlock, decideLawInteraction, decideLocationCardFollowup, extractCardEntityNames, extractCardQuery, findCardEntityAddress, namesOtherPlace, needsHospitalHoursLookup, needsLiveStatusSearch, withoutQuotes } from '../server/agent/card-followup.js';
 import { assertSafeFastPassOutput, buildCardToolOutput, cardHasResults, sanitizeActiveCards, sanitizeCardContexts } from '../server/agent/card-tool-output.js';
 import { AIMessage, HumanMessage } from '@langchain/core/messages';
 import { assemblePrompt, type AssemblyState } from '../server/agent/prompt-assembly.js';
@@ -51,7 +50,7 @@ check('카드 값을 차트로 그리는 요청은 카드 후속 그대로', dec
         check(`장소를 대지 않았으면 전과 같다: ${text}`, decide(text, 'refine', near), 'refine');
     check('"코엑스 약국" 은 LLM 이 새 조회로 봤을 때만', [decide('코엑스 약국', 'new', near), decide('코엑스 약국', 'refine', near), decide('지금 여는 약국', 'new', near)].join(), 'new,refine,refine');
     check('검색 조건을 못 읽으면 판정하지 않는다', [namesOtherTarget('서초 내과', extractCardQuery(undefined)), namesOtherTarget('서초 내과', extractCardQuery('깨짐'))].join(), 'false,false');
-    check('라우터가 그 값을 넘긴다', /otherTarget: namesOtherTarget\(textContent, cardQuery\), otherPlace: namesOtherPlace\(textContent, cardQuery\)/.test(fs.readFileSync(new URL('../server/agent/nodes/router.ts', import.meta.url), 'utf8')), true);
+    check('라우터가 그 값을 넘긴다', /otherTarget: namesOtherTarget\(asked, cardQuery\), otherPlace: namesOtherPlace\(asked, cardQuery\)/.test(fs.readFileSync(new URL('../server/agent/nodes/router.ts', import.meta.url), 'utf8')), true);
 }
 check('병원 의사 수 비교는 카드 후속', decideLocationCardFollowup({ text: '어디가 의사 수가 더 많아?', currentIntentMatches: false }), 'refine');
 // 실측 회귀(2026-08-23): 이 문장이 어떤 규칙에도 안 걸려 라우터 LLM 판정으로 떨어졌고,
@@ -60,6 +59,15 @@ check('열려있겠네 추측형은 카드 후속', decideLocationCardFollowup({
 // 실측 회귀(2026-08-24, 병원 카드): 아래 셋이 각각 다른 지점에서 틀렸다.
 const hospitalNames = ['늘좋은내과의원', '세종스포츠정형외과의원'];
 // ⓐ `근무시간`을 시간 어휘로 못 잡아 심평원 조회를 건너뛰고 "확인되지 않습니다"로 답했다.
+// 운영(2027-01-02): 따옴표째 보내면 낱말이 `"인천`·`내과"` 가 되어 새 지역을 카드에 대한 질문으로 봤다.
+for (const text of ['"인천 서구 내과"', '“인천 서구 내과”', "'서초 치과'", '「인천 서구 내과」 알려줘']) {
+  const asked = withoutQuotes(text), query = '서울특별시 강남구 내과';
+  check(`따옴표째 보낸 새 지역도 새 조회 — ${text}`, decideLocationCardFollowup({
+    text: asked, currentIntentMatches: true, cardNames: hospitalNames, otherTarget: namesOtherTarget(asked, query), otherPlace: namesOtherPlace(asked, query),
+  }), 'new');
+}
+check('영어 줄임말은 따옴표로 보지 않는다', withoutQuotes(`"what's open"`), "what's open");
+check('라우터는 따옴표를 뗀 글로 판정한다', /const asked = withoutQuotes\(textContent\);[\s\S]{0,200}text: asked,[\s\S]{0,400}namesOtherTarget\(asked, cardQuery\), otherPlace: namesOtherPlace\(asked, cardQuery\)/.test(fs.readFileSync(new URL('../server/agent/nodes/router.ts', import.meta.url), 'utf8')), true);
 check('근무시간도 진료시간 조회 대상', needsHospitalHoursLookup('hospital', '늘좋은내과의원 근무시간은?'), true);
 check('몇 시까지도 시간 질문', needsHospitalHoursLookup('hospital', '몇 시까지 해?'), true);
 // ⓑ 조회 동사만으로 새 조회가 돼 같은 병원 카드를 다시 그렸다.

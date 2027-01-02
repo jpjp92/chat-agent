@@ -240,6 +240,10 @@ export function namesOtherPlace(text: string, cardQuery: string): 'near' | 'mayb
     return words.some((word) => AREA_TOKEN.test(word)) ? 'near' : words.length ? 'maybe' : null;
 }
 
+/** 감싼 따옴표를 뗀다 — 붙어 있으면 `"인천 서구 내과"` 의 지역·진료과를 못 알아봐 카드에 대한 질문이 된다. 영어 줄임말(what's)는 둔다 */
+export const withoutQuotes = (text: string): string =>
+    text.replace(/(?<![A-Za-z])["'“”‘’「」『』]|["'“”‘’「」『』](?![A-Za-z])/g, '').trim();
+
 export function decideLocationCardFollowup(input: {
     text: string;
     /** 라우터 LLM 이 정한 의도 — LLM 이 답하지 못한 턴은 비운다 */

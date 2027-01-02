@@ -10,7 +10,7 @@ import { isRateLimitError } from "../../rate-limit-error";
 import { classifyIntentByRules, resolveClinicIntent, resolveWeatherStickiness, hasMedicalIntentKeyword, hasDosageFormKeyword, classifySearchNeed, isNonBiomedicalPaperTopic, resolvePaperArtifactIntent } from "../intent-rules";
 import { previousResponseExcerpt } from "../previous-response";
 import { decideWeatherFollowup } from "../weather-followup";
-import { extractCardEntityNames, extractCardQuery, decideLawInteraction, lawCardHasArticles, decideLocationCardFollowup, decidePaperCardFollowup, namesOtherPlace, needsLiveStatusSearch, type LocationCardKind } from "../card-followup";
+import { extractCardEntityNames, extractCardQuery, decideLawInteraction, lawCardHasArticles, decideLocationCardFollowup, decidePaperCardFollowup, namesOtherPlace, needsLiveStatusSearch, withoutQuotes, type LocationCardKind } from "../card-followup";
 import { traceGemini } from '../tracing';
 import { isTimeoutError } from './retry';
 import type { RetryReason } from '../turn-log';
@@ -409,9 +409,10 @@ Some words name a field on each side — the OBJECT decides, never the word: mus
     if (candidateLocationKind && locationCardShown[candidateLocationKind]) {
         cardFollowupNames = extractCardEntityNames(state.cardContexts?.[candidateLocationKind]);
         const cardQuery = extractCardQuery(state.cardContexts?.[candidateLocationKind]);
+        const asked = withoutQuotes(textContent);
         const decision = decideLocationCardFollowup({
-            text: textContent, llmFollowUp, llmIntent: llmIntentDecided ? intent : null, currentIntentMatches: currentLocationKind === candidateLocationKind,
-            cardNames: cardFollowupNames, otherTarget: namesOtherTarget(textContent, cardQuery), otherPlace: namesOtherPlace(textContent, cardQuery),
+            text: asked, llmFollowUp, llmIntent: llmIntentDecided ? intent : null, currentIntentMatches: currentLocationKind === candidateLocationKind,
+            cardNames: cardFollowupNames, otherTarget: namesOtherTarget(asked, cardQuery), otherPlace: namesOtherPlace(asked, cardQuery),
         });
         if (decision === 'refine' || decision === 'acknowledge') {
             intent = 'general';
